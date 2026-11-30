@@ -1,0 +1,4 @@
+# Scripts y configuración que corren en el servidor Linux de producción: siempre con fin de línea LF,
+# también en un checkout de Windows (con CRLF, sh y Caddy fallan).
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf

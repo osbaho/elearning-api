@@ -7,6 +7,10 @@ client/.next
 **/.env*
 **/*.sqlite
 **/*.sqlite.tmp
+# Videos de los módulos y build WebGL: pesan más de 1 GB y no van en la imagen. En producción los
+# sirve Caddy desde MEDIA_DIR (docker-compose.prod.yml); en docker-compose.yml se montan como volumen.
+client/public/videos/modulo*
+client/public/webgl
 # Resultados de las pruebas E2E.
 test-results
 playwright-report

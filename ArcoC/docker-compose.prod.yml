@@ -1,0 +1,108 @@
+# Producción en un solo servidor (Fase 7, DOCUMENTATION.md §12.8).
+#
+#   cp .env.production.example .env.production      # y completar los valores
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+#
+# Solo Caddy publica puertos (80 y 443, con HTTPS automático). La base de datos, el backend y el
+# frontend quedan en la red interna de Docker. Los videos de los módulos y el build WebGL viven en
+# MEDIA_DIR (fuera de las imágenes) y los sirve Caddy con la sesión del estudiante.
+name: carm-master
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Define APP_DOMAIN en .env.production (por ejemplo cursos.midominio.com)}
+      ACME_EMAIL: ${ACME_EMAIL:?Define ACME_EMAIL en .env.production (avisos del certificado HTTPS)}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${MEDIA_DIR:-./media}:/srv/media:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-carm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env.production}
+      POSTGRES_DB: ${POSTGRES_DB:-carm_master}
+    # Sin "ports": la base solo es accesible desde la red interna
+    volumes:
+      - carm_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-carm_user}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-carm_master}
+      # Red interna de Docker: sin SSL hacia PostgreSQL
+      DATABASE_SSL: disable
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env.production (32 caracteres o más)}
+      # Cifra los vectores faciales. No la cambies después: sin ella no se pueden leer los ya guardados
+      BIOMETRIC_ENCRYPTION_KEY: ${BIOMETRIC_ENCRYPTION_KEY:?Define BIOMETRIC_ENCRYPTION_KEY en .env.production}
+      ALLOWED_ORIGINS: https://${APP_DOMAIN}
+      APP_PUBLIC_URL: https://${APP_DOMAIN}
+      # Detrás de Caddy: la IP real del estudiante llega en X-Forwarded-For
+      TRUST_PROXY: "1"
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Bogota}
+      # Solo para crear la cuenta del administrador (node server/scripts/seed.js)
+      ADMIN_NAME: ${ADMIN_NAME:-Administrador}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Correo saliente (sin SMTP_HOST los correos quedan "simulated"; DOCUMENTATION.md §10.5)
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      # Retención de los registros de supervisión (la política de datos cita este plazo)
+      EXAM_LOG_RETENTION_DAYS: ${EXAM_LOG_RETENTION_DAYS:-}
+      # Responsable del tratamiento de datos (DOCUMENTATION.md §11)
+      LEGAL_ENTITY_NAME: ${LEGAL_ENTITY_NAME:-}
+      LEGAL_ENTITY_ID: ${LEGAL_ENTITY_ID:-}
+      LEGAL_ENTITY_ADDRESS: ${LEGAL_ENTITY_ADDRESS:-}
+      LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
+      LEGAL_CONTACT_PHONE: ${LEGAL_CONTACT_PHONE:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        # Mismo dominio: Caddy envía /api y /socket.io al backend
+        NEXT_PUBLIC_API_URL: https://${APP_DOMAIN}/api
+        NEXT_PUBLIC_SOCKET_URL: https://${APP_DOMAIN}
+    restart: unless-stopped
+    environment:
+      # client/src/proxy.js valida la cookie de sesión con el mismo secreto que firma el backend
+      JWT_SECRET: ${JWT_SECRET}
+    depends_on:
+      - backend
+
+volumes:
+  carm_pgdata:
+  caddy_data:
+  caddy_config:

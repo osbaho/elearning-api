@@ -1,4 +1,5 @@
-FROM node:20-alpine AS base
+# Node 26: la misma versión del desarrollo y de las pruebas E2E (Node 20 ya no recibe parches)
+FROM node:26-alpine AS base
 
 # Step 1: Dependencies
 # El frontend es el workspace "client": se instala desde el lockfile del workspace

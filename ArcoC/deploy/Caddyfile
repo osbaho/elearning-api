@@ -1,0 +1,46 @@
+# Producción en un solo servidor (Fase 7, DOCUMENTATION.md §12.8).
+# Caddy obtiene y renueva solo el certificado HTTPS del dominio (Let's Encrypt).
+# Variables (las pasa docker-compose.prod.yml desde .env.production): APP_DOMAIN y ACME_EMAIL.
+{
+	email {$ACME_EMAIL}
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# Videos de los módulos y build WebGL del simulador: los sirve Caddy desde la carpeta de
+	# medios (MEDIA_DIR, montada en /srv/media), solo con sesión. Antes de cada archivo consulta al
+	# backend (server/routes/mediaAccess.js), la misma regla que client/src/proxy.js en desarrollo.
+	@media path /videos/modulo* /webgl/*
+	handle @media {
+		forward_auth backend:5000 {
+			uri /internal/media-access
+		}
+		header Cache-Control "private, max-age=0, must-revalidate"
+		root * /srv/media
+		file_server
+	}
+
+	# API y socket del proctoring
+	@backend path /api/* /socket.io/*
+	handle @backend {
+		reverse_proxy backend:5000
+	}
+
+	# Todo lo demás: el frontend (Next.js), que protege /documents, /images y las páginas del curso
+	handle {
+		reverse_proxy frontend:3000
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}

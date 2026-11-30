@@ -1,5 +1,4 @@
-version: '3.8'
-
+# Pruebas locales con Docker (http://localhost:3000). Para producción: docker-compose.prod.yml (§12.8).
 services:
   postgres:
     image: postgres:16-alpine
@@ -64,6 +63,11 @@ services:
     environment:
       # client/src/proxy.js valida la cookie de sesión con el mismo secreto que firma el backend
       JWT_SECRET: ${JWT_SECRET}
+    # Videos y build WebGL (fuera de la imagen, ver .dockerignore). Next.js los lee al arrancar:
+    # después de agregar archivos, reinicia el servicio (docker compose restart frontend).
+    volumes:
+      - ./client/public/videos:/app/client/public/videos:ro
+      - ./client/public/webgl:/app/client/public/webgl:ro
     ports:
       - "3000:3000"
     depends_on:
