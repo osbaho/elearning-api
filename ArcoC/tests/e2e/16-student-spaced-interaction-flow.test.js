@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { resetStudentState } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
+import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
 import { initDb, all, run } from '../../server/config/db.js';
 import fs from 'fs';
 import path from 'path';
@@ -72,12 +73,16 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
     await page.selectOption('select[name="id_type"]', 'CC');
     await page.fill('input[name="id_number"]', '79841235');
     await page.fill('input[name="institution"]', 'Clínica Quirúrgica Santa Fe');
-    await page.check('input[type="checkbox"]');
+    // Fase 7: términos y política de datos, y la autorización del dato biométrico
+    await expect(page.locator('#btn-onboarding-continue')).toBeDisabled();
+    await page.check('#consent-terms');
+    await expect(page.locator('#btn-onboarding-continue')).toBeDisabled();
+    await page.check('#consent-biometric');
     await page.click('button[type="submit"]');
 
     // Registro biométrico facial
     await expect(page.locator('h1')).toContainText('Proctoring Biométrico');
-    await page.evaluate(async () => {
+    await page.evaluate(async (legalVersion) => {
       const dummyDescriptor = Array(128).fill(0.05);
       const res = await fetch('http://localhost:5000/api/student/onboarding', {
         method: 'POST',
@@ -87,11 +92,14 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
           id_type: 'CC',
           id_number: '79841235',
           institution: 'Clínica Quirúrgica Santa Fe',
-          face_descriptor: dummyDescriptor
+          face_descriptor: dummyDescriptor,
+          accept_terms: true,
+          accept_biometric: true,
+          legal_version: legalVersion
         })
       });
       if (!res.ok) throw new Error('Onboarding failed');
-    });
+    }, LEGAL_VERSION);
 
     await page.goto('/course');
     await page.waitForSelector('.course-layout-container');

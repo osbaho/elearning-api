@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import SiteFooter from './SiteFooter';
 
 /** Marco de las páginas públicas de acceso (activar cuenta, recuperar contraseña). */
 export default function PublicShell({ children }) {
@@ -18,11 +19,7 @@ export default function PublicShell({ children }) {
         <div className="login-card">{children}</div>
       </main>
 
-      <footer className="modern-footer">
-        <div className="footer-inner">
-          <p>&copy; 2026 C-Arm Master Training Platform. Para uso educativo únicamente.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

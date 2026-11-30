@@ -22,6 +22,7 @@ import adminTestStudentsRoutes from './server/routes/adminTestStudents.js';
 import supportCasesRoutes from './server/routes/supportCases.js';
 import studentProgressRoutes from './server/routes/studentProgress.js';
 import studentNotificationsRoutes from './server/routes/studentNotifications.js';
+import legalRoutes from './server/routes/legal.js';
 import adminSupportCasesRoutes from './server/routes/adminSupportCases.js';
 import adminReopenRoutes from './server/routes/adminReopen.js';
 import adminAlertsRoutes from './server/routes/adminAlerts.js';
@@ -31,6 +32,7 @@ import { COURSE_STEPS } from './server/config/curriculum.js';
 import { validateSession } from './server/middleware/auth.js';
 import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/services/mailer.js';
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
+import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -143,6 +145,7 @@ app.use('/api', examRoutes);
 app.use('/api', supportCasesRoutes);
 app.use('/api', studentProgressRoutes);
 app.use('/api', studentNotificationsRoutes);
+app.use('/api', legalRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/admin', adminManagementRoutes);
 app.use('/api/admin', adminProgressRoutes);
@@ -207,6 +210,12 @@ if (process.env.NODE_ENV !== 'production') {
         'UPDATE students SET exam_score = ?, exam_attempts = ?, reserve_points = ?, is_onboarded = ?, face_descriptor = ?, proctoring_incidents = 0, focus_violations = 0, exam_in_progress = 0, exam_question_ids = NULL WHERE id = ?',
         [examScore, examAttempts, reservePoints, isOnboarded, faceDesc, student.id]
       );
+      // Autorización de datos (Fase 7): el estudiante registrado queda con la versión vigente, salvo
+      // consent: false (pruebas de la renovación). Sin registro no hay autorización.
+      await run('DELETE FROM data_consents WHERE student_id = ?', [student.id]);
+      if (isOnboarded === 1 && req.body?.consent !== false) {
+        await recordConsent({ run }, student.id, CONSENT_SOURCES.ONBOARDING);
+      }
       // Cuenta activa, con contraseña y en su promoción (o la indicada), sin fecha individual:
       // las pruebas de desactivación, activación y fechas de acceso no afectan a las siguientes
       await run(

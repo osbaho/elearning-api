@@ -68,7 +68,7 @@ graph TB
 
 ### Principios Fundamentales:
 * **Backend como Juez de la Verdad:** Ninguna regla de negocio, puntaje, cálculo de aprobación o costo de comodines se delega al cliente.
-* **Privacidad Biométrica:** El reconocimiento facial se computa localmente en el navegador mediante descriptores matemáticos (vectores Float32Array de 128 dimensiones). No se transmiten fotos ni videos al servidor, y los descriptores se cifran en base de datos con **AES-256-GCM**.
+* **Privacidad Biométrica:** El reconocimiento facial se computa localmente en el navegador mediante descriptores matemáticos (vectores Float32Array de 128 dimensiones). No se transmiten fotos ni videos al servidor, el estudiante autoriza su tratamiento con una versión registrada de los documentos legales (sección 11) y los descriptores se cifran en base de datos con **AES-256-GCM**.
 * **Zero Trust ante Fraude:** Detección de pérdida de foco (`visibilitychange`/`blur`), detección de cámaras virtuales (OBS, vCam), verificación continua de identidad frente a la cámara web y trampa de inyección para modelos de IA (*Prompt Poisoning*).
 
 ---
@@ -108,6 +108,7 @@ ArcoC/
 │   │   ├── appUrls.js             # URL pública del frontend para los enlaces de correos (APP_PUBLIC_URL)
 │   │   ├── simulatorCatalog.js    # Minijuego → escena y fase del simulador Unity, y si ya está en el build
 │   │   ├── reinforcementTemplates.js # Textos originales de los correos de refuerzo y sus variables
+│   │   ├── legalDocuments.js      # Política de datos, términos de uso y textos de la autorización (versión y borrador)
 │   │   └── reservePoints.js       # Regla 10/5/0 por fase y techo de 500 Puntos de Reserva
 │   ├── middleware/
 │   │   ├── auth.js                # Sesión: JWT + cuenta activa + versión de sesión; requireAdmin
@@ -126,7 +127,8 @@ ArcoC/
 │   │   ├── adminAlerts.js         # Bandeja de alertas y correos de refuerzo (vista previa, envío, plantillas)
 │   │   ├── supportCases.js        # «Reportar un problema» del estudiante y sus reportes
 │   │   ├── studentProgress.js     # «Mi progreso» del estudiante (GET /api/student/progress)
-│   │   └── studentNotifications.js # Avisos del estudiante: listar y marcar como leídos
+│   │   ├── studentNotifications.js # Avisos del estudiante: listar y marcar como leídos
+│   │   └── legal.js               # Documentos legales (público), renovación de la autorización y revocación del dato biométrico
 │   ├── utils/
 │   │   ├── certificate.js         # Generación de PDF (PDFKit) y validación pública
 │   │   ├── cohortActa.js          # Acta colectiva y libro de calificaciones por promoción (PDF)
@@ -140,7 +142,7 @@ ArcoC/
 │   │   ├── access.js              # Ventana de acceso según las fechas de la promoción
 │   │   ├── examQuestions.js       # Preguntas de cada intento sin repetir las ya vistas
 │   │   ├── preview.js             # Modo revisión del administrador (recorre el curso sin registrar nada)
-│   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos y banco de preguntas
+│   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos, banco de preguntas y documentos legales
 │   │   ├── progressTracking.js    # Avance, mejor nivel por minijuego, última actividad, alertas y ficha
 │   │   ├── testStudents.js        # Estudiantes de prueba: exclusión de estadísticas y herramientas
 │   │   ├── supportCases.js        # Validación y formato de los casos reportados
@@ -150,6 +152,7 @@ ArcoC/
 │   │   ├── videoResume.js         # Retomar videos: validación de la posición guardada
 │   │   ├── studentNotifications.js # Avisos del estudiante: textos, enlaces, crear y marcar como leídos
 │   │   ├── stepLabels.js          # Paso de la malla en palabras (correos de refuerzo y avisos)
+│   │   ├── consent.js             # Autorización del tratamiento de datos: validar, registrar y revocar (data_consents)
 │   │   ├── reinforcement.js       # Correos de refuerzo: plantillas, valores, límite por estudiante y envío
 │   │   └── simulatorErrors.js     # Detalle de errores de cada partida que envía Unity (validación y lectura)
 │   └── scripts/
@@ -178,7 +181,9 @@ ArcoC/
 │       │   ├── activar/           # Crear la contraseña con el enlace de bienvenida (/activar?token=)
 │       │   ├── recuperar/         # «¿Olvidaste tu contraseña?»
 │       │   ├── restablecer/       # Nueva contraseña con el enlace de recuperación (/restablecer?token=)
-│       │   ├── onboarding/page.js # Registro biométrico y formulario Habeas Data
+│       │   ├── privacidad/        # Política de tratamiento de datos personales (pública)
+│       │   ├── terminos/          # Términos de uso (públicos)
+│       │   ├── onboarding/page.js # Registro: datos, autorización de datos (versionada) y registro biométrico
 │       │   ├── course/page.js     # Dashboard central del curso, selector de módulos y guía rápida
 │       │   ├── course/practice/   # Rutas dinámicas para minijuegos interactivos
 │       │   ├── course/progreso/   # «Mi progreso» del estudiante
@@ -194,6 +199,12 @@ ArcoC/
 │       │   ├── MyProgressView.js  # «Mi progreso»: avance, puntos, examen, certificado y datos
 │       │   ├── FaqView.js         # Preguntas frecuentes (con las reglas vigentes del examen)
 │       │   ├── NotificationsBell.js # Campana de avisos del estudiante en el encabezado del curso
+│       │   ├── SiteFooter.js      # Pie de página común: política de privacidad, términos de uso y soporte
+│       │   ├── LegalPage.js       # Marco de /privacidad y /terminos
+│       │   ├── LegalDocumentView.js # Documento legal con índice, versión y aviso de borrador
+│       │   ├── ConsentFields.js   # Casillas de la autorización (onboarding y renovación)
+│       │   ├── ConsentRenewalModal.js # Aviso que bloquea el curso hasta aceptar la versión vigente
+│       │   ├── ContactEmailLink.js # Correo de contacto del responsable (LEGAL_CONTACT_EMAIL)
 │       │   ├── VideoPlayer.js     # Reproductor con control de adelanto (scrubbing)
 │       │   ├── SimulatorView.js   # Página de práctica: partidas, iframe del simulador Unity y Atlas Radiológico
 │       │   ├── ProtectedRoute.js  # Guardián de rutas por autenticación y rol
@@ -207,6 +218,7 @@ ArcoC/
 │       └── lib/
 │           ├── courseConfig.js    # Configuración de los 30 pasos del curso (títulos, videos, íconos)
 │           ├── api.js             # Llamadas al API con sesión, descargas y formato de fechas
+│           ├── legal.js           # Documentos legales de GET /api/legal (una petición por página)
 │           ├── proctoringFrames.js # Qué hace cada ciclo de supervisión con el cuadro (worker, espera o hilo principal)
 │           └── supportCases.js    # Categorías y estados de los reportes (curso y panel)
 │
@@ -215,7 +227,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 40 suites Playwright (ver sección 13)
+    └── e2e/                       # 41 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -361,6 +373,9 @@ Casos de «Reportar un problema» (sección 10.13): `student_id`, `step_id` (pas
 #### 15. `student_notifications` (migración 12)
 Avisos del estudiante dentro de la plataforma (sección 5): `student_id`, `kind` (`case_answered` | `step_reopened` | `exam_attempt_granted` | `reinforcement`), `title`, `body`, `link` (a dónde lleva), `created_at` y `read_at` (vacío = sin leer).
 
+#### 16. `data_consents` (migración 13)
+Cada aceptación de los términos de uso, la política de datos y la autorización del dato biométrico (sección 11): `student_id`, `version` (la de `LEGAL_VERSION` que aceptó), `source` (`onboarding` | `renewal`), `accepted_at` y `revoked_at` (el admin eliminó el dato biométrico). Es la prueba de la autorización; los estudiantes registrados antes de la migración no tienen fila y se les pide aceptar.
+
 #### Columna agregada por la migración 11
 * `simulator_attempts.practice` (0 por defecto): partida de práctica libre, jugada con el minijuego ya finalizado. No suma puntos y no cuenta para finalizar, para el tope ni para el seguimiento (sección 6).
 
@@ -397,6 +412,7 @@ Bandeja de alertas (sección 10.15): `student_id`, `alert_code`, `alert_key` (el
 * **Activación de cuenta (nunca se envían contraseñas):** el admin matricula y la cuenta queda *pendiente de activación* (`password_set_at` vacío, con el hash de un secreto aleatorio que nadie conoce). El estudiante recibe un enlace `/activar?token=…` (un solo uso, válido 7 días), crea su contraseña (`POST /api/auth/activate`) y entra directamente; si su promoción aún no empieza, la cuenta queda activada sin abrir sesión. En la base solo se guarda el hash SHA-256 del token (tabla `auth_tokens`).
 * **Recuperar la contraseña:** `/recuperar` → `POST /api/auth/forgot-password` responde siempre lo mismo, exista o no el correo. A una cuenta sin activar le llega un enlace de activación nuevo; a una activada, uno de restablecimiento `/restablecer?token=…` (un solo uso, válido 1 hora) que termina en `POST /api/auth/reset-password` y cierra las demás sesiones. `GET /api/auth/token-info` valida el enlace antes de pedir la contraseña (muestra el nombre sin títulos y el correo enmascarado). Emitir un enlace invalida los anteriores del mismo tipo.
 * **Política de contraseñas:** entre 8 y 128 caracteres, con letras y números (la aplican el servidor y el formulario).
+* **Autorización de datos en el registro (Fase 7):** el onboarding exige aceptar los términos de uso, la política de datos y la autorización del dato biométrico en la versión vigente; quien no la tiene ve el aviso de renovación en el curso (sección 11).
 * **Formularios con contraseña en `method="post"`:** login, activación, restablecimiento y recuperación. Si se envían antes de que la página cargue su JavaScript, la contraseña no queda en la URL (con el GET por defecto terminaba en el historial del navegador y en los registros del servidor).
 * **Mensajes de inicio de sesión:** con credenciales incorrectas o una cuenta sin activar, el mismo mensaje genérico (`INVALID_CREDENTIALS`, con la pista de activar o recuperar la cuenta), para no revelar qué correos están inscritos. Con la contraseña correcta se explica el motivo del rechazo: cuenta desactivada (`ACCOUNT_DISABLED`) o promoción que aún no empieza (`ACCESS_NOT_STARTED`, con la fecha). Cada ingreso actualiza `last_login_at`.
 * **Límites de frecuencia:** `/api/login`, 10 intentos fallidos por IP cada 15 min en producción; activación y recuperación, 20 solicitudes por IP cada 15 min.
@@ -834,17 +850,18 @@ Para satisfacer los más altos estándares de gobernanza académica y simplifica
 * **Acción en 1 Clic:** El administrador dispone del botón **"🔔 Recordatorio"** para despachar un correo institucional motivacional que resume los pasos pendientes para alcanzar el estándar IES y evitar la caducidad de su cupo. Cada envío queda en la bitácora de acciones con el avance del estudiante en ese momento; no se envía a cuentas desactivadas. Respeta el límite de los correos de refuerzo (uno cada 24 horas y dos por semana por estudiante, sección 10.16): si se superaría, responde `429` con el motivo.
 
 ### 10.9 Preparación del Lanzamiento ([`server/services/launchReadiness.js`](server/services/launchReadiness.js))
-La plataforma sale con los 5 módulos completos y el banco oficial de preguntas. `GET /api/admin/launch-readiness` (solo admin) devuelve `{ ready, checks }`, y cada verificación trae `id`, `label`, `ok`, `detail` y `pending`. Son tres:
+La plataforma sale con los 5 módulos completos, el banco oficial de preguntas y los documentos legales revisados. `GET /api/admin/launch-readiness` (solo admin) devuelve `{ ready, checks }`, y cada verificación trae `id`, `label`, `ok`, `detail` y `pending`. Son cuatro:
 
 | Verificación | Lista para el lanzamiento cuando… | Pendientes |
 | :--- | :--- | :--- |
 | `videos` | Los 15 videos tienen duración en `VIDEO_DURATION_SECONDS` | Los pasos con `null` |
 | `minigames` | Los 15 minijuegos tienen `ready: true` en el catálogo | Los pasos aún no incluidos en el build |
 | `question_bank` | El banco tiene al menos 50 preguntas (`count`, `target`) | Avisa si no alcanza para 3 intentos sin repetir |
+| `legal` | Los documentos ya no son borrador (`LEGAL_DRAFT = false`) y el entorno tiene los datos del responsable y `EXAM_LOG_RETENTION_DAYS` | Las variables que faltan (`missing`) |
 
 * **En el panel:** la tarjeta **🚀 Preparación del lanzamiento** (`#launch-readiness`) muestra cada verificación y, con **Ver pendientes**, los pasos que faltan agrupados por módulo. Con todo listo queda en una línea.
 * **Al arrancar en producción:** el servidor registra un aviso (`⚠️ Preparación del lanzamiento incompleta → …`) si algo falta.
-* **Hoy faltan:** 12 videos y 12 minijuegos (módulos 2 a 5). La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
+* **Hoy faltan:** 12 videos y 12 minijuegos (módulos 2 a 5), y la revisión legal de los documentos (borrador). La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
 
 ### 10.10 Seguimiento del Avance y Ficha del Estudiante ([`server/services/progressTracking.js`](server/services/progressTracking.js))
 El servidor calcula el seguimiento con lo que ya guarda la base: `course_progress`, `simulator_attempts`, `video_views` y `exam_attempts`. Antes el panel calculaba el avance en el navegador y solo con los primeros 100 estudiantes.
@@ -1069,7 +1086,39 @@ Guardar y restaurar quedan en la bitácora (`template.update`, `template.restore
 | **Copia de Contenido a Modelos de IA** | Trampa de *Prompt Poisoning* mediante `poison_text` inyectado con atributos `aria-hidden` que desorienta a LLMs en caso de copia directa. |
 | **Fuga de Foco en Examen** | Monitoreo en cliente de eventos `visibilitychange` y `window.blur`. Si el usuario abandona la pestaña, se superpone un telón de advertencia y se registra un incidente `FOCUS_LOSS`. |
 | **Filtración de Datos Biométricos** | Módulo [`crypto.js`](file:///c:/Oscar/ArcoC/server/utils/crypto.js) cifra el vector facial con **AES-256-GCM** (clave derivada de 256 bits y vector de inicialización de 96 bits). |
+| **Uso del Dato Biométrico sin Autorización** | `GET /api/student/descriptor` y `POST /api/start-exam` responden `403 CONSENT_REQUIRED` si el estudiante no aceptó la versión vigente de la autorización. Al revocarla, el admin elimina el vector facial (ver «Documentos legales y autorización del tratamiento de datos»). |
 | **Ejecución de Reset en Ambientes No-Test** | El endpoint de mantenimiento `/api/test-reset` exige la cabecera `x-test-secret` validada contra `TEST_RESET_SECRET` y se remueve por completo en compilaciones de producción. |
+
+### Documentos legales y autorización del tratamiento de datos ([`server/config/legalDocuments.js`](server/config/legalDocuments.js))
+Los textos de la **Política de tratamiento de datos personales**, los **Términos de uso** y la **autorización** que acepta el estudiante viven en un solo archivo, con su versión (`LEGAL_VERSION`). **Hoy son un borrador** (`LEGAL_DRAFT = true`): un abogado debe revisarlos antes del lanzamiento. Las páginas y el onboarding los toman de la API, así lo que se muestra coincide con la versión que se registra.
+
+| Dónde | Qué |
+| :--- | :--- |
+| `/privacidad` y `/terminos` | Páginas públicas con índice, versión y, mientras sean borrador, el aviso «Borrador pendiente de revisión legal». Las enlaza el pie de página de todas las páginas ([`SiteFooter.js`](client/src/components/SiteFooter.js)); en el curso, «Soporte» lleva a la ayuda. |
+| Onboarding | Dos casillas obligatorias: términos y política de datos, y la autorización del dato biométrico, con la nota de que es un dato sensible y no está obligado a autorizarlo. Sin las dos no se puede continuar. |
+| Curso | Si el estudiante no aceptó la versión vigente (cambió la versión o se registró antes de la Fase 7), un aviso bloquea el curso hasta que la acepte o cierre sesión ([`ConsentRenewalModal.js`](client/src/components/ConsentRenewalModal.js)). El recorrido guiado espera a que acepte. |
+| Ficha del estudiante | Sección «Autorización de datos»: estado, historial de aceptaciones, si tiene dato biométrico y el botón **🗑️ Eliminar dato biométrico**. La línea de tiempo muestra cada aceptación y revocación. |
+| Preparación del lanzamiento | Verificación `legal` (sección 10.9). |
+
+**Datos del responsable del tratamiento.** Vienen del entorno del backend: `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID` (NIT o documento), `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL` y `LEGAL_CONTACT_PHONE`. El plazo de conservación de los registros de supervisión sale de `EXAM_LOG_RETENTION_DAYS`. Lo que falte aparece en el texto como «[pendiente: …]». `LEGAL_CONTACT_EMAIL` es también el correo de contacto de la página de inicio; sin configurar, no se muestra.
+
+**Prueba de la autorización (Ley 1581 de 2012).** Cada aceptación queda en `data_consents` con la versión, el origen (`onboarding` o `renewal`) y la fecha. No se guardan la IP ni el navegador: basta la sesión autenticada (minimización de datos). A los estudiantes registrados antes de la migración 13 no se les inventa un registro; se les pide aceptar en su próximo ingreso.
+
+**Dónde se exige.** Sin la autorización vigente:
+* `POST /api/student/onboarding` responde `400 CONSENT_REQUIRED` (falta una casilla) o `409 LEGAL_VERSION_OUTDATED` (la versión cambió mientras se registraba; la página vuelve a cargar los textos).
+* `GET /api/student/descriptor` y `POST /api/start-exam` responden `403 CONSENT_REQUIRED`: el vector facial no se usa y el examen supervisado no empieza.
+
+| Endpoint | Descripción |
+| :--- | :--- |
+| `GET /api/legal` | Público: versión, si es borrador, correo de contacto, textos de la autorización y los dos documentos con los datos del entorno |
+| `POST /api/student/consent` | `{ accept_terms: true, accept_biometric: true, legal_version }`: el estudiante acepta la versión vigente. Solo estudiantes ya registrados (`409 NOT_ONBOARDED` si no); aceptar dos veces la misma versión no deja otro registro |
+| `POST /api/admin/students/:id/biometric-revocation` | `{ reason }`: elimina el vector facial, marca revocadas las autorizaciones y devuelve al estudiante al registro (`is_onboarded = 0`). Motivo obligatorio (bitácora `student.biometric_revoked`); `409` si tiene un intento del examen en curso o no hay nada que revocar |
+
+**Publicar una versión nueva** (por ejemplo, la revisada por el abogado): editar los textos, cambiar `LEGAL_VERSION` y `LEGAL_UPDATED_ON` y, con la revisión hecha, poner `LEGAL_DRAFT = false`. Cada estudiante verá el aviso de renovación en su próximo ingreso.
+
+**Revocación o supresión.** El estudiante la pide al correo de contacto (la política explica los plazos: consultas en 10 días hábiles, reclamos en 15). El admin la atiende desde la ficha con **Eliminar dato biométrico**. La supresión del resto de los datos no procede mientras exista un deber de conservarlos (por ejemplo, el registro de un certificado emitido).
+
+**Pendiente de decisión** (marcado en los textos como «[pendiente: …]»): plazo de conservación de los datos del curso y del vector facial, proveedores de hospedaje y de correo (y su país), copias de seguridad y período de vigencia de la base de datos.
 
 ---
 
@@ -1109,6 +1158,14 @@ APP_PUBLIC_URL=http://localhost:3000
 # MAIL_FROM="C-Arm Master <no-reply@midominio.com>"
 # MAIL_TRANSPORT=smtp             # smtp | log (fuerza el modo)
 # MAIL_QUEUE_INTERVAL_MS=10000    # cada cuánto revisa la cola
+
+# Responsable del tratamiento de datos (sección 11): aparecen en /privacidad y /terminos.
+# Lo que falte se muestra como «[pendiente: …]» y lo advierte la preparación del lanzamiento.
+# LEGAL_ENTITY_NAME="Razón social"
+# LEGAL_ENTITY_ID="NIT 900.000.000-0"
+# LEGAL_ENTITY_ADDRESS="Dirección, ciudad"
+# LEGAL_CONTACT_EMAIL=datos@midominio.com   # también es el contacto de la página de inicio
+# LEGAL_CONTACT_PHONE="+57 ..."
 ```
 El límite global de la API (200 solicitudes / 15 min en producción) se cuenta **por estudiante autenticado** y, sin sesión, por IP. Así los estudiantes que comparten la red de un hospital no agotan un cupo común. Detrás de un proxy define `TRUST_PROXY` para que la IP sea la del cliente.
 
@@ -1269,10 +1326,10 @@ Microsoft 365 y Google Workspace restringen el SMTP con usuario y contraseña (e
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-El proyecto cuenta con un conjunto integral de **155 pruebas E2E automatizadas** organizadas en **40 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **160 pruebas E2E automatizadas** organizadas en **41 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 40 suites E2E (155 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 41 suites E2E (160 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1322,7 +1379,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (96 Tests / 25 Suites)
+### Matriz de Cobertura de Pruebas (160 Tests / 41 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1353,7 +1410,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **23** | **`23-enrollment-activation-and-access.test.js`** | **Matrícula, activación y acceso (API):** la matrícula no lleva contraseña y la cuenta pendiente no entra; el enlace de activación se valida (`token-info` con nombre sin títulos y correo enmascarado), rechaza contraseñas débiles, abre la sesión y no sirve dos veces; desactivar exige motivo, corta la sesión abierta y el login, bloquea enlaces y recordatorios, y reactivar lo devuelve, todo en la bitácora; las fechas de la promoción impiden entrar antes del inicio (la fecha individual lo reemplaza) y dejan el curso en modo consulta tras el cierre (progreso, partidas y examen → `403 COHORT_CLOSED`); «olvidé mi contraseña» responde igual exista o no el correo, envía activación o restablecimiento según el caso, y restablecer cierra las demás sesiones; la importación CSV valida fila por fila (repetidos, inválidos, existentes, promoción inexistente; comillas y `;`) y matricula solo las válidas; promociones con fechas validadas, nombre único, renombrado que arrastra a sus estudiantes y sellado que bloquea cambios y matrículas. |
 | **24** | **`24-admin-management-and-account-pages.test.js`** | **Páginas de acceso y gestión del admin (interfaz):** activación desde `/activar` hasta el registro biométrico; enlaces inválidos o incompletos con indicaciones; «¿Olvidaste tu contraseña?» y `/restablecer` de punta a punta hasta iniciar sesión; cuenta desactivada que ve el motivo al entrar; aviso de modo consulta con la promoción cerrada; crear y editar promociones desde el panel; ficha **⚙️ Gestionar** (editar, cambiar de promoción con motivo, enlace de acceso, desactivar y reactivar, historial) y su reflejo en la bitácora general; importación CSV con vista previa y matrícula de las filas válidas; y filtro por estado de la cuenta. |
 | **25** | **`25-smtp-delivery.test.js`** | **Entrega por SMTP real:** un servidor SMTP local (`smtp-server`) recibe lo que envía el transporte de la API con la configuración `SMTP_*`; comprueba la elección del modo (`smtp`/`log`) y del TLS según el puerto, la autenticación, remitente y destinatario, el asunto y que el enlace de activación llegue completo en HTML y texto, sin contraseñas; y que unas credenciales SMTP incorrectas hagan fallar el envío. |
-| **26** | **`26-course-structure-and-exam-rotation.test.js`** | **Malla de lanzamiento y examen sin preguntas repetidas:** el banco oficial (50 preguntas, 10 por categoría, sin repetidas; la correcta repartida 13/13/12/12 entre A–D y reproducible; un 50/50 que no delata a la correcta; la trampa anti-IA apunta a una incorrecta); el estándar de escenas del simulador (cada módulo es `ModuloNN` y cada minijuego, una de sus fases); reglas puras (selección de preguntas con bancos de 50, 25 y 5: sin repetir mientras queden sin ver y completando con las del intento más antiguo; un minijuego pendiente no admite partidas en producción y sí fuera de ella; la lista de contenido pendiente coincide con la configuración); todo minijuego exige una partida terminada, también los pendientes; 3 intentos del examen sin preguntas repetidas (solo las inevitables si el banco es menor), el 4.º rechazado y el historial `exam.history` con sus notas; reiniciar un intento abierto conserva sus preguntas y deja el anterior como `abandoned`; `/api/admin/launch-readiness` (solo admin) y la tarjeta del panel; y la práctica de un minijuego pendiente, «en desarrollo», que solo se finaliza tras una partida simulada. |
+| **26** | **`26-course-structure-and-exam-rotation.test.js`** | **Malla de lanzamiento y examen sin preguntas repetidas:** el banco oficial (50 preguntas, 10 por categoría, sin repetidas; la correcta repartida 13/13/12/12 entre A–D y reproducible; un 50/50 que no delata a la correcta; la trampa anti-IA apunta a una incorrecta); el estándar de escenas del simulador (cada módulo es `ModuloNN` y cada minijuego, una de sus fases); reglas puras (selección de preguntas con bancos de 50, 25 y 5: sin repetir mientras queden sin ver y completando con las del intento más antiguo; un minijuego pendiente no admite partidas en producción y sí fuera de ella; la lista de contenido pendiente coincide con la configuración); todo minijuego exige una partida terminada, también los pendientes; 3 intentos del examen sin preguntas repetidas (solo las inevitables si el banco es menor), el 4.º rechazado y el historial `exam.history` con sus notas; reiniciar un intento abierto conserva sus preguntas y deja el anterior como `abandoned`; `/api/admin/launch-readiness` (solo admin, con la verificación de los documentos legales) y la tarjeta del panel; y la práctica de un minijuego pendiente, «en desarrollo», que solo se finaliza tras una partida simulada. |
 | **27** | **`27-progress-tracking-and-student-detail.test.js`** | **Seguimiento del avance y ficha del estudiante:** reglas puras (fechas de ambos motores a ISO, mejor partida por nivel y luego por porcentaje, paso actual y cada alerta con sus excepciones: certificados, cuentas desactivadas y promociones que no están abiertas); `/api/admin/progress` con un estado conocido (avance 3/30, paso actual, mejor nivel y puntos por minijuego, alertas de minijuego difícil y de intentos agotados, «solo con alertas» sin cambiar los totales, paginación); `/api/admin/students/:id/detail` (30 pasos, partidas con su nivel, historial del examen, línea de tiempo ordenada, 404/400 y 403 para estudiantes); y en el panel, la pestaña de seguimiento y la ficha con sus partidas y su línea de tiempo. |
 | **28** | **`28-admin-course-preview.test.js`** | **Modo revisión del administrador:** por API, el admin marca un paso fuera de orden y recibe `{ preview: true }` sin que cambie su avance; juega un minijuego fuera de orden, la partida se registra como perfecta con 0 puntos; y el examen (`/start-exam`, `/questions`, `/submit-exam`, `/use-wildcard`) responde 403 `PREVIEW_MODE`. En el navegador: entra al curso desde el panel, ve el aviso de revisión, los pasos y el examen desbloqueados, juega una partida simulada sin botón de finalizar y ve el aviso del examen en lugar del botón para empezar. |
 | **29** | **`29-test-students.test.js`** | **Estudiantes de prueba:** se matriculan con `isTest` y se listan marcados, pero no cuentan en las métricas de la promoción, el resumen del seguimiento, el CSV ni el sello. Su certificado (con el estado copiado de un estudiante aprobado) no se valida en `/api/verify`, y el del estudiante real sí. Herramientas: con un estudiante real responden 409; llevar a `m2_v1` deja 6 pasos; copiar el estado de un estudiante con un video y una partida perfecta trae 2 pasos, la partida y sus puntos sin cambiar al origen; reiniciar vuelve a cero; todo queda en la bitácora con su motivo; se puede desmarcar la cuenta. En el panel: la marca y el indicador «+1 de prueba», y «Llevar a un paso» desde **⚙️ Gestionar**. |
@@ -1368,6 +1425,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **38** | **`38-video-resume.test.js`** | **Retomar videos.** Validación pura de la posición: redondeo, la posición cuenta como mínimo de lo visto y valores inválidos. Por la API: guarda la posición; hasta dónde llegó nunca baja al volver atrás; responde 400 para valores inválidos y pasos que no son videos, 403 para un video bloqueado, y el admin en revisión no guarda nada. En el curso: el video ofrece retomar en la posición guardada; moverse por lo ya visto se permite y más allá se bloquea; «Ver desde el inicio» quita el aviso. Abrir el curso sin reproducir no marca el video como empezado. |
 | **39** | **`39-free-practice.test.js`** | **Práctica libre.** Por la API: con el minijuego finalizado, una partida normal da 409 y la de práctica se crea. En un minijuego sin finalizar, la de práctica da 409. El resultado de práctica tiene nivel, pero 0 puntos y no toca el saldo; el estado del paso la informa aparte (`practiceAttempts`). El seguimiento y el resumen de la ficha no la cuentan, la ficha la lista con su marca, y «Mi progreso» la cuenta aparte, fuera del historial de puntos. En la práctica: «Practicar sin puntos» aparece con el minijuego finalizado, la partida se juega con la página que sustituye a Unity y el aviso dice que no suma. |
 | **40** | **`40-student-notifications.test.js`** | **Avisos del estudiante.** Textos y enlaces de cada aviso. Por la API: responder un reporte, reabrir un minijuego y conceder un intento del examen dejan tres avisos sin leer, en orden y con su enlace y su motivo. Se marcan uno o todos (ids inválidos dan 400) sin tocar los de otro estudiante. Enviar un refuerzo desde la bandeja deja el mensaje del coordinador. El admin recibe 403. En el curso: la campana muestra el número sin leer, el aviso con su motivo, y «Marcar todos como leídos» quita el contador. |
+| **41** | **`41-legal-and-consent.test.js`** | **Documentos legales y autorización de datos.** Los documentos tienen las secciones de ley; sin entorno muestran «[pendiente: …]» y con él los datos del responsable y el plazo de los registros de supervisión; un marcador desconocido es un error. `GET /api/legal` es público. El onboarding exige las dos casillas (400) y la versión vigente (409); la renovación registra la versión una sola vez y el admin no puede darla (403). Sin la autorización vigente, el descriptor facial y el inicio del examen dan 403. Desde la ficha, el admin elimina el dato biométrico con motivo: la autorización queda revocada, en la bitácora y en la línea de tiempo, y el estudiante vuelve al registro. El pie de página lleva a `/privacidad` y `/terminos` (con el aviso de borrador) y en el curso el aviso de renovación bloquea hasta aceptar las dos casillas. Las suites 09, 15 y 16 registran al estudiante con las dos casillas y la versión vigente. |
 
 ---
 
@@ -1533,6 +1591,9 @@ Regla general: **cada rama tiene una sola función y desaparece cuando la cumple
 | `v0.3.0` | Fase 1: promociones, matrícula por enlace, gestión de cuentas, correo y bitácora. Incluye la migración a `@vladmandic/face-api` (PR #5) y la reparación de `main` tras ese merge |
 | `v0.4.0` | Fase 2: malla de 30 pasos, todo minijuego con partida obligatoria, examen sin preguntas repetidas, preparación del lanzamiento, seguimiento del avance por promoción y ficha del estudiante |
 | `v0.5.0` | Fase 3: modo revisión del administrador en el curso y estudiantes de prueba (fuera de estadísticas, actas, CSV, sellos y verificación; reiniciar, llevar a un paso y copiar el estado). Incluye la corrección de las clases CSS que faltaban |
+| `v0.6.0` | Fase 4: «Reportar un problema» con bandeja de casos del admin, reintentos auditados (reabrir pasos y conceder intentos del examen) y detalle de errores de las partidas del simulador |
+| `v0.7.0` | Fase 5: bandeja de alertas del admin (posponer, descartar, historial) y correos de refuerzo aprobados por el admin (vista previa, envío en grupo, plantillas editables y límite por estudiante) |
+| `v0.8.0` | Fase 6: experiencia del estudiante (correcciones de cámara y móvil, «Mi progreso» con historial de puntos, preguntas frecuentes, videos que retoman donde quedó el estudiante con subtítulos, práctica libre de los minijuegos finalizados y avisos dentro de la plataforma) |
 
 ### 16.4 Auditoría rápida
 * `git branch -a` y `git worktree list`: fuera de una tarea en curso solo debe aparecer `main`.

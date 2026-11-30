@@ -2362,6 +2362,7 @@ main {
   padding: 18px 24px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 12px;
   background: rgba(11, 17, 32, 0.6);
@@ -3199,5 +3200,116 @@ main {
     left: 12px;
     right: 12px;
     width: auto;
+  }
+}
+
+/* Documentos legales y autorización de datos (Fase 7) */
+.legal-doc {
+  max-width: 780px;
+  margin: 0 auto;
+  line-height: 1.65;
+}
+
+.legal-doc p,
+.legal-doc li {
+  color: var(--text-secondary);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.legal-doc ul {
+  padding-left: 22px;
+  margin: 8px 0 12px;
+}
+
+.legal-doc li + li {
+  margin-top: 6px;
+}
+
+.legal-draft-banner {
+  border: 1px solid rgba(255, 179, 0, 0.45);
+  background: rgba(255, 179, 0, 0.08);
+  color: var(--accent-amber);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+
+.legal-toc {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  margin-bottom: 32px;
+}
+
+.legal-toc ol {
+  margin: 0;
+  padding-left: 22px;
+  columns: 2;
+  column-gap: 32px;
+}
+
+.legal-toc a {
+  color: var(--accent-cyan);
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.legal-toc a:hover {
+  text-decoration: underline;
+}
+
+.legal-section {
+  margin-bottom: 28px;
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+.legal-section h2 {
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.consent-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.consent-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.consent-option .habeas-checkbox {
+  flex-shrink: 0;
+}
+
+.consent-note,
+.consent-links {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.consent-links a {
+  color: var(--accent-cyan);
+}
+
+@media (max-width: 640px) {
+  .legal-toc ol {
+    columns: 1;
+  }
+
+  /* En pantallas angostas los botones del pie de un modal ocupan el ancho y pasan a otra línea */
+  .modal-footer > .btn {
+    flex: 1 1 auto;
   }
 }

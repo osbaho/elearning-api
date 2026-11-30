@@ -41,6 +41,7 @@ export const ACTION_LABELS = {
   'case.resolve': 'Resolvió un reporte del estudiante',
   'case.reject': 'Cerró sin cambios un reporte del estudiante',
   'student.reopen': 'Reabrió un paso del curso (reintento autorizado)',
+  'student.biometric_revoked': 'Eliminó el dato biométrico (autorización revocada)',
   'alert.postpone': 'Pospuso una alerta del seguimiento',
   'alert.dismiss': 'Descartó una alerta del seguimiento',
   'alert.send': 'Envió un correo de refuerzo',
@@ -130,5 +131,9 @@ export function describeDetails(details) {
   if (details.caseId) return `Reporte #${details.caseId}${details.stepId ? ` (${details.stepId})` : ''}`;
   if (details.stepId) return `Paso ${details.stepId} (${details.completedSteps} completados)`;
   if (details.sourceEmail) return `Desde ${details.sourceEmail}: ${details.steps} pasos, ${details.attempts} partidas`;
+  if ('hadDescriptor' in details) {
+    return `${details.hadDescriptor ? 'Vector facial eliminado' : 'Sin vector facial registrado'}` +
+      (details.consentVersion ? ` · autorización revocada (versión ${details.consentVersion})` : '');
+  }
   return '';
 }

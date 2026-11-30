@@ -6,6 +6,7 @@ import { apiRequest, formatDateTime, formatDay } from '../../../../lib/api';
 import { courseModules } from '../../../../lib/courseConfig';
 import { CASE_CATEGORIES, CASE_STATUS_INFO } from '../../../../lib/supportCases';
 import ReopenControl from './ReopenControl';
+import BiometricRevocationControl from './BiometricRevocationControl';
 import {
   ACCESS_STATE, ACTION_LABELS, ALERT_INFO, EMAIL_STATUS, EXAM_ATTEMPT_STATUS, INCIDENT_LABELS, TIER_INFO,
   accountStatus, alertText, currentStepLabel, describeDetails, stepLabel,
@@ -13,6 +14,19 @@ import {
 
 const fmt = (value, digits = 0) => (value === null || value === undefined ? '—' : Number(value).toFixed(digits));
 const when = (iso) => (iso ? formatDateTime(iso) : '—');
+
+// Cómo quedó registrada cada aceptación de los documentos legales (Fase 7)
+const CONSENT_SOURCE = { onboarding: 'en su registro', renewal: 'al renovar' };
+
+/** Estado de la autorización del tratamiento de datos en una línea. */
+function consentSummary(consent) {
+  if (consent.upToDate) return `✅ Vigente: aceptó la versión ${consent.acceptedVersion} el ${when(consent.acceptedAt)}`;
+  if (consent.acceptedVersion) {
+    return `⏳ Aceptó la versión ${consent.acceptedVersion}; debe aceptar la vigente (${consent.requiredVersion}) en su próximo ingreso`;
+  }
+  if (consent.revokedAt) return `🚫 Revocada el ${when(consent.revokedAt)}`;
+  return '⏳ Sin registro: se le pedirá aceptar los documentos en su próximo ingreso';
+}
 
 /** Texto de un evento de la línea de tiempo (el servidor manda el tipo y sus datos). */
 function timelineText(e) {
@@ -39,6 +53,8 @@ function timelineText(e) {
     case 'admin_action': return `🛡️ ${e.adminName}: ${ACTION_LABELS[e.action] || e.action}${e.reason ? ` — ${e.reason}` : ''}`;
     case 'case_opened': return `🛟 Reportó un problema (#${e.caseId}, ${CASE_CATEGORIES[e.category] || e.category}${e.stepId ? `, ${e.stepId}` : ''})`;
     case 'case_closed': return `📨 El reporte #${e.caseId} quedó ${(CASE_STATUS_INFO[e.status]?.label || e.status).toLowerCase()}`;
+    case 'consent_accepted': return `📄 Aceptó los términos y la autorización de datos (versión ${e.version}, ${CONSENT_SOURCE[e.source] || e.source})`;
+    case 'consent_revoked': return `🗑️ Se revocó la autorización (versión ${e.version}) y se eliminó el dato biométrico`;
     default: return e.kind;
   }
 }
@@ -343,6 +359,32 @@ export default function StudentDetailView({ studentId }) {
                 ))}
               </tbody>
             </table>
+          )}
+        </div>
+      </div>
+
+      {/* Autorización del tratamiento de datos y dato biométrico (Fase 7) */}
+      <div className="detail-section">
+        <h2 className="title-sm text-cyan mb-12">Autorización de datos</h2>
+        <div className="card p-16" id="detail-consent" data-up-to-date={student.consent.upToDate ? 'true' : 'false'}>
+          <div className="text-sm" id="detail-consent-status">{consentSummary(student.consent)}</div>
+          <div className="text-xs text-secondary mt-4" id="detail-biometric">
+            Dato biométrico: {student.hasFaceDescriptor ? 'registrado (vector facial cifrado)' : 'no registrado'}
+          </div>
+          {student.consent.history.length > 0 && (
+            <ul className="text-xs mt-8 mb-0" id="detail-consent-history">
+              {student.consent.history.map((h, index) => (
+                <li key={`${h.acceptedAt}-${index}`}>
+                  Versión {h.version} · {CONSENT_SOURCE[h.source] || h.source} · {when(h.acceptedAt)}
+                  {h.revokedAt ? ` · revocada el ${when(h.revokedAt)}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+          {(student.hasFaceDescriptor || student.consent.acceptedVersion) && (
+            <div className="mt-12">
+              <BiometricRevocationControl studentId={student.id} onDone={reload} />
+            </div>
           )}
         </div>
       </div>

@@ -4,6 +4,7 @@ import { MAX_EXAM_ATTEMPTS, isExamPassingScore, maxAttemptsFor } from '../config
 import { accessStateFor, todayIso } from './access.js';
 import { caseDto } from './supportCases.js';
 import { readErrorDetail } from './simulatorErrors.js';
+import { consentStatus } from './consent.js';
 
 /**
  * Seguimiento del avance (Fase 2): por estudiante, avance y paso actual, mejor resultado de cada
@@ -354,7 +355,8 @@ export async function loadStudentDetail(
 
   const [student] = await db.all(
     `SELECT id_type, id_number, institution, is_onboarded, created_at, password_set_at, last_login_at,
-            start_date, deactivated_at, deactivation_reason, proctoring_incidents, focus_violations
+            start_date, deactivated_at, deactivation_reason, proctoring_incidents, focus_violations,
+            CASE WHEN face_descriptor IS NULL THEN 0 ELSE 1 END AS has_face_descriptor
        FROM students WHERE id = ?`,
     [studentId]
   );
@@ -382,6 +384,11 @@ export async function loadStudentDetail(
   );
   const cases = (await db.all('SELECT * FROM support_cases WHERE student_id = ? ORDER BY id DESC', [studentId]))
     .map((row) => caseDto(row));
+  // Autorizaciones del tratamiento de datos (Fase 7), de la más antigua a la más reciente
+  const consents = await db.all(
+    'SELECT version, source, accepted_at, revoked_at FROM data_consents WHERE student_id = ? ORDER BY id',
+    [studentId]
+  );
 
   const completedAt = new Map(progress.map((p) => [p.module_id, toIso(p.completed_at)]));
   const viewedAt = new Map(views.map((v) => [v.step_id, toIso(v.started_at)]));
@@ -467,6 +474,10 @@ export async function loadStudentDetail(
   for (const a of adminActions) {
     push(a.createdAt, 'admin_action', { action: a.action, adminName: a.adminName, reason: a.reason || null });
   }
+  for (const c of consents) {
+    push(c.accepted_at, 'consent_accepted', { version: c.version, source: c.source });
+    if (c.revoked_at) push(c.revoked_at, 'consent_revoked', { version: c.version });
+  }
   timeline.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0));
 
   return {
@@ -484,6 +495,16 @@ export async function loadStudentDetail(
       deactivationReason: student.deactivation_reason || null,
       proctoringIncidents: Number(student.proctoring_incidents) || 0,
       focusViolations: Number(student.focus_violations) || 0,
+      hasFaceDescriptor: Boolean(Number(student.has_face_descriptor)),
+      consent: {
+        ...consentStatus(consents[consents.length - 1]),
+        history: consents.map((c) => ({
+          version: c.version,
+          source: c.source,
+          acceptedAt: toIso(c.accepted_at),
+          revokedAt: toIso(c.revoked_at),
+        })),
+      },
     },
     steps,
     exam: {

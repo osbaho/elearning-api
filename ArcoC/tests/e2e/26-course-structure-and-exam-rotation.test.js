@@ -220,7 +220,9 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
     expect(check.minigames.pending).toEqual(minigames);
     expect(check.minigames.detail).toBe(`${15 - minigames.length} de 15 disponibles`);
     expect(check.question_bank.target).toBe(50);
-    expect(body.ready).toBe(videos.length === 0 && minigames.length === 0 && check.question_bank.count >= 50);
+    // Fase 7: los documentos legales (borrador y datos del responsable) también cuentan
+    expect(check.legal).toMatchObject({ label: 'Documentos legales' });
+    expect(body.ready).toBe(videos.length === 0 && minigames.length === 0 && check.question_bank.count >= 50 && check.legal.ok);
 
     // Solo para administradores
     const student = await studentApi('malla_30_pasos@test.com', 'Malla2026!');
@@ -234,7 +236,8 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
     await expect(card).toBeVisible({ timeout: 15000 });
     await expect(card).toHaveAttribute('data-ready', body.ready ? 'true' : 'false');
     if (!body.ready) {
-      await expect(card.locator('[data-check]')).toHaveCount(3);
+      await expect(card.locator('[data-check]')).toHaveCount(4);
+      await expect(card.locator('[data-check="legal"]')).toContainText(check.legal.detail);
       await expect(card.locator('[data-check="minigames"]')).toContainText(check.minigames.detail);
       if (minigames.length > 0) {
         await page.click('#btn-toggle-pending-content');

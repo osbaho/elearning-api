@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { loadFaceApi } from '../../lib/faceApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useLegalInfo } from '../../lib/legal';
+import ConsentFields from '../../components/ConsentFields';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -18,7 +20,10 @@ export default function OnboardingPage() {
     id_number: '',
     institution: ''
   });
-  const [habeasData, setHabeasData] = useState(false);
+  // Fase 7: términos, política de datos y autorización del dato biométrico (versión de GET /api/legal)
+  const { info: legal, error: legalError, reload: reloadLegal } = useLegalInfo();
+  const [consent, setConsent] = useState({ acceptTerms: false, acceptBiometric: false });
+  const consentReady = Boolean(legal) && consent.acceptTerms && consent.acceptBiometric;
 
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [faceDescriptor, setFaceDescriptor] = useState(null);
@@ -77,8 +82,8 @@ export default function OnboardingPage() {
       addToast('Por favor, completa todos los campos requeridos', 'error');
       return;
     }
-    if (!habeasData) {
-      addToast('Debes aceptar la política de tratamiento de datos para continuar', 'error');
+    if (!consentReady) {
+      addToast('Debes aceptar los términos, la política de datos y la autorización del dato biométrico para continuar', 'error');
       return;
     }
     setStep(2);
@@ -152,7 +157,10 @@ export default function OnboardingPage() {
         credentials: 'include',
         body: JSON.stringify({
           ...formData,
-          face_descriptor: faceDescriptor
+          face_descriptor: faceDescriptor,
+          accept_terms: consent.acceptTerms,
+          accept_biometric: consent.acceptBiometric,
+          legal_version: legal?.version
         })
       });
 
@@ -161,7 +169,14 @@ export default function OnboardingPage() {
         await checkSession();
         router.push('/course');
       } else {
-        addToast('Error al guardar tus datos', 'error');
+        const data = await res.json().catch(() => ({}));
+        addToast(data.error || 'Error al guardar tus datos', 'error');
+        // Los documentos cambiaron mientras se registraba: vuelve a leer y aceptar la versión vigente
+        if (data.code === 'LEGAL_VERSION_OUTDATED' || data.code === 'CONSENT_REQUIRED') {
+          setConsent({ acceptTerms: false, acceptBiometric: false });
+          reloadLegal();
+          setStep(1);
+        }
       }
     } catch (err) {
       addToast('Error de conexión', 'error');
@@ -225,26 +240,18 @@ export default function OnboardingPage() {
               </div>
             </div>
 
-            <div className="mb-24 p-16 bg-dark-light border-cyan-transparent radius-lg">
-              <div className="text-sm text-secondary lh-15 mb-12">
-                <strong className="text-light d-block mb-4">Tratamiento de Datos Personales (Ley 1581 de 2012)</strong>
-                Autorizo de manera voluntaria, previa y explícita el tratamiento de mis datos personales y biométricos. 
-                Entiendo que mi perfil facial será convertido en un vector matemático anónimo e irreversible, utilizado única y 
-                exclusivamente para validar mi identidad mediante inteligencia artificial durante las evaluaciones del curso, garantizando 
-                la transparencia y validez de la certificación en Colombia.
-              </div>
-              <label className="flex items-center justify-center w-full gap-12 cursor-pointer pt-12 border-t border-cyan-transparent">
-                <input 
-                  type="checkbox" 
-                  checked={habeasData}
-                  onChange={(e) => setHabeasData(e.target.checked)}
-                  className="habeas-checkbox"
-                />
-                <span className="text-light font-bold">Acepto</span>
-              </label>
+            <div className="mb-24 p-16 bg-dark-light border-cyan-transparent radius-lg" id="onboarding-consent">
+              <strong className="text-light d-block mb-8">Tratamiento de datos personales (Ley 1581 de 2012)</strong>
+              {legal ? (
+                <ConsentFields consent={legal.consent} value={consent} onChange={setConsent} />
+              ) : (
+                <div className="text-sm text-secondary" id="onboarding-consent-loading">
+                  {legalError ? `No pudimos cargar los términos: ${legalError}. Recarga la página.` : 'Cargando los términos…'}
+                </div>
+              )}
             </div>
 
-            <button type="submit" className="btn btn-primary w-full text-lg py-12" disabled={!habeasData}>
+            <button type="submit" className="btn btn-primary w-full text-lg py-12" id="btn-onboarding-continue" disabled={!consentReady}>
               Continuar a Registro Biométrico ▶
             </button>
           </form>
