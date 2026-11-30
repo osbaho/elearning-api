@@ -333,6 +333,8 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** hacer la lectura con `FOR UPDATE` dentro de la transacción y abortar si `exam_in_progress = 0`.
 
 ### Q-01 🟡 Peso del repositorio
+**✅ Corregido en parte:** las macros de `Simulador_ArcoEnC_M01/.gitattributes` quedan expandidas en cada línea, así que los atributos de Unity se aplican (escenas y assets con LF y `unityyamlmerge`, binarios sin conversión) y desaparece el aviso de Git. La renormalización no cambió ningún archivo. Siguen pendientes las imágenes duplicadas y Git LFS.
+
 **Problemas:**
 - `ArcoC/public/images` y `ArcoC/client/public/images` son copias idénticas (12 MB cada una).
 - `ArcoC/public/screenshots` suma 3,8 MB de capturas.
@@ -341,6 +343,8 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** dejar una sola fuente de las imágenes (o un script que copie) y considerar Git LFS para los binarios del curso y de Unity. El `.gitattributes` de Unity ya declara macros LFS, pero Git avisa que no están permitidas en subdirectorios: sus atributos no se están aplicando.
 
 ### Q-02 🟡 Dependencias de Unity sin versión fijada
+**✅ Corregido:** `com.atteneder.gltfast` y `com.cysharp.unitask` quedan fijados (`#<commit>`) en el commit exacto que ya resolvía `packages-lock.json`, así que no cambia lo que se compila. `com.unity.pipeline` (experimental) y `com.unity.collab-proxy` siguen: quitarlos hay que validarlo en el editor de Unity.
+
 **Dónde:** `Packages/manifest.json`.
 
 **Problema:** `com.atteneder.gltfast` y `com.cysharp.unitask` apuntan a la rama por defecto de Git. Hay además un paquete experimental (`com.unity.pipeline 0.8.0-exp.1`) y `com.unity.collab-proxy`, que no se usa.
