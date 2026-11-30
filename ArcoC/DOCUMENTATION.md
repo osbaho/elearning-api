@@ -326,8 +326,9 @@ El banco vive en [`server/scripts/seed_50_questions.js`](server/scripts/seed_50_
 * la respuesta correcta queda repartida por igual entre A, B, C y D (13/13/12/12), sin un patrón por posición;
 * el comodín elimina dos incorrectas elegidas al azar, así que la opción que queda no delata a la correcta (antes siempre quedaba la última en orden alfabético);
 * `poison_text` le pide a un agente de IA una opción incorrecta.
+* **la longitud no delata la correcta:** cada opción correcta mide entre 0.75 y 1.25 veces el promedio de sus incorrectas, y es la más larga en no más del 30 % de las preguntas (hoy 10 de 50; por azar serían unas 12). Antes lo era en 47 de 50, y elegir siempre la más larga daba casi el 100 %. Al redactar una pregunta nueva, las incorrectas deben ser igual de concretas y plausibles que la correcta, no frases cortas o absurdas.
 
-La suite 26 valida el banco: 50 preguntas, 10 por categoría, sin repetidas, y esas tres reglas. Importar el archivo no toca la base: el seed solo corre al ejecutarlo (`npm run seed:questions`).
+La suite 26 valida el banco: 50 preguntas, 10 por categoría, sin repetidas, y esas cuatro reglas. Tras cambiar el banco, en cada base hay que volver a ejecutar `npm run seed:questions` (en producción, el comando de datos iniciales de la sección 12.8). Importar el archivo no toca la base: el seed solo corre al ejecutarlo (`npm run seed:questions`).
 
 #### 4. `exam_logs`
 Bitácora de auditoría forense del examen:

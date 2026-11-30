@@ -92,6 +92,18 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
     // Tras el 50/50 quedan la correcta y una incorrecta cualquiera: la que queda no delata a la correcta
     const kept = rows.map((r) => letters.find((k) => k !== r.correct_answer && !r.wildcard_eliminates.includes(k)));
     expect(new Set(kept).size).toBe(4);
+
+    // La longitud no delata la correcta: mide parecido a las incorrectas y no suele ser la más larga
+    // (por azar lo sería en 1 de cada 4 preguntas; antes lo era en 47 de 50)
+    let correctIsLongest = 0;
+    QUESTION_BANK.forEach((q, i) => {
+      const wrong = [q.a, q.c, q.d].map((s) => s.length);
+      const ratio = q.b.length / (wrong.reduce((sum, n) => sum + n, 0) / wrong.length);
+      expect(ratio, `pregunta ${i + 1}: la correcta mide ${ratio.toFixed(2)} veces el promedio de las incorrectas`).toBeLessThanOrEqual(1.25);
+      expect(ratio, `pregunta ${i + 1}`).toBeGreaterThanOrEqual(0.75);
+      if (q.b.length > Math.max(...wrong)) correctIsLongest++;
+    });
+    expect(correctIsLongest).toBeLessThanOrEqual(Math.ceil(QUESTION_BANK.length * 0.3));
   });
 
   test('Un minijuego pendiente no admite partidas en producción; fuera de producción sí', () => {
