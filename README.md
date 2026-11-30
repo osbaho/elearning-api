@@ -51,6 +51,10 @@ El backend queda en `http://localhost:5000` y el frontend en `http://localhost:3
 Desde `ArcoC/`:
 
 ```bash
+npm run test:unit
+```
+
+```bash
 npm test
 ```
 
@@ -58,10 +62,11 @@ npm test
 npm run test:pg
 ```
 
+- `test:unit`: lógica pura del servidor (`tests/unit/`), en segundos y sin levantar servidores.
 - `npm test`: suite E2E sobre SQLite. Levanta sus propios servidores.
 - `test:pg`: la misma suite sobre un PostgreSQL desechable.
 
-El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre el lint y las dos suites E2E en cada PR.
+El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre el lint, las pruebas unitarias y las dos suites E2E en cada PR.
 
 ## Flujo de trabajo con Git
 
