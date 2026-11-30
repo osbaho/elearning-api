@@ -747,6 +747,7 @@ El monitor en vivo solo vigila los sockets que abre el navegador: antes, quien e
 * **Límite conocido:** la detección del rostro y la comparación con el descriptor siguen en el navegador, y el servidor confía en lo que declara. Un cliente modificado puede fingir los latidos. Para cerrarlo haría falta verificar en el servidor (por ejemplo, instantáneas periódicas revisables), pendiente de decisión.
 
 ### Tolerancia y Estados del Monitor en Servidor (Cada 10 segundos)
+* **Una sola instancia:** el monitor vive en la memoria del proceso del backend. Por eso el backend no se escala a varias réplicas (sección 12).
 * **Advertencia Temprana (15 segundos):** Si transcurren más de 15 segundos sin recibir un latido (pero menos de 30s), el servidor emite `'proctoring_warning'`. La interfaz del estudiante despliega un banner de aviso preventivo en la barra lateral para corregir su conexión o postura.
 * **Pérdida Crítica de Señal (30 segundos):** Si la desconexión supera los 30 segundos, se suspende el examen de forma permanente emitiendo `'exam_suspended'`, incrementando `proctoring_incidents`, registrando el evento `PROCTORING_EXPIRED` y **cerrando el intento en el servidor** (ya no se puede enviar por la API). El intento se cierra y la incidencia se registra en la base **antes** de avisar al cliente: con PostgreSQL, que escribe de forma asíncrona, el aviso salía primero y el cliente alcanzaba a enviar el examen con el intento abierto.
 * **Infracción de Identidad o Ausencia Facial:** Si se detecta ausencia de rostro o discrepancia biométrica, se incrementa un contador de violación (`violationCount`). Se requiere confirmar la infracción durante **3 ciclos continuos (30 segundos)** para suspender el examen definitivamente, previniendo falsos positivos por parpadeos o movimientos rápidos.
@@ -1168,7 +1169,16 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 
 ## 12. Infraestructura, Docker y Despliegue
 
-La solución está preparada para despliegues contenerizados mediante Docker y Kubernetes:
+La solución se despliega en contenedores Docker, en **un solo servidor** (§12.8).
+
+> **El backend debe correr en una sola instancia (auditoría 2026-11-30, A-01).** Tres piezas viven en la memoria del proceso:
+> * el monitor de supervisión del examen (`activeExams` en `server.js`), que asocia cada socket con su estudiante y suspende el examen si se pierden los latidos;
+> * los límites de solicitudes (`express-rate-limit` con su almacén en memoria);
+> * la caché de sesiones de los medios (`/internal/media-access`).
+>
+> Con dos o más réplicas detrás de un balanceador, un socket y su monitor podrían quedar en procesos distintos y cada réplica llevaría su propia cuenta de solicitudes. No escales el servicio `backend` (`docker compose … --scale backend=2`, réplicas en Kubernetes) sin antes mover ese estado a un almacén compartido: el adaptador de Redis de Socket.IO y un almacén Redis para los límites.
+>
+> **Qué pasa al reiniciar el backend** (despliegue, caída o `uncaughtException`): el monitor en vivo arranca vacío y los exámenes abiertos dejan de vigilarse en vivo. Los navegadores reconectan el socket y reabren la supervisión con `start_exam`, y la supervisión registrada en el intento (sección 8) sigue exigiendo latidos continuos para calificar. Un reinicio de más de 60 s deja esos intentos sin poder calificarse (`PROCTORING_GAP`): reinicia el backend cuando no haya exámenes en curso. La migración 15 cubre el caso del despliegue que agrega la supervisión registrada.
 
 ### 1. Variables de Entorno del Backend (`.env`)
 ```bash
