@@ -496,4 +496,14 @@ export const MIGRATIONS = [
       );
     },
   },
+  {
+    version: 16,
+    name: 'comodines_del_intento',
+    // Auditoría 2026-11-30, S-06: comodines 50/50 ya usados en el intento, como JSON
+    // { "<id de pregunta>": ["a", "c"] }. Repetir el comodín sobre la misma pregunta devuelve las
+    // mismas opciones sin volver a cobrar, y al recargar la página se restauran.
+    async up(db) {
+      await db.addColumnIfMissing('exam_attempts', 'wildcards_used', 'TEXT');
+    },
+  },
 ];

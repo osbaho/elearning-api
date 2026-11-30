@@ -74,11 +74,34 @@ async function getOpenAttempt(studentId, db = { get }) {
   const questionIds = parseQuestionIds(student.exam_question_ids);
   if (!questionIds) return null;
   const row = await db.get(
-    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required
+    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required, wildcards_used
        FROM exam_attempts WHERE student_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1`,
     [studentId]
   );
   return { questionIds, row: row || null };
+}
+
+/** Opciones que elimina el comodín de una pregunta ('ac', 'a,c' o '["a","c"]' → ['a', 'c']). */
+function parseWildcardEliminates(value) {
+  let options = [];
+  if (typeof value === 'string' && value.startsWith('[')) {
+    try { options = JSON.parse(value); } catch { options = []; }
+  } else if (typeof value === 'string' && value.includes(',')) {
+    options = value.split(',').map((s) => s.trim().toLowerCase());
+  } else if (typeof value === 'string') {
+    options = value.toLowerCase().replace(/[^a-d]/g, '').split('');
+  }
+  return [...new Set((Array.isArray(options) ? options : []).filter((opt) => VALID_ANSWERS.includes(opt)))];
+}
+
+/** Comodines ya usados en el intento: { idPregunta: ['a', 'c'] } (exam_attempts.wildcards_used). */
+function parseWildcardsUsed(value) {
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
 }
 
 /** true si el intento abierto ya pasó su hora límite (más el margen de red). */
@@ -127,7 +150,11 @@ router.get('/questions', authenticateToken, rejectPreviewUser, async (req, res) 
     }
 
     const byId = new Map((await getQuestionBank()).map(q => [q.id, q]));
-    res.json(attempt.questionIds.map(id => byId.get(id)).filter(Boolean));
+    // Comodines ya usados en este intento: la página los restaura al recargar
+    const used = parseWildcardsUsed(attempt.row?.wildcards_used);
+    res.json(attempt.questionIds.map(id => byId.get(id)).filter(Boolean).map(q => (
+      used[q.id] ? { ...q, eliminated_options: used[q.id] } : q
+    )));
   } catch (err) {
     res.status(500).json({ error: 'Error del servidor' });
   }
@@ -206,20 +233,31 @@ router.post('/use-wildcard', authenticateToken, rejectPreviewUser, requireOpenAc
       return res.status(400).json({ error: 'question_id debe ser un entero positivo.' });
     }
 
+    const lockClause = getPgPool() ? ' FOR UPDATE' : '';
     const result = await withTransaction(async (tx) => {
-      const student = await tx.get('SELECT id, reserve_points FROM students WHERE id = ?', [studentId]);
+      // Fila del estudiante bloqueada (PostgreSQL): dos comodines simultáneos no leen el mismo saldo
+      // ni lo dejan en negativo (auditoría 2026-11-30, S-06)
+      const student = await tx.get(`SELECT id, reserve_points FROM students WHERE id = ?${lockClause}`, [studentId]);
       if (!student) throw new Error('Estudiante no encontrado');
+
+      const question = await tx.get('SELECT wildcard_eliminates FROM questions WHERE id = ?', [qId]);
+      if (!question) throw new Error('Pregunta no encontrada');
+
+      // Idempotente: repetir el comodín sobre una pregunta ya resuelta en el intento abierto (doble
+      // clic, reintento de red) devuelve las mismas opciones sin volver a cobrar, aunque ya no
+      // queden puntos
+      const attempt = await getOpenAttempt(studentId, tx);
+      const used = parseWildcardsUsed(attempt?.row?.wildcards_used);
+      if (attempt && !isAttemptExpired(attempt) && used[qId]) {
+        return { eliminate_options: used[qId], reservePoints: student.reserve_points, alreadyUsed: true };
+      }
 
       if (student.reserve_points < WILDCARD_COST) {
         throw new Error(`Puntos insuficientes. Actual: ${student.reserve_points}, Requerido: ${WILDCARD_COST}`);
       }
 
-      const question = await tx.get('SELECT wildcard_eliminates FROM questions WHERE id = ?', [qId]);
-      if (!question) throw new Error('Pregunta no encontrada');
-
       // El comodín solo se usa dentro de un intento y sobre una de sus preguntas: fuera del examen
       // serviría para descubrir opciones incorrectas de cualquier pregunta del banco.
-      const attempt = await getOpenAttempt(studentId, tx);
       if (!attempt) {
         const err = new Error(NO_OPEN_ATTEMPT);
         err.statusCode = 409;
@@ -236,30 +274,35 @@ router.post('/use-wildcard', authenticateToken, rejectPreviewUser, requireOpenAc
         throw err;
       }
 
-      await tx.run('UPDATE students SET reserve_points = reserve_points - ? WHERE id = ?', [WILDCARD_COST, studentId]);
+      // El descuento exige saldo suficiente también en la propia sentencia: nunca queda negativo
+      await tx.run(
+        'UPDATE students SET reserve_points = reserve_points - ? WHERE id = ? AND reserve_points >= ?',
+        [WILDCARD_COST, studentId, WILDCARD_COST]
+      );
+      const updated = await tx.get('SELECT reserve_points FROM students WHERE id = ?', [studentId]);
+      if (Number(updated.reserve_points) !== Number(student.reserve_points) - WILDCARD_COST) {
+        throw new Error(`Puntos insuficientes. Actual: ${updated.reserve_points}, Requerido: ${WILDCARD_COST}`);
+      }
       await tx.run(
         'INSERT INTO exam_logs (student_id, event_type, detail) VALUES (?, ?, ?)',
         [studentId, 'WILDCARD_USED', `50/50 on question ${qId}, -${WILDCARD_COST} pts`]
       );
 
-      const updated = await tx.get('SELECT reserve_points FROM students WHERE id = ?', [studentId]);
-      
-      let eliminateOptions = [];
-      if (question.wildcard_eliminates) {
-        if (typeof question.wildcard_eliminates === 'string' && question.wildcard_eliminates.startsWith('[')) {
-          try { eliminateOptions = JSON.parse(question.wildcard_eliminates); } catch (e) {}
-        } else if (typeof question.wildcard_eliminates === 'string' && question.wildcard_eliminates.includes(',')) {
-          eliminateOptions = question.wildcard_eliminates.split(',').map(s => s.trim().toLowerCase());
-        } else if (typeof question.wildcard_eliminates === 'string') {
-          eliminateOptions = question.wildcard_eliminates.toLowerCase().replace(/[^a-d]/g, '').split('');
-        }
-        eliminateOptions = [...new Set(eliminateOptions.filter(opt => ['a', 'b', 'c', 'd'].includes(opt)))];
+      const eliminateOptions = parseWildcardEliminates(question.wildcard_eliminates);
+      if (attempt.row) {
+        await tx.run(
+          `UPDATE exam_attempts SET wildcards_used = ? WHERE id = ?`,
+          [JSON.stringify({ ...used, [qId]: eliminateOptions }), attempt.row.id]
+        );
       }
-      
-      return { eliminate_options: eliminateOptions, reservePoints: updated.reserve_points };
+
+      return { eliminate_options: eliminateOptions, reservePoints: updated.reserve_points, alreadyUsed: false };
     });
 
-    res.json({ success: true, eliminate_options: result.eliminate_options, newBalance: result.reservePoints, reservePoints: result.reservePoints });
+    res.json({
+      success: true, eliminate_options: result.eliminate_options, newBalance: result.reservePoints,
+      reservePoints: result.reservePoints, alreadyUsed: result.alreadyUsed,
+    });
   } catch (err) {
     if (err.statusCode) {
       return res.status(err.statusCode).json({ error: err.message });
@@ -512,13 +555,16 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
       );
       await tx.run(
         `INSERT INTO exam_attempts (student_id, attempt_number, question_ids, question_count, status, started_at,
-                                    deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required)
-         VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?, ?)`,
+                                    deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required,
+                                    wildcards_used)
+         VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?, ?, ?)`,
         [
           studentId, Number(last?.n || 0) + 1, JSON.stringify(questionIds), questionIds.length, startedAt, deadlineAt,
           inherited?.proctoring_first_ms ?? null, inherited?.proctoring_last_ms ?? null, inherited?.proctoring_max_gap_ms ?? null,
           // Un intento exento por la migración 15 lo sigue siendo al reiniciarlo (mismo plazo)
           inherited && Number(inherited.proctoring_required) === 0 ? 0 : 1,
+          // Los comodines ya pagados siguen valiendo en las mismas preguntas
+          inherited?.wildcards_used ?? null,
         ]
       );
       await tx.run(
