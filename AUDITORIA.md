@@ -397,6 +397,8 @@ Puntos de `DOCUMENTATION.md` que no coinciden con el código:
 - El README raíz tiene una sola línea. Convendría resumir allí el contexto de la §1 de este informe y enlazar `ArcoC/DOCUMENTATION.md`.
 
 ### Q-04 ⚪ Estrategia de pruebas
+**✅ Corregido:** `npm run test:unit` (`tests/unit/`, `node --test`) prueba la lógica pura en segundos: 13 pruebas sobre Puntos de Reserva, selección de preguntas, reglas y hora límite del examen, malla, ventana de acceso, videos, errores del simulador, CSV y `convertSqlForPg`. El CI las corre junto al lint.
+
 **Problema:** las 167 pruebas E2E cubren muy bien los flujos, pero la lógica pura (`classifyPhaseResult`, `pickExamQuestionIds`, `accessStateFor`, `convertSqlForPg` y `parseCsvRows`) no tiene pruebas unitarias rápidas. Cada cambio exige levantar Next y el backend, y el CI permite hasta 60 min por motor.
 
 **Recomendación:** añadir `node --test` para `server/config` y `server/services`, que se ejecuta en segundos.

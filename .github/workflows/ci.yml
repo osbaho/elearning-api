@@ -39,6 +39,8 @@ jobs:
           cache-dependency-path: ArcoC/package-lock.json
       - run: npm ci
       - run: npm --workspace=client run lint
+      # Lógica pura del servidor (segundos, sin levantar servidores): tests/unit
+      - run: npm run test:unit
 
   e2e:
     name: E2E (${{ matrix.db }})
