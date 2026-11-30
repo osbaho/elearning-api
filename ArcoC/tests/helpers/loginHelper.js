@@ -50,3 +50,12 @@ export async function resetStudentState(request, options = {}) {
   });
   return res.json();
 }
+
+/**
+ * Token de sesión de una respuesta de /api/login, leído de la cookie que fija (el token ya no viaja
+ * en el cuerpo: auditoría 2026-11-30, S-05). Para pruebas que lo envían como `Authorization: Bearer`.
+ */
+export function sessionTokenFrom(response) {
+  const header = response.headersArray().find((h) => h.name.toLowerCase() === 'set-cookie' && /^token=/.test(h.value));
+  return header ? decodeURIComponent(header.value.split(';')[0].slice('token='.length)) : null;
+}

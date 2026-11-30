@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { performLogin } from '../helpers/loginHelper.js';
+import { performLogin, sessionTokenFrom } from '../helpers/loginHelper.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
@@ -154,7 +154,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     const loginAdminRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
-    const { token: adminToken } = await loginAdminRes.json();
+    const adminToken = sessionTokenFrom(loginAdminRes);
 
     await request.post('http://localhost:5000/api/admin/students', {
       headers: { Authorization: `Bearer ${adminToken}` },
@@ -224,7 +224,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     const loginAdminRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
-    const { token: adminToken } = await loginAdminRes.json();
+    const adminToken = sessionTokenFrom(loginAdminRes);
 
     // 2. Descargar CSV de auditoría
     const csvRes = await request.get('http://localhost:5000/api/admin/export-audit?cohort=all', {

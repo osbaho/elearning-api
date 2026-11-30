@@ -217,6 +217,12 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 **Recomendación:** definir `EXAM_TIME_LIMIT_MINUTES` en `examRules.js`, guardar la fecha de vencimiento al iniciar y rechazar (o marcar como `expired`) el envío posterior. Hay que mostrar la cuenta regresiva en el cliente.
 
 ### S-05 🟠 El cierre de sesión no revoca el token, que además viaja en el cuerpo del login [verificado]
+**✅ Corregido:**
+- El token ya no se devuelve en el cuerpo de `/api/login` ni de `/api/auth/activate`: vive solo en la cookie HttpOnly.
+- `/api/logout` incrementa `token_version`, así que el token deja de valer aunque se haya copiado. Cierra también las sesiones de otros dispositivos de la cuenta.
+- Las pruebas que usan `Bearer` leen el token de la cookie (`sessionTokenFrom`).
+- Prueba: `tests/e2e/45-session-revocation.test.js`.
+
 **Dónde:** `server/routes/auth.js:175` (`res.json({ …, token })`), `auth.js:183` (`/logout`) y `server/middleware/auth.js:34` (acepta `Authorization: Bearer`).
 
 **Problema:**
@@ -271,6 +277,12 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - Migrar y cifrar los vectores en texto plano que queden.
 
 ### S-10 🟡 La validación de los medios no consulta la revocación
+**✅ Corregido:**
+- `/internal/media-access` verifica la firma y además que la sesión siga vigente (`validateSession`).
+- Ese resultado se guarda 30 s por cuenta y versión de sesión, porque un video pide muchos rangos. Cerrar sesión lo borra al instante.
+- Desactivar la cuenta o cambiar la contraseña se aplica en a lo sumo 30 s.
+- `client/src/proxy.js` (solo en desarrollo) sigue verificando únicamente la firma.
+
 **Dónde:** `server/routes/mediaAccess.js:26` y `client/src/proxy.js`.
 
 **Problema:** solo se verifica la firma y el vencimiento del JWT. Una cuenta desactivada o con la contraseña cambiada sigue descargando videos y el build WebGL hasta 12 h. El código lo explica (rendimiento), pero conviene documentarlo como riesgo aceptado o cachear `validateSession` unos segundos por `id + tv`.
