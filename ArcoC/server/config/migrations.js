@@ -436,4 +436,26 @@ export const MIGRATIONS = [
       await db.run('CREATE INDEX IF NOT EXISTS idx_student_notifications_student ON student_notifications(student_id)');
     },
   },
+  {
+    version: 13,
+    name: 'consentimiento_de_datos',
+    // Fase 7: cada aceptación de los términos de uso, la política de datos y la autorización del
+    // dato biométrico, con la versión aceptada (prueba de la autorización, Ley 1581 de 2012).
+    // revoked_at: el admin eliminó el dato biométrico porque el estudiante revocó la autorización.
+    // Los estudiantes registrados antes de esta migración no tienen registro: se les pide aceptar.
+    async up(db) {
+      const { id } = db.types;
+      await db.run(`
+        CREATE TABLE IF NOT EXISTS data_consents (
+          id ${id},
+          student_id INTEGER NOT NULL,
+          version TEXT NOT NULL,
+          source TEXT NOT NULL,
+          accepted_at TEXT NOT NULL,
+          revoked_at TEXT
+        )
+      `);
+      await db.run('CREATE INDEX IF NOT EXISTS idx_data_consents_student ON data_consents(student_id)');
+    },
+  },
 ];

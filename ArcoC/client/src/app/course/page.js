@@ -132,8 +132,10 @@ export default function Course() {
   };
 
   useEffect(() => {
-    // Only run the tour if the user is fully loaded and hasn't seen it yet (nunca en modo revisión)
-    if (user && user.role !== 'admin' && !localStorage.getItem('tour_completed_arco') && !tourInitialized.current) {
+    // Only run the tour if the user is fully loaded and hasn't seen it yet (nunca en modo revisión).
+    // Con el aviso de renovación de la autorización abierto (Fase 7), el recorrido espera a que acepte.
+    if (user && user.role !== 'admin' && user.consent?.upToDate !== false &&
+        !localStorage.getItem('tour_completed_arco') && !tourInitialized.current) {
       tourInitialized.current = true;
       const driverObj = driver({
         showProgress: true,

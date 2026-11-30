@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
 
 test.describe('Auth, Session & Payload Chaos Testing', () => {
 
@@ -145,7 +146,10 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
         id_number: '987654321',
         id_type: 'CE',
         institution: 'Clínica Santa Fe',
-        face_descriptor: testVector
+        face_descriptor: testVector,
+        accept_terms: true,
+        accept_biometric: true,
+        legal_version: LEGAL_VERSION
       }
     });
     expect(submitRes.status()).toBe(200);

@@ -10,6 +10,8 @@ import { WILDCARD_COST, EXAM_QUESTION_COUNT, isExamPassingScore, maxAttemptsFor 
 import { pickExamQuestionIds, parseQuestionIds } from '../services/examQuestions.js';
 // Modo revisión: el admin recorre el curso, pero no presenta el examen
 import { rejectPreviewUser } from '../services/preview.js';
+// Fase 7: el examen supervisado usa el dato biométrico, que necesita la autorización vigente
+import { CONSENT_ERRORS, hasCurrentConsent } from '../services/consent.js';
 
 const router = express.Router();
 
@@ -361,6 +363,10 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
     );
     if (passed) {
       return res.status(409).json({ error: 'Ya aprobaste el examen. No es posible presentarlo de nuevo.' });
+    }
+
+    if (!(await hasCurrentConsent(studentId))) {
+      return res.status(403).json({ error: CONSENT_ERRORS.CONSENT_NOT_CURRENT, code: 'CONSENT_REQUIRED' });
     }
 
     const blocked = await courseIncompleteMessage(studentId);

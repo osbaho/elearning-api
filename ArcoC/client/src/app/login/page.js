@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
+import SiteFooter from '../../components/SiteFooter';
 
 export default function Login() {
   const router = useRouter();
@@ -126,16 +127,7 @@ export default function Login() {
         </div>
       </main>
 
-      <footer className="modern-footer">
-        <div className="footer-inner">
-          <p>&copy; 2026 C-Arm Master Training Platform. Para uso educativo únicamente.</p>
-          <nav className="footer-links" aria-label="Pie de página">
-            <a href="#">Política de Privacidad</a>
-            <a href="#">Términos de Uso</a>
-            <a href="#">Soporte</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }

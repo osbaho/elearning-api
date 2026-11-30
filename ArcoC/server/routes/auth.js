@@ -13,6 +13,9 @@ import {
   TOKEN_PURPOSES, TOKEN_ERROR_MESSAGES, issueToken, findToken, consumeToken
 } from '../services/authTokens.js';
 import { sendWelcomeInductionEmail, sendPasswordResetEmail } from '../services/emailService.js';
+import {
+  CONSENT_ERRORS, CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent,
+} from '../services/consent.js';
 
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -84,6 +87,8 @@ async function buildStudentDto(student) {
        FROM exam_attempts WHERE student_id = ? ORDER BY attempt_number`,
     [student.id]
   );
+  // Autorización del tratamiento de datos (Fase 7): el curso pide aceptar la versión vigente
+  const consent = student.role === 'student' ? consentStatus(await latestConsent(student.id)) : null;
 
   return {
     id: student.id,
@@ -95,6 +100,7 @@ async function buildStudentDto(student) {
     examScore: student.exam_score ?? null,
     isOnboarded: !!student.is_onboarded,
     hasFaceDescriptor: !!student.face_descriptor,
+    consent,
     exam: {
       questionCount: EXAM_QUESTION_COUNT,
       passScore: EXAM_PASS_SCORE_PERCENT,
@@ -200,6 +206,10 @@ router.get('/student/descriptor', authenticateToken, async (req, res) => {
     if (!student.face_descriptor) {
       return res.status(404).json({ error: 'Sin descriptor facial registrado. Completa el onboarding primero.' });
     }
+    // Sin la autorización vigente del dato biométrico no se usa el vector (Fase 7)
+    if (!consentStatus(await latestConsent(req.user.id)).upToDate) {
+      return res.status(403).json({ error: CONSENT_ERRORS.CONSENT_NOT_CURRENT, code: 'CONSENT_REQUIRED' });
+    }
     const decryptedJson = decryptText(student.face_descriptor);
     res.json({ descriptor: JSON.parse(decryptedJson) });
   } catch (err) {
@@ -231,14 +241,22 @@ router.post('/student/onboarding', authenticateToken, async (req, res) => {
       return res.status(400).json({ error: 'El vector biométrico contiene valores numéricos inválidos.' });
     }
 
+    // Fase 7: términos, política de datos y autorización del dato biométrico, en la versión vigente
+    const problem = consentProblem(req.body);
+    if (problem) return res.status(problem.status).json({ error: problem.error, code: problem.code });
+
     // B-1: Cifrado AES-256-GCM antes de persistir en base de datos
     const encryptedDescriptor = encryptText(JSON.stringify(face_descriptor));
 
-    await run(
-      'UPDATE students SET id_number = ?, id_type = ?, institution = ?, face_descriptor = ?, is_onboarded = 1 WHERE id = ?',
-      [id_number.trim(), chosenType, institution.trim(), encryptedDescriptor, req.user.id]
-    );
-    
+    // El registro y la prueba de la autorización van juntos
+    await withTransaction(async (tx) => {
+      await tx.run(
+        'UPDATE students SET id_number = ?, id_type = ?, institution = ?, face_descriptor = ?, is_onboarded = 1 WHERE id = ?',
+        [id_number.trim(), chosenType, institution.trim(), encryptedDescriptor, req.user.id]
+      );
+      await recordConsent(tx, req.user.id, CONSENT_SOURCES.ONBOARDING);
+    });
+
     res.json({ success: true });
   } catch (err) {
     console.error('Onboarding error:', err.message);

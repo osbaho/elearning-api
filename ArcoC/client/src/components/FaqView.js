@@ -112,7 +112,9 @@ export default function FaqView() {
       a: (
         <>
           La cámara se usa al registrar tu rostro y durante el examen. Las imágenes se analizan en tu navegador y no se envían: el
-          servidor solo guarda, cifrado, un descriptor numérico de tu rostro para comparar que seas tú.
+          servidor solo guarda, cifrado, un descriptor numérico de tu rostro para comparar que seas tú. Lo usamos con tu
+          autorización; la <Link href="/privacidad" className="text-cyan">Política de tratamiento de datos personales</Link> explica
+          qué datos guardamos, para qué, y cómo consultarlos, corregirlos o revocar la autorización.
         </>
       ),
     },

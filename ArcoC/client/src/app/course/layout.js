@@ -5,13 +5,17 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import ProtectedRoute from '../../components/ProtectedRoute';
 import NotificationsBell from '../../components/NotificationsBell';
+import ConsentRenewalModal from '../../components/ConsentRenewalModal';
+import SiteFooter from '../../components/SiteFooter';
 
 export default function CourseLayout({ children }) {
-  const { logout, user } = useAuth();
+  const { logout, user, checkSession } = useAuth();
   const pathname = usePathname();
 
   // El admin entra al curso en modo revisión (ve todo, nada se registra)
   const isAdmin = user?.role === 'admin';
+  // Fase 7: sin la autorización vigente de los datos, el curso queda detrás del aviso de renovación
+  const needsConsent = !isAdmin && Boolean(user?.isOnboarded) && user?.consent?.upToDate === false;
 
   return (
     <ProtectedRoute allowAdminPreview>
@@ -42,16 +46,9 @@ export default function CourseLayout({ children }) {
         {children}
       </main>
 
-      <footer className="modern-footer">
-        <div className="footer-inner">
-          <p>&copy; 2026 C-Arm Master Training Platform. Para uso educativo únicamente.</p>
-          <nav className="footer-links" aria-label="Pie de página">
-            <a href="#">Política de Privacidad</a>
-            <a href="#">Términos de Uso</a>
-            <a href="#">Soporte</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter supportHref="/course/ayuda" />
+
+      {needsConsent && <ConsentRenewalModal status={user.consent} onAccepted={checkSession} onLogout={logout} />}
     </ProtectedRoute>
   );
 }

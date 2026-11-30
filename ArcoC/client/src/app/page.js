@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import ContactEmailLink from '../components/ContactEmailLink';
+import SiteFooter from '../components/SiteFooter';
 
 export default function Home() {
   return (
@@ -63,23 +65,14 @@ export default function Home() {
               Contáctanos para habilitar credenciales de acceso para tu equipo de cirugía, tecnólogos o residentes.
             </p>
             <div className="flex-center-wrap">
-              <a href="mailto:soporte@carm-master.com" className="btn btn-secondary">📧 soporte@carm-master.com</a>
+              <ContactEmailLink />
               <Link href="/login" className="btn btn-primary">Ingreso al Portal</Link>
             </div>
           </div>
         </section>
       </main>
 
-      <footer className="modern-footer">
-        <div className="footer-inner">
-          <p>&copy; 2026 C-Arm Master Training Platform. Para uso educativo únicamente.</p>
-          <nav className="footer-links" aria-label="Pie de página">
-            <a href="#">Política de Privacidad</a>
-            <a href="#">Términos de Uso</a>
-            <a href="#">Soporte</a>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </>
   );
 }
