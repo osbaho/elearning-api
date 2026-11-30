@@ -247,6 +247,11 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - Usar `UPDATE … SET reserve_points = reserve_points - ? WHERE id = ? AND reserve_points >= ?` y comprobar las filas afectadas, o `FOR UPDATE` en PostgreSQL.
 
 ### S-07 🟡 El sello de la promoción no es verificable
+**✅ Corregido:**
+- El sello es un HMAC-SHA256 (`server/utils/integrity.js`) sobre el contenido canónico de la promoción y la fecha de cierre guardada.
+- `GET /api/admin/cohorts/:cohort/seal/verify` lo recalcula y detecta cualquier cambio posterior al cierre.
+- Prueba: `tests/e2e/47-integrity-seal-and-certificate.test.js`.
+
 **Dónde:** `admin.js:465`.
 
 **Problema:** el hash incluye `Date.now()`, que no se guarda. Nadie puede recalcularlo para comprobar que el acta no se alteró, así que el sello solo sirve como identificador.
@@ -257,6 +262,10 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - Firmarlo con HMAC (con una clave del servidor) si se quiere evitar que lo falsifique quien tenga acceso a la base.
 
 ### S-08 🟡 El código del certificado no es HMAC
+**✅ Corregido:**
+- El código es un HMAC-SHA256 con la clave del servidor (`INTEGRITY_SIGNING_KEY` o derivada de `JWT_SECRET`). Los códigos ya emitidos siguen valiendo porque se validan contra la base.
+- Se retiró el recorrido O(n) de los certificados sin código en cada consulta pública.
+
 **Dónde:** `server/utils/certificate.js:194`.
 
 **Problema:** el código es `SHA-256(id-email-nota-fecha)` truncado a 48 bits. La verificación busca el código en la base, así que no se puede falsificar desde fuera. Pero el panel muestra «Código HMAC-SHA256» (`admin.js`, criterio STD_CRYPTO_CERT) y la documentación habla de firma. Además, el respaldo de `verifyCertificateCode` recorre todos los certificados antiguos sin código (O(n) por consulta pública).

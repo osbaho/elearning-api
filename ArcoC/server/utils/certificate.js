@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import crypto from 'crypto';
 import { get, all, run } from '../config/db.js';
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';
+import { hmacHex } from './integrity.js';
 
 /**
  * Generates and streams a certificate PDF for a given student
@@ -187,11 +188,14 @@ export async function generateCertificatePDF(studentId, res) {
 }
 
 /**
- * Calcula el código determinístico para un certificado aprobado.
+ * Código de verificación de un certificado aprobado: HMAC-SHA256 con la clave del servidor
+ * (server/utils/integrity.js) sobre los datos de la aprobación, en 12 caracteres hexadecimales.
+ * Se calcula una vez al aprobar y se guarda; /api/verify lo busca en la base (auditoría 2026-11-30,
+ * S-08: antes era un SHA-256 sin clave, que cualquiera con los datos podía recalcular).
  */
 export function calculateVerificationCode(studentId, email, score, completedAt) {
   const hashInput = `${studentId}-${email}-${score}-${completedAt}`;
-  return 'CARM-' + crypto.createHash('sha256').update(hashInput).digest('hex').substring(0, 12).toUpperCase();
+  return 'CARM-' + hmacHex(hashInput).substring(0, 12).toUpperCase();
 }
 
 /**
@@ -230,37 +234,8 @@ export async function verifyCertificateCode(code) {
     };
   }
 
-  // 2. Fallback de compatibilidad con auto-reparación para registros históricos
-  const records = await all(`
-    SELECT s.id, s.name, s.email, s.exam_score, s.id_number, s.id_type, s.institution, cp.id as progress_id, cp.completed_at
-    FROM students s
-    JOIN course_progress cp ON cp.student_id = s.id
-    WHERE cp.module_id = 'exam' AND cp.status = 'completed' AND s.exam_score >= ? AND (cp.certificate_code IS NULL OR cp.certificate_code = '')
-      AND COALESCE(s.is_test, 0) = 0
-  `, [EXAM_PASS_SCORE_PERCENT]);
-
-  for (const row of records) {
-    const generatedCode = calculateVerificationCode(row.id, row.email, row.exam_score, row.completed_at);
-    if (generatedCode === cleanCode) {
-      // Auto-reparar para que futuras consultas sean O(1)
-      run('UPDATE course_progress SET certificate_code = ? WHERE id = ?', [cleanCode, row.progress_id]).catch(() => {});
-
-      const maskedId = row.id_number 
-        ? `${row.id_type || 'ID'}: •••• ${String(row.id_number).slice(-4)}`
-        : null;
-
-      return {
-        valid: true,
-        verificationCode: cleanCode,
-        studentName: row.name,
-        institution: row.institution || 'No especificada',
-        identification: maskedId,
-        score: row.exam_score,
-        issuedAt: row.completed_at,
-        program: 'Manejo y Operación del Arco en C'
-      };
-    }
-  }
-
+  // Sin respaldo que recalcule códigos: un certificado recibe su código al aprobar (o, los muy
+  // antiguos, en su primera descarga), así que todo código impreso está guardado. El recorrido de
+  // todos los registros en cada consulta pública se retiró (auditoría 2026-11-30, S-08).
   return null;
 }
