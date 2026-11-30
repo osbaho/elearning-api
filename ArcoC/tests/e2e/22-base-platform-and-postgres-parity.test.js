@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { performLogin, resetStudentState, sessionTokenFrom } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
 import { EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, MAX_EXAM_ATTEMPTS, WILDCARD_COST, EXAM_TIME_LIMIT_MINUTES } from '../../server/config/examRules.js';
 import { TOTAL_COURSE_STEPS } from '../../server/config/curriculum.js';
@@ -19,7 +19,7 @@ async function adminToken(request) {
   });
   const res = await request.post(`${API}/login`, { data: { email: 'admin@admin.com', password: ADMIN_PASSWORD } });
   expect(res.status()).toBe(200);
-  return (await res.json()).token;
+  return sessionTokenFrom(res);
 }
 
 // Estas pruebas corren igual sobre SQLite y PostgreSQL (npm run test:pg): cubren los

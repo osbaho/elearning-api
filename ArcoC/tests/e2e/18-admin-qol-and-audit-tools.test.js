@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { performLogin } from '../helpers/loginHelper.js';
+import { performLogin, sessionTokenFrom } from '../helpers/loginHelper.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
@@ -10,7 +10,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const loginRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
-    const { token: adminToken } = await loginRes.json();
+    const adminToken = sessionTokenFrom(loginRes);
 
     // 2. Descargar Acta Colectiva de Promoción 1
     const actaRes = await request.get('http://localhost:5000/api/admin/cohort-acta/Promoción 1', {
@@ -30,7 +30,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const loginRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
-    const { token: adminToken } = await loginRes.json();
+    const adminToken = sessionTokenFrom(loginRes);
 
     const uniqueCohort = `Promoción Sello ${Date.now()}`;
 
@@ -79,7 +79,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const loginRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
-    const { token: adminToken } = await loginRes.json();
+    const adminToken = sessionTokenFrom(loginRes);
 
     const studentEmail = `student.resend_${Date.now()}@ies.edu.co`;
     const createRes = await request.post('http://localhost:5000/api/admin/students', {
@@ -112,7 +112,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const loginRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
-    const { token: adminToken } = await loginRes.json();
+    const adminToken = sessionTokenFrom(loginRes);
 
     const laggingEmail = `student.lagging_${Date.now()}@clinica.edu.co`;
     const createRes = await request.post('http://localhost:5000/api/admin/students', {

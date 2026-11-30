@@ -2,7 +2,8 @@ import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { get, all, run, withTransaction, getPgPool } from '../config/db.js';
-import { authenticateToken } from '../middleware/auth.js';
+import { authenticateToken, validateSession } from '../middleware/auth.js';
+import { forgetMediaSessions } from './mediaAccess.js';
 import { loginLimiter, accountRecoveryLimiter } from '../middleware/rateLimiter.js';
 import { encryptText, decryptText } from '../utils/crypto.js';
 import { idNumberError, formulaTextError } from '../utils/csv.js';
@@ -37,7 +38,11 @@ export function passwordPolicyError(password) {
   return null;
 }
 
-/** Abre la sesión: firma el JWT (con la versión de sesión de la cuenta) y fija la cookie. */
+/**
+ * Abre la sesión: firma el JWT (con la versión de sesión de la cuenta) y fija la cookie HttpOnly.
+ * El token no se devuelve en el cuerpo de la respuesta (auditoría 2026-11-30, S-05): así un script
+ * inyectado en la página no lo puede leer.
+ */
 function startSession(res, student, email) {
   const token = jwt.sign(
     { id: student.id, email, role: student.role, tv: Number(student.token_version) || 0 },
@@ -170,21 +175,38 @@ router.post('/login', loginLimiter, async (req, res) => {
       return res.status(403).json({ error: accessBlockedMessage(access), code: 'ACCESS_NOT_STARTED', startsOn: access.startsOn });
     }
 
-    const token = startSession(res, student, normalizedEmail);
+    startSession(res, student, normalizedEmail);
     await run('UPDATE students SET last_login_at = ? WHERE id = ?', [new Date().toISOString(), student.id]);
 
     // Incluye el progreso completo para que el frontend tenga todo el estado al iniciar sesión
     const studentDto = await buildStudentDto({ ...student, email: normalizedEmail });
 
-    res.json({ success: true, student: studentDto, token });
+    res.json({ success: true, student: studentDto });
   } catch (err) {
     console.error('Login error:', err.message);
     res.status(500).json({ error: 'Error del servidor' });
   }
 });
 
-// POST /api/logout
-router.post('/logout', (req, res) => {
+// POST /api/logout — cierra la sesión de verdad (auditoría 2026-11-30, S-05): incrementa la versión
+// de sesión de la cuenta, así el JWT deja de valer aunque alguien lo haya copiado. Cierra también
+// las sesiones abiertas en otros dispositivos.
+router.post('/logout', async (req, res) => {
+  const authHeader = req.headers['authorization'];
+  const token = req.cookies?.token || (authHeader && authHeader.split(' ')[1]);
+  if (token) {
+    try {
+      const payload = jwt.verify(token, JWT_SECRET);
+      // Solo una sesión vigente la cierra (un token viejo o revocado no hace nada)
+      const session = await validateSession(payload);
+      if (!session.error) {
+        await run('UPDATE students SET token_version = COALESCE(token_version, 0) + 1 WHERE id = ?', [payload.id]);
+        forgetMediaSessions(payload.id);
+      }
+    } catch {
+      // token inválido o vencido: no hay sesión que cerrar
+    }
+  }
   res.clearCookie('token', { path: '/' });
   res.json({ success: true });
 });
@@ -356,9 +378,9 @@ async function setPasswordWithToken(req, res, purpose) {
   if (access?.state === 'not_started') {
     return res.json({ success: true, loggedIn: false, message: `Tu cuenta quedó activada. ${accessBlockedMessage(access)}` });
   }
-  const sessionToken = startSession(res, student, student.email);
+  startSession(res, student, student.email);
   await run('UPDATE students SET last_login_at = ? WHERE id = ?', [new Date().toISOString(), student.id]);
-  res.json({ success: true, loggedIn: true, student: await buildStudentDto(student), token: sessionToken });
+  res.json({ success: true, loggedIn: true, student: await buildStudentDto(student) });
 }
 
 // POST /api/auth/activate — { token, password }
