@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: M03_MG2_ConsoleMaster
   m_EditorClassIdentifier: Assembly-CSharp::CArmSimulator.Data.MinigameConfig
   minigameId: M03_MG2_ConsoleMaster
-  displayName: "Maestro de Consola: Pulsos, ABC y Pediatr\u00EDa"
-  description: "Consola multi-marca, espaciador SSD, trampa met\u00E1lica ABC / Metal Mode y protocolo pedi\u00E1trico Image Gently."
+  displayName: "Maestro de Consola: Pulsos, ABC y Pediatr\xEDa"
+  description: "Consola multi-marca, espaciador SSD, trampa met\xE1lica ABC / Metal Mode y protocolo pedi\xE1trico Image Gently."
   sceneName: Modulo03
   maxScore: 100
   passScorePercent: 70
   timeLimit: 300
-  feedbackPass: "\u00A1Excelente! Has demostrado dominio cl\u00EDnico y dosim\u00E9trico en esta fase."
-  feedbackFail: "No se alcanz\u00F3 el umbral m\u00EDnimo del 70%. Repasa la gu\u00EDa de la Dra. Nova y vuelve a intentarlo."
+  feedbackPass: "\xA1Excelente! Has demostrado dominio cl\xEDnico y dosim\xE9trico en esta fase."
+  feedbackFail: "No se alcanz\xF3 el umbral m\xEDnimo del 70%. Repasa la gu\xEDa de la Dra. Nova y vuelve a intentarlo."
