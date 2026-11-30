@@ -257,7 +257,7 @@ No hay Tailwind ni CSS por componente: todo el estilo vive en [`client/src/app/g
 
 ## 3. Base de Datos y Persistencia Híbrida
 
-La capa de datos ([`server/config/db.js`](file:///c:/Oscar/ArcoC/server/config/db.js)) implementa un wrapper agnóstico que permite alternar entre:
+La capa de datos ([`server/config/db.js`](server/config/db.js)) implementa un wrapper agnóstico que permite alternar entre:
 1. **SQLite (`sql.js`):** Utilizado por defecto en desarrollo local. Se carga en memoria para velocidad ultra-rápida y persiste automáticamente a `database.sqlite` mediante debounce y en el evento de *graceful shutdown*.
 2. **PostgreSQL (`pg`):** Habilitado automáticamente cuando se define la variable `DATABASE_URL`. El conversor `convertSqlForPg` traduce los placeholders (`?` a `$1, $2...`); el resto del SQL se escribe en la sintaxis común a ambos motores (por ejemplo `INSERT ... ON CONFLICT (...) DO NOTHING`, nunca `INSERT OR IGNORE`, que solo existe en SQLite).
 
@@ -505,7 +505,7 @@ Se ven en la campana **🔔** del encabezado del curso, con el número de avisos
 ### Enforce de Secuencialidad Backend
 El endpoint `POST /api/progress/:moduleId` valida en el servidor la lista ordenada `COURSE_STEPS`. Para marcar cualquier paso `n`, el paso `n-1` debe existir previamente en estado `'completed'` en `course_progress`; repetir un paso ya completado responde éxito sin cambios. **Todo minijuego** exige además **al menos una partida terminada** (`simulator_attempts` con `status = 'completed'`). Antes, los minijuegos sin escena en el simulador se podían finalizar sin jugar. Uno pendiente no admite partidas en producción, así que ahí el estudiante no puede finalizarlo ni avanzar más allá (sección 6). El administrador es la excepción: en modo revisión abre cualquier paso y nada se registra (sección 10.11). El módulo `'exam'` está protegido contra marcado manual: solo el endpoint `/api/submit-exam` puede otorgarlo tras calificar formalmente con la nota mínima (90%). Los conteos de avance (bloqueo del examen, estándar IES, CSV, recordatorios) solo cuentan pasos de la malla vigente.
 
-### Control de Visualización en Videos ([`VideoPlayer.js`](file:///c:/Oscar/ArcoC/client/src/components/VideoPlayer.js))
+### Control de Visualización en Videos ([`VideoPlayer.js`](client/src/components/VideoPlayer.js))
 * **Detección de Adelanto No Autorizado (Anti-Scrubbing):** Si el estudiante intenta saltar a una marca de tiempo superior a la observada de forma continua (+2 segundos de tolerancia), el reproductor revierte inmediatamente el cursor al tiempo máximo visto legítimamente y muestra una advertencia visual.
 * **Condición de Finalización:** El callback `onComplete` únicamente se dispara cuando el usuario ha reproducido al menos el **90%** de la duración del video de forma continua. Si la API rechaza el registro, la página lo avisa con el motivo.
 * **Tiempo mínimo en servidor (producción):** el bloqueo de adelanto ocurre en el navegador, así que la API no confía solo en él. Al primer *play*, el reproductor llama a `POST /api/progress/:moduleId/start` (queda en `video_views`). En producción, `POST /api/progress/:moduleId` de un video solo se acepta si desde ese inicio pasó el tiempo de verlo al 90 % a 2x, la velocidad máxima del reproductor, menos 5 s de margen: `⌊duración × 0,9 / 2 − 5⌋` segundos (73 s para el video 1 del módulo 1). Sin inicio registrado o antes de tiempo responde `403` con lo que falta. En desarrollo y en los tests no se aplica, para poder avanzar la malla sin esperar.
@@ -616,7 +616,7 @@ La regla es una función pura, `attemptBlockReason(stepId, { production })`, que
 6. **Pruebas y documentación:** ejecutar la suite y actualizar este documento. La tarjeta «Preparación del lanzamiento» del panel deja de listar el módulo.
 
 ### Atlas Radiológico y Casos Reales AO Trauma
-[`SimulatorView.js`](file:///c:/Oscar/ArcoC/client/src/components/SimulatorView.js) incorpora un componente de **Atlas Clínico Intraoperatorio** contextualizado para cada estación de práctica:
+[`SimulatorView.js`](client/src/components/SimulatorView.js) incorpora un componente de **Atlas Clínico Intraoperatorio** contextualizado para cada estación de práctica:
 * **Módulo 1:** Espectro, 5 densidades radiológicas y signos de fracturas ocultas (lipohemartrosis en codo, escafoides carpiano, Lisfranc).
 * **Módulo 2:** Física de dispersión Compton (regla 80-20-2%), distancia de seguridad 2m/3m, cuidado de blindajes plomados y daño en cristalino (ICRP 118).
 * **Módulo 3:** Geometría isocéntrica, control 3D intraoperatorio vs 2D y supresión de sobrecarga del ABC ante implantes masivos de osteosíntesis.
@@ -700,7 +700,7 @@ sequenceDiagram
 
 ## 8. Sistema de Proctoring Biométrico (WebRTC + WebSockets)
 
-La supervisión remota en tiempo real se orquesta entre [`useProctoring.js`](file:///c:/Oscar/ArcoC/client/src/hooks/useProctoring.js) y el monitor de latidos en [`server.js`](file:///c:/Oscar/ArcoC/server.js).
+La supervisión remota en tiempo real se orquesta entre [`useProctoring.js`](client/src/hooks/useProctoring.js) y el monitor de latidos en [`server.js`](server.js).
 
 ### Arquitectura de Supervisión
 1. **Onboarding:** En `/onboarding`, el alumno captura su rostro. face-api genera un descriptor facial (Float32Array de 128 elementos) que se almacena cifrado en base de datos.
@@ -750,7 +750,7 @@ El monitor en vivo solo vigila los sockets que abre el navegador: antes, quien e
 
 Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` en `examRules.js`, hoy **90%**), el estudiante se hace acreedor a la constancia académica oficial.
 
-### Generación Dinámica en PDF ([`server/utils/certificate.js`](file:///c:/Oscar/ArcoC/server/utils/certificate.js))
+### Generación Dinámica en PDF ([`server/utils/certificate.js`](server/utils/certificate.js))
 * Construido con **PDFKit** en orientación horizontal (*landscape*), tamaño carta.
 * Incluye marcos estilizados en colores institucionales, datos de identificación del estudiante, institución de procedencia (IES u hospital), puntaje final obtenido y fecha formal de emisión en español.
 * Se transmite vía *streaming* directo al navegador sin almacenar archivos temporales en el disco duro del servidor.
@@ -775,7 +775,7 @@ GET /api/verify/CARM-XXXXXXXXXXXX
 
 ## 10. Panel de Auditoría Administrativa (IES) y Gestión de Promociones
 
-El panel administrativo ([`client/src/app/admin/page.js`](file:///c:/Oscar/ArcoC/client/src/app/admin/page.js)) proporciona a los directores de programa, comités curriculares e interventores del Ministerio de Educación y de Instituciones de Educación Superior (IES) una suite integral de supervisión, matriculación y trazabilidad legal:
+El panel administrativo ([`client/src/app/admin/page.js`](client/src/app/admin/page.js)) proporciona a los directores de programa, comités curriculares e interventores del Ministerio de Educación y de Instituciones de Educación Superior (IES) una suite integral de supervisión, matriculación y trazabilidad legal:
 
 ```mermaid
 graph TD
@@ -1215,7 +1215,7 @@ JWT_SECRET=<el mismo valor que el backend> # Obligatorio: src/proxy.js valida la
 Sin el mismo `JWT_SECRET`, el proxy de Next rechaza la cookie: toda ruta protegida redirige a `/login` y el contenido del curso (videos, build WebGL, PDF, imágenes) responde `401`, aunque el login responda 200. Si la variable falta, el proxy registra un error y rechaza todo; ya no usa un secreto de respaldo. En Docker, `docker-compose.yml` se lo pasa al servicio `frontend` en tiempo de ejecución.
 
 ### 3. Docker Compose
-El archivo [`docker-compose.yml`](file:///c:/Oscar/ArcoC/docker-compose.yml) compila e interconecta, con `ArcoC/` como contexto de build:
+El archivo [`docker-compose.yml`](docker-compose.yml) compila e interconecta, con `ArcoC/` como contexto de build:
 * **carm-db:** PostgreSQL 16. El backend se conecta por la red interna **sin SSL** (`DATABASE_SSL=disable`, valor por defecto en el compose). Antes intentaba SSL y no podía arrancar contra este contenedor («The server does not support SSL connections»). Con una base externa define `DATABASE_SSL=require` o `sslmode` en `DATABASE_URL`.
 * **carm-backend:** basado en `Dockerfile.backend` (Node.js Alpine). Instala solo las dependencias de producción del backend con `npm ci --omit=dev --workspaces=false`: el workspace `client` queda fuera aunque `client/` llegue al contexto.
 * **carm-frontend:** basado en `Dockerfile.frontend`, un build multi-etapa de Next.js. Instala el workspace con `npm ci --workspace=client` desde el `package-lock.json` de `ArcoC/`, el mismo que usan el desarrollo y las pruebas E2E. La salida `standalone` conserva la estructura del workspace (raíz en `/app`, la app en `client/`), así que la imagen arranca con `node client/server.js`.
@@ -1638,7 +1638,7 @@ graph LR
 Para garantizar la formación integral de tecnólogos médicos, instrumentadores quirúrgicos, médicos residentes y cirujanos ortopedistas, el repositorio integra un ecosistema de material documental y audiovisual estandarizado:
 
 ### 15.1 Lecturas Maestras y Compilación a PDF Oficial
-Las lecturas académicas residen en formato Markdown estructurado en `public/documents/` y se compilan automáticamente a formato PDF institucional de alta fidelidad tipográfica mediante el motor [`convert.js`](file:///c:/Oscar/ArcoC/public/documents/convert.js) (basado en `md-to-pdf` y Chromium sin cabeza):
+Las lecturas académicas residen en formato Markdown estructurado en `public/documents/` y se compilan automáticamente a formato PDF institucional de alta fidelidad tipográfica mediante el motor [`convert.js`](public/documents/convert.js) (basado en `md-to-pdf` y Chromium sin cabeza):
 
 | Documento Fuente | PDF de Distribución | Módulo Académico y Temática Central |
 | :--- | :--- | :--- |
@@ -1652,7 +1652,7 @@ Las lecturas académicas residen en formato Markdown estructurado en `public/doc
 ### 15.2 Guía Rápida de Bolsillo (`guia_rapida_bolsillo.pdf`)
 * Diseñada para impresión a doble cara y plastificado en tamaño bolsillo (A5 / media carta).
 * Integra las tablas de angulaciones anatómicas esenciales, factores de técnica radiológica (kV/mA por región), checklist 5-P, atajos de consolas (GE, Philips, Siemens, Ziehm), y los protocolos de emergencia radiológica.
-* **Acceso Directo en Plataforma:** Enlazada de forma prominente en la barra lateral del dashboard del curso ([`client/src/app/course/page.js`](file:///c:/Oscar/ArcoC/client/src/app/course/page.js)), permitiendo su descarga instantánea con un solo clic.
+* **Acceso Directo en Plataforma:** Enlazada de forma prominente en la barra lateral del dashboard del curso ([`client/src/app/course/page.js`](client/src/app/course/page.js)), permitiendo su descarga instantánea con un solo clic.
 
 ### 15.3 Guiones Técnicos para Producción Audiovisual con HeyGen (`docs/guiones/`)
 El directorio `docs/guiones/` contiene los libretos de producción técnica:
@@ -1683,6 +1683,7 @@ Regla general: **cada rama tiene una sola función y desaparece cuando la cumple
 | `fix/` | Una corrección | `fix/main-tras-merge-5` |
 | `docs/` | Solo documentación | `docs/flujo-git-e-infraestructura` |
 | `chore/` | Mantenimiento: dependencias, CI, limpieza | `chore/node-24` |
+| `test/` | Solo pruebas | `test/pruebas-unitarias` |
 
 * Las sesiones paralelas de Claude Code trabajan en ramas `claude/<nombre>` dentro de `.claude/worktrees/`. Siguen la misma regla: al fusionar su PR se borra la rama y se quita el worktree.
 

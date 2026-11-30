@@ -348,6 +348,11 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** fijar las versiones con `#vX.Y.Z` y quitar los paquetes que no se usan.
 
 ### Q-03 🟡 Documentación desalineada
+**✅ Corregido en parte:**
+- Los enlaces `file:///c:/…` de `DOCUMENTATION.md` pasan a rutas relativas al repositorio. El de `crypto.js` lo corrige el PR de endurecimiento, para no generar un conflicto.
+- El README de la raíz resume el proyecto, la estructura, el inicio rápido, las pruebas y el flujo de Git.
+- Los textos desalineados de S-05, S-02 y S-08 se corrigen en sus propios PR.
+
 Puntos de `DOCUMENTATION.md` que no coinciden con el código:
 - Dice «HttpOnly exclusivo» (ver S-05).
 - Dice que test-reset «se remueve en producción» y que «exige la cabecera» (ver S-02).

@@ -1,2 +1,73 @@
-# elearning-api
-Monorepo: API E-Learning (ArcoC + Simulador Unity WebGL)
+# elearning-api — C-Arm Master
+
+Plataforma web de capacitación médica en el **manejo del Arco en C y protección radiológica**. Tiene:
+
+- curso secuencial de 5 módulos y 30 pasos (videos y minijuegos);
+- simulador Unity WebGL;
+- examen final supervisado por cámara;
+- certificado verificable;
+- panel de administración para la institución (promociones, matrícula, seguimiento, actas).
+
+## Estructura del monorepo
+
+| Carpeta | Qué es |
+| :--- | :--- |
+| [`ArcoC/`](ArcoC) | La plataforma: API Express (`server/`, `server.js`), frontend Next.js (`client/`), pruebas Playwright (`tests/`), despliegue con Docker y Caddy (`deploy/`, `docker-compose*.yml`) |
+| [`Simulador_ArcoEnC_M01/`](Simulador_ArcoEnC_M01) | Proyecto Unity 6 del simulador (escenas `Modulo01`–`Modulo05`), que se publica como build WebGL |
+
+## Documentación
+
+- [`ArcoC/DOCUMENTATION.md`](ArcoC/DOCUMENTATION.md): la referencia completa. Cubre arquitectura, base de datos, reglas del curso y del examen, proctoring, certificados, panel de administración, seguridad, despliegue, pruebas y flujo de Git.
+- [`AUDITORIA.md`](AUDITORIA.md): auditoría técnica del proyecto, con el estado de cada hallazgo.
+
+## Inicio rápido (desarrollo)
+
+Desde `ArcoC/`:
+
+```bash
+npm ci
+```
+
+```bash
+cp .env.example .env
+```
+
+```bash
+npm run seed && npm run seed:questions
+```
+
+```bash
+npm run dev:server
+```
+
+```bash
+npm run dev:client
+```
+
+El backend queda en `http://localhost:5000` y el frontend en `http://localhost:3000`. Hay que definir `JWT_SECRET` en `.env` y el mismo valor en el entorno del frontend.
+
+## Pruebas
+
+Desde `ArcoC/`:
+
+```bash
+npm test
+```
+
+```bash
+npm run test:pg
+```
+
+- `npm test`: suite E2E sobre SQLite. Levanta sus propios servidores.
+- `test:pg`: la misma suite sobre un PostgreSQL desechable.
+
+El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre el lint y las dos suites E2E en cada PR.
+
+## Flujo de trabajo con Git
+
+Cada rama tiene una sola función y se borra al cumplirla. La guía completa está en la sección 16 de `DOCUMENTATION.md`:
+
+- `main` es la única rama permanente y siempre está en verde.
+- Las ramas de trabajo parten de `main` y llevan un prefijo según su propósito: `feature/`, `fix/`, `docs/`, `chore/` o `test/`.
+- Todo cambio entra por PR con el CI en verde.
+- Al fusionar, GitHub borra la rama remota (está activado «Automatically delete head branches»). La rama local y su worktree se borran a mano.
