@@ -16,6 +16,8 @@ const EXAM_STATUS = {
   submitted: 'Presentado',
   suspended: 'Suspendido por la supervisión',
   abandoned: 'Reiniciado',
+  expired: 'Tiempo agotado',
+  unsupervised: 'Sin supervisión continua',
   in_progress: 'En curso',
 };
 const ACCESS_STATE = { open: 'Abierta', not_started: 'Por iniciar', closed: 'Cerrada (modo consulta)' };

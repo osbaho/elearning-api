@@ -9,6 +9,8 @@
 
 Los hallazgos marcados **[verificado]** se reprodujeron con solicitudes reales a la API.
 
+> **Estado de las correcciones (2026-11-30):** S-01 (con un límite conocido), S-02, S-03, S-04 y A-04 quedaron corregidos en la rama `claude/gallant-lovelace-sblatb`. El detalle está en cada hallazgo («✅ Corregido») y en `ArcoC/DOCUMENTATION.md` (secciones 7, 8, 11 y 13). Las pruebas están en `ArcoC/tests/e2e/44-audit-launch-fixes.test.js`. El resto de los hallazgos sigue abierto.
+
 ---
 
 ## 1. Contexto del proyecto
@@ -126,6 +128,13 @@ Los riesgos principales no son de inyección sino de **integridad académica y d
 ## 3. Hallazgos detallados
 
 ### S-01 🔴 El proctoring confía en el cliente: se puede presentar el examen sin supervisión [verificado]
+**✅ Corregido (parcialmente: ver el límite conocido):**
+- Cada latido con rostro se registra en el intento (`exam_attempts.proctoring_*`, migración 14, `server/services/proctoring.js`).
+- `/submit-exam` solo califica con latidos desde el inicio hasta el envío y sin huecos de más de 60 s. Si no, responde `409 PROCTORING_MISSING` o `PROCTORING_GAP`, deja el intento `unsupervised` y registra la incidencia.
+- Emitir `end_exam` ya no sirve para evadir la supervisión.
+- La calificación revisa el intento dentro de una transacción con bloqueo (esto también resuelve A-04).
+- **Límite conocido:** la detección facial sigue en el navegador, así que un cliente modificado puede fingir los latidos. Cerrarlo requiere verificar en el servidor (recomendación 3).
+
 **Dónde:**
 - `server.js:314-359`: el monitor en memoria y los eventos `start_exam`, `proctoring_heartbeat` y `end_exam`.
 - `server/routes/exam.js:220` (`/submit-exam`) y `exam.js:356` (`/start-exam`).
@@ -151,6 +160,14 @@ Los riesgos principales no son de inyección sino de **integridad académica y d
 4. Mientras tanto, describir el alcance real en la documentación y en los textos para las IES («supervisión asistida en el navegador»).
 
 ### S-02 🔴 `/api/test-reset` sin autenticación si `NODE_ENV` no es `production`
+**✅ Corregido:**
+- `server/config/testEndpoints.js`: los endpoints de prueba solo existen con `ENABLE_TEST_ENDPOINTS=1`, fuera de producción y con un `TEST_RESET_SECRET` de 16 o más caracteres.
+- `test-reset` exige siempre el header `x-test-secret`, comparado en tiempo constante; ya no se acepta en el cuerpo.
+- Saltarse los límites de solicitudes exige el mismo secreto.
+- `/api/add-points` depende de la misma bandera.
+- El servidor no arranca con `ENABLE_TEST_ENDPOINTS=1` en producción, sin un secreto suficiente, ni con `APP_PUBLIC_URL` en `https://` sin `NODE_ENV=production`.
+- CI y `.env.example` habilitan la bandera para la suite.
+
 **Dónde:** `server.js:171-301`, `server/middleware/rateLimiter.js` y `server/routes/exam.js:91` (`/add-points`).
 
 **Problema:**
@@ -166,6 +183,11 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - Hacer fallar el arranque si `NODE_ENV` no está definido y hay `DATABASE_URL` o `APP_PUBLIC_URL` con `https`.
 
 ### S-03 🟠 Inyección de fórmulas en el CSV de auditoría IES [verificado]
+**✅ Corregido:**
+- `csvCell` (`server/utils/csv.js`) pone comillas a cada celda del CSV de auditoría y un apóstrofo delante de lo que empiece por `= + - @`, tabulador o retorno de carro.
+- El onboarding, la matrícula (individual y por CSV), la edición del estudiante y las promociones rechazan esos textos.
+- El número de documento solo admite letras, números, espacios, puntos y guiones (3 a 30 caracteres).
+
 **Dónde:** `server/routes/admin.js:380-398` (`GET /api/admin/export-audit`).
 
 **Problema:** los campos que escribe el estudiante en el onboarding (`id_number`, `institution`) y los del admin (nombre y promoción) se exportan entre comillas, pero sin neutralizar `= + - @`, tabulador ni CR. Se probó con `institution: =HYPERLINK("http://x.test","clic")`, que se exportó tal cual. Excel y LibreOffice lo interpretan como fórmula al abrir el archivo.
@@ -177,6 +199,13 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - Validar también en el onboarding: que `id_number` sea alfanumérico y que `institution` no empiece por esos caracteres.
 
 ### S-04 🟠 El examen no tiene límite de tiempo en el servidor
+**✅ Corregido:**
+- Cada intento tiene 30 min (`EXAM_TIME_LIMIT_MINUTES`) y 60 s de margen de red.
+- `deadline_at` se guarda en `exam_attempts` (migración 14), lo devuelven `/start-exam` y `/student/me`, y la página muestra la cuenta regresiva.
+- Al llegar a cero, la página envía sola el examen si todo está respondido.
+- Pasado el límite, `questions`, `use-wildcard` y `submit-exam` responden `409 EXAM_EXPIRED` y el intento queda `expired`.
+- Reiniciar no da más tiempo: el intento nuevo hereda la hora límite.
+
 **Dónde:** `exam.js:220-354`.
 
 **Problema:** un intento abierto se puede enviar horas o días después. Con S-01, eso permite investigar las respuestas sin restricción.

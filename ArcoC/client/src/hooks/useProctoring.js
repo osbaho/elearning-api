@@ -34,9 +34,13 @@ export function useProctoring() {
   // cuando la cámara y los modelos ya funcionan, para no contar como pérdida de señal la carga inicial.
   const serverSessionRef = useRef(false);
 
+  // Último estado enviado: confirmSupervision lo reenvía al abrir el intento
+  const lastBeatRef = useRef(null);
+
   const sendHeartbeat = useCallback((faceDetected, isMatch) => {
     const socket = socketRef.current;
     if (!socket || examSuspendedRef.current) return;
+    lastBeatRef.current = { faceDetected, isMatch };
     if (!serverSessionRef.current) {
       socket.emit('start_exam');
       serverSessionRef.current = true;
@@ -316,6 +320,13 @@ export function useProctoring() {
     }
   }, [DEV_MOCK_CAMERA, ensureMainThreadModels, sendHeartbeat]); // A-09: uses refs and stable callbacks
 
+  // Tras abrir el intento (/start-exam): reenvía el último latido para que el servidor registre la
+  // supervisión desde el inicio. Los latidos anteriores no se guardan porque aún no había intento.
+  const confirmSupervision = useCallback(() => {
+    const last = lastBeatRef.current || (DEV_MOCK_CAMERA ? { faceDetected: true, isMatch: true } : null);
+    if (last) sendHeartbeat(last.faceDetected, last.isMatch);
+  }, [DEV_MOCK_CAMERA, sendHeartbeat]);
+
   const stopProctoring = useCallback(() => {
     if (heartbeatInterval.current) {
       clearInterval(heartbeatInterval.current);
@@ -325,6 +336,7 @@ export function useProctoring() {
       socketRef.current.emit('end_exam');
     }
     serverSessionRef.current = false;
+    lastBeatRef.current = null;
     if (workerRef.current) {
       workerRef.current.terminate();
       workerRef.current = null;
@@ -354,6 +366,7 @@ export function useProctoring() {
     webcamError,
     isMockMode,
     startProctoring,
+    confirmSupervision,
     stopProctoring
   };
 }

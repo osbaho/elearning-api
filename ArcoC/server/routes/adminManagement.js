@@ -9,7 +9,7 @@ import { issueToken, TOKEN_PURPOSES } from '../services/authTokens.js';
 import { sendWelcomeInductionEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import { retryEmail } from '../services/mailer.js';
 import { accessStateFor, getStudentAccess } from '../services/access.js';
-import { parseStudentsCsv, STUDENTS_CSV_TEMPLATE } from '../utils/csv.js';
+import { parseStudentsCsv, STUDENTS_CSV_TEMPLATE, idNumberError, formulaTextError } from '../utils/csv.js';
 import { getLaunchReadiness } from '../services/launchReadiness.js';
 
 /**
@@ -145,6 +145,8 @@ router.post('/cohorts', async (req, res) => {
   try {
     const name = cleanText(req.body?.name, 80);
     if (name.length < 2) return res.status(400).json({ error: 'El nombre de la promoción es requerido (mínimo 2 caracteres).' });
+    const nameError = formulaTextError(name, 'El nombre de la promoción');
+    if (nameError) return res.status(400).json({ error: nameError });
     const startsOn = optionalDate(req.body?.startsOn);
     const endsOn = optionalDate(req.body?.endsOn);
     const datesError = validateCohortDates(startsOn, endsOn);
@@ -192,6 +194,10 @@ router.patch('/cohorts/:id', async (req, res) => {
       description: body.description !== undefined ? (cleanText(body.description, 500) || null) : cohort.description,
     };
     if (next.name.length < 2) return res.status(400).json({ error: 'El nombre de la promoción es requerido (mínimo 2 caracteres).' });
+    if (body.name !== undefined) {
+      const nameError = formulaTextError(next.name, 'El nombre de la promoción');
+      if (nameError) return res.status(400).json({ error: nameError });
+    }
     const datesError = validateCohortDates(next.starts_on, next.ends_on);
     if (datesError) return res.status(400).json({ error: datesError });
 
@@ -231,6 +237,17 @@ router.patch('/cohorts/:id', async (req, res) => {
 // ─── Estudiantes ─────────────────────────────────────────────────────────────
 
 /** Valida los datos de un estudiante nuevo. Devuelve { data } o { error }. */
+/**
+ * Campos que van al CSV de auditoría y a las actas: sin fórmulas de hoja de cálculo y con un
+ * número de documento bien formado (auditoría 2026-11-30, S-03). Devuelve el error o null.
+ */
+function exportedFieldsError({ name, idNumber, institution, cohort }) {
+  return formulaTextError(name, 'El nombre')
+    || (idNumber ? idNumberError(idNumber) : null)
+    || formulaTextError(institution, 'La institución')
+    || formulaTextError(cohort, 'La promoción');
+}
+
 function validateNewStudent(input) {
   const name = cleanText(input.name, 120);
   const email = cleanText(input.email, 254).toLowerCase();
@@ -240,14 +257,15 @@ function validateNewStudent(input) {
   if (!ID_TYPES.includes(idType)) return { error: `Tipo de documento inválido (${ID_TYPES.join(', ')}).` };
   const startDate = optionalDate(input.startDate);
   if (startDate === undefined) return { error: 'La fecha de inicio individual no es válida (AAAA-MM-DD).' };
-  return {
-    data: {
-      name, email, idType, startDate,
-      idNumber: cleanText(input.idNumber, 40) || null,
-      institution: cleanText(input.institution, 160) || null,
-      cohort: cleanText(input.cohort, 80) || DEFAULT_COHORT,
-    },
+  const data = {
+    name, email, idType, startDate,
+    idNumber: cleanText(input.idNumber, 40) || null,
+    institution: cleanText(input.institution, 160) || null,
+    cohort: cleanText(input.cohort, 80) || DEFAULT_COHORT,
   };
+  const fieldError = exportedFieldsError(data);
+  if (fieldError) return { error: fieldError };
+  return { data };
 }
 
 // POST /api/admin/students — matrícula individual. La cuenta queda pendiente de activación y
@@ -488,6 +506,14 @@ router.patch('/students/:id', async (req, res) => {
     if (!EMAIL_RE.test(next.email)) return res.status(400).json({ error: 'Un correo electrónico válido es requerido.' });
     if (next.id_type && !ID_TYPES.includes(next.id_type)) return res.status(400).json({ error: `Tipo de documento inválido (${ID_TYPES.join(', ')}).` });
     if (next.start_date === undefined) return res.status(400).json({ error: 'La fecha de inicio individual no es válida (AAAA-MM-DD).' });
+    // Solo se validan los campos que cambian: un dato antiguo no bloquea otras ediciones
+    const fieldError = exportedFieldsError({
+      name: body.name !== undefined ? next.name : '',
+      idNumber: body.idNumber !== undefined ? next.id_number : null,
+      institution: body.institution !== undefined ? next.institution : '',
+      cohort: body.cohort !== undefined ? next.cohort : '',
+    });
+    if (fieldError) return res.status(400).json({ error: fieldError });
 
     const current = { ...student, is_test: Number(student.is_test || 0) };
     const changed = Object.keys(next).filter((k) => (next[k] ?? null) !== (current[k] ?? null));

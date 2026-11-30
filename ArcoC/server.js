@@ -35,9 +35,18 @@ import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/s
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
+import { PROCTORING_PERSIST_EVERY_MS, recordProctoringBeat } from './server/services/proctoring.js';
+import { hasValidTestSecret, testEndpointsEnabled, unsafeRuntimeConfig } from './server/config/testEndpoints.js';
 
 // Registro de operación (DOCUMENTATION.md §12.9): JSON en producción, texto en desarrollo
 installConsoleFormat();
+
+// Configuración insegura (auditoría 2026-11-30, S-02): no se arranca
+const configProblems = unsafeRuntimeConfig();
+if (configProblems.length) {
+  console.error(`❌ Configuración insegura, el servidor no arranca:\n  - ${configProblems.join('\n  - ')}`);
+  process.exit(1);
+}
 
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -166,15 +175,33 @@ app.use('/api/admin', adminAlertsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/simulator', simulatorRoutes);
 
-// Test isolation endpoint (strictly disabled in production)
-// G-3: Requiere el secret si TEST_RESET_SECRET está configurado con valor no local
-if (process.env.NODE_ENV !== 'production') {
+// Aislamiento de las pruebas E2E. Solo existe con ENABLE_TEST_ENDPOINTS=1, fuera de producción y
+// con TEST_RESET_SECRET, que cada solicitud debe enviar en `x-test-secret` (server/config/testEndpoints.js)
+if (testEndpointsEnabled()) {
+  console.warn('⚠️  Endpoints de prueba habilitados (ENABLE_TEST_ENDPOINTS=1): no usar en un despliegue real.');
   app.post('/api/test-reset', async (req, res) => {
-    const testSecret = process.env.TEST_RESET_SECRET;
-    const providedSecret = req.headers['x-test-secret'] || req.body?.secret;
-    if (testSecret && testSecret !== 'test-reset-secret-local') {
-      if (!providedSecret || providedSecret !== testSecret) {
-        return res.status(403).json({ error: 'Forbidden: x-test-secret header required.' });
+    if (!hasValidTestSecret(req)) {
+      return res.status(403).json({ error: 'Forbidden: x-test-secret header required.' });
+    }
+
+    // Solo para pruebas del tiempo límite y la supervisión: envejece el intento abierto del
+    // estudiante sin reiniciar nada más. { email, attempt_patch: { deadline_minutes_ago, last_beat_seconds_ago } }
+    if (req.body?.attempt_patch) {
+      try {
+        const target = await get('SELECT id FROM students WHERE email = ?', [req.body.email || 'student@test.com']);
+        if (!target) return res.status(404).json({ error: 'Estudiante no encontrado' });
+        const { deadline_minutes_ago: deadlineAgo, last_beat_seconds_ago: beatAgo } = req.body.attempt_patch;
+        if (Number.isFinite(deadlineAgo)) {
+          await run(`UPDATE exam_attempts SET deadline_at = ? WHERE student_id = ? AND status = 'in_progress'`,
+            [new Date(Date.now() - deadlineAgo * 60000).toISOString(), target.id]);
+        }
+        if (Number.isFinite(beatAgo)) {
+          await run(`UPDATE exam_attempts SET proctoring_last_ms = ? WHERE student_id = ? AND status = 'in_progress'`,
+            [Date.now() - beatAgo * 1000, target.id]);
+        }
+        return res.json({ success: true, studentId: target.id });
+      } catch (err) {
+        return res.status(500).json({ error: err.message });
       }
     }
 
@@ -333,14 +360,36 @@ io.on('connection', (socket) => {
     }
   });
 
-  socket.on('proctoring_heartbeat', ({ faceDetected, isMatch } = {}) => {
+  // Último latido escrito en el intento (ver server/services/proctoring.js). Mientras no haya un
+  // intento abierto (la cámara arranca antes de /start-exam) se reintenta en cada latido.
+  let lastPersistedBeatMs = 0;
+
+  socket.on('proctoring_heartbeat', (payload, ack) => {
+    const { faceDetected, isMatch } = payload && typeof payload === 'object' ? payload : {};
+    const now = Date.now();
     const session = activeExams.get(socket.id);
     if (session) {
-      session.lastHeartbeat = Date.now();
+      session.lastHeartbeat = now;
       session.faceDetected = !!faceDetected;
       // null/undefined: el cliente no pudo evaluar la identidad (sin descriptor registrado) → no penaliza
       session.isMatch = isMatch === undefined || isMatch === null ? true : !!isMatch;
     }
+    // Solo cuenta como supervisión un latido con rostro y sin discrepancia de identidad, dentro de
+    // la sesión de supervisión abierta con 'start_exam'
+    const supervised = !!session && !!faceDetected && isMatch !== false;
+    const done = (recorded) => { if (typeof ack === 'function') ack({ recorded }); };
+    if (!supervised || !authenticatedStudentId || now - lastPersistedBeatMs < PROCTORING_PERSIST_EVERY_MS) {
+      return done(false);
+    }
+    recordProctoringBeat(authenticatedStudentId, now)
+      .then((recorded) => {
+        if (recorded) lastPersistedBeatMs = now;
+        done(recorded);
+      })
+      .catch((err) => {
+        console.error('Error registrando el latido de supervisión:', err.message);
+        done(false);
+      });
   });
 
   // El cliente cierra la supervisión al enviar el examen o salir de él; sin esto el monitor

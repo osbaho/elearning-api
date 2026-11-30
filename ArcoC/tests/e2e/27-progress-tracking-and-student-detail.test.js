@@ -6,6 +6,7 @@ import {
   ALERT_RULES, computeAlerts, currentStepOf, summarizeMinigame, summarizeRows, toIso,
 } from '../../server/services/progressTracking.js';
 import { MAX_EXAM_ATTEMPTS } from '../../server/config/examRules.js';
+import { startProctoringSession } from '../helpers/proctoringHelper.js';
 
 const FAILED = { score: 40, maxScore: 100, passed: false, errorCount: 3 };
 const INTERMEDIATE = { score: 80, maxScore: 100, passed: true, errorCount: 2 };
@@ -153,7 +154,9 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
     // Un intento del examen entregado para el historial
     expect((await a.ctx.post(`${API}/start-exam`)).status()).toBe(200);
     const ids = (await (await a.ctx.get(`${API}/questions`)).json()).map((q) => q.id);
+    const proctoring = await startProctoringSession(a.ctx);
     expect((await a.ctx.post(`${API}/submit-exam`, { data: { answers: ids.map((id) => ({ question_id: id, answer: 'a' })) } })).status()).toBe(200);
+    proctoring.stop();
 
     const admin = await adminSession();
     try {

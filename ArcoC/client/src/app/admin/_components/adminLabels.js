@@ -94,6 +94,8 @@ export const EXAM_ATTEMPT_STATUS = {
   submitted: { label: 'Entregado', className: 'email-status sent' },
   suspended: { label: 'Suspendido (proctoring)', className: 'email-status failed' },
   abandoned: { label: 'Reiniciado', className: 'email-status simulated' },
+  expired: { label: 'Tiempo agotado', className: 'email-status failed' },
+  unsupervised: { label: 'Sin supervisión continua', className: 'email-status failed' },
 };
 
 /** Incidencias de supervisión registradas en exam_logs. */
@@ -103,6 +105,7 @@ export const INCIDENT_LABELS = {
   PROCTORING_WARNING: 'Advertencia de señal de cámara',
   PROCTORING_EXPIRED: 'Se agotó la gracia del proctoring',
   PROCTORING_SUSPENDED: 'Examen suspendido por el proctoring',
+  PROCTORING_UNSUPERVISED: 'Intento sin supervisión continua (no calificado)',
   AI_TRAP: 'Activó una trampa anti-IA',
 };
 

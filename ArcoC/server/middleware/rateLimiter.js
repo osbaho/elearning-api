@@ -1,5 +1,9 @@
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
+import { hasValidTestSecret } from '../config/testEndpoints.js';
+
+// La suite E2E se salta los límites solo con los endpoints de prueba habilitados y el secreto correcto
+const skipForTests = (req) => hasValidTestSecret(req);
 
 /**
  * Clave del límite global: el estudiante autenticado (cookie de sesión válida) o, sin sesión, su IP.
@@ -23,7 +27,7 @@ export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: process.env.NODE_ENV === 'production' ? 200 : 5000,
   keyGenerator: studentOrIpKey,
-  skip: (req) => process.env.NODE_ENV !== 'production' && req.headers['x-test-secret'] === (process.env.TEST_RESET_SECRET || 'test-reset-secret-local'),
+  skip: skipForTests,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas solicitudes, por favor intenta nuevamente más tarde.' },
@@ -33,7 +37,7 @@ export const globalLimiter = rateLimit({
 export const accountRecoveryLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: process.env.NODE_ENV === 'production' ? 20 : 1000,
-  skip: (req) => process.env.NODE_ENV !== 'production' && req.headers['x-test-secret'] === (process.env.TEST_RESET_SECRET || 'test-reset-secret-local'),
+  skip: skipForTests,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas solicitudes de acceso. Espera 15 minutos e inténtalo de nuevo.' },
@@ -42,7 +46,7 @@ export const accountRecoveryLimiter = rateLimit({
 export const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: process.env.NODE_ENV === 'production' ? 10 : 500,
-  skip: (req) => process.env.NODE_ENV !== 'production' && req.headers['x-test-secret'] === (process.env.TEST_RESET_SECRET || 'test-reset-secret-local'),
+  skip: skipForTests,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiados intentos de inicio de sesión. Espera 15 minutos.' },

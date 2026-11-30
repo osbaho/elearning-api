@@ -374,8 +374,12 @@ Historial de intentos del examen, una fila por intento:
   * `submitted`: calificado.
   * `suspended`: cerrado por el proctoring.
   * `abandoned`: el estudiante reinició el examen con un intento abierto; el nuevo intento conserva las mismas preguntas.
+  * `expired`: se acabó el tiempo sin calificar (migración 14).
+  * `unsupervised`: se envió sin supervisión continua de la cámara y no se calificó (migración 14).
 * `score` y `correct_count`, al calificar.
 * `started_at` y `finished_at` (ISO 8601).
+* `deadline_at` (migración 14): hora límite para enviarlo (sección 7).
+* `proctoring_first_ms`, `proctoring_last_ms` y `proctoring_max_gap_ms` (migración 14, epoch ms): primer y último latido de supervisión registrados y el mayor hueco sin latidos desde el inicio (sección 8).
 
 `students.exam_in_progress` y `exam_question_ids` siguen siendo el intento abierto. Los intentos anteriores a la migración no tienen fila.
 
@@ -639,13 +643,14 @@ sequenceDiagram
     UI->>UI: Enciende la cámara (si falla: aviso y NO se consume intento)
     UI->>API: POST /api/start-exam
     API->>DB: Transacción: exam_attempts +1, exam_in_progress = 1, fija exam_question_ids (10 que no haya visto) y registra el intento en exam_attempts
-    API-->>UI: { success, questionCount, attemptsUsed, maxAttempts } (409 si ya aprobó · 403 sin intentos o curso incompleto en prod)
+    API-->>UI: { success, questionCount, attemptsUsed, maxAttempts, timeLimitMinutes, deadlineAt } (409 si ya aprobó · 403 sin intentos o curso incompleto en prod)
+    UI->>WS: reenvía el último latido (confirmSupervision): la supervisión queda registrada desde el inicio del intento
     UI->>API: GET /api/questions
     API-->>UI: Preguntas del intento abierto (409 si no hay intento)
 
     loop Durante el Examen
         UI->>WS: emit('start_exam') con el primer latido real, luego emit('proctoring_heartbeat') cada 3 s
-        Note over WS: Monitor cada 10 s.<br/>Si >15 s sin señal: emit('proctoring_warning')<br/>Si >30 s o 3 ciclos sin rostro / identidad: emit('exam_suspended') y cierra el intento
+        Note over WS: Cada latido con rostro se registra en el intento (exam_attempts.proctoring_*).<br/>Monitor cada 10 s.<br/>Si >15 s sin señal: emit('proctoring_warning')<br/>Si >30 s o 3 ciclos sin rostro / identidad: emit('exam_suspended') y cierra el intento
         opt Comodín 50/50
             UI->>API: POST /api/use-wildcard { question_id }
             API->>DB: Debita 100 pts (solo dentro del intento y sobre sus preguntas)
@@ -656,7 +661,8 @@ sequenceDiagram
     Estudiante->>UI: Clic en "Enviar Respuestas"
     UI->>WS: emit('end_exam') (fin de la supervisión)
     UI->>API: POST /api/submit-exam { answers }
-    API->>DB: Exige el intento abierto y exactamente sus preguntas; califica contra BD
+    API->>DB: Exige el intento abierto y exactamente sus preguntas, dentro de su hora límite y con supervisión continua; califica contra BD
+    Note over API: Fuera de tiempo → 409 EXAM_EXPIRED (intento 'expired')<br/>Sin supervisión continua → 409 PROCTORING_MISSING / PROCTORING_GAP (intento 'unsupervised')
     API->>DB: Transacción: exam_score = MAX(actual, previo) y cierra el intento
     alt Calificación >= 90%
         API->>DB: INSERT INTO course_progress (module_id = 'exam')
@@ -668,9 +674,9 @@ sequenceDiagram
 
 ### Reglas Críticas Implementadas:
 * **Reglas en un solo lugar:** viven en [`server/config/examRules.js`](server/config/examRules.js) y cambiar un valor ahí actualiza todos los textos.
-  * Valores: preguntas por intento (10), nota mínima (90%), intentos (3), costo del comodín (100 puntos) y tamaño del banco oficial (50).
+  * Valores: preguntas por intento (10), nota mínima (90%), intentos (3), costo del comodín (100 puntos), tamaño del banco oficial (50), tiempo máximo por intento (30 min, `EXAM_TIME_LIMIT_MINUTES`, con 60 s de margen de red) y hueco máximo de supervisión (60 s, `PROCTORING_MAX_GAP_SECONDS`).
   * Los usan el API, el estándar IES, el certificado, el acta y los correos.
-  * `/api/student/me` (y el login) los entrega al frontend en `exam: { questionCount, passScore, wildcardCost, maxAttempts, attemptsUsed, attemptsLeft, inProgress, passed, history }`.
+  * `/api/student/me` (y el login) los entrega al frontend en `exam: { questionCount, passScore, wildcardCost, maxAttempts, attemptsUsed, attemptsLeft, inProgress, timeLimitMinutes, deadlineAt, passed, history }` (`deadlineAt`: hora límite del intento abierto, o `null`).
   * `history` es el historial de intentos, sin las preguntas: `{ number, status, score, questionCount, startedAt, finishedAt }`.
 * **Sin preguntas repetidas entre intentos ([`server/services/examQuestions.js`](server/services/examQuestions.js)):** cada intento toma primero preguntas que el estudiante no vio en sus intentos anteriores (`exam_attempts.question_ids`).
   * Con el banco oficial de 50, los 3 intentos de 10 (30 preguntas) nunca repiten una.
@@ -680,6 +686,9 @@ sequenceDiagram
 * **Set de preguntas fijo por intento:** recargar la página devuelve las mismas preguntas. `/api/submit-exam` exige responder exactamente ese set (no se pueden elegir preguntas) con opciones `a`–`d`, y la respuesta no revela qué preguntas fueron correctas.
 * **Costo Inmutable del Comodín 50/50:** Fijado rígidamente en el servidor en **100 Puntos de Reserva**. Cualquier parámetro de costo enviado desde el navegador es descartado. Solo se puede usar dentro del intento y sobre una de sus preguntas.
 * **Límite de Intentos:** Máximo **3 intentos**, más los adicionales que conceda el admin tras una revisión (`maxAttemptsFor`, sección 10.14); cada clic en "Empezar Examen" consume uno. Si había uno abierto, el nuevo conserva sus preguntas y el anterior queda como `abandoned` en el historial. Antes de empezar, la página muestra los intentos usados y restantes; sin intentos lo explica y deshabilita el botón, y si se llama a la API igualmente, `/api/start-exam` responde `403`. El inicio corre en una transacción que bloquea la fila del estudiante (PostgreSQL): dos inicios simultáneos no consumen el mismo intento ni superan el límite. Al calificar, el intento queda `submitted` con su nota; si lo cierra el proctoring, `suspended`.
+* **Tiempo máximo por intento (auditoría 2026-11-30):** `/api/start-exam` fija la hora límite (`exam_attempts.deadline_at`, 30 min desde el inicio) y la devuelve en `deadlineAt`. La página muestra la cuenta regresiva (en rojo los últimos 5 min). Al llegar a cero envía sola el examen si todo está respondido; si no, avisa que el intento quedó cerrado. Pasada la hora límite más 60 s de margen, `/api/questions`, `/api/use-wildcard` y `/api/submit-exam` responden `409 EXAM_EXPIRED` y el intento queda `expired` (evento `EXAM_EXPIRED`). Reiniciar un intento abierto **no da más tiempo**: el nuevo hereda la hora de inicio, la hora límite y la supervisión del anterior. Un intento abierto que ya venció se cierra al reiniciar y el nuevo recibe otro set y otra hora límite.
+* **Supervisión continua obligatoria para calificar (auditoría 2026-11-30):** antes el examen se podía enviar por la API sin abrir el socket de supervisión. Ahora cada latido con rostro y sin discrepancia de identidad se registra en el intento (`proctoring_first_ms`, `proctoring_last_ms`, `proctoring_max_gap_ms`; [`server/services/proctoring.js`](server/services/proctoring.js)), como máximo uno cada 5 s por socket. `/api/submit-exam` exige latidos desde el inicio del intento hasta el envío sin huecos de más de 60 s (recarga de la página y carga de los modelos incluidas). Si no los hay, responde `409 PROCTORING_MISSING` o `409 PROCTORING_GAP`, el intento queda `unsupervised`, suma una incidencia de supervisión y se registra `PROCTORING_UNSUPERVISED`. Límite conocido: la detección del rostro y la comparación con el descriptor siguen ocurriendo en el navegador (sección 8).
+* **Envío atómico:** la calificación revisa el intento dentro de una transacción que bloquea la fila del estudiante (PostgreSQL): dos envíos simultáneos no califican dos veces.
 * **Perfil al día:** al iniciar y al enviar el examen, la página vuelve a pedir `/api/student/me`, así que al volver al curso la nota, el estado de aprobación y los intentos restantes son los reales sin recargar.
 * **Bloqueo de Reenvío Aprobado:** Si el estudiante ya aprobó, `/api/start-exam` y `/api/submit-exam` responden `409 Conflict`.
 * **Malla completa en producción:** `/api/start-exam`, `/api/questions` y `/api/submit-exam` exigen los 30 pasos completados cuando `NODE_ENV=production`.
@@ -721,6 +730,13 @@ La supervisión remota en tiempo real se orquesta entre [`useProctoring.js`](fil
   * Con un descriptor registrado por la versión anterior, el worker devolvió los mismos `hasFace` y `match`.
   * En la app real, el enrolamiento por la interfaz produjo un descriptor a 0,001 del que calcula la versión anterior sobre el mismo fotograma.
   * Como referencia, variantes de una misma foto (espejo, más oscura, fotograma de webcam) llegan a 0,26 entre sí.
+
+### Supervisión registrada en el intento (auditoría 2026-11-30)
+El monitor en vivo solo vigila los sockets que abre el navegador: antes, quien enviaba el examen por la API sin abrir el socket (o tras emitir `'end_exam'`) no tenía supervisión. Ahora:
+* Cada `'proctoring_heartbeat'` con `faceDetected: true` e `isMatch` distinto de `false`, dentro de una sesión abierta con `'start_exam'`, se guarda en el intento abierto (`exam_attempts.proctoring_first_ms`, `proctoring_last_ms`, `proctoring_max_gap_ms`), como máximo uno cada 5 s por socket. El evento admite un *ack* `{ recorded }`.
+* Los latidos previos a `/api/start-exam` no se guardan (todavía no hay intento). Por eso la página llama a `confirmSupervision()` justo después de abrir el intento, que reenvía el último latido.
+* `/api/submit-exam` exige supervisión desde el inicio del intento hasta el envío sin huecos mayores que `PROCTORING_MAX_GAP_SECONDS` (60 s). Si no la hay, el intento queda `unsupervised` sin calificar (sección 7).
+* **Límite conocido:** la detección del rostro y la comparación con el descriptor siguen en el navegador, y el servidor confía en lo que declara. Un cliente modificado puede fingir los latidos. Para cerrarlo haría falta verificar en el servidor (por ejemplo, instantáneas periódicas revisables), pendiente de decisión.
 
 ### Tolerancia y Estados del Monitor en Servidor (Cada 10 segundos)
 * **Advertencia Temprana (15 segundos):** Si transcurren más de 15 segundos sin recibir un latido (pero menos de 30s), el servidor emite `'proctoring_warning'`. La interfaz del estudiante despliega un banner de aviso preventivo en la barra lateral para corregir su conexión o postura.
@@ -1101,7 +1117,9 @@ Guardar y restaurar quedan en la bitácora (`template.update`, `template.restore
 | **Fuga de Foco en Examen** | Monitoreo en cliente de eventos `visibilitychange` y `window.blur`. Si el usuario abandona la pestaña, se superpone un telón de advertencia y se registra un incidente `FOCUS_LOSS`. |
 | **Filtración de Datos Biométricos** | Módulo [`crypto.js`](file:///c:/Oscar/ArcoC/server/utils/crypto.js) cifra el vector facial con **AES-256-GCM** (clave derivada de 256 bits y vector de inicialización de 96 bits). |
 | **Uso del Dato Biométrico sin Autorización** | `GET /api/student/descriptor` y `POST /api/start-exam` responden `403 CONSENT_REQUIRED` si el estudiante no aceptó la versión vigente de la autorización. Al revocarla, el admin elimina el vector facial (ver «Documentos legales y autorización del tratamiento de datos»). |
-| **Ejecución de Reset en Ambientes No-Test** | El endpoint de mantenimiento `/api/test-reset` exige la cabecera `x-test-secret` validada contra `TEST_RESET_SECRET` y se remueve por completo en compilaciones de producción. |
+| **Ejecución de Reset en Ambientes No-Test** | `/api/test-reset` y `/api/add-points` solo existen con `ENABLE_TEST_ENDPOINTS=1`, `NODE_ENV` distinto de `production` y un `TEST_RESET_SECRET` de 16+ caracteres; cada solicitud a test-reset debe traer ese secreto en `x-test-secret` (comparación de tiempo constante) y solo con él se saltan los límites de solicitudes ([`server/config/testEndpoints.js`](server/config/testEndpoints.js)). El servidor **no arranca** con `ENABLE_TEST_ENDPOINTS=1` en producción, sin secreto suficiente, ni con un `APP_PUBLIC_URL` `https://` sin `NODE_ENV=production` (despliegue real en modo desarrollo). |
+| **Examen sin Supervisión** | `/api/submit-exam` solo califica intentos con latidos de la cámara registrados en el servidor desde el inicio hasta el envío (sección 7). |
+| **Inyección de Fórmulas en el CSV** | El CSV de auditoría pasa cada celda por `csvCell` ([`server/utils/csv.js`](server/utils/csv.js)): entre comillas y con un apóstrofo delante de lo que empiece por `=`, `+`, `-`, `@` o tabulador. El onboarding, la matrícula, la edición del estudiante y las promociones rechazan esos textos, y el número de documento solo admite letras, números, espacios, puntos y guiones. |
 
 ### Documentos legales y autorización del tratamiento de datos ([`server/config/legalDocuments.js`](server/config/legalDocuments.js))
 Los textos de la **Política de tratamiento de datos personales**, los **Términos de uso** y la **autorización** que acepta el estudiante viven en un solo archivo, con su versión (`LEGAL_VERSION`). **Hoy son un borrador** (`LEGAL_DRAFT = true`): un abogado debe revisarlos antes del lanzamiento. Las páginas y el onboarding los toman de la API, así lo que se muestra coincide con la versión que se registra.
@@ -1146,6 +1164,7 @@ PORT=5000
 NODE_ENV=development # 'production' al publicar
 JWT_SECRET=supersecret1234567890supersecret_dev_only # Mínimo 32 caracteres
 ALLOWED_ORIGINS=http://localhost:3000
+ENABLE_TEST_ENDPOINTS=1 # Solo para la suite E2E; nunca en producción (el servidor no arranca)
 TEST_RESET_SECRET=test-reset-secret-local
 # Opcional para nube:
 # DATABASE_URL=postgresql://usuario:pass@host:5432/carm_master?sslmode=require
@@ -1453,7 +1472,7 @@ npx playwright test tests/e2e/15-student-single-sitting-flow.test.js
 npx playwright test tests/e2e/16-student-spaced-interaction-flow.test.js
 ```
 
-**Base de datos para la suite:** basta con una BD recién creada con `npm run seed`, que crea al administrador. Los estudiantes de prueba los crea `POST /api/test-reset` cuando se necesitan (`server.js`, solo fuera de producción). Un estudiante recién creado queda en el mismo estado que uno existente reiniciado: onboarding completo, 150 Puntos de Reserva y sin progreso ni intentos de examen. Las pruebas que necesitan otro punto de partida lo piden explícitamente: los recorridos 15 y 16 empiezan con `is_onboarded: 0` y `reserve_points: 0`. Así, la primera pasada sobre una BD nueva da el mismo resultado que las siguientes. No hay un script para sembrar estudiantes: se retiraron `npm run seed:student` y `npm run clear`, que apuntaban a archivos inexistentes. La corrida sobre PostgreSQL y el CI agregan `npm run seed:questions` (banco oficial con ids 1–50). La base de desarrollo acumula estudiantes de cada corrida (las suites 23 y 24 crean los suyos con correos únicos) y el listado del admin trae los 100 más recientes: por eso las pruebas buscan a un estudiante por correo y no por su posición en la lista.
+**Base de datos para la suite:** basta con una BD recién creada con `npm run seed`, que crea al administrador. Los estudiantes de prueba los crea `POST /api/test-reset` cuando se necesitan (`server.js`, solo con `ENABLE_TEST_ENDPOINTS=1` fuera de producción y con el header `x-test-secret`; el CI y `.env.example` lo habilitan). Las pruebas que presentan el examen por la API abren una supervisión real por socket con `startProctoringSession` ([`tests/helpers/proctoringHelper.js`](tests/helpers/proctoringHelper.js)). Un estudiante recién creado queda en el mismo estado que uno existente reiniciado: onboarding completo, 150 Puntos de Reserva y sin progreso ni intentos de examen. Las pruebas que necesitan otro punto de partida lo piden explícitamente: los recorridos 15 y 16 empiezan con `is_onboarded: 0` y `reserve_points: 0`. Así, la primera pasada sobre una BD nueva da el mismo resultado que las siguientes. No hay un script para sembrar estudiantes: se retiraron `npm run seed:student` y `npm run clear`, que apuntaban a archivos inexistentes. La corrida sobre PostgreSQL y el CI agregan `npm run seed:questions` (banco oficial con ids 1–50). La base de desarrollo acumula estudiantes de cada corrida (las suites 23 y 24 crean los suyos con correos únicos) y el listado del admin trae los 100 más recientes: por eso las pruebas buscan a un estudiante por correo y no por su posición en la lista.
 
 **Si la base de desarrollo está dañada:** el servidor no arranca y lo dice («La base SQLite … está dañada»). Para recuperarte:
 1. Aparta el archivo sin borrarlo; por ejemplo, renómbralo a `database.danada-AAAA-MM-DD.sqlite`, que git ignora.
