@@ -32,6 +32,8 @@ services:
       # DATABASE_SSL=require (o sslmode en DATABASE_URL). Ver DOCUMENTATION.md, sección 12.
       DATABASE_SSL: ${DATABASE_SSL:-disable}
       JWT_SECRET: ${JWT_SECRET}
+      # Obligatoria con NODE_ENV=production (cifra los vectores faciales; 32+ caracteres, distinta de JWT_SECRET)
+      BIOMETRIC_ENCRYPTION_KEY: ${BIOMETRIC_ENCRYPTION_KEY:?Define BIOMETRIC_ENCRYPTION_KEY (32+ caracteres, distinta de JWT_SECRET)}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@admin.com}

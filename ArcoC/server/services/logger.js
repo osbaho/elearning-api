@@ -140,3 +140,13 @@ export function installProcessHandlers(onFatal) {
     onFatal?.(err);
   });
 }
+
+/**
+ * Correo enmascarado para los registros («ma•••••@dominio.com»): permite reconocer el caso sin
+ * dejar el dato personal completo en los logs (auditoría 2026-11-30, S-11; Ley 1581 de 2012).
+ */
+export function maskEmail(email) {
+  const [user, domain] = String(email ?? '').split('@');
+  if (!domain) return '***';
+  return `${user.slice(0, 2)}${'•'.repeat(Math.max(1, user.length - 2))}@${domain}`;
+}

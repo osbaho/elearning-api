@@ -267,6 +267,8 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - Migrar una vez los registros sin código y quitar el respaldo.
 
 ### S-09 🟡 Clave biométrica de respaldo
+**✅ Corregido:** sin clave de respaldo fija. En producción el servidor no arranca sin una `BIOMETRIC_ENCRYPTION_KEY` propia (32+ caracteres, distinta de `JWT_SECRET`): ver `server/config/productionConfig.js`. Además, `crypto.js` no deriva la clave de `JWT_SECRET` en producción. El `docker-compose.yml` local también la exige.
+
 **Dónde:** `server/utils/crypto.js:8`.
 
 **Problema:** sin `BIOMETRIC_ENCRYPTION_KEY`, la clave se deriva de `JWT_SECRET` (rotar el JWT dejaría ilegibles los vectores). Sin ninguna de las dos, usa la cadena fija `fallback-secret-at-least-32-chars-long!`. El compose de producción exige la variable, pero el código debería negarse a cifrar sin ella en producción. Además, `decryptText` acepta texto plano heredado (`[`/`{`) sin avisar.
@@ -288,6 +290,8 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 **Problema:** solo se verifica la firma y el vencimiento del JWT. Una cuenta desactivada o con la contraseña cambiada sigue descargando videos y el build WebGL hasta 12 h. El código lo explica (rendimiento), pero conviene documentarlo como riesgo aceptado o cachear `validateSession` unos segundos por `id + tv`.
 
 ### S-11 🟡 Datos personales en los registros
+**✅ Corregido:** el login fallido y el correo simulado registran el correo enmascarado (`maskEmail`, `server/services/logger.js`).
+
 **Dónde:** `auth.js:150`, que registra el correo de cada login fallido, incluidos los intentos de inyección; también el log del correo simulado en `mailer.js:125`.
 
 **Problema:** según la Ley 1581 y el principio de minimización de la propia política, no deberían quedar correos en el registro.
@@ -295,6 +299,8 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 **Recomendación:** registrar un hash o el correo enmascarado (`maskEmail` ya existe).
 
 ### S-12 🟡 Divulgación en `/health`
+**✅ Corregido:** `/api/health` (público) solo responde `{ status, timestamp }`. El detalle queda en `/health`, fuera de `/api`, que Caddy no publica.
+
 **Problema:** `GET /api/health` es público y devuelve el entorno, el motor de base de datos, `schemaVersion` y si el correo está en modo simulado.
 
 **Recomendación:** dejar `/health` mínimo (`{status}`) y mover el detalle a `/internal/health` o detrás del admin.
@@ -322,6 +328,8 @@ El peor caso son 5 comodines (de 10 preguntas), lo que **no basta para aprobar**
 - A mediano plazo, guardar los latidos en la base (lo que también resuelve S-01) o usar el adaptador de Redis de Socket.IO.
 
 ### A-02 🟠 SQLite con `sql.js` (desarrollo y pruebas)
+**✅ Corregido en parte:** con `NODE_ENV=production` el servidor no arranca sin PostgreSQL (`DATABASE_URL`). El modelo de transacciones de `sql.js` sigue igual: afecta solo a desarrollo y pruebas.
+
 **Dónde:** `server/config/db.js`.
 
 **Problemas:**
@@ -335,6 +343,10 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 - Añadir un mutex de transacción en la rama SQLite.
 
 ### A-03 🟡 Límite global justo
+**✅ Corregido:**
+- El guardado de la posición de los videos tiene su propio límite (360 cada 15 min) y no consume el general.
+- El límite general sube a 300 solicitudes cada 15 min.
+
 **Dónde:** `rateLimiter.js:24` (200 solicitudes cada 15 min por estudiante).
 
 **Problema:** solo el guardado de la posición del video consume 90 solicitudes por cada 15 min de reproducción (`VideoPlayer.js`, cada 10 s). Sumadas la navegación, SWR, el simulador y los avisos, un estudiante intenso puede recibir 429 durante el curso.

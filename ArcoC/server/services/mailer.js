@@ -1,6 +1,7 @@
 import nodemailer from 'nodemailer';
 import { run, all } from '../config/db.js';
 import { encryptText, decryptText } from '../utils/crypto.js';
+import { maskEmail } from './logger.js';
 
 /**
  * Envío de correo con cola persistente (tabla email_logs).
@@ -122,7 +123,7 @@ async function deliver(email) {
     const mode = mailTransportMode();
     if (mode === 'log') {
       messageId = `simulado-${email.id}`;
-      console.log(`📧 [correo simulado, sin SMTP] ${email.recipient_email} — ${email.subject}`);
+      console.log(`📧 [correo simulado, sin SMTP] ${maskEmail(email.recipient_email)} — ${email.subject}`);
     } else {
       const info = await getTransport().sendMail({
         from: mailFrom(),

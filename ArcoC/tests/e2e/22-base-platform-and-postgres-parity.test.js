@@ -27,7 +27,8 @@ async function adminToken(request) {
 test.describe('Bases de la plataforma: esquema versionado, paridad PostgreSQL y reglas del examen', () => {
 
   test('El healthcheck informa el motor de base de datos y la versión de esquema aplicada', async ({ request }) => {
-    const res = await request.get(`${API}/health`);
+    // El detalle está en /health (fuera de /api, no lo publica Caddy); /api/health es mínimo
+    const res = await request.get('http://localhost:5000/health');
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(['sqlite', 'postgresql']).toContain(body.database);
