@@ -16,6 +16,7 @@
     "test": "playwright test",
     "test:pg": "node scripts/pg-test/run-e2e.mjs",
     "seed": "node server/scripts/seed.js",
+    "load-test": "node scripts/load-test.mjs",
     "seed:questions": "node server/scripts/seed_50_questions.js"
   },
   "dependencies": {

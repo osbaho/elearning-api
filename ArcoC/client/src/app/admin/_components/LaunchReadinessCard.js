@@ -15,7 +15,8 @@ function byModule(steps) {
 
 /**
  * Preparación para el lanzamiento: la plataforma sale con los 5 módulos completos (3 videos y
- * 3 minijuegos cada uno), el banco oficial de preguntas y los documentos legales revisados (Fase 7).
+ * 3 minijuegos cada uno), el banco oficial de preguntas, los documentos legales revisados y el
+ * servidor configurado para producción (Fase 7).
  * Lista lo que falta (GET /api/admin/launch-readiness); cuando todo está listo queda en una sola línea.
  */
 export default function LaunchReadinessCard() {
@@ -35,7 +36,7 @@ export default function LaunchReadinessCard() {
   if (readiness.ready) {
     return (
       <div className="text-xs text-secondary mb-16" id="launch-readiness" data-ready="true">
-        ✅ Contenido, banco de preguntas y documentos legales listos para el lanzamiento.
+        ✅ Contenido, banco de preguntas, documentos legales y servidor listos para el lanzamiento.
       </div>
     );
   }
@@ -50,7 +51,7 @@ export default function LaunchReadinessCard() {
           <div className="font-bold text-sm">🚀 Preparación del lanzamiento</div>
           <div className="text-xs text-secondary mt-4">
             La plataforma sale con los 5 módulos completos (3 videos y 3 minijuegos cada uno), el banco
-            oficial de preguntas y los documentos legales revisados. Mientras falte contenido, los estudiantes
+            oficial de preguntas, los documentos legales revisados y el servidor configurado. Mientras falte contenido, los estudiantes
             no pueden pasar de un minijuego pendiente.
           </div>
         </div>

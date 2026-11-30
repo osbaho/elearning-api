@@ -34,6 +34,10 @@ import { validateSession } from './server/middleware/auth.js';
 import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/services/mailer.js';
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
+import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
+
+// Registro de operación (DOCUMENTATION.md §12.9): JSON en producción, texto en desarrollo
+installConsoleFormat();
 
 const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -56,6 +60,8 @@ const io = new Server(server, {
   }
 });
 
+// Identificador de cada solicitud (X-Request-Id) y registro de respuestas 5xx y lentas
+app.use(requestContext());
 app.use(cookieParser());
 
 // Socket.io JWT Authentication Middleware
@@ -290,8 +296,18 @@ app.use((err, req, res, next) => {
   if (err.message && err.message.startsWith('CORS')) {
     return res.status(403).json({ error: err.message });
   }
-  console.error('Unhandled error:', err.message);
-  res.status(500).json({ error: 'Internal server error' });
+  // Errores del cliente que lanza express.json (JSON mal formado, cuerpo demasiado grande): 4xx, no 500
+  const clientStatus = Number(err.status || err.statusCode);
+  if (clientStatus >= 400 && clientStatus < 500) {
+    return res.status(clientStatus).json({
+      error: err.type === 'entity.parse.failed' ? 'El cuerpo de la solicitud no es JSON válido.'
+        : err.type === 'entity.too.large' ? 'El cuerpo de la solicitud es demasiado grande.'
+        : 'Solicitud no válida.',
+    });
+  }
+  console.error(`Error no controlado en ${req.method} ${req.originalUrl.split('?')[0]}:`, err);
+  // requestId: el estudiante o el admin lo pueden reportar y soporte lo busca en el registro
+  res.status(500).json({ error: 'Internal server error', requestId: req.requestId });
 });
 
 // ─── Socket.io (Proctoring Heartbeats) ──────────────────────────────────────
@@ -437,7 +453,7 @@ initDb().then(() => {
 });
 
 // ─── Graceful Shutdown ───────────────────────────────────────────────────────
-function gracefulShutdown(signal) {
+function gracefulShutdown(signal, exitCode = 0) {
   console.log(`\n🛑 Received ${signal}, starting graceful shutdown...`);
   if (proctoringMonitorInterval) clearInterval(proctoringMonitorInterval);
   stopEmailWorker();
@@ -450,10 +466,10 @@ function gracefulShutdown(signal) {
       closeDb()
         .then(() => console.log(`✅ ${engine}.`))
         .catch((err) => console.error('❌ Error closing database:', err))
-        .finally(() => process.exit(0));
+        .finally(() => process.exit(exitCode));
     });
   } else {
-    process.exit(0);
+    process.exit(exitCode);
   }
   
   setTimeout(() => {
@@ -464,3 +480,6 @@ function gracefulShutdown(signal) {
 
 process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
 process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+// Un error que nadie capturó deja el proceso en estado dudoso: se registra y se cierra con código 1
+// (Docker lo reinicia con restart: unless-stopped)
+installProcessHandlers(() => gracefulShutdown('uncaughtException', 1));
