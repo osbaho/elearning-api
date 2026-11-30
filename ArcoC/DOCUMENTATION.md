@@ -79,7 +79,14 @@ graph TB
 ArcoC/
 ├── server.js                      # Punto de entrada del backend, Socket.IO y monitor
 ├── package.json                   # Dependencias raíz y workspaces
-├── docker-compose.yml             # Orquestación de contenedores
+├── docker-compose.yml             # Contenedores para probar en local (http://localhost:3000)
+├── docker-compose.prod.yml        # Producción en un solo servidor: Caddy (HTTPS), PostgreSQL, backend y frontend (§12.8)
+├── .env.production.example        # Plantilla de las variables de producción (se copia a .env.production)
+├── .gitattributes                 # Scripts del servidor y Caddyfile siempre con fin de línea LF
+├── deploy/
+│   ├── Caddyfile                  # Proxy HTTPS: /api y /socket.io al backend, videos y WebGL con sesión, el resto al frontend
+│   ├── backup.sh                  # Respaldo de PostgreSQL (pg_dump, cifrado opcional) con retención
+│   └── restore-test.sh            # Prueba que un respaldo se restaura, en una base temporal
 ├── Dockerfile.backend             # Imagen de producción Express
 ├── Dockerfile.frontend            # Imagen de producción Next.js
 ├── .dockerignore                  # Lo que no entra al contexto de build de Docker
@@ -128,7 +135,8 @@ ArcoC/
 │   │   ├── supportCases.js        # «Reportar un problema» del estudiante y sus reportes
 │   │   ├── studentProgress.js     # «Mi progreso» del estudiante (GET /api/student/progress)
 │   │   ├── studentNotifications.js # Avisos del estudiante: listar y marcar como leídos
-│   │   └── legal.js               # Documentos legales (público), renovación de la autorización y revocación del dato biométrico
+│   │   ├── legal.js               # Documentos legales (público), renovación de la autorización y revocación del dato biométrico
+│   │   └── mediaAccess.js         # GET /internal/media-access: Caddy consulta la sesión antes de servir videos y WebGL
 │   ├── utils/
 │   │   ├── certificate.js         # Generación de PDF (PDFKit) y validación pública
 │   │   ├── cohortActa.js          # Acta colectiva y libro de calificaciones por promoción (PDF)
@@ -227,7 +235,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 41 suites Playwright (ver sección 13)
+    └── e2e/                       # 42 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -1078,7 +1086,7 @@ Guardar y restaurar quedan en la bitácora (`template.update`, `template.restore
 | **Robo de Sesión (XSS / Token Theft)** | Tokens JWT resguardados exclusivamente en cookies con directiva `HttpOnly`. No accesibles mediante `document.cookie`. |
 | **Fuerza Bruta en Autenticación** | `rateLimiter` en `/api/login` restringido a 10 intentos fallidos por ventana de 15 minutos por dirección IP. |
 | **Ataque de Denegación de Servicio (DoS)** | Limitador global de 200 peticiones cada 15 min **por estudiante autenticado** (sin sesión, por IP; `TRUST_PROXY` detrás de un proxy) y límite de tamaño en bodies JSON fijado en `10kb`. |
-| **Descarga de Contenido sin Sesión** | [`client/src/proxy.js`](client/src/proxy.js) exige la sesión también para `/videos`, `/webgl`, `/documents` e `/images` de `client/public`: un recurso cargado por la página recibe `401` y abrir un archivo en la pestaña lleva a `/login`. `next.config.mjs` los marca `Cache-Control: private` para que ninguna caché compartida los entregue. El backend ya no publica `ArcoC/public` (allí están las fuentes Markdown de las lecturas): es solo API. |
+| **Descarga de Contenido sin Sesión** | [`client/src/proxy.js`](client/src/proxy.js) exige la sesión también para `/videos`, `/webgl`, `/documents` e `/images` de `client/public`: un recurso cargado por la página recibe `401` y abrir un archivo en la pestaña lleva a `/login`. `next.config.mjs` los marca `Cache-Control: private` para que ninguna caché compartida los entregue. El backend ya no publica `ArcoC/public` (allí están las fuentes Markdown de las lecturas): es solo API. En producción, Caddy sirve los videos y el build WebGL y antes de cada archivo consulta la sesión en el backend (`/internal/media-access`, sección 12.8). |
 | **Sesión con Secreto Desconocido** | El proxy valida la cookie con el `JWT_SECRET` del backend; si falta en el entorno del frontend rechaza todo (antes usaba un secreto de respaldo conocido que permitía falsificar el acceso a las páginas). |
 | **Avance sin Ver los Videos** | Además del bloqueo de adelanto en el navegador, en producción la API exige que desde el primer *play* haya pasado el tiempo mínimo de visualización (ver sección 5). |
 | **Resultados Falsos del Simulador** | Puntos decididos en el servidor, tope de 50 por minijuego, duración mínima real de 30 s por partida en producción, coherencia de fase y tiempo, e idempotencia (ver sección 6). |
@@ -1183,7 +1191,10 @@ El archivo [`docker-compose.yml`](file:///c:/Oscar/ArcoC/docker-compose.yml) com
 * **carm-db:** PostgreSQL 16. El backend se conecta por la red interna **sin SSL** (`DATABASE_SSL=disable`, valor por defecto en el compose). Antes intentaba SSL y no podía arrancar contra este contenedor («The server does not support SSL connections»). Con una base externa define `DATABASE_SSL=require` o `sslmode` en `DATABASE_URL`.
 * **carm-backend:** basado en `Dockerfile.backend` (Node.js Alpine). Instala solo las dependencias de producción del backend con `npm ci --omit=dev --workspaces=false`: el workspace `client` queda fuera aunque `client/` llegue al contexto.
 * **carm-frontend:** basado en `Dockerfile.frontend`, un build multi-etapa de Next.js. Instala el workspace con `npm ci --workspace=client` desde el `package-lock.json` de `ArcoC/`, el mismo que usan el desarrollo y las pruebas E2E. La salida `standalone` conserva la estructura del workspace (raíz en `/app`, la app en `client/`), así que la imagen arranca con `node client/server.js`.
-* **`.dockerignore`:** deja fuera del contexto los `node_modules` y el `.next` del host, los `.env*` y las bases SQLite. Las dependencias se instalan dentro de la imagen y los secretos llegan en tiempo de ejecución.
+* **`.dockerignore`:** deja fuera del contexto los `node_modules` y el `.next` del host, los `.env*`, las bases SQLite y los medios (`client/public/videos/modulo*` y `client/public/webgl`, más de 1 GB). Las dependencias se instalan dentro de la imagen y los secretos llegan en tiempo de ejecución.
+* **Medios:** el frontend los monta como volumen de solo lectura desde `client/public`. Next.js lee esa carpeta al arrancar: después de agregar videos o un build nuevo, `docker compose restart frontend`.
+* **Node 26** en las dos imágenes: la versión del desarrollo y de las pruebas (Node 20 dejó de recibir parches en abril de 2026). El backend corre con el usuario `node`, sin privilegios de root.
+* Este compose publica los puertos 5432, 5000 y 3000 para probar en local. **Para producción se usa [`docker-compose.prod.yml`](docker-compose.prod.yml)** (sección 12.8).
 
 ### 4. Healthchecks y Graceful Shutdown
 * Rutas `/health` y `/api/health` disponibles para balanceadores de carga y sondas de liveness/readiness. Informan además `database` (`sqlite` | `postgresql`) y `schemaVersion` (última migración aplicada).
@@ -1322,14 +1333,58 @@ Microsoft 365 y Google Workspace restringen el SMTP con usuario y contraseña (e
 
 **Qué entregar para activar el correo en la plataforma:** `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` y la URL pública (`APP_PUBLIC_URL`). Ver la sección 10.5.
 
+### 8. Producción en un Solo Servidor ([`docker-compose.prod.yml`](docker-compose.prod.yml) y [`deploy/`](deploy/))
+> **Sin probar todavía en un servidor real.** El equipo de desarrollo no tiene Docker. Las pruebas verifican la configuración (solo Caddy publica puertos, secretos obligatorios, rutas de Caddy, imágenes), el control de acceso a los medios contra el backend y los scripts de respaldo con un `docker` simulado. El primer despliegue debe hacerse en un servidor de prueba antes del lanzamiento.
+
+**Arquitectura.** Un servidor Linux con Docker. Solo **Caddy** publica puertos (80 y 443) y obtiene y renueva el certificado HTTPS del dominio:
+
+| Ruta | Va a |
+| :--- | :--- |
+| `/api/*` y `/socket.io/*` | `backend:5000` (API y proctoring) |
+| `/videos/modulo*` y `/webgl/*` | Los archivos de `MEDIA_DIR`, servidos por Caddy, **solo con sesión**: antes de cada archivo, `forward_auth` consulta `GET /internal/media-access` en el backend (verifica el JWT de la cookie, como `client/src/proxy.js`). Sin sesión responde 401, o lleva a `/login` si el archivo se abrió en la pestaña. Esa ruta está fuera de `/api`: no es pública y no consume el límite de solicitudes (un video pide muchos rangos) |
+| Todo lo demás | `frontend:3000` (Next.js, que protege `/documents`, `/images` y las páginas del curso) |
+
+PostgreSQL, backend y frontend quedan en la red interna de Docker. Los videos (más de 1 GB con los 5 módulos) y el build WebGL no van en las imágenes: se copian a `MEDIA_DIR` y quedan disponibles al instante, sin reconstruir ni reiniciar.
+
+**Primer despliegue:**
+1. **Servidor y dominio:** Linux con Docker Engine y el plugin Compose, el registro DNS del dominio apuntando al servidor y solo los puertos 22, 80 y 443 abiertos en el firewall (requisitos en la sección 12.7).
+2. **Código:** clonar el repositorio en el servidor y entrar a `ArcoC/`.
+3. **Variables:** `cp .env.production.example .env.production` y completarlo. Los secretos se generan con `openssl rand -base64 48` y se guardan también fuera del servidor. `BIOMETRIC_ENCRYPTION_KEY` es obligatoria y **no se puede cambiar después**: sin ella no se leen los vectores faciales guardados (antes se derivaba del `JWT_SECRET`, así que rotar ese secreto los habría perdido).
+4. **Medios:** copiar a `MEDIA_DIR` (por defecto `./media`) los videos en `videos/moduloN/` (con sus `.vtt`, si los hay) y el build WebGL en `webgl/` (el contenido de `client/public/webgl` que genera Unity).
+5. **Arrancar:** `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`. Las migraciones se aplican solas al arrancar el backend.
+6. **Datos iniciales:** `docker compose -f docker-compose.prod.yml --env-file .env.production exec backend node server/scripts/seed.js` (cuenta del administrador, con `ADMIN_EMAIL` y `ADMIN_PASSWORD`) y `... exec backend node server/scripts/seed_50_questions.js` (banco oficial de preguntas).
+7. **Comprobar:** `https://<dominio>/api/health` responde `database: postgresql`, la `schemaVersion` más reciente y `mail: smtp`. Entrar como administrador y revisar la tarjeta **🚀 Preparación del lanzamiento**.
+
+**Actualizar:** `git pull` y el mismo `up -d --build`. Conviene un respaldo justo antes (`deploy/backup.sh`).
+
+**Respaldos** ([`deploy/backup.sh`](deploy/backup.sh)): `pg_dump` en formato custom, con fecha en el nombre, en `BACKUP_DIR` (por defecto `./backups`, con permisos solo para el dueño). Borra los de más de `BACKUP_KEEP_DAYS` días (14). Con `BACKUP_PASSPHRASE_FILE` (un archivo con la clave) los cifra con AES-256 y quedan como `.dump.enc`. Las variables se leen del entorno o de `.env.production`. Programarlo con cron, por ejemplo cada día a las 2:30:
+```bash
+30 2 * * * /ruta/ArcoC/deploy/backup.sh >> /ruta/ArcoC/backups/backup.log 2>&1
+```
+Los respaldos deben copiarse también fuera del servidor (*pendiente: el destino*, que depende del proveedor elegido).
+
+**Probar la restauración** ([`deploy/restore-test.sh`](deploy/restore-test.sh)), cada mes y después de cambiar algo en los respaldos: carga el más reciente (o el que se indique) en una base temporal del mismo contenedor, muestra la migración aplicada y cuántos estudiantes, preguntas y certificados tiene, y la borra. No toca la base de producción.
+
+**Restaurar de verdad** (pierde lo que se haya registrado después del respaldo):
+```bash
+C="docker compose -f docker-compose.prod.yml --env-file .env.production"
+$C stop backend
+$C exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+cat backups/carm-AAAAMMDD-HHMMSS.dump | $C exec -T postgres sh -c 'pg_restore --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+$C start backend
+```
+Con un `.dump.enc`, en lugar de `cat`: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<archivo de la clave> -in <respaldo>`.
+
+**Registros:** `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f backend` (o `caddy`, `frontend`, `postgres`). Caddy escribe sus accesos en JSON.
+
 ---
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-El proyecto cuenta con un conjunto integral de **160 pruebas E2E automatizadas** organizadas en **41 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **163 pruebas E2E automatizadas** organizadas en **42 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 41 suites E2E (160 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 42 suites E2E (163 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1379,7 +1434,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (160 Tests / 41 Suites)
+### Matriz de Cobertura de Pruebas (163 Tests / 42 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1426,6 +1481,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **39** | **`39-free-practice.test.js`** | **Práctica libre.** Por la API: con el minijuego finalizado, una partida normal da 409 y la de práctica se crea. En un minijuego sin finalizar, la de práctica da 409. El resultado de práctica tiene nivel, pero 0 puntos y no toca el saldo; el estado del paso la informa aparte (`practiceAttempts`). El seguimiento y el resumen de la ficha no la cuentan, la ficha la lista con su marca, y «Mi progreso» la cuenta aparte, fuera del historial de puntos. En la práctica: «Practicar sin puntos» aparece con el minijuego finalizado, la partida se juega con la página que sustituye a Unity y el aviso dice que no suma. |
 | **40** | **`40-student-notifications.test.js`** | **Avisos del estudiante.** Textos y enlaces de cada aviso. Por la API: responder un reporte, reabrir un minijuego y conceder un intento del examen dejan tres avisos sin leer, en orden y con su enlace y su motivo. Se marcan uno o todos (ids inválidos dan 400) sin tocar los de otro estudiante. Enviar un refuerzo desde la bandeja deja el mensaje del coordinador. El admin recibe 403. En el curso: la campana muestra el número sin leer, el aviso con su motivo, y «Marcar todos como leídos» quita el contador. |
 | **41** | **`41-legal-and-consent.test.js`** | **Documentos legales y autorización de datos.** Los documentos tienen las secciones de ley; sin entorno muestran «[pendiente: …]» y con él los datos del responsable y el plazo de los registros de supervisión; un marcador desconocido es un error. `GET /api/legal` es público. El onboarding exige las dos casillas (400) y la versión vigente (409); la renovación registra la versión una sola vez y el admin no puede darla (403). Sin la autorización vigente, el descriptor facial y el inicio del examen dan 403. Desde la ficha, el admin elimina el dato biométrico con motivo: la autorización queda revocada, en la bitácora y en la línea de tiempo, y el estudiante vuelve al registro. El pie de página lleva a `/privacidad` y `/terminos` (con el aviso de borrador) y en el curso el aviso de renovación bloquea hasta aceptar las dos casillas. Las suites 09, 15 y 16 registran al estudiante con las dos casillas y la versión vigente. |
+| **42** | **`42-production-infrastructure.test.js`** | **Producción en un solo servidor.** `/internal/media-access` (la consulta de Caddy antes de servir videos y WebGL): 204 con sesión, 401 sin ella o con un token vencido o de otro secreto, 302 a `/login` si el archivo se abrió en la pestaña, y no existe bajo `/api`. Configuración: en `docker-compose.prod.yml` solo Caddy publica puertos, `JWT_SECRET`, `BIOMETRIC_ENCRYPTION_KEY` y `POSTGRES_PASSWORD` son obligatorias y la plantilla `.env.production.example` las trae; el Caddyfile envía `/api` y `/socket.io` al backend y sirve los medios con `forward_auth`; los videos publicados están bajo `/videos/moduloN`; las imágenes usan Node 26, el backend no corre como root y los medios quedan fuera del contexto de build. Respaldos: `backup.sh` y `restore-test.sh` con un `docker` simulado (lee `.env.production`, borra los viejos, cifra con openssl, la prueba de restauración descifra, crea y borra la base temporal sin tocar la de producción, y sin la clave no sigue). |
 
 ---
 

@@ -23,6 +23,7 @@ import supportCasesRoutes from './server/routes/supportCases.js';
 import studentProgressRoutes from './server/routes/studentProgress.js';
 import studentNotificationsRoutes from './server/routes/studentNotifications.js';
 import legalRoutes from './server/routes/legal.js';
+import mediaAccessRoutes from './server/routes/mediaAccess.js';
 import adminSupportCasesRoutes from './server/routes/adminSupportCases.js';
 import adminReopenRoutes from './server/routes/adminReopen.js';
 import adminAlertsRoutes from './server/routes/adminAlerts.js';
@@ -137,6 +138,9 @@ app.use((req, res, next) => (req.path === '/api/admin/students/import' ? jsonImp
 // Sin express.static: el backend es solo API. ArcoC/public contiene las fuentes Markdown de las
 // lecturas y herramientas de compilación, que no deben publicarse; el contenido del curso lo
 // sirve Next.js (client/public) detrás de la sesión (client/src/proxy.js).
+// En producción, Caddy sirve los videos y el build WebGL y consulta la sesión aquí (fuera de /api:
+// no es pública ni consume el límite de solicitudes; ver server/routes/mediaAccess.js).
+app.use(mediaAccessRoutes);
 app.use('/api', globalLimiter);
 
 // ─── API Routes ────────────────────────────────────────────────────────────
