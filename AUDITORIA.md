@@ -236,6 +236,12 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 - En `/logout`, incrementar `token_version` o guardar una lista de `jti` revocados. Lo primero cierra todas las sesiones, algo aceptable para una plataforma de examen.
 
 ### S-06 🟠 El comodín 50/50 cobra varias veces y puede dejar saldo negativo
+**✅ Corregido:**
+- Cada comodín usado queda en el intento (`exam_attempts.wildcards_used`, migración 16). Repetirlo sobre la misma pregunta devuelve las mismas opciones sin cobrar.
+- El cobro bloquea la fila del estudiante (`FOR UPDATE` en PostgreSQL) y descuenta solo si el saldo alcanza: varios comodines simultáneos no lo dejan en negativo.
+- Los comodines usados se restauran al recargar (`eliminated_options` en `/api/questions`).
+- Prueba: `tests/e2e/48-wildcard-idempotent.test.js`, verificada sobre SQLite y PostgreSQL.
+
 **Dónde:** `exam.js:150-217`.
 
 **Problemas:**

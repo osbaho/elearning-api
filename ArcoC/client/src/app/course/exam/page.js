@@ -101,7 +101,11 @@ export default function ExamPage() {
     };
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnswers(prune);
-    setEliminatedOptions(prune);
+    // Comodines ya usados en el intento según el servidor (sobreviven a otro navegador o dispositivo)
+    const fromServer = Object.fromEntries(
+      questions.filter(q => Array.isArray(q.eliminated_options)).map(q => [String(q.id), q.eliminated_options])
+    );
+    setEliminatedOptions(prev => ({ ...prune(prev), ...fromServer }));
   }, [questions]);
 
   useEffect(() => {
