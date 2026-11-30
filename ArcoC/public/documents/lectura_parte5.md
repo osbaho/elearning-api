@@ -66,20 +66,20 @@ Para evaluar la longitud del escafoides y el cierre de la fractura sin superposi
 ---
 
 <div align="center">
-  <img src="../images/modulo5/proximal_humerus_beach_chair_setup.png" width="48%" alt="Silla de Playa en Húmero Proximal" />
-  <img src="../images/modulo5/humerus_nailing_standard_views.png" width="48%" alt="Proyecciones Estándar en Húmero" />
+  <img src="../../client/public/images/modulo5/proximal_humerus_beach_chair_setup.png" width="48%" alt="Silla de Playa en Húmero Proximal" />
+  <img src="../../client/public/images/modulo5/humerus_nailing_standard_views.png" width="48%" alt="Proyecciones Estándar en Húmero" />
   <p><em>Figura 5.1: Estación AO Trauma en Húmero Proximal: Posición en silla de playa con arco entrando oblicuo desde craneal, y proyecciones AP verdadera y axilar para corroborar tornillos calcar sin penetración glenoidea.</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo5/distal_radius_standard_projections.png" width="48%" alt="Proyecciones en Radio Distal" />
-  <img src="../images/modulo5/distal_radius_misplaced_screw_check.png" width="48%" alt="Comprobación de Tornillos en Radio Distal" />
+  <img src="../../client/public/images/modulo5/distal_radius_standard_projections.png" width="48%" alt="Proyecciones en Radio Distal" />
+  <img src="../../client/public/images/modulo5/distal_radius_misplaced_screw_check.png" width="48%" alt="Comprobación de Tornillos en Radio Distal" />
   <p><em>Figura 5.2: Estación AO Trauma en Radio Distal: Inclinación del haz a 11°-15° para tangenciar la superficie articular radiocarpiana y comprobar que ningún tornillo penetre en la articulación o lesione el tendón extensor largo del pulgar (EPL) en la cortical dorsal.</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo5/cervical_spine_articular_pillar_ct.png" width="48%" alt="Columna Cervical Pilar Articular" />
-  <img src="../images/modulo5/cervicothoracic_junction_lateral_view.png" width="48%" alt="Charnela Cervicotorácica en Lateral" />
+  <img src="../../client/public/images/modulo5/cervical_spine_articular_pillar_ct.png" width="48%" alt="Columna Cervical Pilar Articular" />
+  <img src="../../client/public/images/modulo5/cervicothoracic_junction_lateral_view.png" width="48%" alt="Charnela Cervicotorácica en Lateral" />
   <p><em>Figura 5.3: Dificultades de penetración en columna vertebral: fracturas de lámina y pilares articulares ocultas en Rx convencional (Izquierda), y visualización de la unión C7-T1 superpuesta por los hombros (Derecha).</em></p>
 </div>
 

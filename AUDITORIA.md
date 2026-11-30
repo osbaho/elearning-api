@@ -370,7 +370,9 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** hacer la lectura con `FOR UPDATE` dentro de la transacción y abortar si `exam_in_progress = 0`.
 
 ### Q-01 🟡 Peso del repositorio
-**✅ Corregido en parte:** las macros de `Simulador_ArcoEnC_M01/.gitattributes` quedan expandidas en cada línea, así que los atributos de Unity se aplican (escenas y assets con LF y `unityyamlmerge`, binarios sin conversión) y desaparece el aviso de Git. La renormalización no cambió ningún archivo. Siguen pendientes las imágenes duplicadas y Git LFS.
+**✅ Corregido en parte:** las macros de `Simulador_ArcoEnC_M01/.gitattributes` quedan expandidas en cada línea, así que los atributos de Unity se aplican (escenas y assets con LF y `unityyamlmerge`, binarios sin conversión) y desaparece el aviso de Git. La renormalización no cambió ningún archivo. Las imágenes duplicadas también se resolvieron (ver abajo). Git LFS sigue pendiente y es una decisión del equipo.
+- **Imágenes duplicadas:** se retira `ArcoC/public/images` (12 MB, idéntica a `client/public/images`). Las lecturas en Markdown y `scripts/enrich_lecturas_with_images.py` apuntan a `../../client/public/images/`. Se regeneraron los 6 PDF con `convert.js` y sus imágenes son idénticas a las publicadas: mismas dimensiones, tipo y tamaño (24, 30, 0, 8, 12 y 0).
+- `public/screenshots` (3,8 MB) se mantiene: son las capturas versionadas a propósito del recorrido del estudiante (`DOCUMENTATION.md` §13).
 
 **Problemas:**
 - `ArcoC/public/images` y `ArcoC/client/public/images` son copias idénticas (12 MB cada una).
