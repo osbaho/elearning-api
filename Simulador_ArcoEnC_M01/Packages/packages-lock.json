@@ -1,7 +1,7 @@
 {
   "dependencies": {
     "com.atteneder.gltfast": {
-      "version": "https://github.com/atteneder/glTFast.git",
+      "version": "https://github.com/atteneder/glTFast.git#7e778180c5fe0e284eee505e7275b2d91d9a1566",
       "depth": 0,
       "source": "git",
       "dependencies": {
@@ -14,7 +14,7 @@
       "hash": "7e778180c5fe0e284eee505e7275b2d91d9a1566"
     },
     "com.cysharp.unitask": {
-      "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+      "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#a77a1b4a89824fb6df293099de3060daf2a432c1",
       "depth": 0,
       "source": "git",
       "dependencies": {},
