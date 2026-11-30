@@ -1,0 +1,344 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.Events;
+
+namespace CArmSimulator.UI
+{
+    /// <summary>
+    /// Shared Cyan-Neon UI factory for runtime HUD construction in Modules 02–05.
+    /// Keeps consistent ergonomics, colors, and typography across all simulator scenes.
+    /// </summary>
+    public static class CyanNeonUiFactory
+    {
+        public static readonly Color BgDark            = new Color(6f / 255f, 20f / 255f, 27f / 255f, 0.92f);
+        public static readonly Color PanelBg           = new Color(10f / 255f, 28f / 255f, 38f / 255f, 0.95f);
+        public static readonly Color BtnDarkBg         = new Color(14f / 255f, 34f / 255f, 46f / 255f, 1f);
+        public static readonly Color CyanNeon          = new Color(0f, 240f / 255f, 1f, 1f);
+        public static readonly Color CyanHighContrast  = new Color(102f / 255f, 247f / 255f, 1f, 1f);
+        public static readonly Color GreenSuccess      = new Color(25f / 255f, 225f / 255f, 90f / 255f, 1f);
+        public static readonly Color RedDanger         = new Color(255f / 255f, 59f / 255f, 48f / 255f, 1f);
+        public static readonly Color AmberTutor        = new Color(255f / 255f, 184f / 255f, 0f, 1f);
+        public static readonly Color YellowWarn        = new Color(255f / 255f, 214f / 255f, 10f / 255f, 1f);
+        public static readonly Color OrangeWarn        = new Color(255f / 255f, 159f / 255f, 10f / 255f, 1f);
+        public static readonly Color TextLight         = new Color(240f / 255f, 250f / 255f, 255f / 255f, 1f);
+        public static readonly Color TextDark          = new Color(10f / 255f, 21f / 255f, 30f / 255f, 1f);
+        public static readonly Color TrapRedBg         = new Color(75f / 255f, 18f / 255f, 24f / 255f, 1f);
+
+        public static Font DefaultFont =>
+            Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+
+        public static GameObject CreatePanel(
+            string name,
+            Transform parent,
+            Color bgColor,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 offsetMin,
+            Vector2 offsetMax)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+            go.GetComponent<Image>().color = bgColor;
+            return go;
+        }
+
+        public static Text CreateText(
+            string name,
+            Transform parent,
+            string content,
+            int fontSize,
+            Color color,
+            TextAnchor alignment = TextAnchor.MiddleLeft,
+            bool bold = true,
+            float minHeight = 28f)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var txt = go.GetComponent<Text>();
+            txt.font = DefaultFont;
+            txt.text = content;
+            txt.fontSize = fontSize;
+            txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            txt.color = color;
+            txt.alignment = alignment;
+            txt.lineSpacing = 1.15f;
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = Mathf.Max(11, fontSize - 6);
+            txt.resizeTextMaxSize = fontSize;
+
+            var le = go.AddComponent<LayoutElement>();
+            le.minHeight = minHeight;
+            le.preferredHeight = minHeight;
+            return txt;
+        }
+
+        public static Text CreateAnchoredText(
+            string name,
+            Transform parent,
+            string content,
+            int fontSize,
+            Color color,
+            TextAnchor alignment,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 offsetMin,
+            Vector2 offsetMax,
+            bool bold = true)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+
+            var txt = go.GetComponent<Text>();
+            txt.font = DefaultFont;
+            txt.text = content;
+            txt.fontSize = fontSize;
+            txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            txt.color = color;
+            txt.alignment = alignment;
+            txt.resizeTextForBestFit = true;
+            txt.resizeTextMinSize = Mathf.Max(11, fontSize - 6);
+            txt.resizeTextMaxSize = fontSize;
+            return txt;
+        }
+
+        public static Button CreateButton(
+            string name,
+            Transform parent,
+            string label,
+            Color bgColor,
+            Color txtColor,
+            UnityAction onClick,
+            float height = 46f,
+            int fontSize = 16)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.color = bgColor;
+
+            var btn = go.GetComponent<Button>();
+            var colors = btn.colors;
+            colors.normalColor = bgColor;
+            colors.highlightedColor = bgColor * 1.2f;
+            colors.pressedColor = bgColor * 0.8f;
+            btn.colors = colors;
+
+            var outline = go.AddComponent<Outline>();
+            outline.effectColor = new Color(CyanNeon.r, CyanNeon.g, CyanNeon.b, 0.35f);
+            outline.effectDistance = new Vector2(1.5f, -1.5f);
+
+            var le = go.AddComponent<LayoutElement>();
+            le.minHeight = height;
+            le.preferredHeight = height;
+            le.flexibleWidth = 1f;
+
+            var txt = CreateAnchoredText(
+                "Text", go.transform, label, fontSize, txtColor, TextAnchor.MiddleCenter,
+                Vector2.zero, Vector2.one, new Vector2(8f, 2f), new Vector2(-8f, -2f), bold: true);
+            txt.raycastTarget = false;
+
+            if (onClick != null) btn.onClick.AddListener(onClick);
+            return btn;
+        }
+
+        public static Slider CreateLabeledSlider(
+            string name,
+            Transform parent,
+            string title,
+            float minVal,
+            float maxVal,
+            float defaultVal,
+            bool wholeNumbers,
+            Func<float, string> formatValue,
+            Action<float> onChanged)
+        {
+            var container = new GameObject(name + "_Row", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            container.transform.SetParent(parent, false);
+            var vlg = container.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = 4f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var le = container.AddComponent<LayoutElement>();
+            le.minHeight = 62f;
+            le.preferredHeight = 62f;
+
+            var valueLabel = CreateText(
+                name + "_Label", container.transform, $"{title}: {formatValue(defaultVal)}",
+                15, CyanHighContrast, TextAnchor.MiddleLeft, bold: true, minHeight: 24f);
+
+            var sliderGO = CreatePanel(name + "_Slider", container.transform, new Color(0.08f, 0.14f, 0.18f, 1f),
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var sLe = sliderGO.AddComponent<LayoutElement>();
+            sLe.minHeight = 28f;
+            sLe.preferredHeight = 28f;
+
+            var slider = sliderGO.AddComponent<Slider>();
+            slider.minValue = minVal;
+            slider.maxValue = maxVal;
+            slider.wholeNumbers = wholeNumbers;
+            slider.value = defaultVal;
+
+            var fillArea = new GameObject("Fill Area", typeof(RectTransform));
+            fillArea.transform.SetParent(sliderGO.transform, false);
+            var fillAreaRT = fillArea.GetComponent<RectTransform>();
+            fillAreaRT.anchorMin = new Vector2(0.02f, 0.25f);
+            fillAreaRT.anchorMax = new Vector2(0.98f, 0.75f);
+            fillAreaRT.offsetMin = Vector2.zero;
+            fillAreaRT.offsetMax = Vector2.zero;
+
+            var fill = CreatePanel("Fill", fillArea.transform, CyanNeon, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            slider.fillRect = fill.GetComponent<RectTransform>();
+
+            var handleArea = new GameObject("Handle Slide Area", typeof(RectTransform));
+            handleArea.transform.SetParent(sliderGO.transform, false);
+            var haRT = handleArea.GetComponent<RectTransform>();
+            haRT.anchorMin = new Vector2(0.02f, 0f);
+            haRT.anchorMax = new Vector2(0.98f, 1f);
+            haRT.offsetMin = Vector2.zero;
+            haRT.offsetMax = Vector2.zero;
+
+            var handle = CreatePanel("Handle", handleArea.transform, TextLight, Vector2.zero, Vector2.one, new Vector2(-10f, 0f), new Vector2(10f, 0f));
+            slider.handleRect = handle.GetComponent<RectTransform>();
+            slider.targetGraphic = handle.GetComponent<Image>();
+
+            slider.onValueChanged.AddListener(v =>
+            {
+                valueLabel.text = $"{title}: {formatValue(v)}";
+                onChanged?.Invoke(v);
+            });
+
+            return slider;
+        }
+
+        public static Toggle CreateToggle(
+            string name,
+            Transform parent,
+            string label,
+            bool defaultVal,
+            Action<bool> onChanged)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Toggle));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<Image>().color = new Color(0.07f, 0.14f, 0.19f, 0.9f);
+
+            var le = go.AddComponent<LayoutElement>();
+            le.minHeight = 40f;
+            le.preferredHeight = 40f;
+
+            var toggle = go.GetComponent<Toggle>();
+            toggle.isOn = defaultVal;
+
+            var checkBg = CreatePanel("Background", go.transform, new Color(0.04f, 0.08f, 0.12f, 1f),
+                new Vector2(0.02f, 0.2f), new Vector2(0.09f, 0.8f), Vector2.zero, Vector2.zero);
+            var checkmark = CreatePanel("Checkmark", checkBg.transform, GreenSuccess,
+                new Vector2(0.18f, 0.18f), new Vector2(0.82f, 0.82f), Vector2.zero, Vector2.zero);
+
+            toggle.graphic = checkmark.GetComponent<Image>();
+            toggle.targetGraphic = checkBg.GetComponent<Image>();
+
+            var txt = CreateAnchoredText("Label", go.transform, label, 15, TextLight, TextAnchor.MiddleLeft,
+                new Vector2(0.11f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, bold: true);
+            txt.raycastTarget = false;
+
+            if (onChanged != null) toggle.onValueChanged.AddListener(val => onChanged(val));
+            return toggle;
+        }
+
+        public static GameObject CreateVerticalSection(string name, Transform parent, float spacing = 8f)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+
+            var vlg = go.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = spacing;
+            vlg.padding = new RectOffset(6, 6, 6, 6);
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+            return go;
+        }
+
+        public static GameObject CreateHorizontalRow(string name, Transform parent, float height = 46f, float spacing = 8f)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            go.transform.SetParent(parent, false);
+            var hlg = go.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = spacing;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = true;
+
+            var le = go.AddComponent<LayoutElement>();
+            le.minHeight = height;
+            le.preferredHeight = height;
+            return go;
+        }
+
+        public static void SetButtonSelected(Button btn, bool selected, Color? activeBg = null, Color? idleBg = null)
+        {
+            if (btn == null) return;
+            Color targetBg = selected
+                ? (activeBg ?? new Color(0f, 0.50f, 0.68f, 1f))
+                : (idleBg ?? BtnDarkBg);
+
+            var img = btn.GetComponent<Image>();
+            if (img != null) img.color = targetBg;
+
+            var colors = btn.colors;
+            colors.normalColor = targetBg;
+            colors.highlightedColor = targetBg * 1.2f;
+            colors.pressedColor = targetBg * 0.8f;
+            btn.colors = colors;
+
+            var outline = btn.GetComponent<Outline>();
+            if (outline != null)
+            {
+                outline.effectColor = selected
+                    ? CyanNeon
+                    : new Color(CyanNeon.r, CyanNeon.g, CyanNeon.b, 0.35f);
+            }
+        }
+
+        public static void SyncSliderWithoutNotify(Slider slider, string title, Func<float, string> formatValue, float value)
+        {
+            if (slider == null) return;
+            slider.SetValueWithoutNotify(value);
+            if (slider.transform.parent != null)
+            {
+                foreach (Transform sibling in slider.transform.parent)
+                {
+                    if (sibling.name.EndsWith("_Label"))
+                    {
+                        var txt = sibling.GetComponent<Text>();
+                        if (txt != null && formatValue != null)
+                        {
+                            txt.text = $"{title}: {formatValue(value)}";
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -243,6 +243,7 @@ Locución exacta:
 * **Códigos de error (`RecordError`):**
   * `DS_CONTINUOUS_EXPOSURE`: Mantuvo fluoroscopia continua disparando la dosis acumulada.
   * `DS_TOO_CLOSE`: No aplicó la retirada de distancia ($1/d^2$) cuando el semáforo pasó a ámbar/rojo.
+  * `DS_NO_ACTIVE_BIOFEEDBACK`: No activó el monitoreo dosimétrico activo en tiempo real.
   * `DS_OCULAR_THRESHOLD`: Superó el margen seguro proyectado para cristalino (ICRP 118) sin intervención.
 
 ### 2. `m2_s2` — Minijuego 2: Escáner de Blindaje (`M02_MG2_ShieldInspector`, `Modulo02`, Fase 2)

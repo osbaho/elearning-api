@@ -27,6 +27,16 @@ namespace CArmSimulator.Web
             }
 
             Debug.Log($"[WebSceneRouter] Cargando escena '{target}' solicitada por la plataforma.");
+
+            // Evita que controladores de Modulo01 sigan activos dentro de DontDestroyOnLoad durante la transición
+            foreach (var mg in Object.FindObjectsByType<CArmSimulator.Core.MinigameBase>())
+            {
+                mg.StopMinigame();
+                mg.enabled = false;
+            }
+            var oldUi = Object.FindAnyObjectByType<CArmSimulator.UI.CArmUIController>();
+            if (oldUi != null) oldUi.enabled = false;
+
             SceneManager.LoadScene(target);
         }
     }
