@@ -10,6 +10,10 @@
 Los hallazgos marcados **[verificado]** se reprodujeron con solicitudes reales a la API.
 
 > **Estado de las correcciones (2026-11-30):** S-01 (con un límite conocido), S-02, S-03, S-04 y A-04 quedaron corregidos en la rama `claude/gallant-lovelace-sblatb`. El detalle está en cada hallazgo («✅ Corregido») y en `ArcoC/DOCUMENTATION.md` (secciones 7, 8, 11 y 13). Las pruebas están en `ArcoC/tests/e2e/44-audit-launch-fixes.test.js`. El resto de los hallazgos sigue abierto.
+>
+> **Despliegue (2026-11-30):**
+> - La migración 15 exime de la supervisión registrada a los intentos que estaban abiertos al actualizar (los abrió la versión anterior) y les da 30 min desde ese momento. Así se puede desplegar aunque haya exámenes en curso.
+> - La suite E2E habilita sola los endpoints de prueba en el backend que levanta, así que `.env.example` los deja apagados (`ENABLE_TEST_ENDPOINTS=0`), seguro para copiar a producción.
 
 ---
 

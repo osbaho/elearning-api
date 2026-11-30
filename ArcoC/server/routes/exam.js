@@ -74,7 +74,7 @@ async function getOpenAttempt(studentId, db = { get }) {
   const questionIds = parseQuestionIds(student.exam_question_ids);
   if (!questionIds) return null;
   const row = await db.get(
-    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms
+    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required
        FROM exam_attempts WHERE student_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1`,
     [studentId]
   );
@@ -512,11 +512,13 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
       );
       await tx.run(
         `INSERT INTO exam_attempts (student_id, attempt_number, question_ids, question_count, status, started_at,
-                                    deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms)
-         VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?)`,
+                                    deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required)
+         VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?, ?)`,
         [
           studentId, Number(last?.n || 0) + 1, JSON.stringify(questionIds), questionIds.length, startedAt, deadlineAt,
           inherited?.proctoring_first_ms ?? null, inherited?.proctoring_last_ms ?? null, inherited?.proctoring_max_gap_ms ?? null,
+          // Un intento exento por la migración 15 lo sigue siendo al reiniciarlo (mismo plazo)
+          inherited && Number(inherited.proctoring_required) === 0 ? 0 : 1,
         ]
       );
       await tx.run(
