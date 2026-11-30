@@ -10,6 +10,7 @@ import { TOTAL_COURSE_STEPS, isCourseStep, countCompletedCourseSteps } from '../
 import { EXAM_PASS_SCORE_PERCENT, EXAM_QUESTION_COUNT, MAX_EXAM_ATTEMPTS, isExamPassingScore, maxAttemptsFor } from '../config/examRules.js';
 import { issueToken, TOKEN_PURPOSES } from '../services/authTokens.js';
 import { logAdminAction } from '../services/adminActions.js';
+import { cohortSealPayload, sealOf } from '../utils/integrity.js';
 import { csvCell } from '../utils/csv.js';
 
 // Promociones (crear/editar/listar), matrícula, edición y estado de las cuentas viven en
@@ -455,17 +456,12 @@ router.post('/cohorts/:cohort/close', authenticateToken, checkAdmin, async (req,
       });
     }
 
-    const students = await all(`
-      SELECT id, name, email, exam_score, is_onboarded 
-      FROM students 
-      WHERE COALESCE(cohort, 'Promoción 1') = ? AND role != 'admin' AND COALESCE(is_test, 0) = 0
-      ORDER BY id ASC
-    `, [cohortName]);
-
-    const certifiedCount = students.filter(s => isExamPassingScore(s.exam_score) && s.is_onboarded).length;
-    const sealData = students.map(s => `${s.id}:${s.name}:${s.exam_score || 'NA'}:${s.is_onboarded}`).join('||');
-    const sealHash = crypto.createHash('sha256').update(sealData + `||${cohortName}||${Date.now()}`).digest('hex');
+    // Sello verificable (auditoría 2026-11-30, S-07): HMAC del contenido canónico de la promoción
+    // con la fecha de cierre que se guarda. GET /cohorts/:cohort/seal/verify lo recalcula.
     const nowIso = new Date().toISOString();
+    const { students, text } = await cohortSealPayload(cohortName, nowIso);
+    const certifiedCount = students.filter(s => isExamPassingScore(s.exam_score) && Number(s.is_onboarded)).length;
+    const sealHash = sealOf(text);
 
     await run(`
       INSERT INTO cohort_closures (cohort_name, closed_at, closed_by_admin_id, cohort_seal_hash, total_students, certified_students)
@@ -487,6 +483,24 @@ router.post('/cohorts/:cohort/close', authenticateToken, checkAdmin, async (req,
   } catch (err) {
     console.error('Error closing cohort:', err);
     res.status(500).json({ error: 'Error al cerrar y sellar la promoción.' });
+  }
+});
+
+// GET /api/admin/cohorts/:cohort/seal/verify — Recalcula el sello con los datos actuales y la fecha
+// de cierre guardada: `valid: false` si algo cambió desde el cierre (o el sello es del formato anterior)
+router.get('/cohorts/:cohort/seal/verify', authenticateToken, checkAdmin, async (req, res) => {
+  try {
+    const cohortName = req.params.cohort;
+    const closure = await get('SELECT cohort_seal_hash, closed_at FROM cohort_closures WHERE cohort_name = ?', [cohortName]);
+    if (!closure) return res.status(404).json({ error: `La promoción "${cohortName}" no está sellada.` });
+    const { text } = await cohortSealPayload(cohortName, closure.closed_at);
+    const currentHash = sealOf(text);
+    const valid = currentHash.length === closure.cohort_seal_hash.length
+      && crypto.timingSafeEqual(Buffer.from(currentHash), Buffer.from(closure.cohort_seal_hash));
+    res.json({ success: true, cohortName, valid, sealHash: closure.cohort_seal_hash, closedAt: closure.closed_at });
+  } catch (err) {
+    console.error('Error verifying cohort seal:', err);
+    res.status(500).json({ error: 'Error al verificar el sello de la promoción.' });
   }
 });
 

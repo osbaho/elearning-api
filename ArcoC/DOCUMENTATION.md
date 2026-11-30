@@ -756,9 +756,11 @@ Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` e
 * Se transmite vía *streaming* directo al navegador sin almacenar archivos temporales en el disco duro del servidor.
 
 ### Hash Criptográfico y Código de Verificación
-Cada certificado cuenta con una firma matemática determinística única:
+Cada certificado cuenta con una firma única, calculada con una clave del servidor ([`server/utils/integrity.js`](server/utils/integrity.js)):
 $$\text{hashInput} = \text{studentId} + \text{"-"} + \text{email} + \text{"-"} + \text{exam\_score} + \text{"-"} + \text{completed\_at}$$
-$$\text{VerificationCode} = \text{"CARM-"} + \text{SHA256}(\text{hashInput})[0..12].\text{toUpperCase}()$$
+$$\text{VerificationCode} = \text{"CARM-"} + \text{HMAC\_SHA256}(K, \text{hashInput})[0..12].\text{toUpperCase}()$$
+
+`K` sale de `INTEGRITY_SIGNING_KEY` o, si no está definida, se deriva de `JWT_SECRET`. Desde la auditoría del 2026-11-30 es un HMAC: antes era un SHA-256 sin clave, que cualquiera con los datos podía recalcular. Los códigos ya emitidos siguen valiendo, porque `/api/verify` los busca en la base. Se retiró el respaldo que recalculaba en cada consulta pública los códigos de todos los certificados sin código guardado.
 
 El código se calcula **una sola vez, al aprobar** (`/api/submit-exam`), y se guarda en `course_progress.certificate_code`. El PDF imprime y lleva en el QR **ese código guardado**, sin recalcularlo, así que siempre coincide con lo que valida `/api/verify`. Antes se recalculaba con `completed_at`, que en PostgreSQL vuelve como fecha y no como texto: el PDF mostraba otro código y su QR no validaba. La respuesta del PDF incluye el código en la cabecera `X-Verification-Code`; un registro antiguo sin código lo calcula y lo guarda en su primera descarga.
 
@@ -866,8 +868,9 @@ Para satisfacer los más altos estándares de gobernanza académica y simplifica
 
 #### 2. Cierre y Sellado Criptográfico Inmutable de Promoción
 * **Endpoint:** `POST /api/admin/cohorts/:cohort/close`
-* **Garantía Forense Anti-Alteración:** Una vez finalizado el ciclo lectivo de una cohorte, el administrador ejecuta el cierre formal. El servidor genera un **Hash SHA-256 inmutable** concatenando los registros curriculares y notas de todos los matriculados junto con un timestamp de cierre, almacenándolo en la tabla `cohort_closures`.
-* **Bloqueo de Modificaciones:** Cualquier intento de cerrar nuevamente responde con `409 Conflict`. El panel administrativo exhibe un candado dorado con el sello `Sello SHA-256: [hash]` y la fecha de sellado, imposibilitando la alteración retroactiva de calificaciones ante auditorías externas.
+* **Garantía Forense Anti-Alteración:** al cerrar una cohorte, el servidor calcula un **sello HMAC-SHA256** (con la clave de [`integrity.js`](server/utils/integrity.js)) sobre el contenido canónico de la promoción y lo guarda en `cohort_closures` junto con la fecha de cierre. El contenido canónico es un JSON con la promoción, la fecha de cierre y, por cada estudiante (sin admins ni cuentas de prueba, en orden de id): id, nombre, tipo y número de documento, nota, registro biométrico y código del certificado.
+* **Verificable (auditoría 2026-11-30):** `GET /api/admin/cohorts/:cohort/seal/verify` recalcula el sello con los datos actuales y la fecha guardada. Responde `valid: false` si algo cambió desde el cierre. Antes el sello incluía un `Date.now()` que no se guardaba y nadie podía recalcularlo. Los sellos emitidos antes de este cambio responden `valid: false`, porque usaban el formato anterior. Cambiar la clave también invalida la verificación de los sellos ya emitidos.
+* **Bloqueo de Modificaciones:** Cualquier intento de cerrar nuevamente responde con `409 Conflict`. El panel administrativo exhibe un candado dorado con el sello HMAC-SHA256 y la fecha de sellado, y el acta lo imprime.
 
 #### 3. Reenvío Inmediato de la Guía de Inducción
 * **Endpoint:** `POST /api/admin/resend-email/:studentId`

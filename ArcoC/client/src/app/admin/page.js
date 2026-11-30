@@ -610,7 +610,7 @@ export default function AdminPage() {
                   title={`Cerrada el ${new Date(selectedCohortObj.closedAt).toLocaleString()}`}
                   id="badge-cohort-closed"
                 >
-                  🔒 Promoción Sellada IES (SHA-256: {selectedCohortObj.sealHash?.substring(0, 10)}...)
+                  🔒 Promoción Sellada IES (sello HMAC-SHA256: {selectedCohortObj.sealHash?.substring(0, 10)}...)
                 </span>
               ) : (
                 <button

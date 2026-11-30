@@ -132,7 +132,7 @@ export async function generateCohortActaPDF(cohortName, res) {
   // Hash de sello criptográfico
   if (closure && closure.cohort_seal_hash) {
     doc.fillColor('#0369a1').font('Courier-Bold').fontSize(7)
-       .text(`Huella SHA-256 de Sello: ${closure.cohort_seal_hash}`, 50, metaBoxY + 54);
+       .text(`Sello HMAC-SHA256: ${closure.cohort_seal_hash}`, 50, metaBoxY + 54);
   }
 
   // Título de la Sección de Graduados
