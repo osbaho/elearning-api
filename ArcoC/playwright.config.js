@@ -5,8 +5,16 @@ import { defineConfig, devices } from '@playwright/test';
 // npm run test:pg) siempre se levantan servidores nuevos con el entorno de la prueba.
 const reuseExistingServer = !process.env.CI && !process.env.DATABASE_URL;
 
+// Endpoints de prueba (/api/test-reset, /api/add-points): la suite los habilita solo en el backend
+// que levanta ella misma, sin tocar el .env (que en producción debe dejarlos apagados). Ver
+// server/config/testEndpoints.js. El secreto es el mismo que envían los helpers de tests/.
+const TEST_RESET_SECRET = process.env.TEST_RESET_SECRET || 'test-reset-secret-local';
+
 export default defineConfig({
   testDir: './tests/e2e',
+  // Comprueba antes de empezar que el backend tenga los endpoints de prueba (p. ej. uno de
+  // desarrollo reutilizado que se arrancó sin ellos) y explica cómo arreglarlo
+  globalSetup: './tests/global-setup.js',
   timeout: 45000,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -33,6 +41,7 @@ export default defineConfig({
     {
       command: 'node server.js',
       url: 'http://localhost:5000/api/health',
+      env: { ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET },
       reuseExistingServer,
       stdout: 'pipe',
       stderr: 'pipe',

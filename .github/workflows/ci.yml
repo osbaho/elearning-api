@@ -24,7 +24,6 @@ env:
   ADMIN_EMAIL: admin@admin.com
   ADMIN_PASSWORD: test-admin-password
   TEST_RESET_SECRET: test-reset-secret-local
-  ENABLE_TEST_ENDPOINTS: 1
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:

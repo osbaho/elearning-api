@@ -56,6 +56,12 @@ export async function recordProctoringBeat(studentId, nowMs = Date.now(), db = {
  * { code, error, maxGapSeconds } si no se puede calificar.
  */
 export function proctoringProblem(attempt, nowMs = Date.now()) {
+  // Intento abierto por la versión anterior al desplegar (migración 15): no tiene latidos
+  // registrados desde su inicio, así que no se le exige la supervisión registrada
+  if (attempt && attempt.proctoring_required !== null && attempt.proctoring_required !== undefined
+      && Number(attempt.proctoring_required) === 0) {
+    return null;
+  }
   if (!attempt || attempt.proctoring_last_ms === null || attempt.proctoring_last_ms === undefined) {
     return { code: 'PROCTORING_MISSING', error: PROCTORING_ERRORS.PROCTORING_MISSING, maxGapSeconds: null };
   }

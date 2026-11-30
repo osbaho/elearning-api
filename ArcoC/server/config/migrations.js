@@ -1,3 +1,5 @@
+import { EXAM_TIME_LIMIT_MINUTES } from './examRules.js';
+
 /**
  * Migraciones versionadas del esquema (SQLite y PostgreSQL).
  *
@@ -472,6 +474,26 @@ export const MIGRATIONS = [
       await db.addColumnIfMissing('exam_attempts', 'proctoring_last_ms', bigint);
       await db.addColumnIfMissing('exam_attempts', 'proctoring_max_gap_ms', bigint);
       await db.addColumnIfMissing('exam_attempts', 'deadline_at', 'TEXT');
+    },
+  },
+  {
+    version: 15,
+    name: 'intentos_abiertos_al_desplegar',
+    // Despliegue sin cortar exámenes: un intento que estaba abierto al actualizar lo abrió la versión
+    // anterior, que no registraba la supervisión ni fijaba hora límite (deadline_at NULL). Sin esto,
+    // ese intento no se podría calificar (no tiene latidos registrados) aunque el estudiante lo
+    // haya presentado con la cámara. Se marca como exento de la supervisión registrada
+    // (proctoring_required = 0; el monitor en vivo sigue vigilándolo) y recibe una hora límite
+    // contada desde ahora. Los intentos nuevos siempre la exigen (valor por defecto 1).
+    async up(db) {
+      await db.addColumnIfMissing('exam_attempts', 'proctoring_required', 'INTEGER DEFAULT 1');
+      await db.run('UPDATE exam_attempts SET proctoring_required = 1 WHERE proctoring_required IS NULL');
+      const deadline = new Date(Date.now() + EXAM_TIME_LIMIT_MINUTES * 60 * 1000).toISOString();
+      await db.run(
+        `UPDATE exam_attempts SET proctoring_required = 0, deadline_at = ?
+          WHERE status = 'in_progress' AND deadline_at IS NULL`,
+        [deadline]
+      );
     },
   },
 ];

@@ -179,6 +179,11 @@ app.use('/api/simulator', simulatorRoutes);
 // con TEST_RESET_SECRET, que cada solicitud debe enviar en `x-test-secret` (server/config/testEndpoints.js)
 if (testEndpointsEnabled()) {
   console.warn('⚠️  Endpoints de prueba habilitados (ENABLE_TEST_ENDPOINTS=1): no usar en un despliegue real.');
+  // La suite E2E comprueba al empezar que este backend los tenga (tests/global-setup.js)
+  app.get('/api/test-endpoints', (req, res) => {
+    if (!hasValidTestSecret(req)) return res.status(403).json({ error: 'Forbidden: x-test-secret header required.' });
+    res.json({ enabled: true });
+  });
   app.post('/api/test-reset', async (req, res) => {
     if (!hasValidTestSecret(req)) {
       return res.status(403).json({ error: 'Forbidden: x-test-secret header required.' });
@@ -194,6 +199,10 @@ if (testEndpointsEnabled()) {
         if (Number.isFinite(deadlineAgo)) {
           await run(`UPDATE exam_attempts SET deadline_at = ? WHERE student_id = ? AND status = 'in_progress'`,
             [new Date(Date.now() - deadlineAgo * 60000).toISOString(), target.id]);
+        }
+        // Simula un intento abierto antes de desplegar la supervisión registrada (migración 15)
+        if (req.body.attempt_patch.proctoring_required === 0) {
+          await run(`UPDATE exam_attempts SET proctoring_required = 0 WHERE student_id = ? AND status = 'in_progress'`, [target.id]);
         }
         if (Number.isFinite(beatAgo)) {
           await run(`UPDATE exam_attempts SET proctoring_last_ms = ? WHERE student_id = ? AND status = 'in_progress'`,

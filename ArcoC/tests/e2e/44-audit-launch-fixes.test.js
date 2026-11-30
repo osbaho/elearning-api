@@ -6,6 +6,8 @@ import { EXAM_TIME_LIMIT_MINUTES, PROCTORING_MAX_GAP_SECONDS } from '../../serve
 import { unsafeRuntimeConfig, testEndpointsEnabled } from '../../server/config/testEndpoints.js';
 import { csvCell, idNumberError } from '../../server/utils/csv.js';
 import { proctoringProblem } from '../../server/services/proctoring.js';
+import { MIGRATIONS } from '../../server/config/migrations.js';
+import initSqlJs from 'sql.js';
 
 /**
  * Correcciones de la auditoría del 2026-11-30 previas al lanzamiento (AUDITORIA.md):
@@ -265,6 +267,62 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
     } finally {
       await student.dispose();
       await admin.dispose();
+    }
+  });
+
+  test('Despliegue: un intento abierto por la versión anterior se califica sin supervisión registrada', async () => {
+    // Migración 15 sobre una base en memoria: solo exime los intentos abiertos sin hora límite
+    const SQL = await initSqlJs();
+    const mem = new SQL.Database();
+    const ctx = {
+      isPg: false,
+      run: async (sql, params = []) => mem.run(sql, params),
+      all: async (sql) => { const r = mem.exec(sql); return r[0] ? r[0].values.map((v) => Object.fromEntries(r[0].columns.map((c, i) => [c, v[i]]))) : []; },
+      async addColumnIfMissing(table, column, def) {
+        const cols = (await this.all(`PRAGMA table_info(${table})`)).map((c) => c.name);
+        if (!cols.includes(column)) mem.run(`ALTER TABLE ${table} ADD COLUMN ${column} ${def}`);
+      },
+    };
+    mem.run(`CREATE TABLE exam_attempts (id INTEGER PRIMARY KEY, status TEXT, deadline_at TEXT)`);
+    mem.run(`INSERT INTO exam_attempts (id, status, deadline_at) VALUES
+      (1, 'in_progress', NULL), (2, 'in_progress', '2026-12-01T00:00:00.000Z'), (3, 'submitted', NULL)`);
+    await MIGRATIONS.find((m) => m.version === 15).up(ctx);
+    const rows = await ctx.all('SELECT id, proctoring_required, deadline_at FROM exam_attempts ORDER BY id');
+    expect(rows.map((r) => [r.id, r.proctoring_required])).toEqual([[1, 0], [2, 1], [3, 1]]);
+    expect(Date.parse(rows[0].deadline_at)).toBeGreaterThan(Date.now() + (EXAM_TIME_LIMIT_MINUTES - 1) * 60000);
+    expect(rows[1].deadline_at).toBe('2026-12-01T00:00:00.000Z');
+    mem.close();
+    expect(proctoringProblem({ proctoring_required: 0, proctoring_last_ms: null })).toBeNull();
+
+    // En la API: el intento exento se califica aunque no tenga latidos registrados, y conserva
+    // la exención al reiniciarlo
+    const { ctx: api, email } = await examStudent('intento_previo');
+    try {
+      await startAndGetQuestions(api);
+      const patch = await api.post(`${API}/test-reset`, { data: { email, attempt_patch: { proctoring_required: 0 } } });
+      expect(patch.status()).toBe(200);
+      expect((await api.post(`${API}/start-exam`)).status()).toBe(200);
+      const answers = (await (await api.get(`${API}/questions`)).json()).map((q) => ({ question_id: q.id, answer: 'a' }));
+      const submit = await api.post(`${API}/submit-exam`, { data: { answers } });
+      expect(submit.status()).toBe(200);
+      // Un intento nuevo vuelve a exigir la supervisión
+      await api.post(`${API}/start-exam`);
+      const next = (await (await api.get(`${API}/questions`)).json()).map((q) => ({ question_id: q.id, answer: 'a' }));
+      expect((await (await api.post(`${API}/submit-exam`, { data: { answers: next } })).json()).code).toBe('PROCTORING_MISSING');
+    } finally {
+      await api.dispose();
+    }
+  });
+
+  test('La suite comprueba que el backend tenga los endpoints de prueba (solo con el secreto)', async () => {
+    const ctx = await newApiContext();
+    const anon = await playwrightRequest.newContext();
+    try {
+      expect((await ctx.get(`${API}/test-endpoints`)).status()).toBe(200);
+      expect((await anon.get(`${API}/test-endpoints`)).status()).toBe(403);
+    } finally {
+      await ctx.dispose();
+      await anon.dispose();
     }
   });
 });
