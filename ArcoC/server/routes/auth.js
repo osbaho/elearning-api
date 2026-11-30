@@ -5,6 +5,7 @@ import { get, all, run, withTransaction, getPgPool } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { loginLimiter, accountRecoveryLimiter } from '../middleware/rateLimiter.js';
 import { encryptText, decryptText } from '../utils/crypto.js';
+import { maskEmail } from '../services/logger.js';
 import { idNumberError, formulaTextError } from '../utils/csv.js';
 import {
   EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, WILDCARD_COST, EXAM_TIME_LIMIT_MINUTES, maxAttemptsFor
@@ -60,12 +61,6 @@ const HONORIFICS = /^(dr|dra|mg|msc|phd|lic|ing|sr|sra|srta|enf|tec|tecn)\.?$/i;
 function firstNameOf(fullName) {
   const parts = String(fullName || '').trim().split(/\s+/);
   return parts.find((p) => !HONORIFICS.test(p)) || parts[0] || '';
-}
-
-function maskEmail(email) {
-  const [user, domain] = String(email).split('@');
-  if (!domain) return '***';
-  return `${user.slice(0, 2)}${'•'.repeat(Math.max(1, user.length - 2))}@${domain}`;
 }
 
 /**
@@ -151,7 +146,7 @@ router.post('/login', loginLimiter, async (req, res) => {
     // activó (su contraseña es aleatoria hasta entonces): no revela qué correos están inscritos.
     const invalid = 'Credenciales inválidas. Si aún no activas tu cuenta, usa el enlace de tu correo de bienvenida o «¿Olvidaste tu contraseña?».';
     if (!student) {
-      console.log('Login failed: Student not found for email:', normalizedEmail);
+      console.log('Login failed: Student not found for email:', maskEmail(normalizedEmail));
       await bcrypt.compare(password, '$2b$10$invalidhashtopreventtiming......');
       return res.status(401).json({ error: invalid, code: 'INVALID_CREDENTIALS' });
     }

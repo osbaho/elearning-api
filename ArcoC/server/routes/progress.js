@@ -1,6 +1,7 @@
 import express from 'express';
 import { run, get } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
+import { videoPositionLimiter } from '../middleware/rateLimiter.js';
 import { requireOpenAccess } from '../services/access.js';
 import { isPreviewUser } from '../services/preview.js';
 import { isCourseStep, isPracticeStep, isVideoStep, minWatchSecondsFor, previousStepOf } from '../config/curriculum.js';
@@ -152,7 +153,7 @@ router.get('/:moduleId/position', authenticateToken, async (req, res) => {
 
 // POST /api/progress/:moduleId/position — guarda la posición y hasta dónde llegó (el máximo no baja).
 // Es solo para retomar: no exige la promoción abierta ni cuenta como visto.
-router.post('/:moduleId/position', authenticateToken, async (req, res) => {
+router.post('/:moduleId/position', videoPositionLimiter, authenticateToken, async (req, res) => {
   try {
     const { moduleId } = req.params;
     if (!isVideoStep(moduleId)) return res.status(400).json({ error: 'Solo los videos del curso guardan su posición.' });

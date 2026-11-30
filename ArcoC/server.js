@@ -37,12 +37,13 @@ import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
 import { PROCTORING_PERSIST_EVERY_MS, recordProctoringBeat } from './server/services/proctoring.js';
 import { hasValidTestSecret, testEndpointsEnabled, unsafeRuntimeConfig } from './server/config/testEndpoints.js';
+import { productionConfigProblems } from './server/config/productionConfig.js';
 
 // Registro de operación (DOCUMENTATION.md §12.9): JSON en producción, texto en desarrollo
 installConsoleFormat();
 
 // Configuración insegura (auditoría 2026-11-30, S-02): no se arranca
-const configProblems = unsafeRuntimeConfig();
+const configProblems = [...unsafeRuntimeConfig(), ...productionConfigProblems()];
 if (configProblems.length) {
   console.error(`❌ Configuración insegura, el servidor no arranca:\n  - ${configProblems.join('\n  - ')}`);
   process.exit(1);
@@ -97,7 +98,13 @@ io.use((socket, next) => {
 });
 
 // ─── Healthcheck Endpoints (DevOps / K8s / Cloud Probes) ─────────────────────
-app.get(['/health', '/api/health'], (req, res) => {
+// /api/health es público (Caddy publica /api): solo dice si el servicio responde. El detalle (entorno,
+// motor, migración, correo) queda en /health, fuera de /api, que Caddy no publica: se consulta desde
+// el servidor (docker compose exec backend wget -qO- localhost:5000/health). Auditoría 2026-11-30, S-12.
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'healthy', timestamp: new Date().toISOString() });
+});
+app.get('/health', (req, res) => {
   res.json({
     status: 'healthy',
     uptime: Math.round(process.uptime()),

@@ -23,11 +23,17 @@ function studentOrIpKey(req) {
   return ipKeyGenerator(req.ip);
 }
 
+// Guardado de la posición de un video (cada 10 s mientras se reproduce: 90 por cada 15 min de
+// video). Va con su propio límite y no consume el general, que si no se agotaba viendo videos
+// (auditoría 2026-11-30, A-03). Rutas relativas a /api.
+const VIDEO_POSITION_PATH = /^\/progress\/[^/]+\/position$/;
+export const isVideoPositionPath = (path) => VIDEO_POSITION_PATH.test(path);
+
 export const globalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: process.env.NODE_ENV === 'production' ? 200 : 5000,
+  max: process.env.NODE_ENV === 'production' ? 300 : 5000,
   keyGenerator: studentOrIpKey,
-  skip: skipForTests,
+  skip: (req) => skipForTests(req) || (req.method === 'POST' && isVideoPositionPath(req.path)),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Demasiadas solicitudes, por favor intenta nuevamente más tarde.' },
@@ -51,4 +57,18 @@ export const loginLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Demasiados intentos de inicio de sesión. Espera 15 minutos.' },
   skipSuccessfulRequests: true,
+});
+
+/**
+ * Guardado de la posición de los videos: hasta 360 por estudiante cada 15 min (el reproductor
+ * guarda cada 10 s, unas 90; deja margen para pausas, saltos hacia atrás y varias pestañas).
+ */
+export const videoPositionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === 'production' ? 360 : 5000,
+  keyGenerator: studentOrIpKey,
+  skip: skipForTests,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Demasiados guardados de la posición del video. Espera unos minutos.' },
 });

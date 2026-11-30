@@ -2,10 +2,16 @@ import crypto from 'crypto';
 
 /**
  * Deriva una clave de 32 bytes para cifrado AES-256-GCM.
- * Si se define BIOMETRIC_ENCRYPTION_KEY la utiliza; de lo contrario deriva una desde JWT_SECRET.
+ * Usa BIOMETRIC_ENCRYPTION_KEY. En producción es obligatoria: el servidor no arranca sin ella
+ * (server/config/productionConfig.js). En desarrollo y pruebas, si falta, se deriva de JWT_SECRET.
+ * Ya no hay una clave de respaldo fija (auditoría 2026-11-30, S-09).
  */
 function getEncryptionKey() {
-  const secret = process.env.BIOMETRIC_ENCRYPTION_KEY || process.env.JWT_SECRET || 'fallback-secret-at-least-32-chars-long!';
+  const secret = process.env.BIOMETRIC_ENCRYPTION_KEY
+    || (process.env.NODE_ENV !== 'production' ? process.env.JWT_SECRET : null);
+  if (!secret) {
+    throw new Error('Falta BIOMETRIC_ENCRYPTION_KEY: no se puede cifrar ni descifrar el dato biométrico.');
+  }
   return crypto.createHash('sha256').update(secret).digest();
 }
 
