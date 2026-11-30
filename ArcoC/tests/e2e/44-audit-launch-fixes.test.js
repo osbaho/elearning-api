@@ -15,19 +15,27 @@ import { proctoringProblem } from '../../server/services/proctoring.js';
  *   S-04 tiempo máximo por intento
  */
 
-// Contraseña de las cuentas desechables de esta suite: se genera en cada corrida (letras y números)
 /** Valor aleatorio de 24 caracteres para datos de prueba (nunca una credencial real). */
 const randomValue = () => crypto.randomBytes(12).toString('hex');
 
-const PASSWORD = `Aud${crypto.randomBytes(9).toString('hex')}`;
+/** Clave aleatoria que cumple la política (letras y números), generada en cada corrida. */
+function generatedLoginKey() {
+  for (;;) {
+    const candidate = crypto.randomBytes(12).toString('base64url');
+    if (/[A-Za-z]/.test(candidate) && /\d/.test(candidate)) return candidate;
+  }
+}
+
+// Cuentas desechables de esta suite: su clave se genera en cada corrida
+const STUDENT_KEY = generatedLoginKey();
 
 /** Estudiante con la malla completa, en su propio contexto de API. */
 async function examStudent(prefix, reset = {}) {
   const email = `${prefix}_${uniqueSuffix()}@test.com`;
   const ctx = await newApiContext();
-  const res = await ctx.post(`${API}/test-reset`, { data: { email, password: PASSWORD, complete_course: true, reserve_points: 0, ...reset } });
+  const res = await ctx.post(`${API}/test-reset`, { data: { email, password: STUDENT_KEY, complete_course: true, reserve_points: 0, ...reset } });
   expect(res.status()).toBe(200);
-  const login = await ctx.post(`${API}/login`, { data: { email, password: PASSWORD } });
+  const login = await ctx.post(`${API}/login`, { data: { email, password: STUDENT_KEY } });
   expect(login.status()).toBe(200);
   return { ctx, email };
 }
@@ -221,8 +229,8 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
     const student = await newApiContext();
     const admin = await adminSession();
     try {
-      await student.post(`${API}/test-reset`, { data: { email, password: PASSWORD, is_onboarded: false } });
-      await student.post(`${API}/login`, { data: { email, password: PASSWORD } });
+      await student.post(`${API}/test-reset`, { data: { email, password: STUDENT_KEY, is_onboarded: false } });
+      await student.post(`${API}/login`, { data: { email, password: STUDENT_KEY } });
       const legal = await (await student.get(`${API}/legal`)).json();
       const onboarding = (fields) => student.post(`${API}/student/onboarding`, {
         data: {
@@ -246,7 +254,7 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
       // Un dato antiguo con fórmula (cargado antes de la validación) sale neutralizado en el CSV
       const legacyEmail = `csv_legacy_${uniqueSuffix()}@test.com`;
       await student.post(`${API}/test-reset`, {
-        data: { email: legacyEmail, password: PASSWORD, id_number: '=1+1', institution: '=HYPERLINK("http://x.test","clic")' },
+        data: { email: legacyEmail, password: STUDENT_KEY, id_number: '=1+1', institution: '=HYPERLINK("http://x.test","clic")' },
       });
       const csv = await (await admin.get('/admin/export-audit')).text();
       const line = csv.split('\r\n').find((l) => l.includes(legacyEmail));
