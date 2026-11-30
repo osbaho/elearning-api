@@ -94,6 +94,7 @@ ArcoC/
 ├── .env.example                   # Plantilla de variables de entorno backend
 │
 ├── docs/
+│   ├── justificacion_comercial_y_cientifica.md # Justificación científica, técnica y de población para Marketing (B2B/B2C)
 │   └── guiones/                   # Guiones técnicos audiovisuales para generación IA (Módulos 1-5)
 │
 ├── public/
@@ -448,6 +449,7 @@ El programa académico consta de **5 módulos temáticos** y **30 pasos obligato
 * Los 3 videos (`v1`, `v2`, `v3`) de cada módulo tienen su título, descripción (`courseConfig.js`) y guion maestro listo para **HeyGen Video Agent** en `docs/guiones/guion_modulo_2.md`–`guion_modulo_5.md` (rebalanceados en 3 cápsulas temáticas sin video recopilatorio).
 * Mientras no se rendericen y preparen los `.mp4` definitivos, los videos muestran un placeholder (duración `null` en `VIDEO_DURATION_SECONDS`).
 * Los 12 minijuegos tienen su `minigameId`, `title`, escena y fase previstas en `simulatorCatalog.js` (y su diseño mecánico y códigos de error documentados en `docs/guiones/`), con `ready: false` hasta incorporar sus escenas en Unity. La práctica se muestra «en desarrollo» (sección 6).
+* **Código en Unity (listo, sin escenas todavía):** los 12 controladores (`Scripts/Minigames/Module02`–`Module05`, sobre `MinigameBase`), sus `MinigameConfig` (`ScriptableObjects/M0N_MGx_*.asset`: 100 puntos, aprueba con 70, 300 s), los modelos de dominio (`DosimetryMonitorModel`, `ConsoleBrandModel`, `OrthopedicViewEvaluator`) y un HUD común (`ModuleSceneHudController` con un *binder* por módulo, que reporta `phase-result` igual que el módulo 1). Cada minijuego tiene 3 etapas de 30 puntos y 10 de bono si no hubo errores. Para activarlos: en el editor, menú **CArm Simulator → 2. Generar Escenas Módulos 2 a 5** (crea `Assets/Scenes/Modulo02`–`Modulo05` a partir de `Modulo01` y los añade a Build Settings); probarlos, regenerar el build WebGL (sección 12.5) y poner `ready: true` en el catálogo.
 * El panel del admin lista lo que falta en **Preparación del lanzamiento** (sección 10.9).
 
 **Fuente única de verdad:** la lista ordenada vive en [`server/config/curriculum.js`](server/config/curriculum.js) (`COURSE_STEPS`, usada por progreso, examen, admin y correos) y en [`client/src/lib/courseConfig.js`](client/src/lib/courseConfig.js) (títulos, videos e íconos). El test E2E 19 falla si ambas listas difieren. Los totales (30) se calculan; no hay constantes repartidas por el código (tampoco en el acta, el CSV, el panel admin ni los correos).

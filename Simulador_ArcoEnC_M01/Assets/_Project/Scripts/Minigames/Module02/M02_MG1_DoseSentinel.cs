@@ -189,7 +189,7 @@ namespace CArmSimulator.Minigames.Module02
 
             if (!activeBiofeedbackEnabled)
             {
-                RegisterFailure("DS_CONTINUOUS_EXPOSURE",
+                RegisterFailure("DS_NO_ACTIVE_BIOFEEDBACK",
                     "No activó el monitoreo dosimétrico activo en tiempo real.",
                     "Dra. Nova: Confirma la transición de lectura pasiva mensual a biofeedback activo inalámbrico antes de continuar.");
                 return;
