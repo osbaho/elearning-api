@@ -20,8 +20,8 @@ Para establecer un marco de referencia comparativo clínico:
 ---
 
 <div align="center">
-  <img src="../images/modulo2/radiation_cataracts_eye_hazard.jpg" width="48%" alt="Cataratas inducidas por radiación" />
-  <img src="../images/modulo2/photon_scatter_patient_absorption_80_20_2.png" width="48%" alt="Física del Scatter 80/20/2" />
+  <img src="../../client/public/images/modulo2/radiation_cataracts_eye_hazard.jpg" width="48%" alt="Cataratas inducidas por radiación" />
+  <img src="../../client/public/images/modulo2/photon_scatter_patient_absorption_80_20_2.png" width="48%" alt="Física del Scatter 80/20/2" />
   <p><em>Figura 2.1: Izquierda: Daño ocular y cataratas en cristalino por dosis ocupacional acumulada. Derecha: Física de absorción y dispersión AO Trauma: el paciente absorbe el 80% del haz primario, emite 10-20% de radiación dispersa (scatter) hacia el equipo, y solo el 2% llega al detector.</em></p>
 </div>
 
@@ -65,8 +65,8 @@ El monitoreo dosimétrico ha vivido una revolución tecnológica indispensable p
 ---
 
 <div align="center">
-  <img src="../images/modulo2/inverse_square_law_distance_graph.jpg" width="48%" alt="Ley del Inverso del Cuadrado" />
-  <img src="../images/modulo2/safety_distance_3m_carm.jpg" width="48%" alt="Distancia de Seguridad de 3 Metros" />
+  <img src="../../client/public/images/modulo2/inverse_square_law_distance_graph.jpg" width="48%" alt="Ley del Inverso del Cuadrado" />
+  <img src="../../client/public/images/modulo2/safety_distance_3m_carm.jpg" width="48%" alt="Distancia de Seguridad de 3 Metros" />
   <p><em>Figura 2.2: Ley del Inverso del Cuadrado: duplicar la distancia reduce la radiación a la cuarta parte. A 3 metros de la fuente la dosis dispersa alcanza niveles prácticamente insignificantes.</em></p>
 </div>
 
@@ -93,14 +93,14 @@ Investigaciones recientes (*Journal of Radiation Research, 2020*) han desarrolla
 ---
 
 <div align="center">
-  <img src="../images/modulo2/tube_under_patient_safe_config.png" width="48%" alt="Configuración Segura: Tubo Debajo" />
-  <img src="../images/modulo2/tube_over_patient_danger_config.png" width="48%" alt="Configuración Peligrosa: Tubo Arriba" />
+  <img src="../../client/public/images/modulo2/tube_under_patient_safe_config.png" width="48%" alt="Configuración Segura: Tubo Debajo" />
+  <img src="../../client/public/images/modulo2/tube_over_patient_danger_config.png" width="48%" alt="Configuración Peligrosa: Tubo Arriba" />
   <p><em>Figura 2.3: Configuración geométrica en proyección anteroposterior. Correcto (Izquierda): Tubo debajo de la mesa y receptor arriba (la radiación retrodispersa impacta las extremidades inferiores del personal). Incorrecto (Derecha): Tubo arriba (el scatter impacta directamente la cabeza, ojos y tiroides del cirujano).</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo2/hug_the_intensifier_lateral_rule.png" width="48%" alt="Regla Hug the Intensifier" />
-  <img src="../images/modulo2/torso_25x_lateral_scatter_diagram.jpg" width="48%" alt="Exposición del Torso 25X" />
+  <img src="../../client/public/images/modulo2/hug_the_intensifier_lateral_rule.png" width="48%" alt="Regla Hug the Intensifier" />
+  <img src="../../client/public/images/modulo2/torso_25x_lateral_scatter_diagram.jpg" width="48%" alt="Exposición del Torso 25X" />
   <p><em>Figura 2.4: La regla de oro internacional de AO Trauma: "Hug the Intensifier!" En proyección lateral, el cirujano debe situarse del lado del intensificador/detector. Del lado del tubo, el torso recibe 25 veces más dosis y la tiroides 3 a 4 veces más radiación dispersa.</em></p>
 </div>
 
@@ -139,21 +139,21 @@ En situaciones de estrés intraoperatorio o politraumatismo, los profesionales s
 ---
 
 <div align="center">
-  <img src="../images/modulo2/personal_protective_equipment_apron.png" width="48%" alt="EPP Completo Plomado" />
-  <img src="../images/modulo2/thyroid_shield_collar_importance.jpg" width="48%" alt="Protector Tiroideo" />
+  <img src="../../client/public/images/modulo2/personal_protective_equipment_apron.png" width="48%" alt="EPP Completo Plomado" />
+  <img src="../../client/public/images/modulo2/thyroid_shield_collar_importance.jpg" width="48%" alt="Protector Tiroideo" />
   <p><em>Figura 2.5: Equipo de Protección Personal: Mandil de 0.5 mm Pb (reduce 16x frontalmente y 4x lateralmente) y protector tiroideo (el 85% de los carcinomas papilares se relacionan con radiación).</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo2/lead_apron_damage_cracks.jpg" width="48%" alt="Grietas en Mandil Plomado por Mal Cuidado" />
-  <img src="../images/modulo2/lead_apron_proper_hanging_storage.png" width="48%" alt="Almacenamiento Correcto en Colgador" />
+  <img src="../../client/public/images/modulo2/lead_apron_damage_cracks.jpg" width="48%" alt="Grietas en Mandil Plomado por Mal Cuidado" />
+  <img src="../../client/public/images/modulo2/lead_apron_proper_hanging_storage.png" width="48%" alt="Almacenamiento Correcto en Colgador" />
   <p><em>Figura 2.6: Mantenimiento del blindaje: Si el mandil se dobla o se deja en el suelo, el plomo interno se fisura (Izquierda, escaneo radiográfico). Debe almacenarse siempre en perchas murales dedicadas (Derecha).</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo2/carm_attitude_floor_landmarks.jpg" width="32%" alt="Marcas en el Piso" />
-  <img src="../images/modulo2/laser_aiming_positioning.jpg" width="32%" alt="Puntería Láser" />
-  <img src="../images/modulo2/pulsed_fluoroscopy_dose_reduction.jpg" width="32%" alt="Fluoroscopia Pulsada" />
+  <img src="../../client/public/images/modulo2/carm_attitude_floor_landmarks.jpg" width="32%" alt="Marcas en el Piso" />
+  <img src="../../client/public/images/modulo2/laser_aiming_positioning.jpg" width="32%" alt="Puntería Láser" />
+  <img src="../../client/public/images/modulo2/pulsed_fluoroscopy_dose_reduction.jpg" width="32%" alt="Fluoroscopia Pulsada" />
   <p><em>Figura 2.7: "C-arm attitude" de AO Trauma: Marcas en el piso para retornos mecánicos rápidos, puntería láser para centrado sin disparos de prueba, y fluoroscopia pulsada (1 seg = 15-25 cuadros con menor dosis).</em></p>
 </div>
 

@@ -59,14 +59,14 @@ En el tobillo, el volumen tisular es reducido, lo que disminuye la dispersión p
 ---
 
 <div align="center">
-  <img src="../images/modulo4/proximal_femur_carm_positioning.png" width="48%" alt="Posicionamiento en Fémur Proximal" />
-  <img src="../images/modulo4/femur_nail_entry_point_projection.png" width="48%" alt="Punto de Entrada de Clavo Cefalomedular" />
+  <img src="../../client/public/images/modulo4/proximal_femur_carm_positioning.png" width="48%" alt="Posicionamiento en Fémur Proximal" />
+  <img src="../../client/public/images/modulo4/femur_nail_entry_point_projection.png" width="48%" alt="Punto de Entrada de Clavo Cefalomedular" />
   <p><em>Figura 4.1: Estación AO Trauma en Fémur Proximal: Colocación del paciente y del Arco en C para transitar de AP a lateral verdadera sin colisiones, corroborando el punto de entrada óseo en la punta del trocánter mayor.</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo4/ankle_fracture_syndesmosis_setup.png" width="48%" alt="Posicionamiento en Fractura de Tobillo" />
-  <img src="../images/modulo4/ankle_mortise_view_3d_evaluation.png" width="48%" alt="Proyección de Mortaja y Control 3D" />
+  <img src="../../client/public/images/modulo4/ankle_fracture_syndesmosis_setup.png" width="48%" alt="Posicionamiento en Fractura de Tobillo" />
+  <img src="../../client/public/images/modulo4/ankle_mortise_view_3d_evaluation.png" width="48%" alt="Proyección de Mortaja y Control 3D" />
   <p><em>Figura 4.2: Estación AO Trauma en Tobillo y Sindesmosis: Alineación para mortaja a 15°-20° de rotación interna y reconstrucción 3D intraoperatoria de la congruencia articular tibio-peronea y astragalina.</em></p>
 </div>
 

@@ -44,13 +44,13 @@ El equipo fluoroscópico representa una de las inversiones de capital más altas
 El descubrimiento de los rayos X por Wilhelm Conrad Röntgen en 1895 transformó la medicina quirúrgica. En el tubo de fluoroscopia moderno, una corriente de electrones acelerada a alta tensión (~70-110 kV) colisiona contra un blanco de tungsteno rotatorio en vacío, liberando energía electromagnética ionizante de longitud de onda ultra-corta y alta frecuencia.
 
 <div align="center">
-  <img src="../images/modulo1/roentgen_wilhelm.jpg" width="45%" alt="Wilhelm Röntgen" />
-  <img src="../images/modulo1/xray_production_tube.jpg" width="45%" alt="Generación del haz en tubo de rayos X" />
+  <img src="../../client/public/images/modulo1/roentgen_wilhelm.jpg" width="45%" alt="Wilhelm Röntgen" />
+  <img src="../../client/public/images/modulo1/xray_production_tube.jpg" width="45%" alt="Generación del haz en tubo de rayos X" />
   <p><em>Figura 1.1: Wilhelm Röntgen (1895) y esquema de producción de rayos X mediante blanco de tungsteno al vacío en el tubo emisor.</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo1/electromagnetic_spectrum_ionizing.jpg" width="85%" alt="Espectro Electromagnético e Ionización" />
+  <img src="../../client/public/images/modulo1/electromagnetic_spectrum_ionizing.jpg" width="85%" alt="Espectro Electromagnético e Ionización" />
   <p><em>Figura 1.2: Posición de los rayos X en el espectro electromagnético: radiación ionizante de longitud de onda corta capaz de arrancar electrones de la materia biológica.</em></p>
 </div>
 
@@ -63,13 +63,13 @@ En una toma radiográfica o fluoroscópica, el nivel de atenuación fotónica de
 5. **Metal:** Radiopaco absoluto (blanco puro brillante de implantes y prótesis).
 
 <div align="center">
-  <img src="../images/modulo1/five_tissue_densities_tibia.jpg" width="48%" alt="Densidades en fractura abierta de tibia" />
-  <img src="../images/modulo1/metal_density_open_fracture.jpg" width="48%" alt="Densidad de metal en osteosíntesis" />
+  <img src="../../client/public/images/modulo1/five_tissue_densities_tibia.jpg" width="48%" alt="Densidades en fractura abierta de tibia" />
+  <img src="../../client/public/images/modulo1/metal_density_open_fracture.jpg" width="48%" alt="Densidad de metal en osteosíntesis" />
   <p><em>Figura 1.3: Demostración de las 5 densidades en fractura expuesta de tibia: aire ambiental, tejidos blandos edematizados, cortical ósea y metal de la osteosíntesis.</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo1/radiopaque_vs_radiolucent_concept.jpg" width="70%" alt="Concepto Radiopaco vs Radiolúcido" />
+  <img src="../../client/public/images/modulo1/radiopaque_vs_radiolucent_concept.jpg" width="70%" alt="Concepto Radiopaco vs Radiolúcido" />
   <p><em>Figura 1.4: Principio de absorción fotónica: las estructuras de alto número atómico (Z) absorben fotones (radiopacas), mientras que los tejidos de bajo Z permiten su paso (radiolúcidas).</em></p>
 </div>
 
@@ -77,22 +77,22 @@ En una toma radiográfica o fluoroscópica, el nivel de atenuación fotónica de
 La radiación natural de fondo ronda los 2-3 mSv/año a nivel del mar. En quirófano, cada segundo de exposición debe justificarse por el beneficio directo al paciente. 
 
 <div align="center">
-  <img src="../images/modulo1/natural_radiation_background_scale.png" width="48%" alt="Escala de Radiación Natural" />
-  <img src="../images/modulo1/medical_radiation_exposure_mSv.png" width="48%" alt="Comparativa de Exposición Médica en mSv" />
+  <img src="../../client/public/images/modulo1/natural_radiation_background_scale.png" width="48%" alt="Escala de Radiación Natural" />
+  <img src="../../client/public/images/modulo1/medical_radiation_exposure_mSv.png" width="48%" alt="Comparativa de Exposición Médica en mSv" />
   <p><em>Figura 1.5: Comparativa de dosis: desde radiación cósmica y ambiental hasta procedimientos diagnósticos de alta dosis en medicina.</em></p>
 </div>
 
 Asimismo, la fluoroscopia y la radiología convencional presentan limitaciones diagnósticas en fracturas articulares complejas y lesiones osteocondrales:
 
 <div align="center">
-  <img src="../images/modulo1/fat_pad_sign_lipohemarthrosis.png" width="48%" alt="Signo de la Almohadilla Grasa" />
-  <img src="../images/modulo1/scaphoid_occult_fracture_mri.png" width="48%" alt="Fractura Oculta de Escafoides en RM" />
+  <img src="../../client/public/images/modulo1/fat_pad_sign_lipohemarthrosis.png" width="48%" alt="Signo de la Almohadilla Grasa" />
+  <img src="../../client/public/images/modulo1/scaphoid_occult_fracture_mri.png" width="48%" alt="Fractura Oculta de Escafoides en RM" />
   <p><em>Figura 1.6: Izquierda: Signo de la almohadilla grasa (lipohemartrosis) en codo traumático. Derecha: Fractura oculta de escafoides no visible en Rx convencional pero evidente en resonancia magnética.</em></p>
 </div>
 
 <div align="center">
-  <img src="../images/modulo1/lisfranc_fracture_comparison.png" width="48%" alt="Fractura de Lisfranc" />
-  <img src="../images/modulo1/femoral_neck_occult_fracture.png" width="48%" alt="Fractura Oculta de Cuello Femoral" />
+  <img src="../../client/public/images/modulo1/lisfranc_fracture_comparison.png" width="48%" alt="Fractura de Lisfranc" />
+  <img src="../../client/public/images/modulo1/femoral_neck_occult_fracture.png" width="48%" alt="Fractura Oculta de Cuello Femoral" />
   <p><em>Figura 1.7: Izquierda: Comparativa pie normal vs diástasis articular en fractura-luxación de Lisfranc. Derecha: Fractura oculta subcapital de cuello femoral detectada por RM tras radiografía normal.</em></p>
 </div>
 

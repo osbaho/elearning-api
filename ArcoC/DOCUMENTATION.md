@@ -98,8 +98,7 @@ ArcoC/
 │   └── guiones/                   # Guiones técnicos audiovisuales para generación IA (Módulos 1-5)
 │
 ├── public/
-│   ├── documents/                 # Fuentes en Markdown (Lecturas 1-5, Guía Rápida de Bolsillo, convert.js); no se publican por HTTP
-│   └── images/                    # Archivos fuente del Atlas Radiológico (Módulos 1-5)
+│   └── documents/                 # Fuentes en Markdown (Lecturas 1-5, Guía Rápida de Bolsillo, convert.js); no se publican por HTTP
 │
 ├── scripts/
 │   ├── enrich_lecturas_with_images.py # Script de automatización de inyección de imágenes clínicas
@@ -180,7 +179,7 @@ ArcoC/
 │   │   ├── models/                # Modelos pre-entrenados de face-api (pesos originales de face-api.js)
 │   │   ├── workers/               # Worker de proctoring y copia del build de @vladmandic/face-api (sección 8)
 │   │   ├── documents/             # PDFs oficiales compilados (Lecturas 1-5 y Guía Rápida de Bolsillo)
-│   │   ├── images/                # Atlas Radiológico clínico AO Trauma (Módulos 1-5)
+│   │   ├── images/                # Atlas Radiológico clínico AO Trauma (Módulos 1-5): única copia; también la usan las lecturas
 │   │   ├── videos/moduloN/        # Videos web por módulo (generados, fuera de git)
 │   │   └── webgl/                 # Build WebGL del simulador Unity (generado, fuera de git)
 │   └── src/
@@ -1668,7 +1667,7 @@ graph LR
 Para garantizar la formación integral de tecnólogos médicos, instrumentadores quirúrgicos, médicos residentes y cirujanos ortopedistas, el repositorio integra un ecosistema de material documental y audiovisual estandarizado:
 
 ### 15.1 Lecturas Maestras y Compilación a PDF Oficial
-Las lecturas académicas residen en formato Markdown estructurado en `public/documents/` y se compilan automáticamente a formato PDF institucional de alta fidelidad tipográfica mediante el motor [`convert.js`](public/documents/convert.js) (basado en `md-to-pdf` y Chromium sin cabeza):
+Las lecturas académicas residen en formato Markdown estructurado en `public/documents/` y se compilan automáticamente a formato PDF institucional de alta fidelidad tipográfica mediante el motor [`convert.js`](public/documents/convert.js) (basado en `md-to-pdf` y Chromium sin cabeza). Las imágenes de las lecturas se toman de `client/public/images/` (`../../client/public/images/…`), la misma copia que sirve el curso: antes había una copia idéntica en `ArcoC/public/images/` (12 MB), retirada en la auditoría del 2026-11-30.
 
 | Documento Fuente | PDF de Distribución | Módulo Académico y Temática Central |
 | :--- | :--- | :--- |
