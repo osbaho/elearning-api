@@ -326,6 +326,12 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 El peor caso son 5 comodines (de 10 preguntas), lo que **no basta para aprobar** sin conocimiento. Se recomienda mantener el riesgo documentado.
 
 ### A-01 🟠 El proctoring en memoria no escala
+**✅ Documentado (despliegue en una sola instancia):**
+- `DOCUMENTATION.md` §12 y §8 y `docker-compose.prod.yml` explican que el backend no se escala a varias réplicas, qué estado vive en memoria y qué pasa al reiniciar.
+- La sección 12 ya no dice que la solución esté preparada para Kubernetes.
+- Desde la Fase 7, la supervisión registrada en el intento (S-01) protege la calificación aunque el monitor en vivo se pierda en un reinicio.
+- Escalar a varias instancias requiere Redis para Socket.IO y para los límites de solicitudes: queda para cuando haga falta.
+
 **Dónde:** `server.js:314` (`const activeExams = new Map()`).
 
 **Problema:**

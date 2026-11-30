@@ -44,6 +44,8 @@ services:
       timeout: 5s
       retries: 5
 
+  # Una sola instancia: el monitor de supervisión del examen, los límites de solicitudes y la caché
+  # de sesiones de los medios viven en memoria. No usar --scale backend=N (DOCUMENTATION.md §12).
   backend:
     build:
       context: .
