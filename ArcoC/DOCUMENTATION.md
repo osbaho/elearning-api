@@ -104,6 +104,7 @@ ArcoC/
 ├── scripts/
 │   ├── enrich_lecturas_with_images.py # Script de automatización de inyección de imágenes clínicas
 │   ├── prepare-module-videos.ps1  # Masters de un módulo → videos web (H.264 ~4 Mbps, faststart)
+│   ├── load-test.mjs              # Prueba de carga básica: latencias y solicitudes por segundo (§12.9)
 │   └── pg-test/                   # PostgreSQL 16 desechable para la suite E2E (npm run test:pg)
 │
 ├── server/
@@ -151,7 +152,8 @@ ArcoC/
 │   │   ├── access.js              # Ventana de acceso según las fechas de la promoción
 │   │   ├── examQuestions.js       # Preguntas de cada intento sin repetir las ya vistas
 │   │   ├── preview.js             # Modo revisión del administrador (recorre el curso sin registrar nada)
-│   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos, banco de preguntas y documentos legales
+│   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos, banco de preguntas, documentos legales y configuración del servidor
+│   │   ├── logger.js              # Registro en JSON en producción, X-Request-Id y aviso de respuestas 5xx y lentas
 │   │   ├── progressTracking.js    # Avance, mejor nivel por minijuego, última actividad, alertas y ficha
 │   │   ├── testStudents.js        # Estudiantes de prueba: exclusión de estadísticas y herramientas
 │   │   ├── supportCases.js        # Validación y formato de los casos reportados
@@ -236,7 +238,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 42 suites Playwright (ver sección 13)
+    └── e2e/                       # 43 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -860,7 +862,7 @@ Para satisfacer los más altos estándares de gobernanza académica y simplifica
 * **Acción en 1 Clic:** El administrador dispone del botón **"🔔 Recordatorio"** para despachar un correo institucional motivacional que resume los pasos pendientes para alcanzar el estándar IES y evitar la caducidad de su cupo. Cada envío queda en la bitácora de acciones con el avance del estudiante en ese momento; no se envía a cuentas desactivadas. Respeta el límite de los correos de refuerzo (uno cada 24 horas y dos por semana por estudiante, sección 10.16): si se superaría, responde `429` con el motivo.
 
 ### 10.9 Preparación del Lanzamiento ([`server/services/launchReadiness.js`](server/services/launchReadiness.js))
-La plataforma sale con los 5 módulos completos, el banco oficial de preguntas y los documentos legales revisados. `GET /api/admin/launch-readiness` (solo admin) devuelve `{ ready, checks }`, y cada verificación trae `id`, `label`, `ok`, `detail` y `pending`. Son cuatro:
+La plataforma sale con los 5 módulos completos, el banco oficial de preguntas, los documentos legales revisados y el servidor configurado para producción. `GET /api/admin/launch-readiness` (solo admin) devuelve `{ ready, checks }`, y cada verificación trae `id`, `label`, `ok`, `detail` y `pending`. Son cinco:
 
 | Verificación | Lista para el lanzamiento cuando… | Pendientes |
 | :--- | :--- | :--- |
@@ -868,10 +870,11 @@ La plataforma sale con los 5 módulos completos, el banco oficial de preguntas y
 | `minigames` | Los 15 minijuegos tienen `ready: true` en el catálogo | Los pasos aún no incluidos en el build |
 | `question_bank` | El banco tiene al menos 50 preguntas (`count`, `target`) | Avisa si no alcanza para 3 intentos sin repetir |
 | `legal` | Los documentos ya no son borrador (`LEGAL_DRAFT = false`) y el entorno tiene los datos del responsable y `EXAM_LOG_RETENTION_DAYS` | Las variables que faltan (`missing`) |
+| `server_config` | Producción con PostgreSQL, secretos largos y separados, URLs `https://`, correo real y `TRUST_PROXY` (sección 12.9) | Las variables que fallan (`missing`), nunca sus valores |
 
 * **En el panel:** la tarjeta **🚀 Preparación del lanzamiento** (`#launch-readiness`) muestra cada verificación y, con **Ver pendientes**, los pasos que faltan agrupados por módulo. Con todo listo queda en una línea.
 * **Al arrancar en producción:** el servidor registra un aviso (`⚠️ Preparación del lanzamiento incompleta → …`) si algo falta.
-* **Hoy faltan:** 12 videos y 12 minijuegos (módulos 2 a 5), y la revisión legal de los documentos (borrador). La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
+* **Hoy faltan:** 12 videos y 12 minijuegos (módulos 2 a 5), la revisión legal de los documentos (borrador) y, en desarrollo, la configuración de producción. La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
 
 ### 10.10 Seguimiento del Avance y Ficha del Estudiante ([`server/services/progressTracking.js`](server/services/progressTracking.js))
 El servidor calcula el seguimiento con lo que ya guarda la base: `course_progress`, `simulator_attempts`, `video_views` y `exam_attempts`. Antes el panel calculaba el avance en el navegador y solo con los primeros 100 estudiantes.
@@ -1153,6 +1156,9 @@ TEST_RESET_SECRET=test-reset-secret-local
 # SQLITE_PATH=./database.sqlite
 # Retención de exam_logs en días; sin definir o 0 se conservan siempre (evidencia de auditoría)
 # EXAM_LOG_RETENTION_DAYS=0
+# Registro: json | text (por defecto json en producción) y umbral de solicitud lenta (sección 12.9)
+# LOG_FORMAT=json
+# SLOW_REQUEST_MS=1500
 
 # URL pública del frontend para los enlaces de los correos (activación, restablecimiento, ingreso)
 APP_PUBLIC_URL=http://localhost:3000
@@ -1377,16 +1383,53 @@ $C start backend
 ```
 Con un `.dump.enc`, en lugar de `cat`: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<archivo de la clave> -in <respaldo>`.
 
-**Registros:** `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f backend` (o `caddy`, `frontend`, `postgres`). Caddy escribe sus accesos en JSON.
+**Registros:** `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f backend` (o `caddy`, `frontend`, `postgres`). Caddy escribe sus accesos en JSON y el backend también (sección 12.9).
+
+### 9. Operación: Registros, Configuración y Prueba de Carga
+**Registros estructurados** ([`server/services/logger.js`](server/services/logger.js)):
+* En producción cada línea que escribe el backend es un objeto JSON: `{ time, level, msg, requestId, … }`. Si la línea trae un error, incluye `error.message` y `error.stack`. En desarrollo sigue siendo texto. `LOG_FORMAT=json|text` fuerza uno u otro. Los mensajes existentes (`console.log/warn/error`) no cambiaron: se formatean al escribirse.
+* **Identificador de solicitud:** cada respuesta lleva `X-Request-Id`. Si el proxy manda uno válido (8–64 caracteres `A-Z a-z 0-9 . _ -`), se respeta; si no, se genera un UUID. Todo lo que se registre mientras se atiende esa solicitud lleva su `requestId`.
+* **Qué se registra solo:** las respuestas 5xx (`level: error`) y las solicitudes más lentas que `SLOW_REQUEST_MS` (1500 ms por defecto, `level: warn`), con método, ruta sin parámetros, estado y `durationMs`. El acceso normal lo registra Caddy (sección 12.8).
+* **Errores 500:** la respuesta trae `{ error, requestId }`. Quien reporta el problema puede dar ese código, y soporte lo busca en el registro. Un cuerpo JSON mal formado o demasiado grande ahora responde 400/413 (antes caía en 500).
+* **Errores que nadie capturó:** una promesa rechazada sin manejar se registra. Una excepción no capturada se registra y el proceso se cierra ordenadamente con código 1; Docker lo reinicia (`restart: unless-stopped`).
+* **Buscar en producción:**
+```bash
+C="docker compose -f docker-compose.prod.yml --env-file .env.production"
+$C logs backend --since 1h | grep '^{' | jq -c 'select(.level == "error")'           # errores de la última hora
+$C logs backend | grep '^{' | jq -c 'select(.requestId == "<código del reporte>")'    # todo lo de una solicitud
+$C logs backend --since 24h | grep '^{' | jq -c 'select(.msg == "Solicitud lenta") | {path, durationMs}'
+```
+
+**Configuración del servidor** (verificación `server_config` de la preparación del lanzamiento, sección 10.9). Revisa, sin mostrar valores:
+* `NODE_ENV=production` y PostgreSQL en `DATABASE_URL`;
+* `JWT_SECRET` de 32 caracteres o más, y `BIOMETRIC_ENCRYPTION_KEY` propia (32 o más, distinta de `JWT_SECRET`);
+* `APP_PUBLIC_URL` y todos los `ALLOWED_ORIGINS` con `https://`;
+* correo real (`SMTP_HOST`, sin `MAIL_TRANSPORT=log`);
+* `TRUST_PROXY` definido (detrás de Caddy).
+
+En desarrollo no se cumple, y es lo esperado. Con `docker-compose.prod.yml` y la plantilla `.env.production.example` completa, todo queda en verde salvo el correo si aún no hay proveedor.
+
+**Prueba de carga** ([`scripts/load-test.mjs`](scripts/load-test.mjs), `npm run load-test`, sin dependencias):
+```bash
+npm run load-test                                               # /health en localhost:5000, 10 s, 10 clientes
+npm run load-test -- --path /health --path /api/legal --concurrency 25 --duration 30
+npm run load-test -- --path /api/student/progress --cookie "token=<cookie de una sesión de prueba>"
+npm run load-test -- --json --max-p95 500                       # JSON; sale con 1 si p95 > 500 ms
+```
+* Informa solicitudes por segundo, latencias p50/p95/p99/máx y los códigos de respuesta.
+* Falla (código 1) si los errores superan `--max-error-rate` (1 % por defecto) o si p95 supera `--max-p95`. Los 429 del límite de solicitudes se cuentan aparte: `/api` admite 200 solicitudes cada 15 minutos por estudiante o IP en producción, y 5000 en desarrollo.
+* **Solo apunta a localhost**, salvo con `--allow-remote`. Probar el servidor real carga a sus usuarios: hazlo en el servidor de prueba (sección 12.8) o en una ventana sin clases.
+* **Prueba sugerida antes del lanzamiento:** en el servidor de prueba, `/health` y `/api/legal` con 50 clientes durante 60 s, más una ruta con sesión de un estudiante de prueba. Anota p95 y solicitudes por segundo como referencia para comparar después de cada actualización.
+
 
 ---
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-El proyecto cuenta con un conjunto integral de **163 pruebas E2E automatizadas** organizadas en **42 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **167 pruebas E2E automatizadas** organizadas en **43 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 42 suites E2E (163 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 43 suites E2E (167 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1436,7 +1479,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (163 Tests / 42 Suites)
+### Matriz de Cobertura de Pruebas (167 Tests / 43 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1484,6 +1527,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **40** | **`40-student-notifications.test.js`** | **Avisos del estudiante.** Textos y enlaces de cada aviso. Por la API: responder un reporte, reabrir un minijuego y conceder un intento del examen dejan tres avisos sin leer, en orden y con su enlace y su motivo. Se marcan uno o todos (ids inválidos dan 400) sin tocar los de otro estudiante. Enviar un refuerzo desde la bandeja deja el mensaje del coordinador. El admin recibe 403. En el curso: la campana muestra el número sin leer, el aviso con su motivo, y «Marcar todos como leídos» quita el contador. |
 | **41** | **`41-legal-and-consent.test.js`** | **Documentos legales y autorización de datos.** Los documentos tienen las secciones de ley; sin entorno muestran «[pendiente: …]» y con él los datos del responsable y el plazo de los registros de supervisión; un marcador desconocido es un error. `GET /api/legal` es público. El onboarding exige las dos casillas (400) y la versión vigente (409); la renovación registra la versión una sola vez y el admin no puede darla (403). Sin la autorización vigente, el descriptor facial y el inicio del examen dan 403. Desde la ficha, el admin elimina el dato biométrico con motivo: la autorización queda revocada, en la bitácora y en la línea de tiempo, y el estudiante vuelve al registro. El pie de página lleva a `/privacidad` y `/terminos` (con el aviso de borrador) y en el curso el aviso de renovación bloquea hasta aceptar las dos casillas. Las suites 09, 15 y 16 registran al estudiante con las dos casillas y la versión vigente. |
 | **42** | **`42-production-infrastructure.test.js`** | **Producción en un solo servidor.** `/internal/media-access` (la consulta de Caddy antes de servir videos y WebGL): 204 con sesión, 401 sin ella o con un token vencido o de otro secreto, 302 a `/login` si el archivo se abrió en la pestaña, y no existe bajo `/api`. Configuración: en `docker-compose.prod.yml` solo Caddy publica puertos, `JWT_SECRET`, `BIOMETRIC_ENCRYPTION_KEY` y `POSTGRES_PASSWORD` son obligatorias y la plantilla `.env.production.example` las trae; el Caddyfile envía `/api` y `/socket.io` al backend y sirve los medios con `forward_auth`; los videos publicados están bajo `/videos/moduloN`; las imágenes usan Node 26, el backend no corre como root y los medios quedan fuera del contexto de build. Respaldos: `backup.sh` y `restore-test.sh` con un `docker` simulado (lee `.env.production`, borra los viejos, cifra con openssl, la prueba de restauración descifra, crea y borra la base temporal sin tocar la de producción, y sin la clave no sigue). |
+| **43** | **`43-operations.test.js`** | **Operación en producción.** Registro: JSON en producción y texto en desarrollo (`LOG_FORMAT`), `X-Request-Id` respetado si es válido o generado, línea con nivel, mensaje y pila del error, y `console.*` en JSON en un proceso aparte. Backend: `/health` y un 404 devuelven `X-Request-Id`, el del proxy vuelve igual, y un JSON mal formado responde 400 (antes 500). Configuración del servidor: lista con el entorno de producción completo, cada regla falla sola con su variable, `MAIL_TRANSPORT=log` cuenta como sin correo, y el panel la incluye sin exponer valores. Prueba de carga: opciones, rechazo de un servidor remoto sin `--allow-remote`, percentiles, 429 aparte, y una corrida de 2 s contra `/health`. |
 
 ---
 
