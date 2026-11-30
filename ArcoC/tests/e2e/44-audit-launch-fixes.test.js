@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { test, expect, request as playwrightRequest } from '@playwright/test';
 import { API, adminSession, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
 import { startProctoringSession } from '../helpers/proctoringHelper.js';
@@ -14,7 +15,11 @@ import { proctoringProblem } from '../../server/services/proctoring.js';
  *   S-04 tiempo máximo por intento
  */
 
-const PASSWORD = 'Auditoria2026!';
+// Contraseña de las cuentas desechables de esta suite: se genera en cada corrida (letras y números)
+/** Valor aleatorio de 24 caracteres para datos de prueba (nunca una credencial real). */
+const randomValue = () => crypto.randomBytes(12).toString('hex');
+
+const PASSWORD = `Aud${crypto.randomBytes(9).toString('hex')}`;
 
 /** Estudiante con la malla completa, en su propio contexto de API. */
 async function examStudent(prefix, reset = {}) {
@@ -174,11 +179,11 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
     const anon = await playwrightRequest.newContext();
     try {
       const res = await anon.post(`${API}/test-reset`, {
-        data: { email: 'admin@admin.com', password: 'tomada', secret: process.env.TEST_RESET_SECRET || 'test-reset-secret-local' },
+        data: { email: 'admin@admin.com', password: randomValue(), secret: process.env.TEST_RESET_SECRET || 'test-reset-secret-local' },
       });
       expect(res.status()).toBe(403);
       const wrong = await anon.post(`${API}/test-reset`, {
-        data: { email: 'admin@admin.com', password: 'tomada' }, headers: { 'x-test-secret': 'otro-secreto-cualquiera' },
+        data: { email: 'admin@admin.com', password: randomValue() }, headers: { 'x-test-secret': randomValue() },
       });
       expect(wrong.status()).toBe(403);
     } finally {
@@ -189,7 +194,7 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
     await admin.dispose();
 
     // Reglas de configuración (funciones puras)
-    const secret = 'un-secreto-de-pruebas-largo';
+    const secret = randomValue(); // 24 caracteres: supera el mínimo de 16
     expect(testEndpointsEnabled({ NODE_ENV: 'development', TEST_RESET_SECRET: secret })).toBe(false);
     expect(testEndpointsEnabled({ ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET: secret })).toBe(true);
     expect(testEndpointsEnabled({ NODE_ENV: 'production', ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET: secret })).toBe(false);
