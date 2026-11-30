@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: M04_MG3_AnkleMortise3D
   m_EditorClassIdentifier: Assembly-CSharp::CArmSimulator.Data.MinigameConfig
   minigameId: M04_MG3_AnkleMortise3D
-  displayName: "Mortaja y Barrido 3D: Tobillo (AO 4)"
-  description: "Proyecci\u00F3n de mortaja (15\u00B0-20\u00B0), barrido rotacional CBCT 3D y detecci\u00F3n de tornillo intraarticular."
+  displayName: 'Mortaja y Barrido 3D: Tobillo (AO 4)'
+  description: "Proyecci\xF3n de mortaja (15\xB0\u201320\xB0), barrido rotacional CBCT 3D y detecci\xF3n de tornillo intraarticular."
   sceneName: Modulo04
   maxScore: 100
   passScorePercent: 70
   timeLimit: 300
-  feedbackPass: "\u00A1Excelente! Has demostrado dominio cl\u00EDnico y dosim\u00E9trico en esta fase."
-  feedbackFail: "No se alcanz\u00F3 el umbral m\u00EDnimo del 70%. Repasa la gu\u00EDa de la Dra. Nova y vuelve a intentarlo."
+  feedbackPass: "\xA1Excelente! Has demostrado dominio cl\xEDnico y dosim\xE9trico en esta fase."
+  feedbackFail: "No se alcanz\xF3 el umbral m\xEDnimo del 70%. Repasa la gu\xEDa de la Dra. Nova y vuelve a intentarlo."

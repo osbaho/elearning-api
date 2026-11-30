@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: M02_MG1_DoseSentinel
   m_EditorClassIdentifier: Assembly-CSharp::CArmSimulator.Data.MinigameConfig
   minigameId: M02_MG1_DoseSentinel
-  displayName: "Centinela Dosim\u00E9trico: Sem\u00E1foro ALARA"
-  description: "Supervisi\u00F3n de dosimetr\u00EDa activa, modo pulsado, ley 1/d\u00B2 y umbral ICRP 118 para cristalino."
+  displayName: "Centinela Dosim\xE9trico: Sem\xE1foro ALARA"
+  description: "Supervisi\xF3n de dosimetr\xEDa activa, modo pulsado, ley 1/d\xB2 y umbral ICRP 118 para cristalino."
   sceneName: Modulo02
   maxScore: 100
   passScorePercent: 70
   timeLimit: 300
-  feedbackPass: "\u00A1Excelente! Has demostrado dominio cl\u00EDnico y dosim\u00E9trico en esta fase."
-  feedbackFail: "No se alcanz\u00F3 el umbral m\u00EDnimo del 70%. Repasa la gu\u00EDa de la Dra. Nova y vuelve a intentarlo."
+  feedbackPass: "\xA1Excelente! Has demostrado dominio cl\xEDnico y dosim\xE9trico en esta fase."
+  feedbackFail: "No se alcanz\xF3 el umbral m\xEDnimo del 70%. Repasa la gu\xEDa de la Dra. Nova y vuelve a intentarlo."

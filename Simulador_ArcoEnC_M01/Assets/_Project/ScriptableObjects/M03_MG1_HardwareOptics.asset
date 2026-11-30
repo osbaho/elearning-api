@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: M03_MG1_HardwareOptics
   m_EditorClassIdentifier: Assembly-CSharp::CArmSimulator.Data.MinigameConfig
   minigameId: M03_MG1_HardwareOptics
-  displayName: "Arquitecto del Haz: FPD, Colimaci\u00F3n y LIH"
-  description: "Diagn\u00F3stico II vs FPD, colimaci\u00F3n iris + Last Image Hold y compensaci\u00F3n en arco no isoc\u00E9ntrico."
+  displayName: "Arquitecto del Haz: FPD, Colimaci\xF3n y LIH"
+  description: "Diagn\xF3stico II vs FPD, colimaci\xF3n iris + Last Image Hold y compensaci\xF3n en arco no isoc\xE9ntrico."
   sceneName: Modulo03
   maxScore: 100
   passScorePercent: 70
   timeLimit: 300
-  feedbackPass: "\u00A1Excelente! Has demostrado dominio cl\u00EDnico y dosim\u00E9trico en esta fase."
-  feedbackFail: "No se alcanz\u00F3 el umbral m\u00EDnimo del 70%. Repasa la gu\u00EDa de la Dra. Nova y vuelve a intentarlo."
+  feedbackPass: "\xA1Excelente! Has demostrado dominio cl\xEDnico y dosim\xE9trico en esta fase."
+  feedbackFail: "No se alcanz\xF3 el umbral m\xEDnimo del 70%. Repasa la gu\xEDa de la Dra. Nova y vuelve a intentarlo."
