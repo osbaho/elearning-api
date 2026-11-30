@@ -458,4 +458,20 @@ export const MIGRATIONS = [
       await db.run('CREATE INDEX IF NOT EXISTS idx_data_consents_student ON data_consents(student_id)');
     },
   },
+  {
+    version: 14,
+    name: 'supervision_y_tiempo_del_examen',
+    // Auditoría 2026-11-30: el servidor exige supervisión continua y un tiempo máximo por intento.
+    //   proctoring_first_ms / proctoring_last_ms  primer y último latido de la cámara registrados (epoch ms)
+    //   proctoring_max_gap_ms                     mayor hueco sin latidos desde el inicio del intento
+    //   deadline_at                               hora límite para enviar el intento (ISO)
+    // Nuevos estados del intento: 'expired' (se acabó el tiempo) y 'unsupervised' (sin supervisión continua).
+    async up(db) {
+      const bigint = db.isPg ? 'BIGINT' : 'INTEGER';
+      await db.addColumnIfMissing('exam_attempts', 'proctoring_first_ms', bigint);
+      await db.addColumnIfMissing('exam_attempts', 'proctoring_last_ms', bigint);
+      await db.addColumnIfMissing('exam_attempts', 'proctoring_max_gap_ms', bigint);
+      await db.addColumnIfMissing('exam_attempts', 'deadline_at', 'TEXT');
+    },
+  },
 ];

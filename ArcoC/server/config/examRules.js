@@ -10,6 +10,27 @@ export const WILDCARD_COST = 100;             // Puntos de Reserva por comodín 
 // vio: con 50 preguntas, los 3 intentos (30 preguntas) nunca repiten una.
 export const EXAM_QUESTION_BANK_TARGET = 50;
 
+// Tiempo máximo de un intento, contado desde /start-exam. Pasado el límite (más el margen de red),
+// el envío se rechaza y el intento queda 'expired'.
+export const EXAM_TIME_LIMIT_MINUTES = 30;
+export const EXAM_SUBMIT_GRACE_SECONDS = 60;
+
+// Supervisión continua: para calificar, el intento debe tener latidos de la cámara desde su inicio
+// hasta el envío sin huecos mayores que este valor (recarga de la página y carga de los modelos
+// incluidas). El monitor en vivo suspende antes, a los 30 s, si el socket sigue conectado.
+export const PROCTORING_MAX_GAP_SECONDS = 60;
+
+/** Hora límite (ISO) de un intento que empezó en `startedAtIso`. */
+export function examDeadlineFor(startedAtIso) {
+  return new Date(Date.parse(startedAtIso) + EXAM_TIME_LIMIT_MINUTES * 60 * 1000).toISOString();
+}
+
+/** true si el intento ya no se puede enviar (límite más el margen de red). */
+export function isExamDeadlinePassed(deadlineIso, nowMs = Date.now()) {
+  if (!deadlineIso) return false;
+  return nowMs > Date.parse(deadlineIso) + EXAM_SUBMIT_GRACE_SECONDS * 1000;
+}
+
 /**
  * Intentos que tiene un estudiante: los del reglamento más los adicionales que le concedió el
  * admin tras una revisión (Fase 4, students.exam_bonus_attempts, quedan en la bitácora).

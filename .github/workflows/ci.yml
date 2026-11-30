@@ -24,6 +24,7 @@ env:
   ADMIN_EMAIL: admin@admin.com
   ADMIN_PASSWORD: test-admin-password
   TEST_RESET_SECRET: test-reset-secret-local
+  ENABLE_TEST_ENDPOINTS: 1
   NEXT_TELEMETRY_DISABLED: 1
 
 jobs:
@@ -31,8 +32,8 @@ jobs:
     name: Lint del cliente
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
@@ -49,8 +50,8 @@ jobs:
       matrix:
         db: [sqlite, postgres]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
@@ -77,7 +78,7 @@ jobs:
 
       - name: Evidencias de las pruebas fallidas
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: e2e-${{ matrix.db }}-test-results
           path: ArcoC/test-results

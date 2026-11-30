@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { io } from 'socket.io-client';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { startProctoringSession } from '../helpers/proctoringHelper.js';
 
 const API = 'http://localhost:5000/api';
 
@@ -37,8 +38,12 @@ test.describe('Examen final: integridad del intento, errores visibles y proctori
     const partial = await req.post(`${API}/submit-exam`, { data: { answers: await answerAll(questions.slice(1)) } });
     expect(partial.status()).toBe(400);
 
-    // Envío correcto: califica, no revela qué respuestas fueron correctas y cierra el intento
+    // Envío correcto (con la supervisión de la cámara activa): califica, no revela qué respuestas
+    // fueron correctas y cierra el intento
+    const proctoring = await startProctoringSession(page.context());
+    expect(proctoring.firstBeatRecorded).toBe(true);
     const submit = await req.post(`${API}/submit-exam`, { data: { answers: await answerAll(questions) } });
+    proctoring.stop();
     expect(submit.status()).toBe(200);
     const result = await submit.json();
     expect(result).toHaveProperty('score');

@@ -73,7 +73,8 @@ test.describe('Admin Role & IES Audit Dashboard', () => {
   test('Admin can download student certificate PDF for IES endorsement when passed', async ({ page }) => {
     // 1. Preparar estudiante como aprobado (>=90%)
     const resetRes = await page.request.post('http://localhost:5000/api/test-reset', {
-      data: { email: 'student@test.com' }
+      data: { email: 'student@test.com' },
+      headers: { 'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local' }
     });
     const { studentId } = await resetRes.json();
 

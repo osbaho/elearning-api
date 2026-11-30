@@ -10,6 +10,7 @@ import { TOTAL_COURSE_STEPS, isCourseStep, countCompletedCourseSteps } from '../
 import { EXAM_PASS_SCORE_PERCENT, EXAM_QUESTION_COUNT, MAX_EXAM_ATTEMPTS, isExamPassingScore, maxAttemptsFor } from '../config/examRules.js';
 import { issueToken, TOKEN_PURPOSES } from '../services/authTokens.js';
 import { logAdminAction } from '../services/adminActions.js';
+import { csvCell } from '../utils/csv.js';
 
 // Promociones (crear/editar/listar), matrícula, edición y estado de las cuentas viven en
 // adminManagement.js; aquí quedan el listado, la auditoría IES, los PDF y los correos.
@@ -368,7 +369,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
       'Fecha de Certificación'
     ];
 
-    const csvLines = [csvHeaders.join(';')];
+    const csvLines = [csvHeaders.map(csvCell).join(';')];
 
     for (const r of rows) {
       const steps = stepCounts[r.id] || 0;
@@ -377,14 +378,15 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
       const isCertified = isExamPassingScore(r.exam_score) && steps >= TOTAL_COURSE_STEPS && !!r.is_onboarded;
       const cumpleEstandar = isCertified ? 'SI (Aprobado)' : 'NO (En Proceso / No Cumple)';
 
+      // Todas las celdas pasan por csvCell: comillas y sin fórmulas (auditoría 2026-11-30, S-03)
       const values = [
         r.id,
-        `"${(r.name || '').replace(/"/g, '""')}"`,
-        `"${(r.email || '').replace(/"/g, '""')}"`,
+        r.name || '',
+        r.email || '',
         r.id_type || 'CC',
-        `"${(r.id_number || 'Sin registrar').replace(/"/g, '""')}"`,
-        `"${(r.institution || 'Sin asignar').replace(/"/g, '""')}"`,
-        `"${(r.cohort || 'Promoción 1').replace(/"/g, '""')}"`,
+        r.id_number || 'Sin registrar',
+        r.institution || 'Sin asignar',
+        r.cohort || 'Promoción 1',
         r.start_date || 'Inmediato',
         `${steps}/${TOTAL_COURSE_STEPS}`,
         score,
@@ -393,8 +395,8 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
         r.is_onboarded ? 'Completado' : 'Pendiente',
         cumpleEstandar,
         r.certificate_code || 'No emitido',
-        r.certified_at || 'No certificado'
-      ];
+        r.certified_at instanceof Date ? r.certified_at.toISOString() : (r.certified_at || 'No certificado')
+      ].map(csvCell);
       csvLines.push(values.join(';'));
     }
 

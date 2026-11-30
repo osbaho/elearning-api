@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
-import { EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, MAX_EXAM_ATTEMPTS, WILDCARD_COST } from '../../server/config/examRules.js';
+import { EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, MAX_EXAM_ATTEMPTS, WILDCARD_COST, EXAM_TIME_LIMIT_MINUTES } from '../../server/config/examRules.js';
 import { TOTAL_COURSE_STEPS } from '../../server/config/curriculum.js';
 
 const API = 'http://localhost:5000/api';
@@ -99,6 +99,9 @@ test.describe('Bases de la plataforma: esquema versionado, paridad PostgreSQL y 
       attemptsUsed: 1,
       attemptsLeft: MAX_EXAM_ATTEMPTS - 1,
       inProgress: false,
+      // Tiempo máximo por intento; sin intento abierto no hay hora límite
+      timeLimitMinutes: EXAM_TIME_LIMIT_MINUTES,
+      deadlineAt: null,
       passed: false,
       // El contador lo fijó test-reset: no hay intentos registrados en exam_attempts (igual que
       // los intentos anteriores a la migración 3)

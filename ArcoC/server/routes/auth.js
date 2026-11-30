@@ -5,8 +5,9 @@ import { get, all, run, withTransaction, getPgPool } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { loginLimiter, accountRecoveryLimiter } from '../middleware/rateLimiter.js';
 import { encryptText, decryptText } from '../utils/crypto.js';
+import { idNumberError, formulaTextError } from '../utils/csv.js';
 import {
-  EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, WILDCARD_COST, maxAttemptsFor
+  EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, WILDCARD_COST, EXAM_TIME_LIMIT_MINUTES, maxAttemptsFor
 } from '../config/examRules.js';
 import { getStudentAccess, accessBlockedMessage } from '../services/access.js';
 import {
@@ -83,7 +84,7 @@ async function buildStudentDto(student) {
   const access = await getStudentAccess(student.id);
   // Historial de intentos del examen (sin las preguntas): in_progress | submitted | suspended | abandoned
   const examHistory = await all(
-    `SELECT attempt_number, status, score, question_count, started_at, finished_at
+    `SELECT attempt_number, status, score, question_count, started_at, finished_at, deadline_at
        FROM exam_attempts WHERE student_id = ? ORDER BY attempt_number`,
     [student.id]
   );
@@ -111,6 +112,9 @@ async function buildStudentDto(student) {
       attemptsUsed,
       attemptsLeft: Math.max(0, maxAttempts - attemptsUsed),
       inProgress: !!Number(student.exam_in_progress),
+      // Tiempo máximo por intento y hora límite del intento abierto (auditoría 2026-11-30)
+      timeLimitMinutes: EXAM_TIME_LIMIT_MINUTES,
+      deadlineAt: examHistory.find((a) => a.status === 'in_progress')?.deadline_at ?? null,
       // 'exam' solo se registra en course_progress al aprobar
       passed: completedModules.includes('exam'),
       history: examHistory.map((a) => ({
@@ -228,6 +232,12 @@ router.post('/student/onboarding', authenticateToken, async (req, res) => {
     }
     if (!institution || typeof institution !== 'string' || !institution.trim()) {
       return res.status(400).json({ error: 'La institución u hospital es requerido.' });
+    }
+    // Van al CSV de auditoría: sin caracteres que la hoja de cálculo tome como fórmula (auditoría 2026-11-30)
+    const fieldError = idNumberError(id_number.trim()) || formulaTextError(institution, 'La institución');
+    if (fieldError) return res.status(400).json({ error: fieldError });
+    if (institution.trim().length > 160) {
+      return res.status(400).json({ error: 'La institución puede tener como máximo 160 caracteres.' });
     }
     const validIdTypes = ['CC', 'CE', 'Pasaporte'];
     const chosenType = validIdTypes.includes(id_type) ? id_type : 'CC';

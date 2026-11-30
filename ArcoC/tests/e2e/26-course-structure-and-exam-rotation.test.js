@@ -8,6 +8,7 @@ import { attemptBlockReason, getSimulatorEntry } from '../../server/config/simul
 import { COURSE_STEPS, VIDEO_DURATION_SECONDS, isPracticeStep, isVideoStep } from '../../server/config/curriculum.js';
 import { EXAM_QUESTION_BANK_TARGET, EXAM_QUESTION_COUNT, MAX_EXAM_ATTEMPTS } from '../../server/config/examRules.js';
 import { QUESTION_BANK, buildQuestionRows } from '../../server/scripts/seed_50_questions.js';
+import { startProctoringSession } from '../helpers/proctoringHelper.js';
 
 /** Generador pseudoaleatorio con semilla (mulberry32): selección reproducible en las pruebas. */
 function seededRandom(seed) {
@@ -176,10 +177,13 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
           .toBe(Math.max(0, ids.length - unseenInBank));
         attempts.push(ids);
 
-        // Respuestas fijas ('a'): el banco tiene respuestas variadas, así que no aprueba
+        // Respuestas fijas ('a'): el banco tiene respuestas variadas, así que no aprueba.
+        // Con la supervisión de la cámara activa durante el intento.
+        const proctoring = await startProctoringSession(ctx);
         const submit = await ctx.post(`${API}/submit-exam`, {
           data: { answers: ids.map((id) => ({ question_id: id, answer: 'a' })) },
         });
+        proctoring.stop();
         expect(submit.status()).toBe(200);
       }
       if (bankSize >= MAX_EXAM_ATTEMPTS * EXAM_QUESTION_COUNT) {

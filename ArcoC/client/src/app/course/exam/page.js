@@ -24,6 +24,12 @@ const fetcher = async (url) => {
   return Array.isArray(data) ? data : [];
 };
 
+/** mm:ss del tiempo restante (nunca negativo). */
+function formatRemaining(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
 export default function ExamPage() {
   const router = useRouter();
   const { user, setUser, loading, checkSession } = useAuth();
@@ -37,7 +43,12 @@ export default function ExamPage() {
   const [startingExam, setStartingExam] = useState(false);
   const [startError, setStartError] = useState(null);
   const [attemptInfo, setAttemptInfo] = useState(null);
+  // Hora límite del intento (la fija el servidor en /start-exam) y reloj de la cuenta regresiva
+  const [deadlineAt, setDeadlineAt] = useState(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [timeUp, setTimeUp] = useState(false);
   const optionRefs = useRef({});
+  const autoSubmittedRef = useRef(false);
 
   const completedModules = user?.completedModules || [];
   const alreadyCompleted = completedModules.includes('exam');
@@ -50,7 +61,7 @@ export default function ExamPage() {
   const attemptsLeft = examRules?.attemptsLeft;
   const noAttemptsLeft = attemptsLeft === 0;
 
-  const { videoRef, isModelLoaded, faceDetected, isFaceMatch, examSuspended, proctoringWarning, webcamError, isMockMode, startProctoring, stopProctoring } = useProctoring();
+  const { videoRef, isModelLoaded, faceDetected, isFaceMatch, examSuspended, proctoringWarning, webcamError, isMockMode, startProctoring, confirmSupervision, stopProctoring } = useProctoring();
 
   // Las preguntas pertenecen al intento que abre /start-exam: solo se piden con el examen iniciado
   const {
@@ -139,33 +150,20 @@ export default function ExamPage() {
     };
   }, [examStarted, examSuspended, score]);
 
+  // ── Tiempo máximo del intento ─────────────────────────────────────────────
+  const remainingMs = deadlineAt ? Date.parse(deadlineAt) - nowMs : null;
+  useEffect(() => {
+    if (!examStarted || !deadlineAt || score !== null || timeUp) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [examStarted, deadlineAt, score, timeUp]);
+
+  const timeExpired = remainingMs !== null && remainingMs <= 0;
+
   // ── Stop webcam when navigating away ────────────────────────────────────
   useEffect(() => {
     return () => stopProctoring();
   }, [stopProctoring]);
-
-  // ── If exam already completed, show previous score ────────────────────────
-  if (alreadyCompleted && score === null) {
-    const previousScore = user?.examScore ?? 0;
-    const passed = previousScore >= passScore;
-    return (
-      <div className="container py-course text-center">
-        <h1 className="title-lg">Evaluación Final</h1>
-        <div className="card max-w-500 mx-auto">
-          <div className={`result-score ${passed ? 'pass' : 'fail'}`}>{previousScore}%</div>
-          <p className="result-label">
-            {passed ? '✅ Ya aprobaste el curso.' : `❌ Necesitabas ${passScore}% para aprobar.`}
-          </p>
-          <p className="text-secondary mt-16 text-sm">
-            El examen ya fue presentado y no puede repetirse.
-          </p>
-          <button className="btn btn-primary mt-16" onClick={() => router.push('/course')}>
-            Volver al Curso
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   const handleStart = async () => {
     setStartingExam(true);
@@ -188,6 +186,11 @@ export default function ExamPage() {
         return;
       }
       setAttemptInfo({ used: data?.attemptsUsed, max: data?.maxAttempts });
+      // El servidor solo califica un intento supervisado desde su inicio
+      confirmSupervision();
+      setDeadlineAt(data?.deadlineAt || null);
+      setTimeUp(false);
+      autoSubmittedRef.current = false;
       setExamStarted(true);
       // Actualiza el perfil (intentos usados) para que el curso muestre los intentos restantes
       checkSession();
@@ -241,11 +244,11 @@ export default function ExamPage() {
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async ({ auto = false } = {}) => {
     // Validate all questions are answered
     const unanswered = questions.filter(q => !answers[q.id]);
     if (unanswered.length > 0) {
-      addToast(`Debes responder todas las preguntas. Te faltan ${unanswered.length}.`, 'warning');
+      if (!auto) addToast(`Debes responder todas las preguntas. Te faltan ${unanswered.length}.`, 'warning');
       return;
     }
 
@@ -275,12 +278,31 @@ export default function ExamPage() {
         checkSession();
       } else {
         setSubmitError(data.error || 'Error al enviar el examen.');
+        // Intento cerrado sin calificar (tiempo agotado o sin supervisión continua): intentos al día
+        if (['EXAM_EXPIRED', 'PROCTORING_MISSING', 'PROCTORING_GAP'].includes(data.code)) checkSession();
       }
     } catch (err) {
       console.error(err);
       setSubmitError('Error de conexión al enviar el examen.');
     }
   };
+
+  // Al llegar a cero: se envía solo si todo está respondido; si no, el intento queda cerrado por tiempo.
+  // Corre al cambiar timeExpired, con las respuestas de ese render.
+  useEffect(() => {
+    if (!timeExpired || score !== null || autoSubmittedRef.current) return;
+    autoSubmittedRef.current = true;
+    const complete = questions.length > 0 && questions.every(q => answers[q.id]);
+    if (complete) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      handleSubmit({ auto: true });
+    } else {
+      setTimeUp(true);
+      stopProctoring();
+      checkSession();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeExpired, score]);
 
   const handleDownloadCert = async () => {
     try {
@@ -313,6 +335,29 @@ export default function ExamPage() {
       setDownloadingCert(false);
     }
   };
+
+  // ── If exam already completed, show previous score ────────────────────────
+  if (alreadyCompleted && score === null) {
+    const previousScore = user?.examScore ?? 0;
+    const passed = previousScore >= passScore;
+    return (
+      <div className="container py-course text-center">
+        <h1 className="title-lg">Evaluación Final</h1>
+        <div className="card max-w-500 mx-auto">
+          <div className={`result-score ${passed ? 'pass' : 'fail'}`}>{previousScore}%</div>
+          <p className="result-label">
+            {passed ? '✅ Ya aprobaste el curso.' : `❌ Necesitabas ${passScore}% para aprobar.`}
+          </p>
+          <p className="text-secondary mt-16 text-sm">
+            El examen ya fue presentado y no puede repetirse.
+          </p>
+          <button className="btn btn-primary mt-16" onClick={() => router.push('/course')}>
+            Volver al Curso
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   // ── Score screen ─────────────────────────────────────────────────────────
   if (score !== null) {
@@ -411,6 +456,7 @@ export default function ExamPage() {
                     Necesitas <strong>{passScore}%</strong> para aprobar y tienes un máximo de <strong>{maxAttempts} intentos</strong>: cada vez que
                     pulsas &quot;Empezar Examen&quot; se descuenta uno. Puedes usar el comodín 🪄 <strong>50/50</strong> consumiendo
                     {' '}{wildcardCost} Puntos de Reserva por pregunta.
+                    {examRules?.timeLimitMinutes ? <> Cada intento tiene un máximo de <strong>{examRules.timeLimitMinutes} minutos</strong>, con la cámara activa todo el tiempo.</> : null}
                   </p>
                   {examRules && (
                     <p id="exam-attempts-status" className={`mt-12 text-sm ${noAttemptsLeft ? 'text-red font-bold' : 'text-cyan'}`}>
@@ -463,6 +509,27 @@ export default function ExamPage() {
 
                   {attemptInfo?.used && (
                     <p className="text-secondary text-sm mb-16">Intento {attemptInfo.used} de {attemptInfo.max}</p>
+                  )}
+
+                  {remainingMs !== null && !timeUp && (
+                    <p
+                      id="exam-time-left"
+                      className={`text-sm mb-16 font-bold ${remainingMs <= 5 * 60 * 1000 ? 'text-red' : 'text-cyan'}`}
+                      role="timer"
+                      aria-live={remainingMs <= 5 * 60 * 1000 ? 'polite' : 'off'}
+                    >
+                      ⏱️ Tiempo restante: {formatRemaining(remainingMs)}
+                      {examRules?.timeLimitMinutes ? ` (de ${examRules.timeLimitMinutes} min)` : ''}
+                    </p>
+                  )}
+
+                  {timeUp && (
+                    <div id="exam-time-up" className="camera-error-card mb-16" role="alert">
+                      <div className="camera-error-title text-sm">
+                        ⏱️ Se acabó el tiempo del intento con preguntas sin responder. El intento quedó cerrado sin calificar.
+                      </div>
+                      <button className="btn btn-primary mt-12" onClick={() => router.push('/course')}>Volver al Curso</button>
+                    </div>
                   )}
 
                   {questionsError ? (
@@ -550,8 +617,8 @@ export default function ExamPage() {
                     <button
                       id="btn-submit"
                       className="btn btn-primary"
-                      onClick={handleSubmit}
-                      disabled={questions.length === 0 || Object.keys(answers).length < questions.length}
+                      onClick={() => handleSubmit()}
+                      disabled={timeUp || questions.length === 0 || Object.keys(answers).length < questions.length}
                     >
                       Enviar Respuestas
                     </button>
