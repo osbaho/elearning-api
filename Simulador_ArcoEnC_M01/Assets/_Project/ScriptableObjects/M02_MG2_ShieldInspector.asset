@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b6c182a54e451f84b9429a112f617aa8, type: 3}
+  m_Name: M02_MG2_ShieldInspector
+  m_EditorClassIdentifier: Assembly-CSharp::CArmSimulator.Data.MinigameConfig
+  minigameId: M02_MG2_ShieldInspector
+  displayName: "Esc\u00E1ner de Blindaje: EPP, Gestaci\u00F3n y DRF"
+  description: "Inspecci\u00F3n fluorosc\u00F3pica de delantales, desinfecci\u00F3n tiroidea, EPP gestacional y mantas DRF."
+  sceneName: Modulo02
+  maxScore: 100
+  passScorePercent: 70
+  timeLimit: 300
+  feedbackPass: "\u00A1Excelente! Has demostrado dominio cl\u00EDnico y dosim\u00E9trico en esta fase."
+  feedbackFail: "No se alcanz\u00F3 el umbral m\u00EDnimo del 70%. Repasa la gu\u00EDa de la Dra. Nova y vuelve a intentarlo."
