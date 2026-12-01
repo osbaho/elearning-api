@@ -597,11 +597,21 @@ export const MIGRATIONS = [
         digest_date TEXT NOT NULL UNIQUE,
         status TEXT NOT NULL,
         claim_token TEXT,
+        queued_to TEXT,
         recipients INTEGER DEFAULT 0,
         attention INTEGER DEFAULT 0,
         summary TEXT,
         created_at TEXT NOT NULL
       )`);
+    },
+  },
+  {
+    version: 22,
+    name: 'resumen_diario_reintentos',
+    // A quién ya se encoló el resumen del día: un reintento no se lo vuelve a enviar. La tabla nueva
+    // ya trae la columna; esto la agrega a las bases que aplicaron la migración 21 antes.
+    async up(db) {
+      await db.addColumnIfMissing('admin_digests', 'queued_to', 'TEXT');
     },
   },
 ];

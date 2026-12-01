@@ -210,7 +210,22 @@ if (testEndpointsEnabled()) {
     const day = String(req.body?.day || '');
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return res.status(400).json({ error: 'day debe ser AAAA-MM-DD.' });
     const env = { ...process.env, ADMIN_DIGEST_EMAILS: req.body?.emails ?? process.env.ADMIN_DIGEST_EMAILS ?? '' };
-    const { data, ...result } = await runDailyDigest({ day, env });
+    // staleClaim: deja antes una reserva vieja, como la de un proceso que se cortó a mitad
+    if (req.body?.staleClaim) {
+      await run(
+        `INSERT INTO admin_digests (digest_date, status, claim_token, created_at) VALUES (?, 'running', 'cortado', ?)
+         ON CONFLICT (digest_date) DO NOTHING`,
+        [day, new Date(Date.now() - 2 * 3600000).toISOString()]
+      );
+    }
+    const failAfterQueued = Number.isInteger(req.body?.failAfterQueued) ? req.body.failAfterQueued : null;
+    let outcome;
+    try {
+      outcome = await runDailyDigest({ day, env, failAfterQueued });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    const { data, ...result } = outcome;
     res.json({ success: true, ...result, ...(data ? { data } : {}) });
   });
   // La suite E2E comprueba al empezar que este backend los tenga (tests/global-setup.js)

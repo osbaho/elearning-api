@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildDigestEmail, digestAttentionCount, digestConfig, digestLines, localDay, localHour, ALERT_NAMES,
+  buildDigestEmail, claimIsStale, digestAttentionCount, digestConfig, digestLines, localDay, localHour, ALERT_NAMES,
 } from '../../server/services/adminDigest.js';
 
 const empty = {
@@ -59,4 +59,11 @@ test('las líneas van por urgencia y el correo escapa los nombres', () => {
   assert.ok(email.html.includes('Ana &lt;b&gt;'));
   assert.ok(!email.html.includes('Ana <b>'));
   assert.match(email.text, /- Videollamada hoy a las 10:00/);
+});
+
+test('una reserva sin terminar vence a los 30 minutos', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  assert.equal(claimIsStale('2026-12-01T11:45:00.000Z', now), false);
+  assert.equal(claimIsStale('2026-12-01T11:29:00.000Z', now), true);
+  assert.equal(claimIsStale(null, now), true);
 });

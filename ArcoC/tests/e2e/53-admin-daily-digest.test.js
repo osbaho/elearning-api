@@ -56,6 +56,36 @@ test.describe('Resumen diario para el admin', () => {
     }
   });
 
+  test('Un intento que falla o se corta se retoma sin repetir a quien ya lo recibió', async () => {
+    const ctx = await newApiContext();
+    const admin = await adminSession();
+    try {
+      await ctx.post(`${API}/test-reset`, {
+        data: { email: `digest_retry_${uniqueSuffix()}@test.com`, complete_course: true, pass_exam: true, exam_score: 95, practical: false },
+      });
+      const first = `resumen_a_${uniqueSuffix()}@test.com`;
+      const second = `resumen_b_${uniqueSuffix()}@test.com`;
+      const emails = `${first},${second}`;
+
+      // Falla después de encolar al primero: la reserva queda libre y el reintento solo encola al segundo
+      const day = farDay();
+      expect((await ctx.post(`${API}/test-digest`, { data: { day, emails, failAfterQueued: 1 } })).status()).toBe(500);
+      const retried = await (await ctx.post(`${API}/test-digest`, { data: { day, emails } })).json();
+      expect(retried).toMatchObject({ status: 'sent', recipients: 2 });
+      await expect.poll(async () => {
+        const logs = (await (await admin.get('/admin/email-logs')).json()).logs;
+        return [first, second].map((to) => logs.filter((l) => l.recipient_email === to && l.template === 'admin_digest').length);
+      }).toEqual([1, 1]);
+
+      // Un proceso que se cortó a mitad dejó una reserva vieja: la siguiente revisión la retoma
+      const cut = await (await ctx.post(`${API}/test-digest`, { data: { day: farDay(), emails: first, staleClaim: true } })).json();
+      expect(cut).toMatchObject({ status: 'sent', recipients: 1 });
+    } finally {
+      await ctx.dispose();
+      await admin.dispose();
+    }
+  });
+
   test('Solo el admin ve la vista previa', async () => {
     const ctx = await newApiContext();
     try {

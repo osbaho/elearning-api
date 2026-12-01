@@ -256,26 +256,60 @@ export function buildDigestEmail(data) {
   return { subject, html, text };
 }
 
+// Una reserva sin terminar después de este tiempo es de un proceso que se cortó: se puede retomar
+export const DIGEST_STALE_CLAIM_MS = 30 * 60 * 1000;
+
+export function claimIsStale(claimedAt, now = new Date()) {
+  const iso = toIso(claimedAt);
+  return iso === null || now.getTime() - Date.parse(iso) > DIGEST_STALE_CLAIM_MS;
+}
+
+function parseList(text) {
+  try {
+    const value = JSON.parse(text || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Envía el resumen del día `day` si no salió ya. Reserva el día en admin_digests antes de encolar
- * los correos, así dos instancias o un reinicio no lo duplican. Devuelve { status, ... }:
+ * los correos, así dos instancias o un reinicio no lo duplican. Si un intento falla, libera la
+ * reserva; si el proceso se corta, la reserva vence a los 30 minutos. En ambos casos la siguiente
+ * revisión lo retoma y no vuelve a encolar a quien ya lo recibió (queued_to). Devuelve { status, ... }:
  *   already_done    ya había un registro para ese día
  *   nothing         todo estaba en cero: no se envió
  *   no_recipients   no hay a quién enviarlo
  *   sent            encolado para `recipients` destinatarios
  */
-export async function runDailyDigest({ now = new Date(), day = localDay(now), env = process.env } = {}) {
-  const existing = await get('SELECT status FROM admin_digests WHERE digest_date = ?', [day]);
-  if (existing) return { status: 'already_done', day, previous: existing.status };
+export async function runDailyDigest({ now = new Date(), day = localDay(now), env = process.env, failAfterQueued = null } = {}) {
+  const existing = await get('SELECT status, claim_token, created_at FROM admin_digests WHERE digest_date = ?', [day]);
+  if (existing && existing.status !== 'running') return { status: 'already_done', day, previous: existing.status };
+  // Otra instancia lo está preparando ahora mismo
+  if (existing && existing.claim_token && !claimIsStale(existing.created_at, now)) {
+    return { status: 'already_done', day, previous: 'running' };
+  }
 
   const claim = crypto.randomBytes(12).toString('hex');
-  await run(
-    `INSERT INTO admin_digests (digest_date, status, claim_token, created_at) VALUES (?, 'running', ?, ?)
-     ON CONFLICT (digest_date) DO NOTHING`,
-    [day, claim, now.toISOString()]
-  );
-  const mine = await get('SELECT claim_token FROM admin_digests WHERE digest_date = ?', [day]);
+  if (!existing) {
+    await run(
+      `INSERT INTO admin_digests (digest_date, status, claim_token, created_at) VALUES (?, 'running', ?, ?)
+       ON CONFLICT (digest_date) DO NOTHING`,
+      [day, claim, now.toISOString()]
+    );
+  } else {
+    // Retoma un intento que falló (reserva liberada) o que se cortó sin terminar (reserva vieja)
+    await run(
+      `UPDATE admin_digests SET claim_token = ?, created_at = ?
+        WHERE digest_date = ? AND status = 'running' AND COALESCE(claim_token, '') = ?`,
+      [claim, now.toISOString(), day, existing.claim_token || '']
+    );
+  }
+  const mine = await get('SELECT claim_token, queued_to FROM admin_digests WHERE digest_date = ?', [day]);
   if (mine?.claim_token !== claim) return { status: 'already_done', day };
+  // Destinatarios que ya recibieron el resumen de este día en un intento anterior
+  const queuedTo = new Set(parseList(mine.queued_to));
 
   try {
     const data = await collectDigest({ now, day });
@@ -288,7 +322,11 @@ export async function runDailyDigest({ now = new Date(), day = localDay(now), en
     if (status === 'sent') {
       const email = buildDigestEmail(data);
       for (const to of recipients) {
+        if (queuedTo.has(to)) continue;
+        if (failAfterQueued !== null && queuedTo.size >= failAfterQueued) throw new Error('Fallo simulado al encolar el resumen.');
         await queueEmail({ to, subject: email.subject, html: email.html, text: email.text, template: 'admin_digest' });
+        queuedTo.add(to);
+        await run('UPDATE admin_digests SET queued_to = ? WHERE digest_date = ? AND claim_token = ?', [JSON.stringify([...queuedTo]), day, claim]);
       }
     }
     await run(
@@ -297,8 +335,8 @@ export async function runDailyDigest({ now = new Date(), day = localDay(now), en
     );
     return { status, day, attention, recipients: status === 'sent' ? recipients.length : 0, data };
   } catch (err) {
-    // Libera el día para que el próximo intento lo vuelva a probar
-    await run('DELETE FROM admin_digests WHERE digest_date = ? AND claim_token = ?', [day, claim]);
+    // Libera la reserva (sin borrar a quién ya se encoló) para que la próxima revisión lo retome
+    await run('UPDATE admin_digests SET claim_token = NULL WHERE digest_date = ? AND claim_token = ?', [day, claim]);
     throw err;
   }
 }
