@@ -3313,3 +3313,39 @@ main {
     flex: 1 1 auto;
   }
 }
+
+/* Verificación pública de constancias (/verificar) */
+.verify-page {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.verify-result {
+  border-left: 4px solid var(--border-color, rgba(255, 255, 255, 0.15));
+}
+
+.verify-valid {
+  border-left-color: #22c55e;
+}
+
+.verify-invalid {
+  border-left-color: #ef4444;
+}
+
+.verify-fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.verify-fields dt {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.verify-fields dd {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

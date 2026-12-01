@@ -238,7 +238,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 51 suites Playwright (ver sección 13)
+    └── e2e/                       # 52 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -810,6 +810,13 @@ GET /api/verify/CARM-XXXXXXXXXXXX
 ```
 * **Respuesta Exitosa (200 OK):** Retorna validez, nombre del estudiante, institución, programa, fecha de emisión y documento de identidad enmascarado por privacidad (`••• 1234`). **No incluye la nota** desde la revisión legal del 2026-12-01 (L-12): no hace falta para comprobar la autenticidad.
 * Solo valida si el estudiante tiene la práctica presencial aprobada (sección 10.17).
+
+### Página Pública de Verificación ([`client/src/app/verificar`](client/src/app/verificar))
+El **QR de la constancia abre `/verificar/CARM-…`**, una página del frontend que cualquiera puede abrir sin sesión (antes abría `/api/verify`, que devuelve JSON). `/verificar` sin código muestra el formulario para escribirlo.
+* **Constancia válida:** titular, documento enmascarado, institución, curso, fecha de emisión y código, con la nota de alcance (no es un título ni reemplaza lo que exige la Resolución 1811 de 2025). No muestra la nota.
+* **Código mal formado** (no es `CARM-` + 12 caracteres) o **inexistente, anulado o vencido:** lo explica sin dar más detalles.
+* Acepta el código en minúsculas.
+* **Dirección del QR:** `verificationPageUrl` en `server/utils/certificate.js`. Usa `PUBLIC_VERIFY_BASE_URL`, `APP_PUBLIC_URL` o el primer origen de `ALLOWED_ORIGINS`, en ese orden. En producción basta `APP_PUBLIC_URL`, que el compose ya define. Las constancias descargadas antes de este cambio llevan el QR anterior (`/api/verify/…`), que sigue funcionando.
 * **Respuesta de Código Inválido (404 Not Found):** Informa que el código no corresponde a ningún certificado legítimo emitido por la plataforma.
 * **Cuentas de prueba:** el certificado de un estudiante de prueba lleva la marca «CERTIFICADO DE PRUEBA — SIN VALIDEZ» y su código responde `404`, igual que uno inexistente (sección 10.12).
 
@@ -1573,12 +1580,12 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL y las transacciones en fila de SQLite. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring y la dirección del QR de la constancia. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **193 pruebas E2E automatizadas** organizadas en **51 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **195 pruebas E2E automatizadas** organizadas en **52 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 51 suites E2E (193 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 52 suites E2E (195 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1628,7 +1635,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (193 Tests / 51 Suites)
+### Matriz de Cobertura de Pruebas (195 Tests / 52 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1685,6 +1692,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **49** | **`49-practical-vr-assessment.test.js`** | **Práctica presencial en el simulador de VR** (sección 10.17): con el examen aprobado y sin práctica, el certificado responde `409 PRACTICAL_PENDING` (estudiante y admin) y el código no se verifica; validación del registro (resultado, auditor, fecha futura o inexistente, estudiante inexistente, solo admin); una práctica no aprobada mantiene el bloqueo y avisa al estudiante con las observaciones; la aprobada habilita el PDF y la verificación; historial, línea de tiempo, bitácora y columna del CSV. Las suites 15 y 16 registran la práctica antes de descargar el certificado. |
 | **50** | **`50-video-call-exam.test.js`** | **Examen por videollamada sin dato biométrico** (sección 10.18): registro sin vector ni autorización biométrica (y `400` si se pide videollamada autorizando el dato, o verificación facial sin autorizarlo), plazo de 30 días; `start-exam` responde `403 VIDEO_CALL_NOT_OPEN` sin videollamada abierta; validación de la programación (auditor, fecha inválida o pasada, estudiante con verificación facial `409`, abrir sin programar `409`); aviso al estudiante; con la videollamada abierta el intento se califica sin latidos de la cámara y la videollamada queda usada; bitácora; renovación de la autorización sin el dato biométrico. |
 | **51** | **`51-data-retention.test.js`** | **Plazos de conservación** (sección 11): con un «ahora» simulado, el vector facial sigue a los 29 días y se borra a los 31 (el que aprobó conserva su registro; el que no, vuelve al registro), de forma idempotente y solo sobre los estudiantes indicados; a los 2 años del cierre se borra la actividad, la constancia se sigue verificando y la identidad sin constancia se anonimiza; a los 10 años la constancia deja de verificarse. |
+| **52** | **`52-public-verification-page.test.js`** | **Página pública de verificación** (sección 9): sin sesión, `/verificar/CARM-…` muestra la constancia válida (titular, documento enmascarado, código, nota de alcance) sin la nota del examen, y acepta el código en minúsculas; un código mal formado o inexistente se explica; el formulario de `/verificar` lleva a la página del código. |
 
 ---
 
