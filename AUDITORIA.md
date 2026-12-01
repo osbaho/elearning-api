@@ -506,7 +506,7 @@ Decisiones del dueño del producto: responsable SKILLSUP S.A.S. (datos solo en `
 | L-08 | 🟠 | Sanciones automáticas sin debido proceso | ✅ Procedimiento en los términos: revisión humana en 5 días hábiles, descargos, decisión motivada y reconsideración |
 | L-09 | 🟠 | Sin procedimiento de incidentes de seguridad | ✅ Compromiso de aviso a la SIC (15 días hábiles) y a los titulares. ⏳ Protocolo interno y, si aplica, inscripción en el RNBD |
 | L-10 | 🟠 | Accesibilidad: sin subtítulos y cámara obligatoria | ✅ Ajustes razonables y videollamada. ⏳ Subtítulos VTT de los videos (exportar de HeyGen) |
-| L-11 | 🟠 | Origen de los contenidos | ✅ Creados con HeyGen; los términos lo declaran y citan las marcas de fabricantes como referencia. ⏳ Confirmar que el plan de HeyGen permite uso comercial |
+| L-11 | 🟠 | Origen de los contenidos | ✅ Creados con HeyGen; los términos lo declaran y citan las marcas de fabricantes como referencia. El atlas del simulador ya no presenta esas imágenes como «oficiales de la AO Foundation» ni «Casos Reales AO Trauma»: las identifica como ilustrativas creadas con IA. ⏳ Confirmar que el plan de HeyGen permite uso comercial |
 | L-12 | 🟠 | La verificación pública mostraba la nota | ✅ Ya no la muestra |
 | L-13 | 🟠 | No se archivaba el texto de cada versión aceptada | ✅ `legal_document_versions` con SHA-256 (migración 19) |
 | L-14 | 🟡 | No se identificaba la relación contractual | ✅ B2B: lo contrata la institución, sin cobro al estudiante |

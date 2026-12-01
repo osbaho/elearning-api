@@ -45,3 +45,15 @@ test('Las imágenes del atlas se cargan con la sesión y se amplían', async ({ 
   const zoomed = page.locator('img[src^="/images/"]').last();
   await expect.poll(() => zoomed.evaluate((img) => img.complete && img.naturalWidth), { timeout: 10000 }).toBeGreaterThan(0);
 });
+
+test('El atlas presenta sus imágenes como ilustrativas, no como casos reales de la AO (L-11)', async ({ page }) => {
+  await performLogin(page);
+  await page.request.post('http://localhost:5000/api/progress/m1_v1');
+  await page.route('**/webgl/**', route => route.abort());
+  await page.goto('/course/practice/m1_s1');
+  await expect(page.locator('#atlas-badge')).toHaveText('Imágenes ilustrativas', { timeout: 10000 });
+  const body = page.locator('body');
+  await expect(body).toContainText('creadas para el curso con inteligencia artificial');
+  await expect(body).not.toContainText('Casos Reales AO Trauma');
+  await expect(body).not.toContainText('oficiales de la AO Foundation');
+});
