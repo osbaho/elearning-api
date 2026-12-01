@@ -5,6 +5,17 @@ import { get, all, run } from '../config/db.js';
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';
 import { hmacHex } from './integrity.js';
 import { latestPractical, practicalApprovedSql, PRACTICAL_ERRORS } from '../services/practicalAssessment.js';
+import { COURSE_HOURS } from '../config/curriculum.js';
+import { controllerFromEnv } from '../config/legalDocuments.js';
+
+/** Nota de alcance impresa en la constancia (revisión legal 2026-12-01, L-03). */
+export const CERTIFICATE_SCOPE_NOTE =
+  'Constancia de un curso de formación en el manejo y la operación del Arco en C. No es un título, no es un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exigen la Resolución 1811 de 2025 del Ministerio de Salud y Protección Social y las demás normas aplicables.';
+
+function formatPracticalDay(isoDay) {
+  const [y, m, d] = String(isoDay).split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+}
 
 /**
  * Generates and streams a certificate PDF for a given student
@@ -41,6 +52,10 @@ export async function generateCertificatePDF(studentId, res) {
     return res.status(409).json({ error: PRACTICAL_ERRORS.PRACTICAL_PENDING, code: 'PRACTICAL_PENDING' });
   }
 
+  // Quien expide la constancia: el responsable del tratamiento (LEGAL_ENTITY_*)
+  const controller = controllerFromEnv();
+  const issuer = { name: controller.name || 'C-Arm Master', id: controller.id };
+
   const completedDate = examRecord.completed_at ? new Date(examRecord.completed_at) : new Date();
   const dateStr = completedDate.toLocaleDateString('es-CO', {
     year: 'numeric',
@@ -65,7 +80,7 @@ export async function generateCertificatePDF(studentId, res) {
     // Permite comprobar (admin, pruebas) que el código del PDF es el que valida /api/verify
     res.setHeader('X-Verification-Code', verificationCode);
     const safeName = (student.name || 'Estudiante').replace(/[^a-zA-Z0-9]/g, '_');
-    res.setHeader('Content-Disposition', `attachment; filename=Certificado_CArmMaster_${safeName}.pdf`);
+    res.setHeader('Content-Disposition', `attachment; filename=Constancia_CArmMaster_${safeName}.pdf`);
 
     doc.pipe(res);
 
@@ -94,10 +109,12 @@ export async function generateCertificatePDF(studentId, res) {
     doc.moveDown(1.2);
     doc.font('Helvetica-Bold').fontSize(14).fillColor('#00a3cc').text('C-ARM MASTER TRAINING PLATFORM', { align: 'center', characterSpacing: 2 });
     doc.moveDown(0.2);
-    doc.font('Helvetica-Bold').fontSize(30).fillColor('#0f1629').text('CERTIFICADO DE APROBACIÓN', { align: 'center' });
+    doc.font('Helvetica-Bold').fontSize(30).fillColor('#0f1629').text('CONSTANCIA DE APROBACIÓN', { align: 'center' });
     doc.moveDown(0.4);
 
-    doc.font('Helvetica').fontSize(13).fillColor('#555555').text('Por cuanto ha demostrado suficiencia teórica y práctica en la evaluación, se certifica a:', { align: 'center' });
+    // Revisión legal (2026-12-01, L-03): constancia de un curso de formación, sin afirmar
+    // «suficiencia práctica» que el curso en línea no evalúa por sí solo
+    doc.font('Helvetica').fontSize(13).fillColor('#555555').text(`${issuer.name} hace constar que`, { align: 'center' });
     doc.moveDown(0.6);
 
     // Student Name
@@ -113,10 +130,13 @@ export async function generateCertificatePDF(studentId, res) {
     doc.moveDown(0.8);
 
     // Description
-    doc.font('Helvetica').fontSize(13).fillColor('#444444').text('Por haber cursado y superado satisfactoriamente el programa de entrenamiento interactivo:', { align: 'center' });
+    doc.font('Helvetica').fontSize(13).fillColor('#444444').text('cursó y aprobó el curso de formación:', { align: 'center' });
     doc.moveDown(0.3);
     doc.font('Helvetica-Bold').fontSize(18).fillColor('#0f1629').text('Manejo y Operación del Arco en C', { align: 'center' });
-    doc.font('Helvetica').fontSize(11).fillColor('#666666').text('Con fundamentación en principios de protección radiológica, seguridad en quirófano y posicionamiento anatómico.', { align: 'center' });
+    doc.font('Helvetica').fontSize(11).fillColor('#666666').text(
+      `Intensidad: ${COURSE_HOURS.total} horas (${COURSE_HOURS.virtual} en línea y ${COURSE_HOURS.practical} de práctica presencial en simulador de realidad virtual, aprobada el ${formatPracticalDay(practical.assessedOn)}).`,
+      { align: 'center' }
+    );
     doc.moveDown(1.2);
 
     // Generar Código QR Dinámico de Verificación
@@ -168,20 +188,23 @@ export async function generateCertificatePDF(studentId, res) {
       doc.font('Helvetica').fontSize(8.5).fillColor('#666666')
          .text('Escanea el código QR o visita el portal oficial para certificar autenticidad.', 60, textCenterY + 15, { width: width - 200, align: 'center' });
       doc.fontSize(7.5).fillColor('#999999')
-         .text('Constancia académica emitida digitalmente por la plataforma C-Arm Master.', 60, textCenterY + 28, { width: width - 200, align: 'center' });
+         .text(`Expedida digitalmente por ${issuer.name}${issuer.id ? ` (${issuer.id})` : ''} en la plataforma C-Arm Master.`, 60, textCenterY + 28, { width: width - 200, align: 'center' });
     } else {
       doc.moveDown(2);
       doc.font('Helvetica').fontSize(9).fillColor('#888888').text(`Código de Verificación Digital: ${verificationCode}`, { align: 'center' });
       doc.moveDown(0.2);
-      doc.fontSize(8).fillColor('#999999').text('Constancia académica emitida digitalmente por la plataforma C-Arm Master.', { align: 'center' });
+      doc.fontSize(8).fillColor('#999999').text(`Expedida digitalmente por ${issuer.name}${issuer.id ? ` (${issuer.id})` : ''} en la plataforma C-Arm Master.`, { align: 'center' });
     }
+
+    // Alcance (L-03): no es un título ni la formación que exige la norma de protección radiológica
+    doc.font('Helvetica').fontSize(7).fillColor('#888888').text(CERTIFICATE_SCOPE_NOTE, 60, height - 62, { width: width - 120, align: 'center' });
 
     // Cuenta de prueba (Fase 3): el certificado se marca y su código no se puede verificar
     if (Number(student.is_test)) {
       doc.save();
       doc.rotate(-20, { origin: [width / 2, height / 2] });
       doc.font('Helvetica-Bold').fontSize(46).fillColor('#d32f2f').fillOpacity(0.25)
-         .text('CERTIFICADO DE PRUEBA — SIN VALIDEZ', 0, height / 2 - 30, { width, align: 'center' });
+         .text('CONSTANCIA DE PRUEBA — SIN VALIDEZ', 0, height / 2 - 30, { width, align: 'center' });
       doc.restore();
     }
 
@@ -189,7 +212,7 @@ export async function generateCertificatePDF(studentId, res) {
   } catch (pdfErr) {
     console.error('Error generating certificate PDF:', pdfErr);
     if (!res.headersSent) {
-      res.status(500).json({ error: 'Error al generar el certificado en PDF.' });
+      res.status(500).json({ error: 'Error al generar la constancia en PDF.' });
     }
   }
 }
@@ -235,7 +258,7 @@ export async function verifyCertificateCode(code) {
       studentName: fastMatch.name,
       institution: fastMatch.institution || 'No especificada',
       identification: maskedId,
-      score: fastMatch.exam_score,
+      // Sin la nota: no hace falta para comprobar la autenticidad (minimización, revisión legal L-12)
       issuedAt: fastMatch.completed_at,
       program: 'Manejo y Operación del Arco en C'
     };

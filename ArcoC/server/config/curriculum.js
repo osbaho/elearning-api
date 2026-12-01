@@ -93,3 +93,11 @@ export function countCompletedCourseSteps(moduleIds) {
   const unique = new Set(moduleIds);
   return COURSE_STEPS.filter((step) => unique.has(step)).length;
 }
+
+/**
+ * Intensidad horaria del curso (2026-12-01), para la constancia y los términos. Virtual: unos 50 min
+ * de video (15 cápsulas de ~3 min, con repasos ~1,2 h), unas 11 000 palabras de lecturas (~1,25 h),
+ * 15 minijuegos de ~9 min con reintentos (~2,25 h), registro y recorrido (~0,25 h) y el examen con su
+ * preparación (~1 h): ~6 h. Práctica presencial en el simulador de realidad virtual: 2 h.
+ */
+export const COURSE_HOURS = Object.freeze({ virtual: 6, practical: 2, total: 8 });

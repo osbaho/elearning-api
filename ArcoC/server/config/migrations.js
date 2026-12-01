@@ -556,4 +556,23 @@ export const MIGRATIONS = [
       await db.run('CREATE INDEX IF NOT EXISTS idx_video_call_exams_student ON video_call_exams (student_id, id)');
     },
   },
+  {
+    version: 19,
+    name: 'archivo_de_documentos_legales',
+    // Revisión legal (2026-12-01, L-13): el texto completo de cada versión de los documentos que
+    // aceptan los estudiantes, con su SHA-256. data_consents guarda la versión aceptada; aquí queda lo
+    // que decía. Se archiva al arrancar (services/legalArchive.js); si cambian los datos del
+    // responsable en el entorno, la misma versión tiene otra fila con otro hash.
+    async up(db) {
+      const { id, datetime } = db.types;
+      await db.run(`CREATE TABLE IF NOT EXISTS legal_document_versions (
+        id ${id},
+        version TEXT NOT NULL,
+        sha256 TEXT NOT NULL,
+        content TEXT NOT NULL,
+        archived_at ${datetime},
+        UNIQUE (version, sha256)
+      )`);
+    },
+  },
 ];

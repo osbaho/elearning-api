@@ -4,6 +4,7 @@ import { authenticateToken, requireAdmin } from '../middleware/auth.js';
 import { legalInfo } from '../config/legalDocuments.js';
 import { logAdminAction } from '../services/adminActions.js';
 import { isVideoCall } from '../services/videoCallExam.js';
+import { archivedLegalVersion, listLegalVersions } from '../services/legalArchive.js';
 import {
   CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent, revokeConsents,
 } from '../services/consent.js';
@@ -23,6 +24,27 @@ router.get('/legal', (req, res) => {
   // Cambia solo con un despliegue: el navegador revalida para no mostrar una versión vieja
   res.set('Cache-Control', 'no-cache');
   res.json({ success: true, ...legalInfo() });
+});
+
+// Archivo de los documentos legales (revisión legal L-13): solo admin, para probar qué aceptó un estudiante
+router.get('/admin/legal/versions', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    res.json({ success: true, versions: await listLegalVersions() });
+  } catch (err) {
+    console.error('Error listing legal versions:', err);
+    res.status(500).json({ error: 'Error al consultar el archivo de documentos legales.' });
+  }
+});
+
+router.get('/admin/legal/versions/:version', authenticateToken, requireAdmin, async (req, res) => {
+  try {
+    const archived = await archivedLegalVersion(String(req.params.version));
+    if (!archived) return res.status(404).json({ error: 'Esa versión no está archivada.' });
+    res.json({ success: true, ...archived });
+  } catch (err) {
+    console.error('Error loading legal version:', err);
+    res.status(500).json({ error: 'Error al consultar el archivo de documentos legales.' });
+  }
 });
 
 router.post('/student/consent', authenticateToken, async (req, res) => {

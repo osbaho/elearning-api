@@ -47,7 +47,10 @@ test.describe('Bases de la plataforma: esquema versionado, paridad PostgreSQL y 
 
     const verify = await page.request.get(`${API}/verify/${code}`);
     expect(verify.status()).toBe(200);
-    expect(await verify.json()).toMatchObject({ valid: true, verificationCode: code, score: 95 });
+    const verified = await verify.json();
+    expect(verified).toMatchObject({ valid: true, verificationCode: code });
+    // La verificación pública no muestra la nota (revisión legal L-12)
+    expect(verified.score).toBeUndefined();
 
     // Descargarlo otra vez imprime el mismo código
     const again = await page.request.get(`${API}/certificate`);

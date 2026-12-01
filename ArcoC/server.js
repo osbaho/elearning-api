@@ -35,6 +35,7 @@ import { COURSE_STEPS } from './server/config/curriculum.js';
 import { validateSession } from './server/middleware/auth.js';
 import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/services/mailer.js';
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
+import { archiveCurrentLegalVersion } from './server/services/legalArchive.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
 import {
@@ -532,6 +533,8 @@ initDb().then(() => {
   });
   // Cola de correo: envía lo pendiente y reintenta los fallos transitorios
   startEmailWorker();
+  // Texto de la versión vigente de los documentos legales: prueba de lo que aceptan los estudiantes
+  archiveCurrentLegalVersion().catch((err) => console.error('Error archivando los documentos legales:', err));
   // Producción: advierte si falta contenido o el banco oficial de preguntas
   if (process.env.NODE_ENV === 'production') {
     getLaunchReadiness()

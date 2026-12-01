@@ -39,8 +39,14 @@
 		-Server
 	}
 
+	# Accesos (con la IP del cliente) en un archivo que rota y se conserva 30 días: la política de
+	# datos lo promete (revisión legal 2026-12-01, L-07). Leer: docker compose exec caddy tail -f /data/logs/access.log
 	log {
-		output stdout
+		output file /data/logs/access.log {
+			roll_size 50MiB
+			roll_keep 30
+			roll_keep_for 720h
+		}
 		format json
 	}
 }

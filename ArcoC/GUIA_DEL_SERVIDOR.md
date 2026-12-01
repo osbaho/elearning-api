@@ -95,8 +95,8 @@ openssl rand -base64 48    # ejecútalo una vez por cada secreto
 | `POSTGRES_PASSWORD` | Otro secreto |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | La cuenta del administrador. La contraseña se puede borrar del archivo después del paso 6 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Los datos del proveedor de correo. `MAIL_FROM` con el remitente verificado |
-| `EXAM_LOG_RETENTION_DAYS` | El plazo decidido con el abogado |
-| `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_CONTACT_PHONE` | Los datos del responsable del tratamiento |
+| `EXAM_LOG_RETENTION_DAYS` | 365 (ya viene en la plantilla; la política de datos lo cita) |
+| `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_CONTACT_PHONE` | Los datos del responsable del tratamiento, tal como aparecen en su certificado de existencia y representación legal (razón social, NIT, dirección, correo y teléfono). Salen en la política, los términos y la constancia |
 | `MEDIA_DIR` | Deja `./media` salvo que los videos vayan en otro disco |
 | `BACKUP_PASSPHRASE_FILE` | Ruta a un archivo con la clave de los respaldos (paso 8) |
 
@@ -215,6 +215,7 @@ $C exec backend wget -qO- localhost:5000/health
 $C logs -f backend                                                          # en vivo
 $C logs backend --since 1h | grep '^{' | jq -c 'select(.level == "error")'   # errores de la última hora
 $C logs backend | grep '^{' | jq -c 'select(.requestId == "<código>")'       # el código que reporta un usuario
+$C exec caddy tail -f /data/logs/access.log                                 # accesos (con IP; se conservan 30 días)
 ```
 
 **Monitor de disponibilidad:** configura un servicio externo (UptimeRobot, Better Stack o el del proveedor) que consulte `https://cursos.midominio.com/api/health` cada minuto y te avise si falla.
