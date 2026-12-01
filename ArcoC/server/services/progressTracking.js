@@ -131,14 +131,18 @@ export function computeAlerts(s, now = new Date()) {
   // Examen por videollamada (sin dato biométrico): el compromiso es programarla dentro de los 30
   // días siguientes a la solicitud. Avisa desde 7 días antes del plazo y, si venció, cuántos días lleva.
   if (s.videoCallDeadline && !s.videoCallHandled) {
-    const daysLeft = Math.floor((Date.parse(s.videoCallDeadline) - now.getTime()) / DAY_MS);
+    const msLeft = Date.parse(s.videoCallDeadline) - now.getTime();
+    // Días que faltan, redondeados hacia arriba (7,9 días son 8); vencido, días completos desde el plazo
+    const overdue = msLeft < 0;
+    const daysLeft = overdue ? -Math.floor(-msLeft / DAY_MS) : Math.ceil(msLeft / DAY_MS);
     if (daysLeft <= ALERT_RULES.VIDEO_CALL_WARNING_DAYS) {
+      const when = !overdue ? `el plazo vence en ${daysLeft} día(s)`
+        : daysLeft === 0 ? 'el plazo venció hoy' : `el plazo venció hace ${-daysLeft} día(s)`;
       alerts.push({
         code: 'video_call_pending',
-        label: daysLeft >= 0
-          ? `Videollamada del examen por programar: el plazo vence en ${daysLeft} día(s)`
-          : `Videollamada del examen por programar: el plazo venció hace ${-daysLeft} día(s)`,
-        daysLeft,
+        label: `Videollamada del examen por programar: ${when}`,
+        daysLeft: daysLeft === 0 ? 0 : daysLeft,
+        overdue,
         deadline: s.videoCallDeadline,
       });
     }
