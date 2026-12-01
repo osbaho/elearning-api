@@ -15,6 +15,7 @@ import LaunchReadinessCard from './_components/LaunchReadinessCard';
 import ProgressTrackingView from './_components/ProgressTrackingView';
 import AlertInboxView from './_components/AlertInboxView';
 import SupportCasesButton from './_components/SupportCasesButton';
+import DailyDigestButton from './_components/DailyDigestButton';
 import { EMAIL_STATUS, accountStatus } from './_components/adminLabels';
 
 const EMPTY_REG_FORM = {
@@ -491,6 +492,7 @@ export default function AdminPage() {
             👁️ Ver el curso (revisión)
           </Link>
           <SupportCasesButton addToast={addToast} />
+          <DailyDigestButton />
           <button
             className="btn btn-secondary text-sm flex items-center gap-6"
             onClick={openEmailLogsModal}

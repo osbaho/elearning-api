@@ -585,4 +585,23 @@ export const MIGRATIONS = [
       await db.addColumnIfMissing('students', 'anonymized_at', 'TEXT');
     },
   },
+  {
+    version: 21,
+    name: 'resumen_diario_admin',
+    // Resumen diario para el admin (services/adminDigest.js): un registro por día. digest_date es
+    // único: el resumen sale una sola vez aunque el servidor se reinicie o corran varias instancias.
+    async up(db) {
+      const { id } = db.types;
+      await db.run(`CREATE TABLE IF NOT EXISTS admin_digests (
+        id ${id},
+        digest_date TEXT NOT NULL UNIQUE,
+        status TEXT NOT NULL,
+        claim_token TEXT,
+        recipients INTEGER DEFAULT 0,
+        attention INTEGER DEFAULT 0,
+        summary TEXT,
+        created_at TEXT NOT NULL
+      )`);
+    },
+  },
 ];

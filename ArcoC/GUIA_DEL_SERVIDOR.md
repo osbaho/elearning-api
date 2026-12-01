@@ -95,6 +95,7 @@ openssl rand -base64 48    # ejecútalo una vez por cada secreto
 | `POSTGRES_PASSWORD` | Otro secreto |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | La cuenta del administrador. La contraseña se puede borrar del archivo después del paso 6 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Los datos del proveedor de correo. `MAIL_FROM` con el remitente verificado |
+| `ADMIN_DIGEST_EMAILS`, `ADMIN_DIGEST_HOUR` | Opcionales. El resumen diario de pendientes sale a las 7 al correo de la cuenta del administrador; con estas variables va a otros correos (separados por comas) o a otra hora. `ADMIN_DIGEST_ENABLED=0` lo apaga |
 | `EXAM_LOG_RETENTION_DAYS` | 365 (ya viene en la plantilla; la política de datos lo cita) |
 | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_CONTACT_PHONE` | Los datos del responsable del tratamiento, tal como aparecen en su certificado de existencia y representación legal (razón social, NIT, dirección, correo y teléfono). Salen en la política, los términos y la constancia |
 | `MEDIA_DIR` | Deja `./media` salvo que los videos vayan en otro disco |
