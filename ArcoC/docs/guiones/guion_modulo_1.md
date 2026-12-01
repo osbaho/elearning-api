@@ -86,7 +86,7 @@
 
 # VIDEO 2: Profundización: Física del Rayo X, Densidades y Normativa
 * **Duración:** 3:00 minutos  
-* **Objetivo:** Explicar con rigor de física médica la generación del haz a 70 kV, las densidades radiopacas vs radiolúcidas, la diferencia entre Gray y Sievert, y el marco legal de la Res. 1811.
+* **Objetivo:** Explicar con rigor de física médica la generación del haz a 70 kV, las densidades radiopacas vs radiolúcidas, la diferencia entre Gray y Sievert, y el marco legal de la Res. 1811 de 2025.
 
 ---
 
@@ -142,7 +142,7 @@
 
 ---
 
-### ESCENA 5: El Límite Legal Ocupacional (Res. 1811) (2:35 - 3:00)
+### ESCENA 5: El Límite Legal Ocupacional (Res. 1811 de 2025) (2:35 - 3:00)
 * **Prompt Visual Generativo:**  
   `Wide medium shot, doctor pointing to legal medical standard seal: Resolution 1811 (Colombia) / ICRP SSG-44. Big neon typography: 20 mSv/year POE vs 1 mSv/year Public.`
 * **Acción y Expresión:**  
@@ -151,7 +151,7 @@
   Escudo regulatorio: `Límite POE: 20 mSv/año` vs `Público: 1 mSv/año`.
 * **DIÁLOGO & DIRECCIÓN DE VOZ:**
   > **Dra. Nova:** *[Emoción: Firmeza legal y responsabilidad ética | Tono: Contundente | Ritmo: Decidido]*  
-  > "Por eso la Resolución 1811 en Colombia y la normativa de la ICRP establecen que el Personal Ocupacionalmente Expuesto tiene un límite estricto de **20 milisieverts al año**, frente a solo un milisievert para el público. Conocer la física es tu primer blindaje. ¡Vamos al minijuego a poner a prueba estos conceptos!"
+  > "Por eso la Resolución 1811 de 2025 en Colombia y la normativa de la ICRP establecen que el Personal Ocupacionalmente Expuesto tiene un límite estricto de **20 milisieverts al año**, frente a solo un milisievert para el público. Conocer la física es tu primer blindaje. ¡Vamos al minijuego a poner a prueba estos conceptos!"
 
 ---
 ---

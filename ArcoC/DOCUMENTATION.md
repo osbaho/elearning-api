@@ -168,7 +168,7 @@ ArcoC/
 │   │   └── simulatorErrors.js     # Detalle de errores de cada partida que envía Unity (validación y lectura)
 │   └── scripts/
 │       ├── seed.js                # Inicialización de cuenta de Administrador
-│       ├── seed_50_questions.js   # Banco oficial de 50 preguntas médicas (actualizado a 2026/ACHS)
+│       ├── seed_50_questions.js   # Banco oficial de 50 preguntas médicas (Res. 1811 de 2025; ACHS como guía de referencia)
 │       ├── check_db.js            # Utilidad de inspección de base de datos
 │       └── reset_onboarding.js    # Utilidad de pruebas de onboarding
 │
@@ -314,7 +314,7 @@ Registra el avance individual por paso:
 * Restricción: `UNIQUE(student_id, module_id)`
 
 #### 3. `questions`
-Banco de preguntas de opción múltiple (50 reactivos oficiales estandarizados exclusivamente en mecánica, radioprotección, operación del Arco en C y cirugía ortopédica según OIEA, ICRP 118, ACHS, Res. 1811 y AO Trauma):
+Banco de preguntas de opción múltiple (50 reactivos oficiales estandarizados exclusivamente en mecánica, radioprotección, operación del Arco en C y cirugía ortopédica según OIEA, ICRP 118, la Res. 1811 de 2025, la guía de referencia ACHS y AO Trauma):
 * `id` (INTEGER / SERIAL PRIMARY KEY). `npm run seed:questions` reemplaza el banco y reinicia la numeración, así que el oficial queda siempre con ids 1–50 en ambos motores (antes empezaba en 6 si la base ya tenía las 5 preguntas iniciales).
 * `category`: Categoría médica (*Normativa y Límites de Dosis*, *Radioprotección y Blindaje ALARA*, *Mecánica y Operación del Arco en C*, *Protocolos de Seguridad en Sala*, *Proyecciones Ortopédicas y Anatomía*)
 * `text`: Enunciado de la pregunta clínica
@@ -1692,13 +1692,17 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 
 Esta sección consolida las directrices operativas, radiológicas y médico-legales actualizadas que rigen los contenidos teóricos, minijuegos prácticos y preguntas del examen final de la plataforma, fusionando los manuales de la Asociación Chilena de Seguridad (ACHS), los informes del Organismo Internacional de Energía Atómica (OIEA), las recomendaciones ICRP 118 y las directrices quirúrgicas de la AO Foundation.
 
-### 14.1 Normativa ACHS y Seguridad Operacional en Pabellón
+> **Jerarquía de las referencias (revisión legal 2026-12-01, L-04).** En Colombia la norma aplicable es la **Resolución 1811 de 2025** del Ministerio de Salud y Protección Social, que reemplazó a la Resolución 482 de 2018. El Manual de Seguridad Radiológica de la **ACHS** (Chile) es una **guía de referencia** de buenas prácticas, no una norma obligatoria en Colombia: el contenido la cita así («guía de referencia ACHS») y no la presenta como ley. El curso no es un curso de protección radiológica: la trata porque es necesaria para usar el equipo de forma segura y evitar daños prevenibles al personal. Cuando el curso se internacionalice, las referencias pasarán a las normas internacionales (OIEA, ICRP) y a las de cada país.
+>
+> **Pendiente de revisión experta:** que un experto en protección radiológica confirme que las cifras que el contenido atribuye a la Resolución 1811 de 2025 (límites de dosis, equivalentes de plomo, conservación del historial dosimétrico) coinciden con su texto vigente.
+
+### 14.1 Guía ACHS (referencia) y Seguridad Operacional en Pabellón
 * **Distancia Foco-Piel (SSD - Source-to-Skin Distance):**
   * Para **arcos en C móviles estándar**, la distancia foco-piel mínima permitida es de **$\text{SSD} \ge 30\text{ cm}$** (espaciador físico cónico obligatorio instalado en el colimador).
   * Para **mini arcos en C** destinados exclusivamente a extremidades distales, la distancia mínima permitida es de **$\text{SSD} \ge 20\text{ cm}$**.
   * Incumplir la SSD incrementa la dosis en la piel del paciente de forma exponencial según la ley del inverso del cuadrado de la distancia ($I \propto 1/d^2$).
 * **Zona Controlada de Quirófano (Perímetro de 2 Metros):**
-  * Toda área ubicada dentro de un radio de **2 metros** alrededor del tubo de rayos X y del paciente se clasifica legalmente como **Zona Controlada**.
+  * Toda área ubicada dentro de un radio de **2 metros** alrededor del tubo de rayos X y del paciente se trata como **Zona Controlada** según la guía ACHS (referencia; en Colombia rige la Resolución 1811 de 2025 y el programa de protección radiológica de la institución).
   * Queda estrictamente prohibida la permanencia de personal dentro de este radio sin blindaje plomado completo (delantal $\ge 0.5\text{ mm Pb}$, collar tiroideo $\ge 0.5\text{ mm Pb}$ y gafas con protección lateral).
   * En procedimientos prolongados se exige el uso de biombos móviles plomados ($\ge 1.0\text{ mm Pb}$) y la retirada del personal asistencial a $\ge 3\text{ metros}$ cuando no estén asistiendo activamente el campo estéril.
 
@@ -1780,7 +1784,7 @@ Las lecturas académicas residen en formato Markdown estructurado en `public/doc
 | Documento Fuente | PDF de Distribución | Módulo Académico y Temática Central |
 | :--- | :--- | :--- |
 | `lectura_parte1.md` | `lectura_parte1.pdf` | **Módulo 1:** Física de la radiación ionizante, espectro electromagnético, interacción con la materia y densidades tisulares. |
-| `lectura_parte2.md` | `lectura_parte2.pdf` | **Módulo 2:** Radioprotección en pabellón, ICRP 118, blindaje, dosimetría activa y normativa ACHS. |
+| `lectura_parte2.md` | `lectura_parte2.pdf` | **Módulo 2:** Radioprotección en pabellón, ICRP 118, blindaje, dosimetría activa y la guía de referencia ACHS. |
 | `lectura_parte3.md` | `lectura_parte3.pdf` | **Módulo 3:** Anatomía del arco en C, FPD vs II, IA Denoising, consolas de fabricante, trampa del ABC y pediatría. |
 | `lectura_parte4.md` | `lectura_parte4.pdf` | **Módulo 4:** Proyecciones en miembro inferior, mesa de tracción, enclavado femoral, fracturas de tobillo y escaneo 3D. |
 | `lectura_parte5.md` | `lectura_parte5.pdf` | **Módulo 5:** Proyecciones en miembro superior (húmero, radio distal), columna vertebral, paralelaje y alerta Mini C-arm. |

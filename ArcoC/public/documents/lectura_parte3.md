@@ -28,8 +28,8 @@ Avalado por la Asociación Canadiense de Tecnólogos en Radiología Médica y es
 4. **Colimador:** Diafragma mecánico de láminas de plomo que restringe el haz al área de estricto interés quirúrgico.
 5. **Estación de Monitores y Procesamiento:** Consola con memoria de adquisición, curva gamma, inversión de escala de grises y pedales de exposición dual (fluoroscopia convencional y de alta resolución/cine).
 
-### 2.1. Controles Operacionales de Consola y Distancia Foco-Piel (Estándar ACHS y Fabricantes Globales)
-El manual de seguridad radiológica en fluoroscopia (*ACHS / Sector Salud*) y las guías de ingeniería biomédica establecen parámetros técnicos de obligado cumplimiento:
+### 2.1. Controles Operacionales de Consola y Distancia Foco-Piel (guía de referencia ACHS y fabricantes)
+El manual de seguridad radiológica en fluoroscopia (*ACHS*, Chile) y las guías de ingeniería biomédica de los fabricantes recomiendan los siguientes parámetros técnicos. Son una referencia de buena práctica: en Colombia la norma aplicable es la Resolución 1811 de 2025 del Ministerio de Salud y Protección Social, y prevalecen el manual del equipo y el programa de protección radiológica de la institución:
 * **Distancia Foco-Piel Mínima (SSD - Source-to-Skin Distance):** La distancia foco-piel nunca debe ser inferior a **30 cm en Arcos en C móviles convencionales** ni inferior a **20 cm en Mini Arcos en C**. Disminuir la SSD por debajo de este umbral multiplica exponencialmente la densidad de dosis de entrada en piel (*Patient Entrance Skin Dose*), generando eritema transitorio temprano y quemaduras dérmicas inducidas por radiación.
 * **Control de Fluoroscopia Pulsada y Dosis por Fabricantes:**
   * **Sistemas GE OEC:** Incorporan selectores fijos de **1, 2, 4 y 8 pps** (pulsos por segundo). Trabajar a 8 pps reduce la dosis al 40%, 4 pps al 25%, 2 pps al 20% y 1 pps al 15% en comparación con la fluoroscopia continua convencional (100%).

@@ -37,7 +37,7 @@ Históricamente, las guías internacionales consideraban que el cristalino human
 En respuesta a esta evidencia, la **ICRP (Publicación 118)** y las Normas Básicas Internacionales de Seguridad del **OIEA (GSR Part 3)** redujeron radicalmente el límite ocupacional para el cristalino en un **87%**:
 * **Cristalino (Ojo):** **20 mSv/año** (promediado en períodos definidos de 5 años, sin exceder 50 mSv en un solo año; frente al obsoleto valor histórico de 150 mSv/año). El uso de gafas plomadas de 0.5 a 0.75 mm Pb con protección lateral es hoy mandatorio en cualquier procedimiento fluoroscópico prolongado.
 * **Piel y Extremidades (Manos/Pies):** **500 mSv/año** (50,000 mrem/año).
-* **Dosis Efectiva Global de Cuerpo Entero:** Máximo de **50 mSv** en un solo año, promediado a no más de **20 mSv/año** en un ciclo continuo de 5 años (Resolución 1811 de Colombia).
+* **Dosis Efectiva Global de Cuerpo Entero:** Máximo de **50 mSv** en un solo año, promediado a no más de **20 mSv/año** en un ciclo continuo de 5 años (Resolución 1811 de 2025 de Colombia).
 
 ---
 
@@ -111,13 +111,13 @@ La evidencia curricular de la **AO Foundation / AO Trauma** establece directrice
 * **Vulnerabilidad Crítica del Asistente Quirúrgico:** Estudios en cirugías ortopédicas consecutivas revelan que mientras el cirujano principal suele ubicarse a >90 cm del haz central, el primer asistente quirúrgico se sitúa con frecuencia a escasos **10 cm del haz**, absorbiendo la mayor carga de dosis si no se corrige su posición.
 * **Advertencia Verbal Obligatoria:** Jamás se debe pisar el pedal de exposición en silencio. El protocolo de AO Trauma exige exclamar en voz alta **"¡Disparo!"** o **"¡Screening!"** antes de accionar el haz para que ningún miembro del equipo invada el campo de dispersión.
 
-### 5.2. Delimitación de Áreas Controladas en Quirófano Móvil (Estándar ACHS / OIEA)
-De acuerdo con las guías operacionales de seguridad radiológica (*Manual de Seguridad Radiológica ACHS*):
+### 5.2. Delimitación de Áreas Controladas en Quirófano Móvil (guía de referencia ACHS / OIEA)
+Como referencia práctica se usan las guías operacionales de seguridad radiológica (*Manual de Seguridad Radiológica ACHS*, Chile, y recomendaciones del OIEA). En Colombia la norma aplicable es la Resolución 1811 de 2025 del Ministerio de Salud y Protección Social, junto con el programa de protección radiológica de cada institución:
 * **Perímetro de Seguridad de 2 Metros:** Durante el funcionamiento de un Arco en C móvil en quirófano, se define un área controlada temporal de **2 metros de radio** alrededor del paciente y del tubo emisor.
-* **Restricción de Acceso:** Queda estrictamente prohibida la permanencia de personal dentro de este radio de 2 metros durante la activación del haz si no portan su EPP plomado reglamentario. Aquellos miembros del equipo sin blindaje deben situarse obligatoriamente fuera del radio de 2 metros (idealmente a más de 3 metros) o detrás de mamparas plomadas móviles.
+* **Restricción de Acceso:** Según esta guía, no debe permanecer personal dentro de este radio de 2 metros durante la activación del haz si no portan su EPP plomado reglamentario. Aquellos miembros del equipo sin blindaje deben situarse obligatoriamente fuera del radio de 2 metros (idealmente a más de 3 metros) o detrás de mamparas plomadas móviles.
 
 ### 5.3. Protocolo de Protección Radiológica en Gestación (Personal Quirúrgico Embarazado)
-Estudios formativos (*Kaplan et al., 2016*) revelan que hasta un **62% de los residentes desconoce los protocolos de bioseguridad en embarazo**, generando temores infundados o conductas negligentes. El consenso internacional (*ICRP Publicación 84, OIEA GSR Part 3 y Resolución 1811*) establece:
+Estudios formativos (*Kaplan et al., 2016*) revelan que hasta un **62% de los residentes desconoce los protocolos de bioseguridad en embarazo**, generando temores infundados o conductas negligentes. El consenso internacional (*ICRP Publicación 84, OIEA GSR Part 3 y Resolución 1811 de 2025*) establece:
 * **Límite Fetal Estricto:** Una vez declarada la gestación, el feto se clasifica como miembro del público general. El límite de dosis acumulada durante todo el resto del embarazo es de **1 mSv al feto** (o no exceder 2 mSv en la superficie del abdomen materno).
 * **Blindaje Reforzado Obligatorio:**
   1. Uso de **delantal envolvente de maternidad con faja de soporte pélvico** o **superposición de dos delantales frontales (0.5 mm + 0.5 mm = 1.0 mm Pb equivalente)** sobre el abdomen grávido, atenuando más del 99% de los fotones dispersos.

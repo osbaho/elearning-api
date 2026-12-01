@@ -58,7 +58,7 @@ Texto en pantalla: "PRINCIPIO ALARA: As Low As Reasonably Achievable (Tiempo · 
 Locución exacta:
 "Todo el mundo de la radioprotección se resume en una sigla internacional: ALARA. En inglés significa As Low As Reasonably Achievable, y en español quiere decir: tan bajo como sea razonablemente posible. Para lograrlo, tú y tu equipo controlan tres llaves maestras. Primera, el tiempo: jamás pisar el pedal de forma continua... disparamos en pulsos breves y precisos. Segunda, la distancia: gracias a la ley del inverso del cuadrado, si das apenas dos pasos atrás duplicando tu distancia al paciente, la radiación que recibes cae a la cuarta parte. Y tercera, el blindaje: usar siempre barreras plomadas completas."
 
-ESCENA 4 — Nuevos límites para tus ojos (ICRP 118 y Resolución 1811)
+ESCENA 4 — Nuevos límites para tus ojos (ICRP 118 y Resolución 1811 de 2025)
 Visual: B-roll de archivo de un profesional de la salud colocándose gafas protectoras laterales, acompañado de un medidor gráfico animado que baja de 150 a 20.
 Texto en pantalla: "ICRP 118: Límite en cristalino bajó de 150 a 20 mSv/año | Límite general POE: 20 mSv/año"
 Locución exacta:
