@@ -8,6 +8,22 @@ import { getSimulatorEntry } from '../../server/config/simulatorCatalog.js';
 
 const API = 'http://localhost:5000/api';
 const MODULE1_VIDEOS = ['M01_V01_SER.mp4', 'M01_V02_Fisica.mp4', 'M01_V03_Geometria.mp4'];
+const PLACEHOLDER_VIDEO = "process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4'";
+
+/** videoSrc de cada video de la malla, tal como está escrito en courseConfig.js. */
+function clientVideoSources() {
+  const source = fs.readFileSync(path.resolve('client/src/lib/courseConfig.js'), 'utf8');
+  return Object.fromEntries(
+    [...source.matchAll(/key: '(m\d+_v\d+)'.*?videoSrc: ([^}]+?) \}/g)].map((m) => [m[1], m[2].trim()])
+  );
+}
+
+/** Videos publicados (con duración registrada) y su ruta en client/public. */
+function publishedVideos() {
+  const sources = clientVideoSources();
+  return COURSE_STEPS.filter((s) => isVideoStep(s) && VIDEO_DURATION_SECONDS[s] > 0)
+    .map((step) => ({ step, url: sources[step].replace(/^'|'$/g, '') }));
+}
 
 /**
  * Página que sustituye al build de Unity en /webgl/index.html: implementa el mismo
@@ -50,10 +66,20 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     // pendientes, null. Los del módulo 1 son definitivos.
     const videoSteps = COURSE_STEPS.filter(isVideoStep);
     expect(videoSteps.length).toBe(15);
+    // Un video publicado apunta a su archivo en /videos/moduloN/ y uno pendiente, al placeholder:
+    // registrar la duración sin el archivo (o al revés) deja la malla incoherente.
+    const sources = clientVideoSources();
     for (const step of videoSteps) {
       const duration = VIDEO_DURATION_SECONDS[step];
       expect(duration === null || duration > 0, step).toBeTruthy();
       if (step.startsWith('m1_')) expect(duration, step).toBeGreaterThan(0);
+      const [, moduleNumber, videoNumber] = /^m(\d+)_v(\d+)$/.exec(step);
+      if (duration > 0) {
+        const pattern = new RegExp(`^'/videos/modulo${moduleNumber}/M0${moduleNumber}_V0${videoNumber}_[A-Za-z0-9_]+\\.mp4'$`);
+        expect(sources[step], step).toMatch(pattern);
+      } else {
+        expect(sources[step], step).toBe(PLACEHOLDER_VIDEO);
+      }
     }
     // Cada minijuego tiene escena y fase en el catálogo del simulador; los del módulo 1 están en el build
     const practiceSteps = COURSE_STEPS.filter(isPracticeStep);
@@ -67,19 +93,22 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     }
   });
 
-  test('Los videos definitivos del módulo 1 se sirven con soporte de rangos (seek)', async ({ page }) => {
-    const videosDir = path.resolve('client/public/videos/modulo1');
-    test.skip(!MODULE1_VIDEOS.every(v => fs.existsSync(path.join(videosDir, v))),
-      'Videos no generados: ejecuta scripts/prepare-module-videos.ps1 -Module 1');
+  test('Los videos publicados se sirven con soporte de rangos (seek) y faststart', async ({ page }) => {
+    const videos = publishedVideos();
+    const missing = videos.filter(({ url }) => !fs.existsSync(path.resolve('client/public', `.${url}`)));
+    // En el CI no hay videos (no van en git); en local deben estar todos los publicados
+    test.skip(missing.length === videos.length,
+      'Videos no generados: ejecuta scripts/prepare-module-videos.ps1 -Module N');
+    expect(missing.map((v) => v.url), 'videos publicados sin archivo').toEqual([]);
 
     // El contenido del curso exige sesión
     await performLogin(page, 'student@test.com', 'student123', true);
-    for (const video of MODULE1_VIDEOS) {
-      const res = await page.request.get(`/videos/modulo1/${video}`, { headers: { Range: 'bytes=0-1023' } });
-      expect(res.status(), video).toBe(206);
+    for (const { step, url } of videos) {
+      const res = await page.request.get(url, { headers: { Range: 'bytes=0-1023' } });
+      expect(res.status(), `${step} ${url}`).toBe(206);
       expect(res.headers()['content-type']).toContain('video/mp4');
       // faststart: el índice (moov) va justo después de ftyp, al inicio del archivo
-      expect((await res.body()).includes(Buffer.from('moov')), `${video} con faststart`).toBeTruthy();
+      expect((await res.body()).includes(Buffer.from('moov')), `${url} con faststart`).toBeTruthy();
     }
   });
 
