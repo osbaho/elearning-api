@@ -40,13 +40,13 @@
   --accent-blue: #4a90e2;
   --accent-green: #00e676;
   --accent-amber: #ffb300;
-  --accent-red: #ff1744;
+  --accent-red: #ff5c6c; /* ≥4.5:1 como texto sobre todos los fondos (antes #ff1744, 2,85–4,4:1) */
   --accent-purple: #7c4dff;
 
   /* Text */
   --text-primary: #e8eaf6;
   --text-secondary: #8892b0;
-  --text-muted: #7d88a8; /* ≥4.5:1 sobre --bg-card (WCAG AA); antes #4a5568, 2.2:1 */
+  --text-muted: #828daf; /* ≥4.5:1 sobre --bg-card y --bg-card-hover (WCAG AA); antes #4a5568, 2.2:1 */
 
   /* Borders */
   --border: rgba(74, 144, 226, 0.2);
@@ -576,7 +576,7 @@ main {
 
 .status-locked {
   background: rgba(74, 144, 226, 0.15);
-  color: var(--accent-blue);
+  color: #7fb2ef; /* --accent-blue no llega a 4,5:1 sobre su propio fondo */
 }
 
 .status-info {
@@ -2100,7 +2100,8 @@ main {
 }
 
 .bg-admin-header {
-  background: #2c3e50;
+  /* Distingue el encabezado del admin sin bajar el contraste de sus enlaces (antes #2c3e50: 3,5:1) */
+  background: #16233a;
 }
 
 .flex-center-vh {
@@ -2469,7 +2470,7 @@ main {
 
 .email-status.simulated {
   background: rgba(136, 146, 176, 0.15);
-  color: var(--text-secondary);
+  color: #b0b8d1; /* --text-secondary no llega a 4,5:1 sobre este fondo */
   border-color: rgba(136, 146, 176, 0.4);
 }
 
@@ -3462,4 +3463,86 @@ a.q-dot {
 
 .question-card {
   scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+/* El módulo abierto conserva su color al pasar el puntero (antes el :hover lo volvía oscuro con texto negro, 1,4:1) */
+.sidebar-nav-btn.active:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+  color: #000;
+}
+
+/* Texto solo para lectores de pantalla */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Los enlaces del encabezado heredan el gris de .header-nav a; la píldora de puntos y «Volver al panel» van en cian */
+.header-nav a.nav-points {
+  color: var(--accent-cyan);
+}
+
+/* Filtro de promociones del panel: con más de 10, buscador y botones en un área de alto fijo */
+.cohort-search {
+  min-width: 300px;
+}
+
+.cohort-pills-scroll {
+  max-height: 132px;
+  overflow-y: auto;
+  padding: 4px 2px;
+  margin-top: 8px;
+}
+
+/* Enlaces de la barra lateral del curso: mismo aspecto que los botones (algunos salían subrayados) */
+a.sidebar-nav-btn {
+  text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  /* Formularios en dos columnas (matrícula, gestión, onboarding): en un teléfono los campos quedaban cortados */
+  .modal-body .grid-cols-2,
+  .login-card .grid-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Acciones del panel del admin: dos columnas compactas, con la principal a lo ancho */
+  .admin-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .admin-actions .btn {
+    justify-content: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    padding: 10px 8px;
+    font-size: 12px;
+    text-align: center;
+    white-space: normal;
+  }
+
+  .admin-actions-primary {
+    grid-column: 1 / -1;
+  }
+
+  .cohort-search {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* Supervisión del examen antes de empezar: punto neutro (la cámara aún no está encendida) */
+.status-dot.dot-idle {
+  background: var(--text-muted);
+  box-shadow: none;
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest, formatDateTime } from '../lib/api';
 import { CASE_CATEGORIES, CASE_STATUS_INFO } from '../lib/supportCases';
+import ModalDialog from './ModalDialog';
 
 /** «Mis reportes»: los casos que abrió el estudiante y la respuesta del administrador. */
 export default function MyReportsButton({ className = '' }) {
@@ -25,12 +26,12 @@ export default function MyReportsButton({ className = '' }) {
       <button type="button" className={className} onClick={openList} id="btn-my-reports">🛟 Mis reportes</button>
       {open && createPortal(
         <div className="modal-backdrop" onClick={() => setOpen(false)}>
-          <div className="modal-dialog" id="my-reports-modal" onClick={(e) => e.stopPropagation()}>
+          <ModalDialog className="modal-dialog" id="my-reports-modal" onClose={() => setOpen(false)}>
             <div className="modal-header">
               <h3 className="title-sm m-0 text-cyan">🛟 Mis reportes</h3>
               <button className="btn btn-secondary text-xs px-8 py-4" onClick={() => setOpen(false)} aria-label="Cerrar">✕</button>
             </div>
-            <div className="modal-body overflow-auto">
+            <div className="modal-body overflow-auto" tabIndex={0}>
               {error && <div className="text-red text-sm">{error}</div>}
               {!cases && !error && <div className="text-secondary text-sm">Cargando...</div>}
               {cases && cases.length === 0 && (
@@ -53,7 +54,7 @@ export default function MyReportsButton({ className = '' }) {
                 </div>
               ))}
             </div>
-          </div>
+          </ModalDialog>
         </div>,
         document.body
       )}

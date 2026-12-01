@@ -213,16 +213,17 @@ export default function OnboardingPage() {
               
               <div className="grid-cols-2 gap-16 mb-16">
                 <div>
-                  <label className="d-block mb-8 font-bold text-light text-sm">Tipo de Identificación</label>
-                  <select name="id_type" className="form-input" value={formData.id_type} onChange={handleChange}>
+                  <label className="d-block mb-8 font-bold text-light text-sm" htmlFor="onb-id-type">Tipo de Identificación</label>
+                  <select id="onb-id-type" name="id_type" className="form-input" value={formData.id_type} onChange={handleChange}>
                     <option value="CC">Cédula de Ciudadanía</option>
                     <option value="CE">Cédula de Extranjería</option>
                     <option value="Pasaporte">Pasaporte</option>
                   </select>
                 </div>
                 <div>
-                  <label className="d-block mb-8 font-bold text-light text-sm">Número de Identificación</label>
+                  <label className="d-block mb-8 font-bold text-light text-sm" htmlFor="onb-id-number">Número de Identificación</label>
                   <input 
+                    id="onb-id-number"
                     type="text" 
                     name="id_number" 
                     className="form-input" 
@@ -235,8 +236,9 @@ export default function OnboardingPage() {
               </div>
 
               <div>
-                <label className="d-block mb-8 font-bold text-light text-sm flex items-center gap-8"><span className="text-lg">🏥</span> Institución / Hospital</label>
+                <label className="d-block mb-8 font-bold text-light text-sm flex items-center gap-8" htmlFor="onb-institution"><span className="text-lg" aria-hidden="true">🏥</span> Institución / Hospital</label>
                 <input 
+                  id="onb-institution"
                   type="text" 
                   name="institution" 
                   className="form-input" 

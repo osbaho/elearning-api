@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest, formatDateTime, formatDay } from '../../../lib/api';
+import ModalDialog from '../../../components/ModalDialog';
 
 const STATUS_LABELS = {
   sent: 'Enviado',
@@ -31,14 +32,10 @@ function DailyDigestModal({ onClose }) {
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div
+      <ModalDialog
         className="modal-dialog modal-dialog-large"
         id="daily-digest"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="daily-digest-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+       onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan" id="daily-digest-title">📬 Resumen diario</h3>
@@ -86,7 +83,7 @@ function DailyDigestModal({ onClose }) {
             </>
           )}
         </div>
-      </div>
+      </ModalDialog>
     </div>,
     document.body
   );

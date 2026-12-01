@@ -102,13 +102,13 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
     await page.goto('/course');
     await page.waitForSelector('.course-layout-container', { timeout: 15000 });
 
-    // Si aparece el tour interactivo de bienvenida (driver.js), capturarlo y cerrarlo
+    // El recorrido guiado de bienvenida (driver.js) aparece la primera vez: se captura y se cierra.
+    // Antes era opcional («si aparece») y ocultó que nunca se mostraba (DOCUMENTATION.md, sección 2.1).
     const driverPopover = page.locator('.driver-popover');
-    if (await driverPopover.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await saveScreenshot(page, '04-course-welcome-tour.png');
-      // Cerrar tour presionando Escape o click en terminar
-      await page.keyboard.press('Escape');
-    }
+    await expect(driverPopover).toBeVisible({ timeout: 15000 });
+    await saveScreenshot(page, '04-course-welcome-tour.png');
+    await page.keyboard.press('Escape');
+    await expect(driverPopover).toHaveCount(0);
 
     // Verificar estado inicial: 0% de progreso y Examen bloqueado
     const progressFill = page.locator('.progress-bar-fill');

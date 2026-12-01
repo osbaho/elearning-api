@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { apiRequest, downloadFromApi } from '../../../lib/api';
+import ModalDialog from '../../../components/ModalDialog';
 
 /**
  * Importación masiva de estudiantes desde CSV: primero valida y muestra la vista previa
@@ -56,7 +57,7 @@ export default function ImportStudentsModal({ cohorts, defaultCohort, onClose, o
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-dialog modal-dialog-large" id="import-students-modal" onClick={(e) => e.stopPropagation()}>
+      <ModalDialog className="modal-dialog modal-dialog-large" id="import-students-modal" onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan">📥 Importar estudiantes (CSV)</h3>
@@ -68,7 +69,7 @@ export default function ImportStudentsModal({ cohorts, defaultCohort, onClose, o
           <button className="btn btn-secondary text-xs px-8 py-4" onClick={onClose}>✕</button>
         </div>
 
-        <div className="modal-body overflow-auto">
+        <div className="modal-body overflow-auto" tabIndex={0}>
           <div className="grid-cols-2 gap-12 mb-12">
             <div>
               <label className="text-xs text-secondary font-bold block mb-4" htmlFor="import-select-cohort">Promoción por defecto</label>
@@ -138,7 +139,7 @@ export default function ImportStudentsModal({ cohorts, defaultCohort, onClose, o
         <div className="modal-footer">
           <button className="btn btn-secondary text-sm" onClick={onClose}>Cerrar</button>
         </div>
-      </div>
+      </ModalDialog>
     </div>
   );
 }

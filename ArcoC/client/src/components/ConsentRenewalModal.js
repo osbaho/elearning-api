@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { apiRequest } from '../lib/api';
 import { useLegalInfo } from '../lib/legal';
 import ConsentFields from './ConsentFields';
+import ModalDialog from './ModalDialog';
 
 /**
  * Renovación de la autorización (Fase 7): si el estudiante no aceptó la versión vigente de los
@@ -42,12 +43,9 @@ export default function ConsentRenewalModal({ status, onAccepted, onLogout, vide
 
   return createPortal(
     <div className="modal-backdrop">
-      <div
+      <ModalDialog
         className="modal-dialog modal-dialog-large"
         id="consent-renewal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="consent-renewal-title"
       >
         <div className="modal-header">
           <div>
@@ -75,7 +73,7 @@ export default function ConsentRenewalModal({ status, onAccepted, onLogout, vide
             {saving ? 'Guardando...' : 'Aceptar y continuar'}
           </button>
         </div>
-      </div>
+      </ModalDialog>
     </div>,
     document.body
   );

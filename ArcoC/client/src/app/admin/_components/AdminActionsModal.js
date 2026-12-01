@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest, formatDateTime } from '../../../lib/api';
 import { ACTION_LABELS, describeDetails } from './adminLabels';
+import ModalDialog from '../../../components/ModalDialog';
 
 const TARGET_LABELS = { student: 'Estudiante', cohort: 'Promoción', email: 'Correo' };
 
@@ -23,7 +24,7 @@ export default function AdminActionsModal({ onClose }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-dialog modal-dialog-large" id="admin-actions-modal" onClick={(e) => e.stopPropagation()}>
+      <ModalDialog className="modal-dialog modal-dialog-large" id="admin-actions-modal" onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan">🧾 Bitácora de acciones del administrador</h3>
@@ -31,7 +32,7 @@ export default function AdminActionsModal({ onClose }) {
           </div>
           <button className="btn btn-secondary text-xs px-8 py-4" onClick={onClose}>✕</button>
         </div>
-        <div className="modal-body overflow-auto">
+        <div className="modal-body overflow-auto" tabIndex={0}>
           {error && <div className="text-red text-sm">{error}</div>}
           {!actions && !error && <div className="text-center py-24 text-secondary">Cargando bitácora...</div>}
           {actions && actions.length === 0 && <div className="text-center py-24 text-muted">Aún no hay acciones registradas.</div>}
@@ -60,7 +61,7 @@ export default function AdminActionsModal({ onClose }) {
         <div className="modal-footer">
           <button className="btn btn-secondary text-sm" onClick={onClose}>Cerrar</button>
         </div>
-      </div>
+      </ModalDialog>
     </div>
   );
 }

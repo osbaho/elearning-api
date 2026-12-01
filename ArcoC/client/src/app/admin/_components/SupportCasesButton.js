@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiRequest, formatDateTime } from '../../../lib/api';
 import { CASE_CATEGORIES, CASE_STATUS_INFO } from '../../../lib/supportCases';
 import { stepLabel } from './adminLabels';
+import ModalDialog from '../../../components/ModalDialog';
 
 const FILTERS = [
   { key: 'open', label: 'Abiertos' },
@@ -100,7 +101,7 @@ export default function SupportCasesButton({ addToast }) {
       </button>
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(false)}>
-          <div className="modal-dialog modal-dialog-large" id="support-cases-modal" onClick={(e) => e.stopPropagation()}>
+          <ModalDialog className="modal-dialog modal-dialog-large" id="support-cases-modal" onClose={() => setOpen(false)}>
             <div className="modal-header">
               <div>
                 <h3 className="title-sm m-0 text-cyan">📨 Casos reportados por los estudiantes</h3>
@@ -110,7 +111,7 @@ export default function SupportCasesButton({ addToast }) {
               </div>
               <button className="btn btn-secondary text-xs px-8 py-4" onClick={() => setOpen(false)} aria-label="Cerrar">✕</button>
             </div>
-            <div className="modal-body overflow-auto">
+            <div className="modal-body overflow-auto" tabIndex={0}>
               <div className="flex gap-8 flex-wrap mb-12" role="tablist">
                 {FILTERS.map((f) => (
                   <button key={f.key} role="tab" aria-selected={filter === f.key} id={`cases-filter-${f.key}`}
@@ -125,7 +126,7 @@ export default function SupportCasesButton({ addToast }) {
                 <CaseCard key={item.id} item={item} addToast={addToast} onAnswered={() => setReloadKey((k) => k + 1)} />
               ))}
             </div>
-          </div>
+          </ModalDialog>
         </div>
       )}
     </>

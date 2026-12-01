@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest, formatRelative } from '../../../lib/api';
 import { ALERT_INFO } from './adminLabels';
+import ModalDialog from '../../../components/ModalDialog';
 
 /**
  * Editor de los correos de refuerzo (GET/PUT/DELETE /api/admin/reinforcement-templates): un texto
@@ -102,14 +103,10 @@ export default function ReinforcementTemplatesModal({ onClose }) {
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div
+      <ModalDialog
         className="modal-dialog modal-dialog-large"
         id="reinforcement-templates"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reinforcement-templates-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+       onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan" id="reinforcement-templates-title">✏️ Plantillas de los correos de refuerzo</h3>
@@ -120,7 +117,7 @@ export default function ReinforcementTemplatesModal({ onClose }) {
           </div>
           <button className="btn btn-secondary text-xs px-8 py-4" onClick={onClose} aria-label="Cerrar">✕</button>
         </div>
-        <div className="modal-body overflow-auto">
+        <div className="modal-body overflow-auto" tabIndex={0}>
           {!data && !error && <div className="text-secondary text-sm">Cargando plantillas...</div>}
           {error && <div className="text-red text-xs mb-8" id="template-error">{error}</div>}
           {notice && <div className="text-green text-xs mb-8" id="template-notice">{notice}</div>}
@@ -210,7 +207,7 @@ export default function ReinforcementTemplatesModal({ onClose }) {
             </>
           )}
         </div>
-      </div>
+      </ModalDialog>
     </div>,
     document.body
   );
