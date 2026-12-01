@@ -319,7 +319,17 @@ export default function Course() {
               </p>
             </div>
           )}
-          {examPassed && (
+          {examPassed && user.practical && user.practical.status !== 'approved' && (
+            <div className="card mb-24 animate-fade-in" id="practical-pending">
+              <h3 className="text-cyan font-bold mb-4">🎓 Aprobaste el examen final ({user.examScore}%)</h3>
+              <p className="text-secondary text-sm m-0">
+                {user.practical.status === 'not_approved'
+                  ? `Tu práctica presencial en el simulador de realidad virtual del ${user.practical.assessedOn} no quedó aprobada. Tu coordinador te indicará cómo repetirla; al aprobarla podrás descargar tu certificado.`
+                  : 'Para descargar tu certificado falta la práctica presencial en el simulador de realidad virtual. Tu coordinador la programa y registra el resultado.'}
+              </p>
+            </div>
+          )}
+          {examPassed && (!user.practical || user.practical.status === 'approved') && (
             <div className="card mb-24 flex-between items-center flex-wrap gap-16 animate-fade-in card-course-passed">
               <div>
                 <h3 className="text-cyan font-bold mb-4 title-passed">🎓 ¡Felicitaciones! Has aprobado el curso</h3>

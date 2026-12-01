@@ -141,6 +141,11 @@ export async function loadMyProgress(studentId) {
       certificateCode: detail.exam.certificateCode,
       history: detail.exam.history,
     },
+    // Práctica presencial en el simulador de VR (la registra el coordinador)
+    practical: {
+      status: detail.practical.status,
+      assessedOn: detail.practical.latest?.assessedOn || null,
+    },
     account: {
       name: s.name,
       email: s.email,

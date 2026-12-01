@@ -5,6 +5,7 @@ import { accessStateFor, todayIso } from './access.js';
 import { caseDto } from './supportCases.js';
 import { readErrorDetail } from './simulatorErrors.js';
 import { consentStatus } from './consent.js';
+import { practicalHistory, practicalStatus } from './practicalAssessment.js';
 
 /**
  * Seguimiento del avance (Fase 2): por estudiante, avance y paso actual, mejor resultado de cada
@@ -364,6 +365,7 @@ export async function loadStudentDetail(
     `SELECT module_id, completed_at, certificate_code FROM course_progress WHERE student_id = ? AND status = 'completed'`,
     [studentId]
   );
+  const practicalRecords = await practicalHistory(studentId, db);
   const attempts = await db.all(
     `SELECT id, step_id, status, started_at, completed_at, score, max_score, passed, error_count, dose_msv,
             time_seconds, tier, points_awarded, voided_at, void_reason, error_detail, practice
@@ -462,6 +464,7 @@ export async function loadStudentDetail(
     if (a.finishedAt) push(a.finishedAt, `exam_${a.status}`, { number: a.number, score: a.score });
   }
   if (examRow) push(examRow.completed_at, 'certified', { certificateCode: examRow.certificate_code || null });
+  for (const p of practicalRecords) push(p.recordedAt, 'practical_recorded', { result: p.result, assessedOn: p.assessedOn, auditor: p.auditor });
   for (const l of logs) {
     if (INCIDENT_EVENTS.has(l.event_type)) push(l.timestamp, 'incident', { type: l.event_type, detail: l.detail || '' });
     if (l.event_type === 'WILDCARD_USED') push(l.timestamp, 'wildcard', { detail: l.detail || '' });
@@ -513,6 +516,7 @@ export async function loadStudentDetail(
       certifiedAt: examRow ? toIso(examRow.completed_at) : null,
       history: examHistory,
     },
+    practical: { ...practicalStatus(practicalRecords[0] || null), history: practicalRecords },
     incidents,
     cases,
     emails: emailList,

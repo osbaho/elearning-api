@@ -7,6 +7,7 @@ import { courseModules } from '../../../../lib/courseConfig';
 import { CASE_CATEGORIES, CASE_STATUS_INFO } from '../../../../lib/supportCases';
 import ReopenControl from './ReopenControl';
 import BiometricRevocationControl from './BiometricRevocationControl';
+import PracticalControl from './PracticalControl';
 import {
   ACCESS_STATE, ACTION_LABELS, ALERT_INFO, EMAIL_STATUS, EXAM_ATTEMPT_STATUS, INCIDENT_LABELS, TIER_INFO,
   accountStatus, alertText, currentStepLabel, describeDetails, stepLabel,
@@ -55,6 +56,7 @@ function timelineText(e) {
     case 'case_closed': return `📨 El reporte #${e.caseId} quedó ${(CASE_STATUS_INFO[e.status]?.label || e.status).toLowerCase()}`;
     case 'consent_accepted': return `📄 Aceptó los términos y la autorización de datos (versión ${e.version}, ${CONSENT_SOURCE[e.source] || e.source})`;
     case 'consent_revoked': return `🗑️ Se revocó la autorización (versión ${e.version}) y se eliminó el dato biométrico`;
+    case 'practical_recorded': return `🥽 Práctica presencial en VR ${e.result === 'approved' ? 'aprobada' : 'no aprobada'} (${e.assessedOn}, auditor: ${e.auditor})`;
     default: return e.kind;
   }
 }
@@ -153,7 +155,7 @@ export default function StudentDetailView({ studentId }) {
   }
   if (!detail) return <div className="container py-course text-center text-secondary">Cargando ficha...</div>;
 
-  const { student, steps, exam, incidents, cases = [], emails, adminActions, timeline, timelineTruncated } = detail;
+  const { student, steps, exam, practical, incidents, cases = [], emails, adminActions, timeline, timelineTruncated } = detail;
   const account = accountStatus({ isActive: student.account.isActive, activated: student.account.activated });
   const access = ACCESS_STATE[student.access.state];
   const toggleStep = (stepId) =>
@@ -336,6 +338,35 @@ export default function StudentDetailView({ studentId }) {
               </tbody>
             </table>
           )}
+        </div>
+      </div>
+
+      {/* Práctica presencial en el simulador de realidad virtual (2026-12-01) */}
+      <div className="detail-section">
+        <h2 className="title-sm text-cyan mb-12">Práctica presencial (simulador VR)</h2>
+        <div className="card p-16 overflow-auto" id="detail-practical" data-status={practical.status}>
+          <div className="text-sm mb-8" id="detail-practical-status">
+            {practical.status === 'approved' && `✅ Aprobada el ${practical.latest.assessedOn} (auditor: ${practical.latest.auditor})`}
+            {practical.status === 'not_approved' && `❌ No aprobada el ${practical.latest.assessedOn} (auditor: ${practical.latest.auditor})`}
+            {practical.status === 'pending' && '⏳ Pendiente: sin una práctica aprobada el estudiante no recibe la constancia'}
+          </div>
+          {practical.history.length > 0 && (
+            <table className="admin-table text-xs mb-8" id="detail-practical-history">
+              <thead><tr><th scope="col">Fecha</th><th scope="col">Resultado</th><th scope="col">Auditor</th><th scope="col">Observaciones</th><th scope="col">Registró</th></tr></thead>
+              <tbody>
+                {practical.history.map((p) => (
+                  <tr key={p.id} data-result={p.result}>
+                    <td>{p.assessedOn}</td>
+                    <td>{p.approved ? 'Aprobada' : 'No aprobada'}</td>
+                    <td>{p.auditor}</td>
+                    <td>{p.notes || '—'}</td>
+                    <td>{p.recordedBy || '—'} · {when(p.recordedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <PracticalControl studentId={student.id} onDone={reload} />
         </div>
       </div>
 

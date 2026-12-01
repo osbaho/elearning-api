@@ -15,7 +15,7 @@ export function realStudentsOnly(alias = '') {
 }
 
 // Todo lo que registra la actividad de un estudiante en el curso
-const ACTIVITY_TABLES = ['course_progress', 'simulator_attempts', 'video_views', 'exam_attempts', 'exam_logs'];
+const ACTIVITY_TABLES = ['course_progress', 'simulator_attempts', 'video_views', 'exam_attempts', 'exam_logs', 'practical_assessments'];
 
 /** Deja al estudiante como recién matriculado: sin avance, partidas, intentos ni puntos. */
 export async function resetProgress(tx, studentId) {
@@ -89,6 +89,18 @@ export async function copyStudentState(tx, sourceId, targetId) {
       [crypto.randomUUID(), targetId, a.step_id, a.scene, a.phase, a.status, a.started_at, a.completed_at, a.score,
         a.max_score, a.passed, a.error_count, a.dose_msv, a.time_seconds, a.tier, a.points_awarded,
         a.voided_at, a.voided_by_admin_id, a.void_reason, a.error_detail, a.practice ?? 0]
+    );
+  }
+
+  // Práctica presencial en VR: se copia el historial (sin quién la registró)
+  const practicals = await tx.all(
+    'SELECT result, assessed_on, auditor, notes, created_at FROM practical_assessments WHERE student_id = ? ORDER BY id',
+    [sourceId]
+  );
+  for (const p of practicals) {
+    await tx.run(
+      'INSERT INTO practical_assessments (student_id, result, assessed_on, auditor, notes, recorded_by, created_at) VALUES (?, ?, ?, ?, ?, NULL, ?)',
+      [targetId, p.result, p.assessed_on, p.auditor, p.notes, p.created_at]
     );
   }
 

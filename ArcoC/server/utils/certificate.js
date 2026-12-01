@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { get, all, run } from '../config/db.js';
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';
 import { hmacHex } from './integrity.js';
+import { latestPractical, practicalApprovedSql, PRACTICAL_ERRORS } from '../services/practicalAssessment.js';
 
 /**
  * Generates and streams a certificate PDF for a given student
@@ -32,6 +33,12 @@ export async function generateCertificatePDF(studentId, res) {
   const score = student.exam_score ?? 0;
   if (!isExamPassingScore(student.exam_score)) {
     return res.status(400).json({ error: `El estudiante debe aprobar la evaluación final con un puntaje mínimo de ${EXAM_PASS_SCORE_PERCENT}% para obtener su certificado.` });
+  }
+
+  // Práctica presencial en el simulador de VR: sin una aprobada no hay constancia (2026-12-01)
+  const practical = await latestPractical(studentId);
+  if (!practical?.approved) {
+    return res.status(409).json({ error: PRACTICAL_ERRORS.PRACTICAL_PENDING, code: 'PRACTICAL_PENDING' });
   }
 
   const completedDate = examRecord.completed_at ? new Date(examRecord.completed_at) : new Date();
@@ -214,7 +221,7 @@ export async function verifyCertificateCode(code) {
     FROM course_progress cp
     JOIN students s ON s.id = cp.student_id
     WHERE cp.module_id = 'exam' AND cp.status = 'completed' AND cp.certificate_code = ? AND s.exam_score >= ?
-      AND COALESCE(s.is_test, 0) = 0
+      AND COALESCE(s.is_test, 0) = 0 AND ${practicalApprovedSql('s')}
   `, [cleanCode, EXAM_PASS_SCORE_PERCENT]);
 
   if (fastMatch) {

@@ -379,7 +379,12 @@ export default function ExamPage() {
                 : 'Ya no te quedan intentos. Contacta al administrador del curso.'}
             </p>
           )}
-          {passed && (
+          {passed && user?.practical && user.practical.status !== 'approved' && (
+            <p id="result-practical-pending" className="text-secondary text-sm mt-8">
+              Para descargar tu certificado falta la práctica presencial en el simulador de realidad virtual. Tu coordinador la programa y registra el resultado.
+            </p>
+          )}
+          {passed && (!user?.practical || user.practical.status === 'approved') && (
             <button
               className="btn btn-primary mt-16 w-full flex-center gap-8"
               onClick={handleDownloadCert}

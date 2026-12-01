@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { recordApprovedPractical } from '../helpers/practicalHelper.js';
 import { resetStudentState } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
 import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
@@ -246,6 +247,11 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
 
     // 15. Regresar al Dashboard y verificar Banner Dorado de Graduado
     await page.goto('/course');
+    // Falta la práctica presencial en el simulador de VR: el coordinador la registra
+    await expect(page.locator('#practical-pending')).toBeVisible({ timeout: 10000 });
+    expect((await page.request.get('http://localhost:5000/api/certificate')).status()).toBe(409);
+    await recordApprovedPractical(page);
+    await page.reload();
     await page.waitForSelector('.card-course-passed', { timeout: 10000 });
     await expect(page.locator('.title-passed')).toContainText('¡Felicitaciones!');
     await saveScreenshot(page, '12-course-certified-student-dashboard.png');

@@ -26,6 +26,7 @@ import legalRoutes from './server/routes/legal.js';
 import mediaAccessRoutes from './server/routes/mediaAccess.js';
 import adminSupportCasesRoutes from './server/routes/adminSupportCases.js';
 import adminReopenRoutes from './server/routes/adminReopen.js';
+import adminPracticalRoutes from './server/routes/adminPractical.js';
 import adminAlertsRoutes from './server/routes/adminAlerts.js';
 import progressRoutes from './server/routes/progress.js';
 import simulatorRoutes from './server/routes/simulator.js';
@@ -180,6 +181,7 @@ app.use('/api/admin', adminProgressRoutes);
 app.use('/api/admin', adminTestStudentsRoutes);
 app.use('/api/admin', adminSupportCasesRoutes);
 app.use('/api/admin', adminReopenRoutes);
+app.use('/api/admin', adminPracticalRoutes);
 app.use('/api/admin', adminAlertsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/simulator', simulatorRoutes);
@@ -294,6 +296,7 @@ if (testEndpointsEnabled()) {
       await run('DELETE FROM simulator_attempts WHERE student_id = ?', [student.id]);
       await run('DELETE FROM video_views WHERE student_id = ?', [student.id]);
       await run('DELETE FROM exam_attempts WHERE student_id = ?', [student.id]);
+      await run('DELETE FROM practical_assessments WHERE student_id = ?', [student.id]);
 
       // Opcional para pruebas: marcar curso completo
       if (req.body?.complete_course) {
@@ -316,6 +319,14 @@ if (testEndpointsEnabled()) {
           VALUES (?, 'exam', 'completed', ?, ?)
         `, [student.id, nowIso, certCode]);
         await run('UPDATE students SET exam_score = ? WHERE id = ?', [finalScore, student.id]);
+        // Práctica presencial aprobada, salvo que la prueba pida lo contrario (practical: false)
+        if (req.body?.practical !== false) {
+          await run(
+            `INSERT INTO practical_assessments (student_id, result, assessed_on, auditor, notes, recorded_by)
+             VALUES (?, 'approved', ?, 'Auditor de pruebas', NULL, NULL)`,
+            [student.id, nowIso.slice(0, 10)]
+          );
+        }
       }
 
       return res.json({ success: true, studentId: student.id, ...(created ? { created: true } : {}) });

@@ -317,7 +317,9 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
     let query = `
       SELECT s.id, s.name, s.email, s.id_type, s.id_number, s.institution, s.cohort, s.start_date,
              s.is_onboarded, s.exam_score, s.exam_attempts, s.proctoring_incidents, s.focus_violations,
-             cp.certificate_code, cp.completed_at as certified_at
+             cp.certificate_code, cp.completed_at as certified_at,
+             (SELECT p.result FROM practical_assessments p WHERE p.student_id = s.id ORDER BY p.id DESC LIMIT 1) AS practical_result,
+             (SELECT p.assessed_on FROM practical_assessments p WHERE p.student_id = s.id ORDER BY p.id DESC LIMIT 1) AS practical_on
       FROM students s
       LEFT JOIN course_progress cp ON cp.student_id = s.id AND cp.module_id = 'exam' AND cp.status = 'completed'
       WHERE s.role != 'admin' AND COALESCE(s.is_test, 0) = 0
@@ -365,6 +367,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
       'Intentos Examen',
       'Incidentes de Supervisión',
       'Enrolamiento Biométrico',
+      'Práctica Presencial VR',
       'Cumple Estándar IES',
       'Código Certificado QR',
       'Fecha de Certificación'
@@ -376,7 +379,10 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
       const steps = stepCounts[r.id] || 0;
       const score = r.exam_score !== null ? r.exam_score : 'Pendiente';
       const incidents = (r.proctoring_incidents || 0) + (r.focus_violations || 0);
-      const isCertified = isExamPassingScore(r.exam_score) && steps >= TOTAL_COURSE_STEPS && !!r.is_onboarded;
+      const practicalApproved = r.practical_result === 'approved';
+      const isCertified = isExamPassingScore(r.exam_score) && steps >= TOTAL_COURSE_STEPS && !!r.is_onboarded && practicalApproved;
+      const practical = !r.practical_result ? 'Pendiente'
+        : `${practicalApproved ? 'Aprobada' : 'No aprobada'} (${r.practical_on})`;
       const cumpleEstandar = isCertified ? 'SI (Aprobado)' : 'NO (En Proceso / No Cumple)';
 
       // Todas las celdas pasan por csvCell: comillas y sin fórmulas (auditoría 2026-11-30, S-03)
@@ -394,6 +400,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
         r.exam_attempts || 0,
         incidents,
         r.is_onboarded ? 'Completado' : 'Pendiente',
+        practical,
         cumpleEstandar,
         r.certificate_code || 'No emitido',
         r.certified_at instanceof Date ? r.certified_at.toISOString() : (r.certified_at || 'No certificado')

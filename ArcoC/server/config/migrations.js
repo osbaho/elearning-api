@@ -506,4 +506,25 @@ export const MIGRATIONS = [
       await db.addColumnIfMissing('exam_attempts', 'wildcards_used', 'TEXT');
     },
   },
+  {
+    version: 17,
+    name: 'practica_vr_presencial',
+    // Práctica presencial en el simulador de realidad virtual (services/practicalAssessment.js):
+    // el coordinador registra cada resultado; el último manda. Sin una práctica aprobada no se
+    // entrega ni se verifica la constancia.
+    async up(db) {
+      const { id, datetime } = db.types;
+      await db.run(`CREATE TABLE IF NOT EXISTS practical_assessments (
+        id ${id},
+        student_id INTEGER NOT NULL,
+        result TEXT NOT NULL,
+        assessed_on TEXT NOT NULL,
+        auditor TEXT NOT NULL,
+        notes TEXT,
+        recorded_by INTEGER,
+        created_at ${datetime}
+      )`);
+      await db.run('CREATE INDEX IF NOT EXISTS idx_practical_assessments_student ON practical_assessments (student_id, id)');
+    },
+  },
 ];
