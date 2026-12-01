@@ -1584,10 +1584,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring y la dirección del QR de la constancia. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **196 pruebas E2E automatizadas** organizadas en **52 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **197 pruebas E2E automatizadas** organizadas en **52 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 52 suites E2E (196 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 52 suites E2E (197 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1637,14 +1637,14 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (196 Tests / 52 Suites)
+### Matriz de Cobertura de Pruebas (197 Tests / 52 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
 | Suite | Archivo de Prueba | Escenarios Validados |
 | :--- | :--- | :--- |
 | **01** | **`01-course.test.js`** | Carga correcta del dashboard del curso tras login y verificación de landing page pública. |
-| **02** | **`02-simulator.test.js`** | Partida simulada en la página de práctica (resultado igual al que reporta Unity) y acreditación de 10 Puntos de Reserva decidida por la API. |
+| **02** | **`02-simulator.test.js`** | Partida simulada en la página de práctica (resultado igual al que reporta Unity) y acreditación de 10 Puntos de Reserva decidida por la API. Las imágenes del atlas (`next/image` sin optimizar, con la sesión) cargan y se amplían. |
 | **03** | **`03-exam-locked.test.js`** | Bloqueo estricto del examen si el navegador no cuenta con acceso a una cámara web funcional. |
 | **04** | **`04-exam-flow.test.js`** | Flujo completo de evaluación: inicio, carga de banco de preguntas, respuesta secuencial y calificación. |
 | **05** | **`05-proctoring-block.test.js`** | Suspensión automática del examen ante eventos simulados de violación biométrica. |
