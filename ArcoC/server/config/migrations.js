@@ -614,4 +614,14 @@ export const MIGRATIONS = [
       await db.addColumnIfMissing('admin_digests', 'queued_to', 'TEXT');
     },
   },
+  {
+    version: 23,
+    name: 'indice_email_minusculas',
+    // Login, recuperación de acceso y matrícula buscan con WHERE LOWER(email) = ?, que no puede usar
+    // idx_students_email: recorrían toda la tabla en cada intento (PLAN_DE_MEJORAS.md A1). Un índice de
+    // expresión sobre LOWER(email) los vuelve búsquedas directas, en SQLite y en PostgreSQL.
+    async up(db) {
+      await db.run('CREATE INDEX IF NOT EXISTS idx_students_email_lower ON students (LOWER(email))');
+    },
+  },
 ];
