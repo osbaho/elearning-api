@@ -36,7 +36,9 @@ export default function CertificateVerification({ code: initialCode = '' }) {
         if (cancelled) return;
         if (res.status === 404) return setResult({ status: 'not_found' });
         if (!res.ok) return setResult({ status: 'error' });
-        setResult({ status: 'valid', data: await res.json() });
+        const data = await res.json();
+        // Otra búsqueda pudo empezar mientras se leía la respuesta: no pisar su resultado
+        if (!cancelled) setResult({ status: 'valid', data });
       })
       .catch(() => { if (!cancelled) setResult({ status: 'error' }); });
     return () => { cancelled = true; };

@@ -23,7 +23,8 @@ test.describe('Página pública de verificación', () => {
       await expect(page.locator('#verify-id')).toContainText('5432');
       await expect(page.locator('#verify-id')).not.toContainText('1098765432');
       await expect(page.locator('#verify-code')).toHaveText(code);
-      await expect(result).not.toContainText('97');
+      // Sin la nota del examen (ningún porcentaje)
+      await expect(result).not.toContainText('%');
       await expect(result).toContainText('Resolución 1811 de 2025');
 
       // El código se puede escribir en minúsculas
@@ -38,6 +39,9 @@ test.describe('Página pública de verificación', () => {
   test('Código mal formado, inexistente y búsqueda desde el formulario', async ({ page }) => {
     await page.goto('/verificar/hola');
     await expect(page.locator('#verify-result')).toHaveAttribute('data-status', 'invalid', { timeout: 15000 });
+    // Un «%» mal formado en la dirección no produce un error del servidor
+    const malformed = await page.goto('/verificar/%E0%A4%A');
+    expect(malformed.status()).toBeLessThan(500);
 
     await page.goto('/verificar');
     await expect(page.locator('#verify-result')).toHaveCount(0);
