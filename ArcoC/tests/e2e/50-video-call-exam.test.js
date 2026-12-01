@@ -12,7 +12,7 @@ async function studentSession(email, password, reset) {
   const res = await ctx.post(`${API}/test-reset`, { data: { email, password, ...reset } });
   const { studentId } = await res.json();
   expect((await ctx.post(`${API}/login`, { data: { email, password } })).ok()).toBe(true);
-  return { ctx, id: studentId };
+  return { ctx, id: studentId, email };
 }
 
 const DAY = 86400000;
@@ -98,6 +98,40 @@ test.describe('Examen por videollamada (sin dato biométrico)', () => {
     } finally {
       await s.ctx.dispose();
       await bio.ctx.dispose();
+      await admin.dispose();
+    }
+  });
+
+  test('La bandeja avisa cuando se acerca o vence el plazo de 30 días para programarla', async () => {
+    const admin = await adminSession();
+    const email = `vc_alert_${uniqueSuffix()}@test.com`;
+    const s = await studentSession(email, 'Videollamada2026!', {
+      exam_modality: 'video_call',
+      // Solicitud de hace 25 días: el plazo vence en 5
+      video_call_requested_at: new Date(Date.now() - 25 * DAY).toISOString(),
+    });
+    const s2 = await studentSession(`vc_fresh_${uniqueSuffix()}@test.com`, 'Videollamada2026!', { exam_modality: 'video_call' });
+    try {
+      const inbox = async (search) => (await (await admin.get(
+        `/admin/alerts?${new URLSearchParams({ view: 'pending', code: 'video_call_pending', search })}`
+      )).json()).entries;
+      const [entry] = await inbox(email);
+      expect(entry).toBeTruthy();
+      expect(JSON.stringify(entry)).toContain('el plazo vence en');
+      // Una solicitud reciente todavía no avisa
+      expect(await inbox(s2.email)).toHaveLength(0);
+      // El correo de refuerzo de esta alerta tiene su plantilla
+      const preview = await admin.get(`/admin/alerts/${entry.id}/preview`);
+      expect(preview.status()).toBe(200);
+      expect(JSON.stringify(await preview.json())).toContain('Programemos tu examen por videollamada');
+
+      // Al programarla, la alerta deja de estar pendiente
+      const when = new Date(Date.now() + 2 * DAY).toISOString();
+      expect((await admin.post(`/admin/students/${s.id}/video-call/schedule`, { scheduledFor: when, auditor: 'Ana Auditora' })).status()).toBe(201);
+      expect(await inbox(email)).toHaveLength(0);
+    } finally {
+      await s.ctx.dispose();
+      await s2.ctx.dispose();
       await admin.dispose();
     }
   });

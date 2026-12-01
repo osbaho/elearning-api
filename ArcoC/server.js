@@ -314,7 +314,9 @@ if (testEndpointsEnabled()) {
       // Modalidad del examen: con verificación facial salvo que la prueba pida videollamada
       const videoCallMode = req.body?.exam_modality === 'video_call';
       await run('UPDATE students SET exam_modality = ?, video_call_requested_at = ? WHERE id = ?', [
-        videoCallMode ? 'video_call' : 'biometric', videoCallMode ? new Date().toISOString() : null, student.id,
+        videoCallMode ? 'video_call' : 'biometric',
+        // video_call_requested_at permite simular una solicitud antigua (alerta del plazo de 30 días)
+        videoCallMode ? (req.body?.video_call_requested_at || new Date().toISOString()) : null, student.id,
       ]);
       if (videoCallMode) await run('UPDATE students SET face_descriptor = NULL WHERE id = ?', [student.id]);
 

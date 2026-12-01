@@ -6,7 +6,7 @@ import { caseDto } from './supportCases.js';
 import { readErrorDetail } from './simulatorErrors.js';
 import { consentStatus } from './consent.js';
 import { practicalHistory, practicalStatus } from './practicalAssessment.js';
-import { videoCallStatus } from './videoCallExam.js';
+import { videoCallDeadline, videoCallStatus } from './videoCallExam.js';
 
 /**
  * Seguimiento del avance (Fase 2): por estudiante, avance y paso actual, mejor resultado de cada
@@ -21,6 +21,7 @@ export const ALERT_RULES = Object.freeze({
   STRUGGLING_ATTEMPTS: 3,      // partidas terminadas de un minijuego sin aprobar ninguna
   BEHIND_SCHEDULE_MARGIN: 20,  // puntos porcentuales por debajo del avance esperado
   COHORT_CLOSING_DAYS: 7,      // días para el cierre de la promoción
+  VIDEO_CALL_WARNING_DAYS: 7,  // días antes del plazo de 30 días para programar la videollamada
 });
 
 const TIER_RANK = { perfect: 3, intermediate: 2, failed: 1 };
@@ -126,6 +127,26 @@ export function computeAlerts(s, now = new Date()) {
   if (s.examAttemptsUsed >= (s.examMaxAttempts ?? MAX_EXAM_ATTEMPTS)) {
     alerts.push({ code: 'exam_exhausted', label: 'Agotó los intentos del examen sin aprobar' });
   }
+
+  // Examen por videollamada (sin dato biométrico): el compromiso es programarla dentro de los 30
+  // días siguientes a la solicitud. Avisa desde 7 días antes del plazo y, si venció, cuántos días lleva.
+  if (s.videoCallDeadline && !s.videoCallHandled) {
+    const msLeft = Date.parse(s.videoCallDeadline) - now.getTime();
+    // Días que faltan, redondeados hacia arriba (7,9 días son 8); vencido, días completos desde el plazo
+    const overdue = msLeft < 0;
+    const daysLeft = overdue ? -Math.floor(-msLeft / DAY_MS) : Math.ceil(msLeft / DAY_MS);
+    if (daysLeft <= ALERT_RULES.VIDEO_CALL_WARNING_DAYS) {
+      const when = !overdue ? `el plazo vence en ${daysLeft} día(s)`
+        : daysLeft === 0 ? 'el plazo venció hoy' : `el plazo venció hace ${-daysLeft} día(s)`;
+      alerts.push({
+        code: 'video_call_pending',
+        label: `Videollamada del examen por programar: ${when}`,
+        daysLeft: daysLeft === 0 ? 0 : daysLeft,
+        overdue,
+        deadline: s.videoCallDeadline,
+      });
+    }
+  }
   return alerts;
 }
 
@@ -176,7 +197,10 @@ export async function loadProgressRows(filters = {}, { db = { all }, now = new D
   const { where, params } = studentFilter(filters);
   const students = await db.all(
     `SELECT s.id, s.name, s.email, s.cohort, s.start_date, s.created_at, s.is_active, s.password_set_at,
-            s.last_login_at, s.reserve_points, s.exam_score, s.exam_attempts, s.exam_bonus_attempts, s.is_test, c.starts_on, c.ends_on
+            s.last_login_at, s.reserve_points, s.exam_score, s.exam_attempts, s.exam_bonus_attempts, s.is_test, c.starts_on, c.ends_on,
+            s.exam_modality, s.video_call_requested_at,
+            (SELECT COUNT(*) FROM video_call_exams v
+              WHERE v.student_id = s.id AND v.status IN ('scheduled', 'open', 'used')) AS video_call_sessions
        FROM students s
        LEFT JOIN cohorts c ON c.name = s.cohort
       WHERE ${where}
@@ -260,6 +284,9 @@ export async function loadProgressRows(filters = {}, { db = { all }, now = new D
       completed,
       examAttemptsUsed,
       examMaxAttempts,
+      // Por videollamada: plazo para programarla y si ya se programó (o se presentó)
+      videoCallDeadline: st.exam_modality === 'video_call' ? videoCallDeadline(toIso(st.video_call_requested_at)) : null,
+      videoCallHandled: Number(st.video_call_sessions) > 0,
     }, now);
 
     return {

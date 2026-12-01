@@ -89,6 +89,7 @@ export const ALERT_INFO = {
   cohort_closing: { icon: '⏰', name: 'Cierre cercano' },
   minigame_struggling: { icon: '🎮', name: 'Minijuego difícil' },
   exam_exhausted: { icon: '📝', name: 'Sin intentos de examen' },
+  video_call_pending: { icon: '📹', name: 'Videollamada por programar' },
 };
 
 /** Estados de un intento del examen (tabla exam_attempts). */
