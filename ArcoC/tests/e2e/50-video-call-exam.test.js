@@ -64,6 +64,11 @@ test.describe('Examen por videollamada (sin dato biométrico)', () => {
       expect((await admin.post(`/admin/students/${s.id}/video-call/open`)).status()).toBe(409); // aún sin programar
 
       expect((await schedule({ scheduledFor: when, auditor: 'Ana Auditora' })).status()).toBe(201);
+      // «Mi progreso» muestra la videollamada programada
+      const progress = await (await s.ctx.get(`${API}/student/progress`)).json();
+      expect(progress.examModality).toBe('video_call');
+      expect(progress.videoCall).toMatchObject({ auditor: 'Ana Auditora', open: false, presented: false });
+      expect(Date.parse(progress.videoCall.scheduledFor)).toBe(Date.parse(when));
       const notes = await (await s.ctx.get(`${API}/student/notifications`)).json();
       expect(notes.items[0]).toMatchObject({ kind: 'video_call_scheduled', title: 'Se programó tu examen por videollamada' });
       expect(notes.items[0].body).toContain('Ana Auditora');

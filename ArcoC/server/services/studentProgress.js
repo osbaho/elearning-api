@@ -5,6 +5,7 @@ import {
 import { getSimulatorEntry } from '../config/simulatorCatalog.js';
 import { listAdminActions } from './adminActions.js';
 import { loadStudentDetail, toIso } from './progressTracking.js';
+import { PRACTICAL_HOURS } from './practicalAssessment.js';
 
 /**
  * «Mi progreso» (Fase 6): lo que el estudiante ve de su propio avance. Sale de la misma ficha que
@@ -141,11 +142,26 @@ export async function loadMyProgress(studentId) {
       certificateCode: detail.exam.certificateCode,
       history: detail.exam.history,
     },
-    // Práctica presencial en el simulador de VR (la registra el coordinador)
+    // Práctica presencial en el simulador de VR (la registra el coordinador). Las observaciones
+    // solo se muestran si no quedó aprobada: son lo que el estudiante debe repetir.
     practical: {
       status: detail.practical.status,
       assessedOn: detail.practical.latest?.assessedOn || null,
+      notes: detail.practical.status === 'not_approved' ? detail.practical.latest?.notes || null : null,
+      hours: PRACTICAL_HOURS,
     },
+    // Modalidad del examen y, por videollamada, su programación (sin datos internos)
+    examModality: detail.examModality,
+    videoCall: detail.videoCall
+      ? {
+        deadline: detail.videoCall.deadline,
+        open: detail.videoCall.open,
+        scheduledFor: detail.videoCall.current?.scheduledFor || null,
+        auditor: detail.videoCall.current?.auditor || null,
+        openUntil: detail.videoCall.current?.isOpen ? detail.videoCall.current.openUntil : null,
+        presented: detail.videoCall.sessions.some((v) => v.status === 'used'),
+      }
+      : null,
     account: {
       name: s.name,
       email: s.email,

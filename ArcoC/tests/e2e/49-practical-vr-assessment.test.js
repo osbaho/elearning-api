@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { API, adminSession, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
+import { performLogin } from '../helpers/loginHelper.js';
 
 /**
  * Práctica presencial en el simulador de realidad virtual (2026-12-01): el coordinador registra su
@@ -18,7 +19,7 @@ async function passedStudent(email, password) {
 const today = () => new Date().toISOString().slice(0, 10);
 
 test.describe('Práctica presencial en el simulador de VR', () => {
-  test('Sin práctica aprobada no hay certificado ni verificación; el coordinador la registra', async () => {
+  test('Sin práctica aprobada no hay certificado ni verificación; el coordinador la registra', async ({ page }) => {
     const admin = await adminSession();
     const email = `practica_${uniqueSuffix()}@test.com`;
     const student = await passedStudent(email, 'Practica2026!');
@@ -53,9 +54,21 @@ test.describe('Práctica presencial en el simulador de VR', () => {
       expect(failed.status()).toBe(201);
       expect(await failed.json()).toMatchObject({ status: 'not_approved' });
       expect((await student.ctx.get(`${API}/certificate`)).status()).toBe(409);
+      // «Mi progreso» muestra el resultado y las observaciones
+      const progress = await (await student.ctx.get(`${API}/student/progress`)).json();
+      expect(progress.practical).toMatchObject({ status: 'not_approved', notes: 'Repetir el posicionamiento lateral', hours: 2 });
+      expect(progress.examModality).toBe('biometric');
       const notes = await (await student.ctx.get(`${API}/student/notifications`)).json();
       expect(notes.items[0]).toMatchObject({ kind: 'practical_recorded', title: 'Tu práctica presencial no quedó aprobada' });
       expect(notes.items[0].body).toContain('Repetir el posicionamiento lateral');
+
+      // En «Mi progreso»: la práctica no aprobada y la constancia en espera (sin botón de descarga)
+      await performLogin(page, email, 'Practica2026!', false);
+      await page.goto('/course/progreso');
+      await expect(page.locator('#progress-practical')).toHaveAttribute('data-status', 'not_approved', { timeout: 15000 });
+      await expect(page.locator('#progress-practical-notes')).toContainText('Repetir el posicionamiento lateral');
+      await expect(page.locator('#progress-certificate-pending')).toBeVisible();
+      await expect(page.locator('#progress-certificate')).toHaveCount(0);
 
       // Aprobada: certificado y verificación pública
       expect((await post(valid)).status()).toBe(201);
@@ -64,6 +77,8 @@ test.describe('Práctica presencial en el simulador de VR', () => {
       expect(cert.status()).toBe(200);
       expect(cert.headers()['content-type']).toBe('application/pdf');
       expect((await admin.get(`/verify/${code}`)).status()).toBe(200);
+      // Aprobada, ya no muestra observaciones
+      expect((await (await student.ctx.get(`${API}/student/progress`)).json()).practical).toMatchObject({ status: 'approved', notes: null });
 
       // Ficha: historial (el último manda), línea de tiempo y bitácora
       const after = await detail();
