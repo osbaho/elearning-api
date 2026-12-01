@@ -20,6 +20,7 @@ Plataforma web de capacitación médica en el **manejo del Arco en C y protecci�
 - [`ArcoC/GUIA_DEL_SERVIDOR.md`](ArcoC/GUIA_DEL_SERVIDOR.md): el paso a paso para poner la plataforma en un servidor, desde prepararlo hasta abrirla a estudiantes.
 - [`ArcoC/DOCUMENTATION.md`](ArcoC/DOCUMENTATION.md): la referencia completa. Cubre arquitectura, base de datos, reglas del curso y del examen, proctoring, certificados, panel de administración, seguridad, despliegue, pruebas y flujo de Git.
 - [`AUDITORIA.md`](AUDITORIA.md): auditoría técnica del proyecto, con el estado de cada hallazgo.
+- [`PLAN_DE_MEJORAS.md`](PLAN_DE_MEJORAS.md): plan de mejoras y optimización de la API y del simulador, por nivel de impacto y con el estado de cada punto.
 
 ## Inicio rápido (desarrollo)
 
