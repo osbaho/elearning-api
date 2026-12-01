@@ -41,7 +41,8 @@ export default defineConfig({
     {
       command: 'node server.js',
       url: 'http://localhost:5000/api/health',
-      env: { ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET },
+      // Sin el resumen diario automático: la suite lo dispara con /api/test-digest para días concretos
+      env: { ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET, ADMIN_DIGEST_ENABLED: '0' },
       reuseExistingServer,
       stdout: 'pipe',
       stderr: 'pipe',

@@ -389,6 +389,9 @@ Historial de intentos del examen, una fila por intento:
 #### 12. `support_cases` (migración 5)
 Casos de «Reportar un problema» (sección 10.13): `student_id`, `step_id` (paso de la malla, `exam` o vacío), `category` (`video` | `minigame` | `exam` | `account` | `other`), `description`, `context` (JSON con URL, navegador y tamaño de ventana), `status` (`open` | `resolved` | `rejected`), `created_at`, `resolved_at`, `resolved_by_admin_id` y `resolution` (la respuesta que recibe el estudiante).
 
+#### 19. `admin_digests` (migraciones 21 y 22)
+Resumen diario para el admin (sección 10.19), una fila por día: `digest_date` (AAAA-MM-DD, UNIQUE: el resumen sale una sola vez aunque el servidor se reinicie o corran varias instancias), `status` (`running` mientras se prepara | `sent` | `nothing` | `no_recipients`), `claim_token` (quién reservó el día; vacío si un intento falló y lo liberó), `queued_to` (JSON con a quién ya se encoló, migración 22), `recipients`, `attention` (cuántos pendientes contó), `summary` (JSON con los números) y `created_at`.
+
 #### 18. `video_call_exams` (migración 18)
 Examen por videollamada, la modalidad sin dato biométrico (sección 10.18): `student_id`, `scheduled_for` (fecha y hora ISO), `auditor`, `status` (`scheduled` | `open` | `used` | `cancelled`), `opened_at`, `used_at`, `created_by` (el admin) y `created_at`. La migración 18 también agrega `students.exam_modality` (`biometric` por defecto | `video_call`), `students.video_call_requested_at`, `data_consents.biometric` (1 si la aceptación incluyó el dato biométrico), `exam_attempts.supervision` (`biometric` | `video_call`) y `exam_attempts.video_call_exam_id`.
 
@@ -1183,6 +1186,32 @@ La Ley 1581 de 2012 y el Decreto 1377 de 2013 (art. 6) no permiten condicionar u
 | `POST /api/admin/students/:id/video-call/schedule` | `{ scheduledFor (ISO), auditor }` → `201`. `400` sin auditor, fecha inválida o pasada |
 | `POST /api/admin/students/:id/video-call/open` | Abre el examen 2 horas. `409` si no hay una videollamada programada |
 
+### 10.19 Resumen Diario para el Admin ([`server/services/adminDigest.js`](server/services/adminDigest.js))
+
+Cada mañana sale un correo a la administración con lo que necesita atención ese día, en orden de urgencia:
+
+1. Las videollamadas del examen programadas para hoy (hora, estudiante y auditor).
+2. Las videollamadas con el plazo de 30 días vencido sin programar (sección 10.18).
+3. Las alertas pendientes de la bandeja, por tipo, y cuántas aparecieron desde ayer (sección 10.15).
+4. Los casos reportados abiertos, cuántos son nuevos y la fecha del más antiguo (sección 10.13).
+5. Los estudiantes que aprobaron el examen y esperan el registro de la práctica presencial para su constancia (sección 10.17).
+6. Los correos que no salieron y se pueden reintentar desde la bitácora (sección 10.5).
+
+Cierra con la actividad de las últimas 24 horas (exámenes aprobados y prácticas registradas) y un botón al panel. Solo resume: no decide nada ni escribe a los estudiantes. Los estudiantes de prueba y los anonimizados no cuentan.
+
+* **Cuándo:** el backend revisa cada 15 minutos; desde `ADMIN_DIGEST_HOUR` (hora local de `APP_TIMEZONE`, por defecto las 7) prepara el resumen del día si no se ha preparado. Antes revisa la bandeja de alertas, para que los números coincidan con el panel.
+* **Una vez por día:** reserva el día en `admin_digests` (migración 21) antes de encolar los correos. Si un intento falla, libera la reserva; si el proceso se corta, la reserva vence a los 30 minutos. En ambos casos la siguiente revisión lo retoma, y no vuelve a encolar a quien ya lo recibió (`queued_to`, migración 22).
+* **Días sin pendientes:** no se envía (queda registrado como «Sin pendientes»).
+* **Destinatarios:** `ADMIN_DIGEST_EMAILS` (separados por comas) o, sin ella, el correo de cada cuenta de admin activa. Sin destinatarios queda como `no_recipients` y el log lo advierte.
+* **Apagarlo:** `ADMIN_DIGEST_ENABLED=0`.
+* **En el panel:** el botón **📬 Resumen diario** muestra el resumen de hoy tal como saldría en ese momento, a quién llega, desde qué hora y los últimos siete días. No envía nada.
+* El correo queda en la bitácora de correos con la plantilla `admin_digest`.
+
+| Endpoint | Descripción |
+| :--- | :--- |
+| `GET /api/admin/digest/preview` | `{ config: { enabled, hour, fromEnv }, recipients, attention, lines, data, subject, html, recent }` (solo admin) |
+| `POST /api/test-digest` | Solo con `ENABLE_TEST_ENDPOINTS=1`: `{ day: 'AAAA-MM-DD', emails?, failAfterQueued?, staleClaim? }` prepara el resumen de ese día; `failAfterQueued` simula un fallo tras encolar n correos y `staleClaim` deja antes la reserva de un proceso cortado. La suite E2E apaga el envío automático (`ADMIN_DIGEST_ENABLED=0` en `playwright.config.js`) |
+
 ---
 
 ## 11. Seguridad, Criptografía y Anti-Fraude
@@ -1321,6 +1350,10 @@ APP_PUBLIC_URL=http://localhost:3000
 # MAIL_FROM="C-Arm Master <no-reply@midominio.com>"
 # MAIL_TRANSPORT=smtp             # smtp | log (fuerza el modo)
 # MAIL_QUEUE_INTERVAL_MS=10000    # cada cuánto revisa la cola
+# Resumen diario para el admin (sección 10.19)
+# ADMIN_DIGEST_ENABLED=1          # 0 lo apaga
+# ADMIN_DIGEST_HOUR=7             # hora local (APP_TIMEZONE) desde la que se envía
+# ADMIN_DIGEST_EMAILS=coordinacion@midominio.com,admin@midominio.com   # por defecto, las cuentas de admin activas
 
 # Responsable del tratamiento de datos (sección 11): aparecen en /privacidad y /terminos.
 # Lo que falte se muestra como «[pendiente: …]» y lo advierte la preparación del lanzamiento.
@@ -1585,12 +1618,12 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring y la dirección del QR de la constancia. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, la dirección del QR de la constancia y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **198 pruebas E2E automatizadas** organizadas en **52 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **202 pruebas E2E automatizadas** organizadas en **53 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 52 suites E2E (198 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 53 suites E2E (202 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1640,7 +1673,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (198 Tests / 52 Suites)
+### Matriz de Cobertura de Pruebas (202 Tests / 53 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1698,6 +1731,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **50** | **`50-video-call-exam.test.js`** | **Examen por videollamada sin dato biométrico** (sección 10.18): registro sin vector ni autorización biométrica (y `400` si se pide videollamada autorizando el dato, o verificación facial sin autorizarlo), plazo de 30 días; `start-exam` responde `403 VIDEO_CALL_NOT_OPEN` sin videollamada abierta; validación de la programación (auditor, fecha inválida o pasada, estudiante con verificación facial `409`, abrir sin programar `409`); aviso al estudiante; con la videollamada abierta el intento se califica sin latidos de la cámara y la videollamada queda usada; bitácora; renovación de la autorización sin el dato biométrico; la bandeja avisa cuando faltan 5 días para el plazo de 30 (no con una solicitud reciente), la alerta tiene su correo de refuerzo y se resuelve al programar la videollamada. |
 | **51** | **`51-data-retention.test.js`** | **Plazos de conservación** (sección 11): con un «ahora» simulado, el vector facial sigue a los 29 días y se borra a los 31 (el que aprobó conserva su registro; el que no, vuelve al registro), de forma idempotente y solo sobre los estudiantes indicados; a los 2 años del cierre se borra la actividad, la constancia se sigue verificando y la identidad sin constancia se anonimiza; a los 10 años la constancia deja de verificarse. |
 | **52** | **`52-public-verification-page.test.js`** | **Página pública de verificación** (sección 9): sin sesión, `/verificar/CARM-…` muestra la constancia válida (titular, documento enmascarado, código, nota de alcance) sin la nota del examen, y acepta el código en minúsculas; un código mal formado o inexistente se explica; el formulario de `/verificar` lleva a la página del código. |
+| **53** | **`53-admin-daily-digest.test.js`** | **Resumen diario para el admin** (sección 10.19): con un estudiante que espera la práctica presencial, el resumen de un día sale a los destinatarios indicados, no se repite ese día y queda en la bitácora de correos; un intento que falla tras encolar a un destinatario, o la reserva vieja de un proceso cortado, se retoma sin repetirle el correo a nadie; un día mal escrito da `400`; la vista previa es solo para el admin (`401` sin sesión, `403` para un estudiante) y el panel muestra el resumen, los destinatarios y que el envío está apagado en el servidor de pruebas. |
 
 ---
 

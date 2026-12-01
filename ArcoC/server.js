@@ -37,6 +37,8 @@ import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/s
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
 import { archiveCurrentLegalVersion } from './server/services/legalArchive.js';
 import { applyRetention, startRetentionJob, stopRetentionJob } from './server/services/retention.js';
+import { runDailyDigest, startDigestJob, stopDigestJob } from './server/services/adminDigest.js';
+import adminDigestRoutes from './server/routes/adminDigest.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
 import {
@@ -187,6 +189,7 @@ app.use('/api/admin', adminReopenRoutes);
 app.use('/api/admin', adminPracticalRoutes);
 app.use('/api/admin', adminVideoCallRoutes);
 app.use('/api/admin', adminAlertsRoutes);
+app.use('/api/admin', adminDigestRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/simulator', simulatorRoutes);
 
@@ -200,6 +203,30 @@ if (testEndpointsEnabled()) {
     const now = req.body?.now ? new Date(req.body.now) : new Date();
     if (Number.isNaN(now.getTime())) return res.status(400).json({ error: 'now no es una fecha válida.' });
     res.json({ success: true, ...(await applyRetention({ now, studentIds: req.body?.studentIds ?? [] })) });
+  });
+  // Resumen diario del admin para un día dado (la suite usa días lejanos para no chocar con el real)
+  app.post('/api/test-digest', async (req, res) => {
+    if (!hasValidTestSecret(req)) return res.status(403).json({ error: 'Secreto de pruebas inválido.' });
+    const day = String(req.body?.day || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return res.status(400).json({ error: 'day debe ser AAAA-MM-DD.' });
+    const env = { ...process.env, ADMIN_DIGEST_EMAILS: req.body?.emails ?? process.env.ADMIN_DIGEST_EMAILS ?? '' };
+    // staleClaim: deja antes una reserva vieja, como la de un proceso que se cortó a mitad
+    if (req.body?.staleClaim) {
+      await run(
+        `INSERT INTO admin_digests (digest_date, status, claim_token, created_at) VALUES (?, 'running', 'cortado', ?)
+         ON CONFLICT (digest_date) DO NOTHING`,
+        [day, new Date(Date.now() - 2 * 3600000).toISOString()]
+      );
+    }
+    const failAfterQueued = Number.isInteger(req.body?.failAfterQueued) ? req.body.failAfterQueued : null;
+    let outcome;
+    try {
+      outcome = await runDailyDigest({ day, env, failAfterQueued });
+    } catch (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    const { data, ...result } = outcome;
+    res.json({ success: true, ...result, ...(data ? { data } : {}) });
   });
   // La suite E2E comprueba al empezar que este backend los tenga (tests/global-setup.js)
   app.get('/api/test-endpoints', (req, res) => {
@@ -547,6 +574,8 @@ initDb().then(() => {
   archiveCurrentLegalVersion().catch((err) => console.error('Error archivando los documentos legales:', err));
   // Plazos de conservación de la política de datos: ahora y una vez al día
   startRetentionJob();
+  // Resumen diario para el admin: alertas, casos, videollamadas y prácticas pendientes
+  startDigestJob();
   // Producción: advierte si falta contenido o el banco oficial de preguntas
   if (process.env.NODE_ENV === 'production') {
     getLaunchReadiness()
@@ -568,6 +597,7 @@ function gracefulShutdown(signal, exitCode = 0) {
   if (proctoringMonitorInterval) clearInterval(proctoringMonitorInterval);
   stopEmailWorker();
   stopRetentionJob();
+  stopDigestJob();
   activeExams.clear();
   if (runningServer) {
     runningServer.close(() => {
