@@ -60,6 +60,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env.production (32 caracteres o más)}
       # Cifra los vectores faciales. No la cambies después: sin ella no se pueden leer los ya guardados
       BIOMETRIC_ENCRYPTION_KEY: ${BIOMETRIC_ENCRYPTION_KEY:?Define BIOMETRIC_ENCRYPTION_KEY en .env.production}
+      # Firma los códigos de los certificados y los sellos de las promociones. Sin ella se usa JWT_SECRET,
+      # y rotar ese secreto invalidaría los sellos ya emitidos. No la cambies después
+      INTEGRITY_SIGNING_KEY: ${INTEGRITY_SIGNING_KEY:-}
       ALLOWED_ORIGINS: https://${APP_DOMAIN}
       APP_PUBLIC_URL: https://${APP_DOMAIN}
       # Detrás de Caddy: la IP real del estudiante llega en X-Forwarded-For

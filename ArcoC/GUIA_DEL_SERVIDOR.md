@@ -1,0 +1,230 @@
+# Guía del servidor: del servidor nuevo al lanzamiento
+
+Pasos para poner C-Arm Master en producción una vez contratados el servidor, el dominio y el correo. Va en orden: cada paso supone que el anterior está hecho.
+
+La referencia técnica completa está en [`DOCUMENTATION.md`](DOCUMENTATION.md): requisitos para elegir proveedores (§12.7), arquitectura de producción (§12.8) y operación (§12.9). Esta guía no la reemplaza, la ordena en una lista de tareas.
+
+> **Primero en un servidor de prueba.** La configuración de producción (`docker-compose.prod.yml`, Caddy, respaldos) está verificada por las pruebas automáticas, pero **nunca se ha ejecutado en un servidor real**. Haz el recorrido completo una vez en un servidor de prueba (puede ser un subdominio `staging.`) antes de abrirlo a estudiantes.
+
+---
+
+## 0. Antes de empezar: qué tener a mano
+
+| Qué | Para qué | Dónde se usa |
+| :--- | :--- | :--- |
+| Servidor Linux (Ubuntu 24.04 LTS o más reciente) con IP fija y acceso root por SSH | Correr todo con Docker | Pasos 1–7 |
+| Dominio o subdominio (p. ej. `cursos.institucion.edu.co`) con acceso al DNS | HTTPS; sin él la cámara no funciona | Paso 2 |
+| Cuenta en un proveedor de correo transaccional: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y el remitente verificado | Bienvenidas, recuperación de contraseña, refuerzos | Paso 4 |
+| Datos del responsable del tratamiento: razón social, NIT, dirección, correo y teléfono de contacto | `/privacidad` y `/terminos` | Paso 4 |
+| Plazo de retención de los registros de supervisión (en días), decidido con el abogado | `EXAM_LOG_RETENTION_DAYS` | Paso 4 |
+| Correo y contraseña de la cuenta del administrador | Primer ingreso al panel | Pasos 4 y 6 |
+| Los videos y el build WebGL, en tu equipo (`ArcoC/client/public/videos/modulo*` y `ArcoC/client/public/webgl`) | No están en git; se copian a mano | Paso 5 |
+| Un gestor de contraseñas o un lugar seguro fuera del servidor | Guardar los secretos y la clave de los respaldos | Pasos 4 y 8 |
+
+---
+
+## 1. Preparar el servidor
+
+Conéctate por SSH como root (o con `sudo`) y deja el sistema listo:
+
+```bash
+# Sistema al día y actualizaciones de seguridad automáticas
+apt update && apt upgrade -y
+apt install -y unattended-upgrades jq git
+dpkg-reconfigure -plow unattended-upgrades
+
+# Reloj sincronizado: las sesiones vencen y las promociones abren y cierran por fecha
+timedatectl set-ntp true && timedatectl   # debe decir "System clock synchronized: yes"
+
+# Cortafuegos: solo SSH, HTTP y HTTPS
+ufw allow 22/tcp && ufw allow 80/tcp && ufw allow 443/tcp && ufw allow 443/udp
+ufw enable
+```
+
+* **SSH solo con llave:** copia tu llave pública (`ssh-copy-id usuario@servidor`), comprueba que entras sin contraseña y luego pon `PasswordAuthentication no` en `/etc/ssh/sshd_config` y reinicia `ssh`.
+* **Disco cifrado:** la base guarda un dato biométrico (Ley 1581 de 2012). Confirma con el proveedor que el disco y sus snapshots van cifrados, o actívalo al crear el servidor.
+* **Docker Engine y el plugin Compose**, con el script oficial de Docker:
+  ```bash
+  curl -fsSL https://get.docker.com | sh
+  docker --version && docker compose version
+  ```
+* **Salida de correo:** comprueba que el proveedor no bloquea los puertos SMTP (algunos lo hacen en cuentas nuevas):
+  ```bash
+  nc -vz smtp.tu-proveedor.com 587
+  ```
+  Si no conecta, pide el desbloqueo al proveedor del servidor antes de seguir.
+
+## 2. Apuntar el dominio
+
+1. En el DNS crea un registro **A** del dominio (y **AAAA** si el servidor tiene IPv6) con la IP del servidor.
+2. Recomendado: un registro **CAA** `0 issue "letsencrypt.org"` para que solo Let's Encrypt emita certificados.
+3. Espera a que propague y compruébalo desde el servidor:
+   ```bash
+   dig +short cursos.midominio.com    # debe devolver la IP del servidor
+   ```
+
+Caddy pide el certificado HTTPS solo, en el primer arranque (paso 6). Si el DNS aún no apunta al servidor, falla y lo reintenta.
+
+El correo necesita además los registros **SPF, DKIM y DMARC** que indique el proveedor de correo para el dominio del remitente (§12.7). Sin ellos los correos terminan en spam.
+
+## 3. Traer el código
+
+```bash
+mkdir -p /opt/carm && cd /opt/carm
+git clone https://github.com/osbaho/elearning-api.git
+cd elearning-api/ArcoC
+```
+
+Si el repositorio es privado, usa una *deploy key* de solo lectura (GitHub → Settings → Deploy keys) en lugar de tus credenciales personales.
+
+## 4. Completar `.env.production`
+
+```bash
+cp .env.production.example .env.production
+chmod 600 .env.production
+openssl rand -base64 48    # ejecútalo una vez por cada secreto
+```
+
+| Variable | Valor |
+| :--- | :--- |
+| `APP_DOMAIN` | El dominio del paso 2, sin `https://` |
+| `ACME_EMAIL` | Correo de TI que recibe los avisos del certificado |
+| `JWT_SECRET` | Secreto nuevo (`openssl rand -base64 48`) |
+| `BIOMETRIC_ENCRYPTION_KEY` | Otro secreto, distinto del anterior. **No se puede cambiar nunca:** sin ella no se leen los vectores faciales guardados |
+| `INTEGRITY_SIGNING_KEY` | Otro secreto. Firma los códigos de los certificados y los sellos de las promociones; si no se define se usa `JWT_SECRET`, y entonces rotar `JWT_SECRET` invalidaría los sellos ya emitidos. **Tampoco se cambia después** |
+| `POSTGRES_PASSWORD` | Otro secreto |
+| `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | La cuenta del administrador. La contraseña se puede borrar del archivo después del paso 6 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Los datos del proveedor de correo. `MAIL_FROM` con el remitente verificado |
+| `EXAM_LOG_RETENTION_DAYS` | El plazo decidido con el abogado |
+| `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_CONTACT_PHONE` | Los datos del responsable del tratamiento |
+| `MEDIA_DIR` | Deja `./media` salvo que los videos vayan en otro disco |
+| `BACKUP_PASSPHRASE_FILE` | Ruta a un archivo con la clave de los respaldos (paso 8) |
+
+**Guarda todos los secretos fuera del servidor** (gestor de contraseñas). Si se pierde `BIOMETRIC_ENCRYPTION_KEY`, los estudiantes tienen que volver a registrar su rostro; si se pierde `INTEGRITY_SIGNING_KEY`, los sellos de las promociones cerradas ya no se pueden verificar.
+
+`.env.production` está en `.gitignore`: nunca lo subas al repositorio.
+
+## 5. Copiar los videos y el simulador
+
+Los medios no van en git ni en las imágenes de Docker. En el servidor deben quedar así:
+
+```
+ArcoC/media/
+├── videos/
+│   ├── modulo1/  M01_V01_….mp4 …  (y sus .vtt, si los hay)
+│   ├── modulo2/
+│   ├── modulo3/
+│   └── modulo4/
+└── webgl/        index.html, Build/, TemplateData/ … (el contenido de client/public/webgl)
+```
+
+Desde tu equipo Windows (PowerShell, en `C:\Oscar\Aplicativo\elearning-api\ArcoC`):
+
+```powershell
+ssh usuario@servidor "mkdir -p /opt/carm/elearning-api/ArcoC/media/videos"
+scp -r client\public\videos\modulo1 client\public\videos\modulo2 client\public\videos\modulo3 client\public\videos\modulo4 usuario@servidor:/opt/carm/elearning-api/ArcoC/media/videos/
+scp -r client\public\webgl usuario@servidor:/opt/carm/elearning-api/ArcoC/media/
+```
+
+Son unos 700 MB hoy (1,4 GB con los 5 módulos). Los archivos nuevos quedan disponibles al instante, sin reiniciar nada. No copies `client/public/videos/placeholder.mp4` ni nada fuera de `modulo*`: eso sí va en la imagen del frontend.
+
+## 6. Primer arranque
+
+```bash
+cd /opt/carm/elearning-api/ArcoC
+C="docker compose -f docker-compose.prod.yml --env-file .env.production"
+
+$C up -d --build                  # la primera vez tarda varios minutos (compila Next.js)
+$C ps                             # los 4 servicios deben estar "running" (postgres "healthy")
+
+# Datos iniciales, una sola vez
+$C exec backend node server/scripts/seed.js                 # cuenta del administrador
+$C exec backend node server/scripts/seed_50_questions.js    # banco oficial de 50 preguntas
+```
+
+Las migraciones de la base se aplican solas al arrancar el backend. Si un servicio no arranca, revisa su registro: `$C logs backend` (o `caddy`, `frontend`, `postgres`). El backend se niega a arrancar si falta un secreto obligatorio o si es demasiado corto, y lo dice en el registro.
+
+Después del seed puedes borrar el valor de `ADMIN_PASSWORD` de `.env.production`.
+
+## 7. Comprobar que todo funciona
+
+**Desde el servidor:**
+```bash
+$C exec backend wget -qO- localhost:5000/health
+```
+Debe responder `"database":"postgresql"`, la `schemaVersion` más reciente y `"mail":"smtp"`.
+
+**Desde el navegador** (`https://cursos.midominio.com`):
+
+- [ ] El candado de HTTPS aparece sin advertencias.
+- [ ] Entras como administrador y la tarjeta **🚀 Preparación del lanzamiento** muestra en verde `question_bank` y `server_config`. Lo que siga pendiente lo indica **Ver pendientes**.
+- [ ] Crea un **estudiante de prueba** desde el panel (§10.12) y recorre con él el curso: el correo de bienvenida llega (revisa también spam), el registro facial pide la cámara, un video se adelanta y se retoma, y el simulador del módulo 1 carga y se juega.
+- [ ] Al abrir un video directamente (`/videos/modulo1/…mp4`) en una ventana privada, sin sesión, te lleva a `/login`.
+- [ ] `/privacidad` y `/terminos` muestran los datos del responsable, sin «[pendiente: …]».
+
+**Prueba de carga** (solo en el servidor de prueba o en una ventana sin clases), desde tu equipo, en `ArcoC/`:
+```bash
+npm run load-test -- --url https://cursos.midominio.com --allow-remote --path /api/health --path /api/legal --concurrency 50 --duration 60
+```
+Anota p95 y solicitudes por segundo: sirven de referencia para comparar después de cada actualización (§12.9).
+
+## 8. Respaldos
+
+```bash
+# Clave de cifrado de los respaldos: guárdala también fuera del servidor
+openssl rand -base64 48 > /root/.carm-backup-pass && chmod 600 /root/.carm-backup-pass
+# En .env.production: BACKUP_PASSPHRASE_FILE=/root/.carm-backup-pass
+
+./deploy/backup.sh          # primer respaldo a mano: crea backups/carm-AAAAMMDD-HHMMSS.dump.enc
+./deploy/restore-test.sh    # lo carga en una base temporal y muestra cuántos estudiantes y preguntas tiene
+```
+
+Prográmalo cada día con `crontab -e`:
+```
+30 2 * * * /opt/carm/elearning-api/ArcoC/deploy/backup.sh >> /opt/carm/elearning-api/ArcoC/backups/backup.log 2>&1
+```
+
+- [ ] **Copia fuera del servidor:** los respaldos deben salir del servidor cada día (almacenamiento de objetos del proveedor, otro servidor, etc.). El destino depende del proveedor elegido.
+- [ ] **Medios:** guarda una copia de `media/` (o conserva los originales en tu equipo) cada vez que publiques contenido nuevo.
+- [ ] **Prueba de restauración** con `./deploy/restore-test.sh` cada mes.
+
+Cómo restaurar de verdad: §12.8 de `DOCUMENTATION.md`.
+
+## 9. Operación diaria
+
+**Reglas que no se rompen:**
+* **Una sola instancia del backend.** Nunca `--scale backend=2`: la supervisión del examen vive en memoria (§12).
+* **Reinicia o actualiza cuando no haya exámenes en curso.** Un corte de más de 60 s deja los intentos abiertos sin poder calificarse.
+* **No cambies `BIOMETRIC_ENCRYPTION_KEY` ni `INTEGRITY_SIGNING_KEY`.**
+
+**Actualizar la plataforma** (después de fusionar cambios en `main`):
+```bash
+cd /opt/carm/elearning-api/ArcoC
+./deploy/backup.sh
+git pull
+$C up -d --build
+$C exec backend wget -qO- localhost:5000/health
+```
+
+**Publicar contenido nuevo:**
+* **Videos:** prepáralos con `scripts/prepare-module-videos.ps1` en tu equipo, registra `videoSrc` y la duración en el código (§5 y §12.5), fusiona ese cambio y actualiza la plataforma. Copia el `.mp4` a `media/videos/moduloN/` en el servidor.
+* **Simulador:** tras un build WebGL nuevo, reemplaza el contenido de `media/webgl/` con el de `client/public/webgl`. Si el build activa minijuegos nuevos (`ready: true` en `simulatorCatalog.js`), actualiza también la plataforma.
+
+**Registros y errores:**
+```bash
+$C logs -f backend                                                          # en vivo
+$C logs backend --since 1h | grep '^{' | jq -c 'select(.level == "error")'   # errores de la última hora
+$C logs backend | grep '^{' | jq -c 'select(.requestId == "<código>")'       # el código que reporta un usuario
+```
+
+**Monitor de disponibilidad:** configura un servicio externo (UptimeRobot, Better Stack o el del proveedor) que consulte `https://cursos.midominio.com/api/health` cada minuto y te avise si falla.
+
+## 10. Lista final antes de abrir a estudiantes
+
+- [ ] La tarjeta **🚀 Preparación del lanzamiento** está toda en verde: 15 videos, 15 minijuegos, banco de preguntas, documentos legales revisados (`LEGAL_DRAFT = false`) y configuración del servidor.
+- [ ] Un estudiante de prueba completó el curso entero, presentó el examen con la cámara y descargó su certificado. Su certificado sale marcado «CERTIFICADO DE PRUEBA — SIN VALIDEZ» y su código no se valida en la página pública: es lo esperado (§10.12).
+- [ ] Los correos llegan a la bandeja de entrada de Gmail y de Outlook/Microsoft 365, no a spam.
+- [ ] Hay respaldos diarios, una copia fuera del servidor y una restauración probada.
+- [ ] Los secretos y la clave de los respaldos están guardados fuera del servidor.
+- [ ] El monitor de disponibilidad está activo.
+- [ ] Borraste los estudiantes de prueba o los dejaste marcados como de prueba (§10.12).
