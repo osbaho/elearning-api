@@ -70,13 +70,13 @@ Esto es lo que reporta el propio sistema (`GET /api/admin/launch-readiness`) con
 
 | Verificación | Estado |
 | :--- | :--- |
-| Videos del curso | **3 de 15** publicados (solo el módulo 1) |
+| Videos del curso | **3 de 15** publicados (solo el módulo 1). **Actualización:** **11 de 15** con la rama `feature/videos-modulos-2-a-4` (módulos 1–3 y los videos 1 y 2 del módulo 4); faltan `m4_v3` y los 3 del módulo 5 |
 | Minijuegos en el simulador | **3 de 15** con `ready: true`. Los módulos 2 a 5 tienen código y escenas, pero no están probados ni en el build WebGL |
 | Banco de preguntas | 50 de 50 ✅ |
 | Documentos legales | **Borrador** (`2026-11-30-borrador`) sin revisión legal y sin los datos del responsable |
 | Configuración del servidor | Depende del `.env.production` (el ejemplo cubre todo lo necesario) |
 
-> **Bloqueante funcional:** en producción, un minijuego con `ready: false` no admite partidas. Ningún estudiante puede completar los 30 pasos y, por lo tanto, nadie puede presentar el examen ni certificarse hasta publicar los 12 minijuegos y los 12 videos restantes (`simulatorCatalog.js:67-72`, `exam.js:47-56`).
+> **Bloqueante funcional:** en producción, un minijuego con `ready: false` no admite partidas. Ningún estudiante puede completar los 30 pasos y, por lo tanto, nadie puede presentar el examen ni certificarse hasta publicar los 12 minijuegos y los 12 videos restantes (`simulatorCatalog.js:67-72`, `exam.js:47-56`). Con los videos de los módulos 2 a 4 quedan 4 videos pendientes; los videos sin publicar no bloquean el avance (muestran un placeholder), pero sí la preparación del lanzamiento.
 
 ---
 
@@ -471,7 +471,7 @@ Puntos de `DOCUMENTATION.md` que no coinciden con el código:
 | | Endpoints de prueba solo con bandera explícita y secreto obligatorio; fallar al arrancar si la configuración es insegura | S-02, S-09, A-02 |
 | | Neutralizar las fórmulas en el CSV y validar los campos del onboarding | S-03 |
 | | Límite de tiempo del examen | S-04 |
-| | Publicar los 12 minijuegos y los 12 videos, cerrar la revisión legal y completar el `.env.production` | §1.4 |
+| | Publicar los 12 minijuegos y los 12 videos (quedan 4 videos: `m4_v3` y el módulo 5), cerrar la revisión legal y completar el `.env.production` | §1.4 |
 | **Corto plazo** | Revocar el token al cerrar sesión, quitarlo del cuerpo del login y alinear la documentación | S-05, Q-03 |
 | | Comodín idempotente y saldo atómico | S-06 |
 | | Sello reproducible y código del certificado con HMAC | S-07, S-08 |

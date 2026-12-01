@@ -57,9 +57,9 @@ export function previousStepOf(stepId) {
  */
 export const VIDEO_DURATION_SECONDS = Object.freeze({
   m1_v1: 175, m1_v2: 211, m1_v3: 182,
-  m2_v1: null, m2_v2: null, m2_v3: null,
-  m3_v1: null, m3_v2: null, m3_v3: null,
-  m4_v1: null, m4_v2: null, m4_v3: null,
+  m2_v1: 201, m2_v2: 198, m2_v3: 214,
+  m3_v1: 185, m3_v2: 187, m3_v3: 149,
+  m4_v1: 151, m4_v2: 185, m4_v3: null,
   m5_v1: null, m5_v2: null, m5_v3: null,
 });
 

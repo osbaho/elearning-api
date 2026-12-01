@@ -237,7 +237,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 43 suites Playwright (ver sección 13)
+    └── e2e/                       # 48 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -454,9 +454,22 @@ El programa académico consta de **5 módulos temáticos** y **30 pasos obligato
 | `m1_v3` | Video 3: Geometría del Arco en C | `/videos/modulo1/M01_V03_Geometria.mp4` |
 | `m1_s3` | Minijuego 3: Comando Isocentro | `Modulo01`, fase 3 (`MG3_IsocenterCommand`) |
 
-**Módulos 2–5 (guiones completos, video/simulador en producción, 6 pasos cada uno):**
-* Los 3 videos (`v1`, `v2`, `v3`) de cada módulo tienen su título, descripción (`courseConfig.js`) y guion maestro listo para **HeyGen Video Agent** en `docs/guiones/guion_modulo_2.md`–`guion_modulo_5.md` (rebalanceados en 3 cápsulas temáticas sin video recopilatorio).
-* Mientras no se rendericen y preparen los `.mp4` definitivos, los videos muestran un placeholder (duración `null` en `VIDEO_DURATION_SECONDS`).
+**Módulos 2–5 (6 pasos cada uno; videos de los módulos 2–4 publicados, minijuegos en preparación):**
+* Los 3 videos (`v1`, `v2`, `v3`) de cada módulo tienen su título, descripción (`courseConfig.js`) y guion maestro para **HeyGen Video Agent** en `docs/guiones/guion_modulo_2.md`–`guion_modulo_5.md` (3 cápsulas temáticas sin video recopilatorio).
+* **Videos publicados (11 de 15, desde el 2026-11-30):** los de los módulos 2 y 3 completos y los videos 1 y 2 del módulo 4, con su duración registrada:
+
+| Paso | Archivo | Duración |
+| :--- | :--- | :--- |
+| `m2_v1` | `/videos/modulo2/M02_V01_ALARA_Limites.mp4` | 201 s |
+| `m2_v2` | `/videos/modulo2/M02_V02_Blindaje_Gestacion.mp4` | 198 s |
+| `m2_v3` | `/videos/modulo2/M02_V03_Scatter_Protocolo5P.mp4` | 214 s |
+| `m3_v1` | `/videos/modulo3/M03_V01_Anatomia_FPD_IA.mp4` | 185 s |
+| `m3_v2` | `/videos/modulo3/M03_V02_Consolas_Exposicion.mp4` | 187 s |
+| `m3_v3` | `/videos/modulo3/M03_V03_Cinematica_ProtocoloVerbal.mp4` | 149 s |
+| `m4_v1` | `/videos/modulo4/M04_V01_Pelvis_Cadera.mp4` | 151 s |
+| `m4_v2` | `/videos/modulo4/M04_V02_Rodilla_Laser.mp4` | 185 s |
+
+* **Videos pendientes:** `m4_v3` (Tobillo y mortaja) y los 3 del módulo 5. Mientras no se preparen sus `.mp4`, muestran un placeholder (duración `null` en `VIDEO_DURATION_SECONDS`).
 * Los 12 minijuegos tienen su `minigameId`, `title`, escena y fase previstas en `simulatorCatalog.js` (y su diseño mecánico y códigos de error documentados en `docs/guiones/`), con `ready: false` hasta incorporar sus escenas en Unity. La práctica se muestra «en desarrollo» (sección 6).
 * **En Unity (código y escenas listos):** los 12 controladores (`Scripts/Minigames/Module02`–`Module05`, sobre `MinigameBase`), sus `MinigameConfig` (`ScriptableObjects/M0N_MGx_*.asset`: 100 puntos, aprueba con 70, 300 s), los modelos de dominio (`DosimetryMonitorModel`, `ConsoleBrandModel`, `OrthopedicViewEvaluator`) y un HUD común (`ModuleSceneHudController` con un *binder* por módulo, que reporta `phase-result` igual que el módulo 1). Cada minijuego tiene 3 etapas de 30 puntos y 10 de bono si no hubo errores. Las escenas `Assets/Scenes/Modulo02`–`Modulo05` ya están generadas (menú **CArm Simulator → 2. Generar Escenas Módulos 2 a 5**, que las crea a partir de `Modulo01` y las añade a Build Settings después de `Modulo01`): cada una tiene sus 3 controladores en las fases 1–3 con su `MinigameConfig`, el HUD del módulo y ningún objeto del módulo 1. Si cambia un controlador, se vuelven a generar con el mismo menú. Falta, para activarlos: probarlos en el editor, regenerar el build WebGL (sección 12.5) y poner `ready: true` en el catálogo.
 * El panel del admin lista lo que falta en **Preparación del lanzamiento** (sección 10.9).
@@ -511,7 +524,7 @@ El endpoint `POST /api/progress/:moduleId` valida en el servidor la lista ordena
 * **Detección de Adelanto No Autorizado (Anti-Scrubbing):** Si el estudiante intenta saltar a una marca de tiempo superior a la observada de forma continua (+2 segundos de tolerancia), el reproductor revierte inmediatamente el cursor al tiempo máximo visto legítimamente y muestra una advertencia visual.
 * **Condición de Finalización:** El callback `onComplete` únicamente se dispara cuando el usuario ha reproducido al menos el **90%** de la duración del video de forma continua. Si la API rechaza el registro, la página lo avisa con el motivo.
 * **Tiempo mínimo en servidor (producción):** el bloqueo de adelanto ocurre en el navegador, así que la API no confía solo en él. Al primer *play*, el reproductor llama a `POST /api/progress/:moduleId/start` (queda en `video_views`). En producción, `POST /api/progress/:moduleId` de un video solo se acepta si desde ese inicio pasó el tiempo de verlo al 90 % a 2x, la velocidad máxima del reproductor, menos 5 s de margen: `⌊duración × 0,9 / 2 − 5⌋` segundos (73 s para el video 1 del módulo 1). Sin inicio registrado o antes de tiempo responde `403` con lo que falta. En desarrollo y en los tests no se aplica, para poder avanzar la malla sin esperar.
-* **Duraciones:** viven en `VIDEO_DURATION_SECONDS` de [`server/config/curriculum.js`](server/config/curriculum.js). `scripts/prepare-module-videos.ps1` las imprime listas para copiar. `null` marca un video pendiente: así lo cuenta la preparación del lanzamiento. El test E2E 19 exige que los del módulo 1 tengan duración.
+* **Duraciones:** viven en `VIDEO_DURATION_SECONDS` de [`server/config/curriculum.js`](server/config/curriculum.js). `scripts/prepare-module-videos.ps1` las imprime listas para copiar. `null` marca un video pendiente: así lo cuenta la preparación del lanzamiento. El test E2E 19 exige que los del módulo 1 tengan duración y que cada video sea coherente: con duración, su `videoSrc` apunta a `/videos/moduloN/M0N_V0k_….mp4`; sin ella, al placeholder.
 * **Retomar donde quedó** ([`server/services/videoResume.js`](server/services/videoResume.js)): el reproductor guarda la posición cada 10 s mientras se reproduce, al pausar, al terminar y al salir de la página (`POST /api/progress/:moduleId/position`, `{ position, maxWatched }`). Al volver, en cualquier dispositivo, retoma ahí (`GET`) y avisa «Retomas en 1:23, donde lo dejaste», con **Ver desde el inicio**. Si había quedado a menos de 3 s del final, empieza de nuevo.
   * Hasta dónde llegó (`maxWatched`) nunca baja. Con ese dato el bloqueo de adelanto deja moverse por lo ya visto, no más allá.
   * Solo sirve para retomar: no cuenta como visto ni reemplaza el tiempo mínimo del servidor, así que un valor inflado no sirve para saltarse el video. Por eso no exige la promoción abierta.
@@ -610,7 +623,7 @@ Cuando un minijuego tiene `ready: false`:
 La regla es una función pura, `attemptBlockReason(stepId, { production })`, que la suite 26 prueba en ambos entornos.
 
 ### Cómo incorporar el siguiente módulo (proceso repetible)
-1. **Videos:** dejar los masters `M0N_V0k_Master_<Tema>.mp4` en la carpeta de masters y ejecutar `scripts/prepare-module-videos.ps1 -Module N -SourceDir <carpeta>`.
+1. **Videos:** dejar los masters `M0N_V0k_<Tema>.mp4` (también sirve el nombre anterior, `M0N_V0k_Master_<Tema>.mp4`) en la subcarpeta del módulo (`<carpeta de masters>\M0N\`) y ejecutar `scripts/prepare-module-videos.ps1 -Module N -SourceDir <carpeta de masters>`. Al final imprime el `videoSrc` y la duración de cada video.
 2. **Malla:** los pasos del módulo ya existen (6 por módulo). Reemplazar los `null` de `VIDEO_DURATION_SECONDS` en `server/config/curriculum.js` por las duraciones que imprimió el script, y en `client/src/lib/courseConfig.js` poner títulos, descripciones y `videoSrc: '/videos/moduloN/...'`. Si hay subtítulos, agrega también `captionsSrc` con su `.vtt`.
 3. **Unity:** crear la escena del módulo en el mismo proyecto con el nombre estándar `ModuloNN` (`Assets/Scenes/Modulo02.unity`, …), añadirla a Build Settings y fijar sus fases (1..3) en `CArmUIController`/escena. Si la plataforma pide una escena que no está en el build, Unity se queda en la escena inicial y lo anota en la consola (`WebSceneRouter`).
 4. **Catálogo:** en `simulatorCatalog.js`, ajustar `scene`, `minigameId` y `title` de cada `mN_sK` y poner `ready: true`.
@@ -902,7 +915,7 @@ La plataforma sale con los 5 módulos completos, el banco oficial de preguntas, 
 
 * **En el panel:** la tarjeta **🚀 Preparación del lanzamiento** (`#launch-readiness`) muestra cada verificación y, con **Ver pendientes**, los pasos que faltan agrupados por módulo. Con todo listo queda en una línea.
 * **Al arrancar en producción:** el servidor registra un aviso (`⚠️ Preparación del lanzamiento incompleta → …`) si algo falta.
-* **Hoy faltan:** 12 videos y 12 minijuegos (módulos 2 a 5), la revisión legal de los documentos (borrador) y, en desarrollo, la configuración de producción. La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
+* **Hoy faltan:** 4 videos (`m4_v3` y los 3 del módulo 5), 12 minijuegos (módulos 2 a 5), la revisión legal de los documentos (borrador) y, en desarrollo, la configuración de producción. La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
 
 ### 10.10 Seguimiento del Avance y Ficha del Estudiante ([`server/services/progressTracking.js`](server/services/progressTracking.js))
 El servidor calcula el seguimiento con lo que ya guarda la base: `course_progress`, `simulator_attempts`, `video_views` y `exam_attempts`. Antes el panel calculaba el avance en el navegador y solo con los primeros 100 estudiantes.
@@ -1255,9 +1268,17 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
 
 * **Videos** (`client/public/videos/moduloN/`): requieren `ffmpeg` (`winget install Gyan.FFmpeg`).
   ```powershell
-  .\scripts\prepare-module-videos.ps1 -Module 1 -SourceDir "C:\Oscar\Src_arcoenc\Video\Master"
+  .\scripts\prepare-module-videos.ps1 -Module 2 -SourceDir "C:\Oscar\Src_arcoenc\Video\Master"
   ```
-  Genera H.264 1080p (~4 Mbps, CRF limitado) + AAC 160 kbps con *faststart* (el índice va al inicio y la reproducción arranca sin descargar el final). Para el módulo 1: 86,7 / 103,4 / 90,2 MB frente a 234 / 283 / 244 MB de los masters. Al final imprime las duraciones para copiarlas en `VIDEO_DURATION_SECONDS` (`server/config/curriculum.js`).
+  * **Masters:** se aceptan `M0N_V0k_<Tema>.mp4` y el nombre anterior `M0N_V0k_Master_<Tema>.mp4`. Si `-SourceDir` tiene la subcarpeta del módulo (`M01`, `M02`…), se buscan ahí. Si hay dos masters para el mismo video, el script se detiene sin generar nada.
+  * **Salida:** H.264 1080p (~4 Mbps, CRF limitado) + AAC 160 kbps con *faststart* (el índice va al inicio y la reproducción arranca sin descargar el final). Tamaños de los videos web frente a sus masters:
+    * módulo 1: 86,7 / 103,4 / 90,2 MB frente a 234 / 283 / 244 MB;
+    * módulo 2: 63,0 / 67,9 / 73,3 MB frente a 189 / 172 / 199 MB;
+    * módulo 3: 46,9 / 48,7 / 30,0 MB frente a 115 / 114 / 73 MB;
+    * módulo 4: 29,0 / 41,9 MB frente a 76 / 58 MB.
+  * **Al final** imprime el `videoSrc` de cada video (para `client/src/lib/courseConfig.js`) y su duración (para `VIDEO_DURATION_SECONDS` en `server/config/curriculum.js`).
+  * **Encoding del script:** se guarda en UTF-8 **con BOM**. Sin él, Windows PowerShell 5.1 lo lee como ANSI: los acentos salen mal y el script falla al final.
+  * **En producción:** los videos se copian a `MEDIA_DIR/videos/moduloN/` (sección 12.8); no van en la imagen ni en git.
 * **Build WebGL** (`client/public/webgl/`): abrir `Simulador_ArcoEnC_M01` (carpeta del monorepo) con **Unity 6000.6.10f1** (versión estándar del proyecto, con el módulo Web) y usar el menú **CArm → Build WebGL para ArcoC**, o por línea de comandos:
   ```powershell
   & "C:\Program Files\Unity\Hub\Editor\6000.6.10f1\Editor\Unity.exe" -batchmode -nographics -quit `
@@ -1470,10 +1491,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **167 pruebas E2E automatizadas** organizadas en **43 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **186 pruebas E2E automatizadas** organizadas en **48 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 43 suites E2E (167 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 48 suites E2E (186 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1523,7 +1544,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (167 Tests / 43 Suites)
+### Matriz de Cobertura de Pruebas (186 Tests / 48 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1547,7 +1568,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **16** | **`16-student-spaced-interaction-flow.test.js`** | **Aprendizaje Espaciado Multisesión (UI/UX):** Simulación de un estudiante real a lo largo de un período de 27 días con intervalos de 3 días por sesión, avanzando a un ritmo del ~10% por sesión (3 pasos por interacción desde la tercera sesión). En cada sesión se valida el cierre de sesión (`/api/logout`), la persistencia inmutable del progreso, los módulos aprobados y los puntos de reserva al reingresar por `/login`, la secuencialidad estricta (pasos posteriores bloqueados con candado), la finalización gradual de los módulos 1 al 5 (cada uno con sus 3 videos y una partida en cada uno de sus 3 minijuegos) y la graduación exitosa en la sesión 10 con examen aprobado y certificado generado. Incluye 7 capturas de pantalla de la experiencia visual. |
 | **17** | **`17-admin-cohorts-and-compliance.test.js`** | **Gestión de Promociones, Correo de Inducción y Estándar IES:** Matriculación de estudiantes en promociones segregadas (*Promoción 1*, *Promoción 2*, creada antes por API) sin contraseña, verificación del correo de bienvenida con enlace de activación en `email_logs` (plantilla `induction_activation`, estado `simulated` o `sent`) y del aviso con el enlace para el admin; filtrado dinámico en tiempo real por cohorte en el panel administrativo; evaluación interactiva del Modal de Estándar IES demostrando rechazo fundamentado en estudiantes en curso y otorgamiento del veredicto *"CUMPLE EL ESTÁNDAR (Aval IES)"* para estudiantes graduados (6 criterios con check verde y código SHA-256); y exportación legal en archivo CSV para auditoría ministerial e IES con UTF-8 BOM. |
 | **18** | **`18-admin-qol-and-audit-tools.test.js`** | **Herramientas de Calidad de Vida (QoL) y Auditoría Ministerial:** Descarga y validación binaria (`%PDF-`) del Acta Colectiva / Libro de Calificaciones IES con membrete formal y códigos QR; sellado y cierre criptográfico inmutable de promociones mediante hash SHA-256 (con bloqueo `409 Conflict` ante intentos de re-cierre); reenvío instantáneo de correos de inducción y guía operativa con trazabilidad forense; y detección de rezago académico (+7 días) con cálculo automático en UI y despacho de recordatorios personalizados. |
-| **19** | **`19-module1-simulator-integration.test.js`** | **Módulo 1 de punta a punta:** la malla del cliente coincide con `COURSE_STEPS` del servidor (30 pasos: 5 módulos de 3 videos + 3 minijuegos), los videos del módulo 1 tienen su duración registrada y cada minijuego tiene escena y fase en el catálogo; un minijuego pendiente responde «en desarrollo» con `canSimulate`; los videos definitivos se sirven (con sesión) con soporte de rangos y *faststart*; un minijuego aporta como máximo 50 puntos; API del simulador (secuencia, escena/fase decididas por la API, niveles 10/5/0, idempotencia, fase y tiempo incoherentes rechazados, techo de 500, finalizar exige una partida, 409 tras finalizar, un estudiante no puede usar la partida de otro); contrato del iframe con un build simulado que habla el mismo protocolo que Unity (URL de lanzamiento, mensajes de otro intento ignorados, resultado registrado y acuse `phase-ack` devuelto al simulador); y, si existe `client/public/webgl`, el build real: Unity carga en el iframe, lee el lanzamiento y procesa el acuse en C#. |
+| **19** | **`19-module1-simulator-integration.test.js`** | **Módulo 1 de punta a punta:** la malla del cliente coincide con `COURSE_STEPS` del servidor (30 pasos: 5 módulos de 3 videos + 3 minijuegos), los videos del módulo 1 tienen su duración registrada, cada video publicado (con duración) apunta a su archivo en `/videos/moduloN/` y cada pendiente al placeholder, y cada minijuego tiene escena y fase en el catálogo; un minijuego pendiente responde «en desarrollo» con `canSimulate`; todos los videos publicados se sirven (con sesión) con soporte de rangos y *faststart* (se omite si no hay ninguno generado, como en el CI, y falla si falta alguno); un minijuego aporta como máximo 50 puntos; API del simulador (secuencia, escena/fase decididas por la API, niveles 10/5/0, idempotencia, fase y tiempo incoherentes rechazados, techo de 500, finalizar exige una partida, 409 tras finalizar, un estudiante no puede usar la partida de otro); contrato del iframe con un build simulado que habla el mismo protocolo que Unity (URL de lanzamiento, mensajes de otro intento ignorados, resultado registrado y acuse `phase-ack` devuelto al simulador); y, si existe `client/public/webgl`, el build real: Unity carga en el iframe, lee el lanzamiento y procesa el acuse en C#. |
 | **20** | **`20-exam-integrity-and-proctoring.test.js`** | **Integridad del examen y proctoring en servidor:** sin intento abierto no hay preguntas, envío ni comodín (409); el set de preguntas es fijo por intento; se rechazan respuestas fuera de `a`–`d` o de otras preguntas; la calificación no revela qué respuestas fueron correctas y cierra el intento; quien ya aprobó no puede abrir otro; la página muestra el motivo real cuando la API rechaza las preguntas (curso incompleto) en lugar de caerse; con los 3 intentos agotados la página lo explica y deshabilita el botón antes de empezar, y la API responde `403` si se la llama igualmente; y, por WebSocket, la supervisión suspende sin rostro, cierra el intento en el servidor y no castiga a quien terminó con `end_exam`. |
 | **21** | **`21-content-protection-and-video-watch.test.js`** | **Contenido protegido y visualización de videos:** sin sesión, videos, build WebGL, PDF e imágenes del curso responden `401` y abrir un PDF lleva al login; con sesión se sirven con `Cache-Control: private`; el backend ya no publica las fuentes Markdown de `ArcoC/public`; el inicio de reproducción se registra una sola vez, solo para videos y respetando la secuencia; y la página lo registra al reproducir. |
 | **22** | **`22-base-platform-and-postgres-parity.test.js`** | **Bases de la plataforma y paridad PostgreSQL** (corre igual en ambos motores): `/api/health` informa motor y `schemaVersion`; el código del certificado (cabecera `X-Verification-Code`) es el que valida `/api/verify` y no cambia al volver a descargarlo; `/api/admin/cohorts` responde con totales numéricos; el estándar IES y el CSV usan las reglas vigentes (`examRules.js`, 30 pasos) y no textos fijos («45/50», «de 25»); `/api/student/me` entrega las reglas del examen y los intentos restantes sin campos sensibles; en el curso, quien reprobó ve «❌ No aprobado» con su nota y puede reintentar con los intentos restantes, quien agotó los intentos ve el examen deshabilitado, quien aprobó ve «✅ Aprobado» con su nota; y «Continuar donde quedé» abre el módulo y resalta el paso pendiente. |

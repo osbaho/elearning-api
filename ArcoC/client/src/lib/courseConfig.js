@@ -2,9 +2,12 @@
 // server/config/curriculum.js; el test e2e 19 verifica que ambas listas sean iguales.
 //
 // Cada módulo tiene 3 videos y 3 minijuegos intercalados (video → su minijuego): 30 pasos.
-// Módulo 1 (contenido definitivo): videos generados con scripts/prepare-module-videos.ps1 en
-// public/videos/modulo1/. Módulos 2–5: videos placeholder y minijuegos «en desarrollo» hasta que
-// exista su contenido (lo que falta lo muestra el panel del admin: Preparación del lanzamiento).
+// Videos publicados (módulos 1–3 y los videos 1 y 2 del módulo 4): generados con
+// scripts/prepare-module-videos.ps1 en public/videos/moduloN/. Los demás usan el placeholder hasta
+// que exista su contenido. Un videoSrc '/videos/moduloN/…' va con su duración en
+// VIDEO_DURATION_SECONDS (server/config/curriculum.js), y un placeholder con null: el test e2e 19
+// lo verifica. Los minijuegos de los módulos 2–5 siguen «en desarrollo» hasta publicarlos en el
+// simulador (lo que falta lo muestra el panel del admin: Preparación del lanzamiento).
 export const courseModules = [
   {
     id: 1,
@@ -24,11 +27,11 @@ export const courseModules = [
     title: "Módulo 2: Riesgos y Dosis",
     pdfLink: "/documents/lectura_parte2.pdf",
     items: [
-      { key: 'm2_v1', type: 'video', title: 'Video 1: Efectos Biológicos, ALARA y Límites 2026', description: 'Daño determinístico vs estocástico, tríada ALARA, límite ocular ICRP 118 (20 mSv/año) y dosimetría activa en tiempo real.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm2_v1', type: 'video', title: 'Video 1: Efectos Biológicos, ALARA y Límites 2026', description: 'Daño determinístico vs estocástico, tríada ALARA, límite ocular ICRP 118 (20 mSv/año) y dosimetría activa en tiempo real.', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo2/M02_V01_ALARA_Limites.mp4' },
       { key: 'm2_s1', type: 'interactive', title: 'Minijuego 1: Centinela Dosimétrico', description: 'Monitorea el semáforo de dosimetría activa y aplica tiempo pulsado y distancia (1/d²) para mantener las dosis bajo los límites ICRP 118.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m2_s1', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
-      { key: 'm2_v2', type: 'video', title: 'Video 2: Blindaje EPP, Control y Gestación', description: 'Atenuación del mandil (16x/4x), collarín tiroideo (-88.9%) y desinfección, grietas por doblado, embarazo (1 mSv) y telas DRF.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm2_v2', type: 'video', title: 'Video 2: Blindaje EPP, Control y Gestación', description: 'Atenuación del mandil (16x/4x), collarín tiroideo (-88.9%) y desinfección, grietas por doblado, embarazo (1 mSv) y telas DRF.', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo2/M02_V02_Blindaje_Gestacion.mp4' },
       { key: 'm2_s2', type: 'interactive', title: 'Minijuego 2: Escáner de Blindaje', description: 'Detecta mandiles fisurados en fluoroscopia, equipa doble blindaje gestacional con dosímetro abdominal y posiciona mantas DRF fuera del ROI.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m2_s2', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
-      { key: 'm2_v3', type: 'video', title: 'Video 3: Scatter, "Hug the Intensifier" y Protocolo 5-P', description: 'Dispersión 80/20/2 en el paciente, tubo abajo, regla lateral (25x torso), perímetro de 2 metros (6 pies) y aviso verbal ¡Disparo!.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm2_v3', type: 'video', title: 'Video 3: Scatter, "Hug the Intensifier" y Protocolo 5-P', description: 'Dispersión 80/20/2 en el paciente, tubo abajo, regla lateral (25x torso), perímetro de 2 metros (6 pies) y aviso verbal ¡Disparo!.', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo2/M02_V03_Scatter_Protocolo5P.mp4' },
       { key: 'm2_s3', type: 'interactive', title: 'Minijuego 3: Zona Segura 5-P', description: 'Reubica al equipo del lado del intensificador, despeja el perímetro controlado de 2 metros y completa el Checklist 5-P antes de disparar.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m2_s3', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
     ]
   },
@@ -37,11 +40,11 @@ export const courseModules = [
     title: "Módulo 3: Anatomía del Fluoroscopio",
     pdfLink: "/documents/lectura_parte3.pdf",
     items: [
-      { key: 'm3_v1', type: 'video', title: 'Video 1: Anatomía del Arco, FPD vs. II e IA', description: 'Los 4 bloques, colimación y LIH, salto del intensificador II al panel plano FPD, IA Denoising a 4–8 pps, CBCT 3D e isocentrismo.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm3_v1', type: 'video', title: 'Video 1: Anatomía del Arco, FPD vs. II e IA', description: 'Los 4 bloques, colimación y LIH, salto del intensificador II al panel plano FPD, IA Denoising a 4–8 pps, CBCT 3D e isocentrismo.', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo3/M03_V01_Anatomia_FPD_IA.mp4' },
       { key: 'm3_s1', type: 'interactive', title: 'Minijuego 1: Arquitecto del Haz', description: 'Identifica distorsiones II vs FPD, cierra el colimador iris, planifica con LIH y compensa altura en equipos no isocéntricos.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m3_s1', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
-      { key: 'm3_v2', type: 'video', title: 'Video 2: Consolas Multi-Marca, SSD y Perlas', description: 'Distancia foco-piel (SSD >= 30/20 cm), trampa del zoom (300%), modos GE/Philips/Siemens/Ziehm, Metal Mode y rejilla pediátrica.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm3_v2', type: 'video', title: 'Video 2: Consolas Multi-Marca, SSD y Perlas', description: 'Distancia foco-piel (SSD >= 30/20 cm), trampa del zoom (300%), modos GE/Philips/Siemens/Ziehm, Metal Mode y rejilla pediátrica.', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo3/M03_V02_Consolas_Exposicion.mp4' },
       { key: 'm3_s2', type: 'interactive', title: 'Minijuego 2: Maestro de Consola', description: 'Configura dosis pulsada por marca sin Modo Cine, corrige la sobrecarga ABC de separadores metálicos y retira la rejilla en pediatría.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m3_s2', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
-      { key: 'm3_v3', type: 'video', title: 'Video 3: Cinemática 8-DoF y Protocolo Verbal', description: 'Palancas por color, modelo robótico 8-DoF y algoritmo CLIK anti-colisión, protección de manos y órdenes verbales exactas (Yeo 2013).', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm3_v3', type: 'video', title: 'Video 3: Cinemática 8-DoF y Protocolo Verbal', description: 'Palancas por color, modelo robótico 8-DoF y algoritmo CLIK anti-colisión, protección de manos y órdenes verbales exactas (Yeo 2013).', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo3/M03_V03_Cinematica_ProtocoloVerbal.mp4' },
       { key: 'm3_s3', type: 'interactive', title: 'Minijuego 3: Navegador 8-DoF', description: 'Libera frenos por color sin chocar, angula el cono lejos de las manos y emite comandos verbales métricos y angulares en <= 6 disparos.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m3_s3', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
     ]
   },
@@ -50,9 +53,9 @@ export const courseModules = [
     title: "Módulo 4: Proyecciones Miembro Inferior",
     pdfLink: "/documents/lectura_parte4.pdf",
     items: [
-      { key: 'm4_v1', type: 'video', title: 'Video 1: Pelvis, Cadera y Enclavado (AO Estación 3)', description: 'Mesa de tracción y entrada a 45°, masa tisular y ABC, regla lateral del receptor, detector pegado y tornillo Centro-Centro anti cut-out.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm4_v1', type: 'video', title: 'Video 1: Pelvis, Cadera y Enclavado (AO Estación 3)', description: 'Mesa de tracción y entrada a 45°, masa tisular y ABC, regla lateral del receptor, detector pegado y tornillo Centro-Centro anti cut-out.', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo4/M04_V01_Pelvis_Cadera.mp4' },
       { key: 'm4_s1', type: 'interactive', title: 'Minijuego 1: Estación Cadera (AO 3)', description: 'Ingresa el arco a 45° en mesa de tracción, protege al equipo en axial translateral y posiciona el tornillo cefálico Centro-Centro.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m4_s1', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
-      { key: 'm4_v2', type: 'video', title: 'Video 2: Rodilla, Diáfisis y Puntería Láser (Shuler 2013)', description: 'Ortogonalidad estricta a 90°, lateral condilar rotando la pierna y evidencia clínica del láser (-39% rodilla vs 0% cadera obesa).', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
+      { key: 'm4_v2', type: 'video', title: 'Video 2: Rodilla, Diáfisis y Puntería Láser (Shuler 2013)', description: 'Ortogonalidad estricta a 90°, lateral condilar rotando la pierna y evidencia clínica del láser (-39% rodilla vs 0% cadera obesa).', icon: '🎥', iconClass: 'cyan', videoSrc: '/videos/modulo4/M04_V02_Rodilla_Laser.mp4' },
       { key: 'm4_s2', type: 'interactive', title: 'Minijuego 2: Ortogonalidad y Láser', description: 'Aplica puntería láser donde es efectiva, alinea cóndilos rotando la extremidad del paciente y valida reducción en AP y Lateral a 90°.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m4_s2', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
       { key: 'm4_v3', type: 'video', title: 'Video 3: Tobillo, Mortaja (AO Estación 4) y Control 3D', description: 'Proyección de mortaja a 15°-20° de rotación interna, sindesmosis, puntería láser (-29%) y escaneo CBCT 3D para tornillos articulares.', icon: '🎥', iconClass: 'cyan', videoSrc: process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4' },
       { key: 'm4_s3', type: 'interactive', title: 'Minijuego 3: Mortaja y Barrido 3D', description: 'Despeja la mortaja tibioperonea a 15°-20°, ejecuta un barrido CBCT 3D e identifica tornillos intraarticulares antes del cierre.', icon: '🎮', iconClass: 'green', linkHref: '/course/practice/m4_s3', linkText: 'Comenzar Minijuego', completedText: 'Minijuego Finalizado' },
