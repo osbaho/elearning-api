@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest, formatRelative } from '../../../lib/api';
+import ModalDialog from '../../../components/ModalDialog';
 
 /**
  * Vista previa del correo de refuerzo de una alerta (GET /api/admin/alerts/:id/preview) y su envío.
@@ -50,14 +51,10 @@ export default function ReinforcementPreviewModal({ entryId, onClose, onSent }) 
 
   return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
-      <div
+      <ModalDialog
         className="modal-dialog modal-dialog-large"
         id="reinforcement-preview"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="reinforcement-preview-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+       onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan" id="reinforcement-preview-title">✉️ Correo de refuerzo</h3>
@@ -105,7 +102,7 @@ export default function ReinforcementPreviewModal({ entryId, onClose, onSent }) 
             {sending ? 'Enviando...' : '✉️ Enviar'}
           </button>
         </div>
-      </div>
+      </ModalDialog>
     </div>,
     document.body
   );

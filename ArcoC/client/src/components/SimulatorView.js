@@ -584,7 +584,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                     key={idx}
                     role="button"
                     tabIndex={0}
-                    aria-label={`Ampliar: ${img.title}`}
+                    title={`Ampliar: ${img.title}`}
                     onClick={() => setSelectedImage(img)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {

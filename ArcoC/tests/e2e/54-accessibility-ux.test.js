@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { uniqueSuffix } from '../helpers/adminHelper.js';
+import { ADMIN_PASSWORD, adminSession, uniqueSuffix } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
 
@@ -42,8 +42,9 @@ test.describe('Accesibilidad y experiencia de la plataforma', () => {
     await page.goto('/course');
 
     const module1 = page.locator('.sidebar-nav-btn', { hasText: 'Módulo 1' });
-    await expect(module1).toHaveAttribute('aria-label', 'Módulo 1: 1 de 6 pasos completados');
-    await expect(module1.locator('.sidebar-nav-meta')).toHaveText('1/6');
+    // El nombre accesible contiene el texto visible (WCAG 2.5.3) y aclara el número para lectores de pantalla
+    await expect(module1).toHaveAccessibleName('Módulo 1 1/6 pasos completados');
+    await expect(module1.locator('.sidebar-nav-meta')).toContainText('1/6');
     await expect(module1).toHaveAttribute('aria-current', 'true');
 
     await expect(page.locator('main')).toHaveCount(1);
@@ -52,4 +53,65 @@ test.describe('Accesibilidad y experiencia de la plataforma', () => {
     await expect(page.locator('#step-m1_s1 [data-report-step]')).toHaveCount(1);
     await expect(page.locator('#step-m1_v2 [data-report-step]')).toHaveCount(0);
   });
+
+  test('Modales: diálogo con nombre, foco atrapado, Escape cierra y el foco vuelve al botón', async ({ page }) => {
+    const admin = await adminSession(); // fija la contraseña del admin para la prueba
+    await admin.dispose();
+    await page.addInitScript(() => localStorage.setItem('tour_completed_arco', 'true'));
+    await performLogin(page, 'admin@admin.com', ADMIN_PASSWORD, false);
+    await page.goto('/admin');
+
+    const opener = page.locator('#btn-register-student-modal');
+    await opener.click();
+    const dialog = page.getByRole('dialog', { name: /Matricular Estudiante/ });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    // El foco entra al primer campo del formulario
+    await expect(page.locator('#reg-input-name')).toBeFocused();
+
+    // 40 Tab y 40 Shift+Tab: el foco nunca sale del modal
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let i = 0; i < 40; i++) {
+        await page.keyboard.press(key);
+        expect(await dialog.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+      }
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(opener).toBeFocused();
+
+    // Un modal sin campos (bitácora): el foco va a la caja y Escape también lo cierra
+    await page.click('#btn-open-admin-actions');
+    const actions = page.getByRole('dialog', { name: /Bitácora de acciones/ });
+    await expect(actions).toBeVisible();
+    expect(await actions.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(actions).toHaveCount(0);
+    await expect(page.locator('#btn-open-admin-actions')).toBeFocused();
+  });
+
+  test('Panel del admin: buscador de promociones y botones con estado (aria-pressed)', async ({ page }) => {
+    const admin = await adminSession();
+    // Suficientes promociones para que aparezca el buscador (umbral: más de 10)
+    const tag = uniqueSuffix();
+    for (let i = 0; i < 11; i++) await admin.post('/admin/cohorts', { name: `Buscador ${tag} ${i}` });
+    await admin.dispose();
+    await performLogin(page, 'admin@admin.com', ADMIN_PASSWORD, false);
+    await page.goto('/admin');
+
+    const search = page.locator('#input-cohort-search');
+    await expect(search).toBeVisible();
+    await search.fill(`Buscador ${tag} 7`);
+    await expect(page.locator('.cohort-pill', { hasText: `Buscador ${tag} 7` })).toBeVisible();
+    await expect(page.locator('.cohort-pill', { hasText: `Buscador ${tag} 3` })).toHaveCount(0);
+
+    // Elegir una promoción la deja marcada y visible aunque cambie la búsqueda
+    await page.locator('.cohort-pill', { hasText: `Buscador ${tag} 7` }).click();
+    await expect(page.locator('.cohort-pill', { hasText: `Buscador ${tag} 7` })).toHaveAttribute('aria-pressed', 'true');
+    await search.fill('sin-coincidencias-xyz');
+    await expect(page.locator('.cohort-pill', { hasText: `Buscador ${tag} 7` })).toBeVisible();
+    await expect(page.locator('#pill-cohort-all')).toHaveAttribute('aria-pressed', 'false');
+  });
 });
+

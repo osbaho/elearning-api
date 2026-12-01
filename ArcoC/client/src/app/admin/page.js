@@ -17,6 +17,7 @@ import AlertInboxView from './_components/AlertInboxView';
 import SupportCasesButton from './_components/SupportCasesButton';
 import DailyDigestButton from './_components/DailyDigestButton';
 import { EMAIL_STATUS, accountStatus } from './_components/adminLabels';
+import ModalDialog from '../../components/ModalDialog';
 
 const EMPTY_REG_FORM = {
   name: '',
@@ -54,6 +55,8 @@ export default function AdminPage() {
   const [studentsLoadedAt, setStudentsLoadedAt] = useState(null);
   const [cohorts, setCohorts] = useState([]);
   const [selectedCohort, setSelectedCohort] = useState('all');
+  // Buscador de promociones: aparece cuando hay muchas, para que los botones no empujen todo el panel
+  const [cohortQuery, setCohortQuery] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [loading, setLoading] = useState(true);
@@ -469,6 +472,13 @@ export default function AdminPage() {
     ...cohorts.map(c => c.name),
     ...studentList.map(s => s.cohort || 'Promoción 1')
   ])).filter(Boolean);
+  const COHORT_SEARCH_THRESHOLD = 10;
+  const showCohortSearch = distinctCohorts.length > COHORT_SEARCH_THRESHOLD;
+  const normalizedCohortQuery = cohortQuery.trim().toLowerCase();
+  // La promoción seleccionada siempre queda visible, aunque no coincida con la búsqueda
+  const visibleCohorts = showCohortSearch && normalizedCohortQuery
+    ? distinctCohorts.filter((name) => name === selectedCohort || name.toLowerCase().includes(normalizedCohortQuery))
+    : distinctCohorts;
 
   const selectedCohortObj = cohorts.find(c => c.name === selectedCohort);
 
@@ -482,7 +492,15 @@ export default function AdminPage() {
             Supervisión académica, control de promociones (cohortes) y validación de estándares para convalidación ministerial e institucional.
           </p>
         </div>
-        <div className="flex gap-12 items-center flex-wrap">
+        {/* La acción principal va primero (también en el orden del teclado); en móvil, en dos columnas */}
+        <div className="flex gap-12 items-center flex-wrap admin-actions">
+          <button
+            className="btn btn-primary text-sm flex items-center gap-6 admin-actions-primary"
+            onClick={() => setIsRegisterModalOpen(true)}
+            id="btn-register-student-modal"
+          >
+            ➕ Registrar Estudiante en Promoción
+          </button>
           <Link
             href="/course"
             className="btn btn-secondary text-sm flex items-center gap-6"
@@ -536,13 +554,6 @@ export default function AdminPage() {
           >
             📥 Importar CSV
           </button>
-          <button
-            className="btn btn-primary text-sm flex items-center gap-6"
-            onClick={() => setIsRegisterModalOpen(true)}
-            id="btn-register-student-modal"
-          >
-            ➕ Registrar Estudiante en Promoción
-          </button>
         </div>
       </div>
 
@@ -579,14 +590,28 @@ export default function AdminPage() {
             <span className="text-xs font-bold uppercase tracking-wider text-secondary">
               Filtrar por Promoción:
             </span>
+            {showCohortSearch && (
+              <input
+                type="search"
+                className="input text-sm cohort-search"
+                id="input-cohort-search"
+                placeholder={`Buscar entre ${distinctCohorts.length} promociones…`}
+                aria-label="Buscar promoción"
+                value={cohortQuery}
+                onChange={(e) => setCohortQuery(e.target.value)}
+              />
+            )}
+          </div>
+          <div className={`flex items-center gap-12 flex-wrap ${showCohortSearch ? 'cohort-pills-scroll' : ''}`} role="group" aria-label="Promociones">
             <button
               className={`cohort-pill ${selectedCohort === 'all' ? 'active' : ''}`}
               onClick={() => handleCohortChange('all')}
+              aria-pressed={selectedCohort === 'all'}
               id="pill-cohort-all"
             >
               Todas las Promociones ({studentList.length})
             </button>
-            {distinctCohorts.map(cohortName => {
+            {visibleCohorts.map(cohortName => {
               const countInCohort = studentList.filter(s => (s.cohort || 'Promoción 1') === cohortName).length;
               const cObj = cohorts.find(c => c.name === cohortName);
               const isClosed = cObj?.isClosed;
@@ -595,12 +620,16 @@ export default function AdminPage() {
                   key={cohortName}
                   className={`cohort-pill ${selectedCohort === cohortName ? 'active' : ''}`}
                   onClick={() => handleCohortChange(cohortName)}
+                  aria-pressed={selectedCohort === cohortName}
                   id={`pill-cohort-${cohortName.replace(/\s+/g, '-').toLowerCase()}`}
                 >
                   {isClosed ? '🔒 ' : ''}{cohortName} ({countInCohort})
                 </button>
               );
             })}
+            {showCohortSearch && visibleCohorts.length === 0 && (
+              <span className="text-sm text-secondary" id="cohort-search-empty">Ninguna promoción coincide con «{cohortQuery}».</span>
+            )}
           </div>
 
           {/* Sello de cierre de la promoción seleccionada */}
@@ -902,7 +931,7 @@ export default function AdminPage() {
       {/* ─── MODAL 1: REGISTRAR NUEVO ESTUDIANTE EN PROMOCIÓN ─── */}
       {isRegisterModalOpen && (
         <div className="modal-backdrop" onClick={() => setIsRegisterModalOpen(false)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()}>
+          <ModalDialog className="modal-dialog" onClose={() => setIsRegisterModalOpen(false)}>
             <div className="modal-header">
               <h3 className="title-sm m-0 text-cyan">➕ Matricular Estudiante en Promoción</h3>
               <button 
@@ -920,7 +949,7 @@ export default function AdminPage() {
 
                 <div className="grid-cols-2 gap-12 mb-12">
                   <div>
-                    <label className="text-xs text-secondary font-bold block mb-4">Nombre Completo *</label>
+                    <label className="text-xs text-secondary font-bold block mb-4" htmlFor="reg-input-name">Nombre Completo *</label>
                     <input
                       type="text"
                       className="input text-sm w-full"
@@ -932,7 +961,7 @@ export default function AdminPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-secondary font-bold block mb-4">Correo Electrónico Institucional *</label>
+                    <label className="text-xs text-secondary font-bold block mb-4" htmlFor="reg-input-email">Correo Electrónico Institucional *</label>
                     <input
                       type="email"
                       className="input text-sm w-full"
@@ -947,7 +976,7 @@ export default function AdminPage() {
 
                 <div className="grid-cols-2 gap-12 mb-12">
                   <div>
-                    <label className="text-xs text-secondary font-bold block mb-4">Promoción (Cohorte) *</label>
+                    <label className="text-xs text-secondary font-bold block mb-4" htmlFor="reg-select-cohort">Promoción (Cohorte) *</label>
                     <select
                       className="input text-sm w-full"
                       value={regForm.cohort}
@@ -978,7 +1007,7 @@ export default function AdminPage() {
 
                 {regForm.cohort === 'OTRA' && (
                   <div className="mb-12">
-                    <label className="text-xs text-cyan font-bold block mb-4">Nombre de la Nueva Promoción *</label>
+                    <label className="text-xs text-cyan font-bold block mb-4" htmlFor="reg-input-custom-cohort">Nombre de la Nueva Promoción *</label>
                     <input
                       type="text"
                       className="input text-sm w-full"
@@ -992,7 +1021,7 @@ export default function AdminPage() {
 
                 <div className="grid-cols-2 gap-12 mb-12">
                   <div>
-                    <label className="text-xs text-secondary font-bold block mb-4">Documento de Identidad</label>
+                    <label className="text-xs text-secondary font-bold block mb-4" htmlFor="reg-select-id-type">Documento de Identidad</label>
                     <div className="flex gap-4">
                       <select
                         className="input text-sm w-70"
@@ -1011,11 +1040,12 @@ export default function AdminPage() {
                         value={regForm.id_number}
                         onChange={(e) => setRegForm({ ...regForm, id_number: e.target.value })}
                         id="reg-input-id-number"
+                        aria-label="Número del documento de identidad"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs text-secondary font-bold block mb-4">Institución / Hospital</label>
+                    <label className="text-xs text-secondary font-bold block mb-4" htmlFor="reg-input-institution">Institución / Hospital</label>
                     <input
                       type="text"
                       className="input text-sm w-full"
@@ -1057,14 +1087,14 @@ export default function AdminPage() {
                 </button>
               </div>
             </form>
-          </div>
+          </ModalDialog>
         </div>
       )}
 
       {/* ─── MODAL 2: VERIFICACIÓN DEL ESTÁNDAR IES / MINEDUCACIÓN ─── */}
       {complianceStudent && (
         <div className="modal-backdrop" onClick={() => setComplianceStudent(null)}>
-          <div className="modal-dialog modal-dialog-large" onClick={(e) => e.stopPropagation()}>
+          <ModalDialog className="modal-dialog modal-dialog-large" onClose={() => setComplianceStudent(null)}>
             <div className="modal-header">
               <div>
                 <h3 className="title-sm m-0 text-cyan">
@@ -1162,14 +1192,14 @@ export default function AdminPage() {
                 Cerrar Auditoría
               </button>
             </div>
-          </div>
+          </ModalDialog>
         </div>
       )}
 
       {/* ─── MODAL 3: BITÁCORA FORENSE DE CORREOS INSTITUCIONALES ─── */}
       {isEmailLogsModalOpen && (
         <div className="modal-backdrop" onClick={() => setIsEmailLogsModalOpen(false)}>
-          <div className="modal-dialog modal-dialog-large" onClick={(e) => e.stopPropagation()}>
+          <ModalDialog className="modal-dialog modal-dialog-large" onClose={() => setIsEmailLogsModalOpen(false)}>
             <div className="modal-header">
               <div>
                 <h3 className="title-sm m-0 text-cyan">✉️ Bitácora Forense de Notificaciones y Correos</h3>
@@ -1185,7 +1215,7 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <div className="modal-body overflow-auto">
+            <div className="modal-body overflow-auto" tabIndex={0}>
               {emailLogsLoading ? (
                 <div className="text-center py-32 text-secondary">Cargando registros forenses de correo...</div>
               ) : emailLogs.length > 0 ? (
@@ -1241,7 +1271,7 @@ export default function AdminPage() {
                 Cerrar
               </button>
             </div>
-          </div>
+          </ModalDialog>
         </div>
       )}
 

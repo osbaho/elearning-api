@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { apiRequest } from '../lib/api';
 import { CASE_CATEGORIES, CASE_DESCRIPTION_MIN } from '../lib/supportCases';
+import ModalDialog from './ModalDialog';
 
 /**
  * «Reportar un problema» (Fase 4): el estudiante describe lo que le pasó en un paso y se abre un
@@ -59,7 +60,7 @@ export default function ReportProblemButton({ stepId = null, category = 'other',
       </button>
       {open && createPortal(
         <div className="modal-backdrop" onClick={close}>
-          <div className="modal-dialog" id="report-problem-modal" onClick={(e) => e.stopPropagation()}>
+          <ModalDialog className="modal-dialog" id="report-problem-modal" onClose={close}>
             <div className="modal-header">
               <h3 className="title-sm m-0 text-cyan">🛟 Reportar un problema</h3>
               <button className="btn btn-secondary text-xs px-8 py-4" onClick={close} aria-label="Cerrar">✕</button>
@@ -95,7 +96,7 @@ export default function ReportProblemButton({ stepId = null, category = 'other',
                 </div>
               </form>
             )}
-          </div>
+          </ModalDialog>
         </div>,
         document.body
       )}

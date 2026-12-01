@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest, formatDateTime, formatDay } from '../../../lib/api';
 import { ALL_STEPS } from '../../../lib/courseConfig';
 import { ACTION_LABELS, ACCESS_STATE, EMAIL_STATUS, accountStatus, describeDetails, stepLabel } from './adminLabels';
+import ModalDialog from '../../../components/ModalDialog';
 
 function formFromStudent(s) {
   return {
@@ -123,7 +124,7 @@ export default function StudentManageModal({ studentId, cohorts, onClose, onChan
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-dialog modal-dialog-large" id="student-manage-modal" onClick={(e) => e.stopPropagation()}>
+      <ModalDialog className="modal-dialog modal-dialog-large" id="student-manage-modal" onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan">⚙️ Gestión del estudiante</h3>
@@ -139,7 +140,7 @@ export default function StudentManageModal({ studentId, cohorts, onClose, onChan
           <button className="btn btn-secondary text-xs px-8 py-4" onClick={onClose}>✕</button>
         </div>
 
-        <div className="modal-body overflow-auto">
+        <div className="modal-body overflow-auto" tabIndex={0}>
           {loadError && <div className="text-red text-sm">{loadError}</div>}
           {!detail && !loadError && <div className="text-secondary text-sm py-20 text-center">Cargando ficha...</div>}
 
@@ -164,7 +165,7 @@ export default function StudentManageModal({ studentId, cohorts, onClose, onChan
                   <div>
                     <label className="text-xs text-secondary font-bold block mb-4" htmlFor="manage-input-id-number">Documento</label>
                     <div className="flex gap-4">
-                      <select className="input text-sm w-70" value={form.idType} onChange={(e) => setForm({ ...form, idType: e.target.value })}>
+                      <select className="input text-sm w-70" aria-label="Tipo de documento" value={form.idType} onChange={(e) => setForm({ ...form, idType: e.target.value })}>
                         <option value="CC">CC</option>
                         <option value="CE">CE</option>
                         <option value="Pasaporte">Pas</option>
@@ -355,7 +356,7 @@ export default function StudentManageModal({ studentId, cohorts, onClose, onChan
         <div className="modal-footer">
           <button className="btn btn-secondary text-sm" onClick={onClose}>Cerrar</button>
         </div>
-      </div>
+      </ModalDialog>
     </div>
   );
 }

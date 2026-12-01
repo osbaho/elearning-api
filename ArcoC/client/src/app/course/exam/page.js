@@ -7,6 +7,12 @@ import { useAuth } from '../../../context/AuthContext';
 import ReportProblemButton from '../../../components/ReportProblemButton';
 import { useToast } from '../../../context/ToastContext';
 import useSWR from 'swr';
+import Link from 'next/link';
+import { ALL_STEPS } from '../../../lib/courseConfig';
+
+// Igual que el servidor (courseIncompleteMessage en server/routes/exam.js): el curso completo solo se exige en
+// producción; en desarrollo las pruebas llegan al examen sin recorrer los 30 pasos.
+const REQUIRES_COMPLETE_COURSE = process.env.NODE_ENV === 'production';
 
 const OPTION_KEYS = ['a', 'b', 'c', 'd'];
 const OPTION_LABEL = { a: 'A', b: 'B', c: 'C', d: 'D' };
@@ -52,6 +58,8 @@ export default function ExamPage() {
 
   const completedModules = user?.completedModules || [];
   const alreadyCompleted = completedModules.includes('exam');
+  const completedCourseSteps = ALL_STEPS.filter((key) => completedModules.includes(key)).length;
+  const courseIncomplete = REQUIRES_COMPLETE_COURSE && completedCourseSteps < ALL_STEPS.length;
 
   // Reglas vigentes del examen: las define el servidor (server/config/examRules.js → /student/me)
   const examRules = user?.exam;
@@ -442,7 +450,17 @@ export default function ExamPage() {
         <div className="exam-main">
           <h1 className="title-lg">Evaluación Final</h1>
 
-          {examSuspended ? (
+          {courseIncomplete && !examStarted ? (
+            // Antes la página ofrecía «Empezar Examen», encendía la cámara y solo entonces el servidor lo rechazaba
+            <div className="question-card" id="exam-course-incomplete" role="status">
+              <h2 className="title-sm">🔒 El examen se habilita al terminar el curso</h2>
+              <p className="text-secondary">
+                Llevas <strong>{completedCourseSteps} de {ALL_STEPS.length}</strong> pasos. Completa los videos y minijuegos
+                que faltan y vuelve: el examen quedará disponible.
+              </p>
+              <Link href="/course" className="btn btn-primary mt-12 d-inline-block">Volver al curso</Link>
+            </div>
+          ) : examSuspended ? (
             <div id="camera-error-panel" className="camera-error-card">
               <div className="camera-error-icon">🚫</div>
               <div id="camera-error-title" className="camera-error-title">EXAMEN SUSPENDIDO</div>
@@ -680,9 +698,11 @@ export default function ExamPage() {
             </div>
           )}
 
+          {/* Sin preguntas cargadas (antes de empezar) el recuadro de progreso quedaba vacío */}
+          {questions.length > 0 && (
           <div className="widget">
             <div className="widget-title">📊 Progreso</div>
-            <div className="q-nav" aria-label="Navegación de preguntas">
+            <nav className="q-nav" aria-label="Navegación de preguntas">
               {questions.map((q, idx) => (
                 // Cada cuadro lleva a su pregunta: útil para volver a las que faltan antes de enviar
                 <a
@@ -695,8 +715,9 @@ export default function ExamPage() {
                   {idx + 1}
                 </a>
               ))}
-            </div>
+            </nav>
           </div>
+          )}
 
           {isVideoCallExam ? (
           <div className="widget tour-exam" id="video-call-widget">
@@ -706,7 +727,7 @@ export default function ExamPage() {
           ) : (
           <div className="widget tour-exam">
             <div className="widget-title">🎥 Proctoring AI Biométrico</div>
-            <div className={`proctoring-widget ${!faceDetected ? 'status-error' : !isFaceMatch ? 'status-warning' : 'status-ok'}`}>
+            <div className={`proctoring-widget ${!examStarted ? '' : !faceDetected ? 'status-error' : !isFaceMatch ? 'status-warning' : 'status-ok'}`}>
               <video
                 ref={videoRef}
                 autoPlay
@@ -716,8 +737,11 @@ export default function ExamPage() {
               />
               <div className="proctoring-overlay">
                 <div className="proctoring-status flex-center-gap">
-                  <div className={`status-dot ${isMockMode ? 'dot-amber' : (!faceDetected ? 'dot-red' : (!isFaceMatch ? 'dot-amber' : 'dot-green'))}`} />
-                  {isMockMode ? (
+                  <div className={`status-dot ${!examStarted ? 'dot-idle' : isMockMode ? 'dot-amber' : (!faceDetected ? 'dot-red' : (!isFaceMatch ? 'dot-amber' : 'dot-green'))}`} />
+                  {/* Antes de empezar la cámara está apagada: decía «Identidad Verificada» sin haber verificado nada */}
+                  {!examStarted ? (
+                    <span className="text-secondary text-xs font-bold" id="proctoring-idle">Cámara apagada: se enciende al empezar</span>
+                  ) : isMockMode ? (
                     <span className="text-amber text-xs font-bold">Sin cámara (modo dev)</span>
                   ) : webcamError ? (
                     <span className="text-red text-xs font-bold">Error de cámara</span>

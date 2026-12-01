@@ -131,15 +131,27 @@ export default function Course() {
     }
   };
 
+  // Recorrido guiado de bienvenida: solo estudiantes que no lo han visto (nunca en modo revisión).
+  // Con el aviso de renovación de la autorización abierto (Fase 7), espera a que acepte.
+  // Depende de un booleano y no del objeto `user`: cada refresco de la sesión crea un objeto nuevo,
+  // y antes eso cancelaba el recorrido antes de mostrarse y lo marcaba como visto (nunca aparecía).
+  const tourEligible = Boolean(user) && user.role !== 'admin' && user.consent?.upToDate !== false;
+  const passScoreRef = useRef(passScore);
   useEffect(() => {
-    // Only run the tour if the user is fully loaded and hasn't seen it yet (nunca en modo revisión).
-    // Con el aviso de renovación de la autorización abierto (Fase 7), el recorrido espera a que acepte.
-    if (user && user.role !== 'admin' && user.consent?.upToDate !== false &&
-        !localStorage.getItem('tour_completed_arco') && !tourInitialized.current) {
+    passScoreRef.current = passScore;
+  }, [passScore]);
+
+  useEffect(() => {
+    if (tourEligible && !localStorage.getItem('tour_completed_arco') && !tourInitialized.current) {
       tourInitialized.current = true;
+      // Al desmontar la página (navegar a otra) el recorrido se cierra sin marcarse como visto
+      let unmounting = false;
+      let started = false;
       const driverObj = driver({
         showProgress: true,
-        animate: true,
+        progressText: 'Paso {{current}} de {{total}}',
+        // Sin animación para quien pide menos movimiento
+        animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         doneBtnText: '¡Entendido!',
         nextBtnText: 'Siguiente ▶',
         prevBtnText: '◀ Anterior',
@@ -172,32 +184,46 @@ export default function Course() {
             }
           },
           {
-            element: '.tour-exam',
+            // El botón del examen en la barra lateral: la tarjeta del examen no está en pantalla al empezar
+            // (antes el paso apuntaba a ella y el globo quedaba flotando sin señalar nada)
+            element: '.sidebar-nav-exam',
             popover: {
               title: 'El Gran Reto 🏆',
-              description: `Al completar todos los módulos, se desbloqueará el Examen Final. Necesitas un ${passScore}% para aprobar. Y cuidado... la IA vigilará tu rostro (Proctoring). ¡Buena suerte!`,
-              side: 'top',
-              align: 'center'
+              description: `Al completar todos los módulos se desbloquea el Examen Final. Necesitas un ${passScoreRef.current}% para aprobar, y el examen es supervisado. ¡Buena suerte!`,
+              side: 'right',
+              align: 'start'
             }
           }
         ],
+        // driver.js marca el elemento resaltado con aria-expanded/aria-haspopup/aria-controls, que no valen
+        // en un div sin rol (WCAG 4.1.2): el popover ya es su propio diálogo, así que se quitan
+        onHighlighted: (element) => {
+          element?.removeAttribute('aria-expanded');
+          element?.removeAttribute('aria-haspopup');
+          element?.removeAttribute('aria-controls');
+        },
         onDestroyStarted: () => {
-          localStorage.setItem('tour_completed_arco', 'true');
+          if (!unmounting) localStorage.setItem('tour_completed_arco', 'true');
           driverObj.destroy();
         }
       });
-      
-      // Add slight delay to ensure DOM is fully rendered
+
+      // Pequeña espera para que el DOM esté pintado
       const tourTimer = setTimeout(() => {
+        started = true;
         driverObj.drive();
       }, 500);
 
       return () => {
         clearTimeout(tourTimer);
-        driverObj.destroy();
+        unmounting = true;
+        if (started) driverObj.destroy();
+        // Si no llegó a mostrarse, que pueda arrancar en el próximo montaje
+        else tourInitialized.current = false;
       };
     }
-  }, [user, passScore]);
+    return undefined;
+  }, [tourEligible]);
 
   if (loading) return <div className="container py-20 text-center">Cargando...</div>;
   if (!user) return (
@@ -280,14 +306,13 @@ export default function Course() {
                   onClick={() => setSelectedModuleId(mod.id)}
                   className={`sidebar-nav-btn ${activeModuleId === mod.id ? 'active' : ''}`}
                   aria-current={activeModuleId === mod.id ? 'true' : undefined}
-                  aria-label={isPreview
-                    ? undefined
-                    : `${mod.title.split(':')[0]}: ${doneInModule} de ${mod.items.length} pasos completados`}
                 >
                   {mod.title.split(':')[0]}
+                  {/* El nombre accesible incluye el texto visible («Módulo 1 1/6») y lo aclara para lectores de pantalla */}
                   {!isPreview && (
-                    <span className={`sidebar-nav-meta ${moduleDone ? 'is-done' : ''}`} aria-hidden="true">
+                    <span className={`sidebar-nav-meta ${moduleDone ? 'is-done' : ''}`}>
                       {moduleDone ? '✓' : `${doneInModule}/${mod.items.length}`}
+                      <span className="sr-only">{moduleDone ? ' completado' : ' pasos completados'}</span>
                     </span>
                   )}
                 </button>

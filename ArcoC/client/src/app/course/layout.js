@@ -30,12 +30,12 @@ export default function CourseLayout({ children }) {
             {!isAdmin && user && <NotificationsBell />}
             <button onClick={logout} className="btn-logout" aria-label="Cerrar sesión">Cerrar sesión</button>
             {isAdmin ? (
-              <Link href="/admin" id="nav-back-admin" className="nav-points" aria-label="Volver al panel del administrador">
-                ⚙️ Panel admin
+              <Link href="/admin" id="nav-back-admin" className="nav-points">
+                <span aria-hidden="true">⚙️</span> Volver al panel
               </Link>
             ) : (
-              <Link href="/course/progreso#progress-points" id="nav-points-display" className="nav-points" aria-label="Puntos de reserva: ver el historial">
-                {user?.reservePoints || 0} Pts
+              <Link href="/course/progreso#progress-points" id="nav-points-display" className="nav-points" title="Puntos de Reserva: ver el historial">
+                {user?.reservePoints || 0} Pts<span className="sr-only"> de reserva: ver el historial</span>
               </Link>
             )}
           </nav>

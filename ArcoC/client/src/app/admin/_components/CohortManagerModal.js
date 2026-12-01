@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { apiRequest, formatDay } from '../../../lib/api';
 import { ACCESS_STATE } from './adminLabels';
+import ModalDialog from '../../../components/ModalDialog';
 
 const EMPTY_FORM = { name: '', startsOn: '', endsOn: '', description: '' };
 
@@ -49,7 +50,7 @@ export default function CohortManagerModal({ cohorts, onClose, onChanged, addToa
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-dialog modal-dialog-large" id="cohort-manager-modal" onClick={(e) => e.stopPropagation()}>
+      <ModalDialog className="modal-dialog modal-dialog-large" id="cohort-manager-modal" onClose={onClose}>
         <div className="modal-header">
           <div>
             <h3 className="title-sm m-0 text-cyan">🗂️ Promociones</h3>
@@ -61,7 +62,7 @@ export default function CohortManagerModal({ cohorts, onClose, onChanged, addToa
           <button className="btn btn-secondary text-xs px-8 py-4" onClick={onClose}>✕</button>
         </div>
 
-        <div className="modal-body overflow-auto">
+        <div className="modal-body overflow-auto" tabIndex={0}>
           <table className="admin-table text-xs">
             <thead>
               <tr>
@@ -174,7 +175,7 @@ export default function CohortManagerModal({ cohorts, onClose, onChanged, addToa
         <div className="modal-footer">
           <button className="btn btn-secondary text-sm" onClick={onClose}>Cerrar</button>
         </div>
-      </div>
+      </ModalDialog>
     </div>
   );
 }

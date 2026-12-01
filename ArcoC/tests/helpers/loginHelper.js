@@ -1,4 +1,13 @@
-export async function performLogin(page, email = 'student@test.com', password = 'student123', reset = true) {
+/**
+ * Inicia sesión por el formulario. El recorrido guiado de bienvenida del curso queda marcado como visto
+ * (su capa bloquea los clics); las pruebas que lo revisan pasan { showTour: true }.
+ */
+export async function performLogin(page, email = 'student@test.com', password = 'student123', reset = true, { showTour = false } = {}) {
+  if (!showTour) {
+    await page.addInitScript(() => {
+      if (window.top === window) localStorage.setItem('tour_completed_arco', 'true');
+    });
+  }
   if (reset) {
     try {
       await page.request.post('http://localhost:5000/api/test-reset', {
