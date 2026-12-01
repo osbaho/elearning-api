@@ -9,7 +9,7 @@ const DAY = 86400000;
 const inDays = (days) => new Date(Date.now() + days * DAY).toISOString();
 
 async function resetStudent(ctx, email, data) {
-  const res = await ctx.post(`${API}/test-reset`, { data: { email, password: 'Retencion2026!', ...data } });
+  const res = await ctx.post(`${API}/test-reset`, { data: { email, ...data } });
   return (await res.json()).studentId;
 }
 
