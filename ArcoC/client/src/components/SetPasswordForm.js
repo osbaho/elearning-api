@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
+import PasswordInput from './PasswordInput';
 
 const COPY = {
   activation: {
@@ -111,13 +112,13 @@ export default function SetPasswordForm({ token, purpose }) {
           {error && <div id="set-password-error" className="alert-error mb-16" role="alert">{error}</div>}
           <div className="form-group">
             <label className="form-label" htmlFor="new-password">Nueva contraseña</label>
-            <input className="form-input" type="password" id="new-password" autoComplete="new-password" required
+            <PasswordInput id="new-password" autoComplete="new-password" required aria-describedby="new-password-hint"
               value={password} onChange={(e) => setPassword(e.target.value)} />
-            <div className="text-xs text-muted mt-4">Mínimo 8 caracteres, con letras y números.</div>
+            <div id="new-password-hint" className="text-xs text-muted mt-4">Mínimo 8 caracteres, con letras y números.</div>
           </div>
           <div className="form-group mb-24">
             <label className="form-label" htmlFor="confirm-password">Repite la contraseña</label>
-            <input className="form-input" type="password" id="confirm-password" autoComplete="new-password" required
+            <PasswordInput id="confirm-password" autoComplete="new-password" required
               value={confirm} onChange={(e) => setConfirm(e.target.value)} />
           </div>
           <button type="submit" id="btn-set-password" className="btn btn-primary w-full" disabled={saving}>

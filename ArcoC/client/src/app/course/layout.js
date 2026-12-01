@@ -42,7 +42,7 @@ export default function CourseLayout({ children }) {
         </div>
       </header>
 
-      <main>
+      <main id="contenido" tabIndex={-1}>
         {children}
       </main>
 

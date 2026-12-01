@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import SiteFooter from '../../components/SiteFooter';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function Login() {
   const router = useRouter();
@@ -67,7 +68,7 @@ export default function Login() {
         </div>
       </header>
 
-      <main className="login-main">
+      <main id="contenido" tabIndex={-1} className="login-main">
         <div className="login-card">
           <h1 className="login-title">Iniciar Sesión</h1>
 
@@ -98,16 +99,14 @@ export default function Login() {
 
             <div className="form-group mb-24">
               <label className="form-label" htmlFor="password">Contraseña</label>
-              <input
-                className="form-input"
-                type="password"
+              <PasswordInput
                 id="password"
                 name="password"
                 required
                 autoComplete="current-password"
-                placeholder="••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                aria-describedby={error ? 'login-error' : undefined}
               />
             </div>
 
@@ -122,7 +121,8 @@ export default function Login() {
           </div>
 
           <p className="text-secondary mt-16 text-center text-sm">
-            Si estás interesado en acceder, contacta con nosotros.
+            ¿Aún no tienes cuenta? Tu institución te inscribe en el curso.{' '}
+            <Link href="/#contact">Solicitar información</Link>
           </p>
         </div>
       </main>

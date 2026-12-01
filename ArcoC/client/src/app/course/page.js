@@ -270,21 +270,37 @@ export default function Course() {
         <aside className="bg-dark-light border-cyan-transparent radius-lg p-20 course-sidebar">
           <h3 className="sidebar-title">Módulos</h3>
           <div className="course-sidebar-nav">
-            {courseModules.map((mod) => (
-              <button
-                key={mod.id}
-                onClick={() => setSelectedModuleId(mod.id)}
-                className={`sidebar-nav-btn ${activeModuleId === mod.id ? 'active' : ''}`}
-              >
-                {mod.title.split(':')[0]}
-              </button>
-            ))}
+            {courseModules.map((mod) => {
+              // Avance del módulo a la vista: el estudiante sabe dónde va sin abrir cada uno
+              const doneInModule = mod.items.filter((item) => completedModules.includes(item.key)).length;
+              const moduleDone = doneInModule === mod.items.length;
+              return (
+                <button
+                  key={mod.id}
+                  onClick={() => setSelectedModuleId(mod.id)}
+                  className={`sidebar-nav-btn ${activeModuleId === mod.id ? 'active' : ''}`}
+                  aria-current={activeModuleId === mod.id ? 'true' : undefined}
+                  aria-label={isPreview
+                    ? undefined
+                    : `${mod.title.split(':')[0]}: ${doneInModule} de ${mod.items.length} pasos completados`}
+                >
+                  {mod.title.split(':')[0]}
+                  {!isPreview && (
+                    <span className={`sidebar-nav-meta ${moduleDone ? 'is-done' : ''}`} aria-hidden="true">
+                      {moduleDone ? '✓' : `${doneInModule}/${mod.items.length}`}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
             
             <div className="mt-8 pt-8">
               <button 
                 onClick={() => setSelectedModuleId('exam')}
                 className={`sidebar-nav-btn sidebar-nav-exam ${activeModuleId === 'exam' ? 'active' : ''}`}
+                aria-current={activeModuleId === 'exam' ? 'true' : undefined}
                 disabled={examLocked}
+                title={examLocked ? 'Se habilita al completar los 30 pasos del curso' : undefined}
               >
                 🏆 Examen Final
               </button>
@@ -309,7 +325,7 @@ export default function Course() {
         </aside>
 
         {/* Contenido (El scroll se maneja con la página principal) */}
-        <main className="course-main-content">
+        <div className="course-main-content">
           {user?.access?.state === 'closed' && (
             <div className="card mb-24 access-banner" id="access-closed-banner" role="status">
               <strong>🔒 Tu promoción cerró{user.access.endsOn ? ` el ${user.access.endsOn.split('-').reverse().join('/')}` : ''}.</strong>
@@ -434,7 +450,7 @@ export default function Course() {
               </div>
             </div>
           )}
-        </main>
+        </div>
       </section>
     </>
   );

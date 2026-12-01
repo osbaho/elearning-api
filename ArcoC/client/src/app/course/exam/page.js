@@ -439,7 +439,7 @@ export default function ExamPage() {
   return (
     <div className="container py-course">
       <div className="exam-layout">
-        <main className="exam-main">
+        <div className="exam-main">
           <h1 className="title-lg">Evaluación Final</h1>
 
           {examSuspended ? (
@@ -582,7 +582,7 @@ export default function ExamPage() {
                       const eliminated = eliminatedOptions[q.id] || [];
                       const selected = answers[q.id];
                       return (
-                        <div key={q.id} className="question-card">
+                        <div key={q.id} id={`question-${idx + 1}`} className="question-card">
                           {/* Question header with wildcard button */}
                           <div className="question-number">
                             Pregunta {idx + 1}
@@ -662,7 +662,7 @@ export default function ExamPage() {
               )}
             </>
           )}
-        </main>
+        </div>
 
         {/* ── Proctoring sidebar ─────────────────────────────────────────── */}
         <aside className="exam-sidebar" aria-label="Panel de monitoreo">
@@ -684,14 +684,16 @@ export default function ExamPage() {
             <div className="widget-title">📊 Progreso</div>
             <div className="q-nav" aria-label="Navegación de preguntas">
               {questions.map((q, idx) => (
-                <div
+                // Cada cuadro lleva a su pregunta: útil para volver a las que faltan antes de enviar
+                <a
                   key={q.id}
+                  href={`#question-${idx + 1}`}
                   className={`q-dot${answers[q.id] ? ' answered' : ''}`}
                   title={`Pregunta ${idx + 1}${answers[q.id] ? ' ✓' : ''}`}
-                  aria-label={`Pregunta ${idx + 1}${answers[q.id] ? ', respondida' : ', pendiente'}`}
+                  aria-label={`Ir a la pregunta ${idx + 1}${answers[q.id] ? ', respondida' : ', pendiente'}`}
                 >
                   {idx + 1}
-                </div>
+                </a>
               ))}
             </div>
           </div>

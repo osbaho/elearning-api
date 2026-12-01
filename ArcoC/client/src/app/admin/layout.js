@@ -18,7 +18,7 @@ export default function AdminLayout({ children }) {
           </nav>
         </div>
       </header>
-      <main>
+      <main id="contenido" tabIndex={-1}>
         {children}
       </main>
     </ProtectedRoute>
