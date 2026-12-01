@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { io } from 'socket.io-client';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
 import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
 
@@ -137,7 +138,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     expect((await emptyIdRes.json()).error).toContain('número de identificación');
   });
 
-  test('Biometric descriptor endpoint decrypts AES-256-GCM properly and matches original vector', async ({ page }) => {
+  test('El vector registrado no sale del servidor: el latido se compara con él (S-01)', async ({ page }) => {
     await performLogin(page, 'student@test.com', 'student123', true);
 
     const testVector = Array(128).fill(0).map((_, i) => Math.sin(i));
@@ -154,15 +155,28 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     });
     expect(submitRes.status()).toBe(200);
 
-    // Consultar el endpoint seguro /api/student/descriptor
-    const fetchDescRes = await page.request.get('http://localhost:5000/api/student/descriptor');
-    expect(fetchDescRes.status()).toBe(200);
-    const { descriptor } = await fetchDescRes.json();
+    // El endpoint que entregaba el vector registrado al navegador ya no existe
+    expect((await page.request.get('http://localhost:5000/api/student/descriptor')).status()).toBe(404);
 
-    expect(descriptor).toHaveLength(128);
-    // Comparar valores numéricos flotantes con precisión
-    for (let i = 0; i < 128; i++) {
-      expect(descriptor[i]).toBeCloseTo(testVector[i], 4);
+    // El servidor descifra el vector guardado (AES-256-GCM) y lo compara con el que envía la cámara
+    const token = (await page.context().cookies()).find((c) => c.name === 'token')?.value;
+    const socket = io('http://localhost:5000', { transports: ['websocket'], forceNew: true, extraHeaders: { Cookie: `token=${token}` } });
+    try {
+      await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
+      socket.emit('start_exam');
+      const beat = (payload) => socket.timeout(5000).emitWithAck('proctoring_heartbeat', payload);
+      // El mismo rostro (con un ruido menor que el umbral) coincide
+      expect((await beat({ faceDetected: true, descriptor: testVector.map((v) => v + 0.01) })).match).toBe(true);
+      // Otro rostro no coincide, aunque el cliente declare que sí
+      const other = Array(128).fill(0).map((_, i) => Math.cos(i));
+      expect((await beat({ faceDetected: true, descriptor: other, isMatch: true })).match).toBe(false);
+      // Un vector mal formado no coincide
+      expect((await beat({ faceDetected: true, descriptor: [1, 2, 3] })).match).toBe(false);
+      // Sin rostro no hay comparación
+      expect((await beat({ faceDetected: false, descriptor: testVector })).match).toBe(null);
+    } finally {
+      socket.emit('end_exam');
+      socket.disconnect();
     }
   });
 

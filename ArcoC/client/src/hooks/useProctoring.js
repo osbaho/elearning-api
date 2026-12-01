@@ -3,9 +3,9 @@ import { io } from 'socket.io-client';
 import { loadFaceApi } from '../lib/faceApi';
 import { frameRoute } from '../lib/proctoringFrames';
 
-// Si el servidor no entrega el descriptor facial a tiempo, el examen arranca sin comparación de
-// identidad en lugar de quedarse esperando.
-const DESCRIPTOR_TIMEOUT_MS = 8000;
+// Identidad (S-01, 2026-12-01): el navegador detecta el rostro y calcula el vector facial del cuadro
+// actual; el servidor lo compara con el registrado, que ya no se envía al navegador. La respuesta
+// del latido ({ match }) actualiza el aviso de identidad en pantalla.
 
 export function useProctoring() {
   const videoRef = useRef(null);
@@ -22,7 +22,6 @@ export function useProctoring() {
   const examSuspendedRef = useRef(false);
 
   // Use refs for flags that must be stable across re-renders (A-09)
-  const registeredDescriptorRef = useRef(null); // Loaded from API endpoint (I-04)
   const workerRef = useRef(null);
   const isWorkerReadyRef = useRef(false);
   // Momento en que se envió al worker el cuadro que aún no responde (null = libre)
@@ -37,16 +36,20 @@ export function useProctoring() {
   // Último estado enviado: confirmSupervision lo reenvía al abrir el intento
   const lastBeatRef = useRef(null);
 
-  const sendHeartbeat = useCallback((faceDetected, isMatch) => {
+  // payload: { faceDetected, descriptor } (vector del cuadro actual o null). La cámara simulada de
+  // desarrollo envía { faceDetected, isMatch }, que solo acepta el backend de la suite E2E.
+  const sendHeartbeat = useCallback((payload) => {
     const socket = socketRef.current;
     if (!socket || examSuspendedRef.current) return;
-    lastBeatRef.current = { faceDetected, isMatch };
+    lastBeatRef.current = payload;
     if (!serverSessionRef.current) {
       socket.emit('start_exam');
       serverSessionRef.current = true;
     }
-    // isMatch null = sin descriptor registrado para comparar: el servidor no penaliza la identidad
-    socket.emit('proctoring_heartbeat', { faceDetected, isMatch });
+    socket.emit('proctoring_heartbeat', payload, (res) => {
+      // match null: sin vector registrado o sin rostro; solo false marca otra identidad
+      if (res && payload.faceDetected) setIsFaceMatch(res.match !== false);
+    });
   }, []);
 
   // Initialize socket connection
@@ -137,28 +140,6 @@ export function useProctoring() {
 
   // Start webcam and detection loop
   const startProctoring = useCallback(async () => {
-    // I-04: Load face descriptor from protected API endpoint (not from user state which strips it)
-    if (!registeredDescriptorRef.current) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), DESCRIPTOR_TIMEOUT_MS);
-      try {
-        const resp = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/student/descriptor`, {
-          credentials: 'include',
-          signal: controller.signal
-        });
-        if (resp.ok) {
-          const { descriptor } = await resp.json();
-          registeredDescriptorRef.current = new Float32Array(descriptor);
-        } else {
-          console.warn('Face descriptor not available; biometric match disabled.');
-        }
-      } catch (e) {
-        console.warn('Could not fetch face descriptor:', e.message);
-      } finally {
-        clearTimeout(timer);
-      }
-    }
-
     // Inicializar Web Worker para inferencia biométrica en segundo plano
     if (typeof window !== 'undefined' && typeof Worker !== 'undefined' && !workerRef.current) {
       try {
@@ -166,7 +147,7 @@ export function useProctoring() {
         workerRef.current = worker;
 
         worker.onmessage = (event) => {
-          const { type, hasFace, match, error } = event.data || {};
+          const { type, hasFace, descriptor, error } = event.data || {};
           if (type === 'INIT_SUCCESS') {
             isWorkerReadyRef.current = true;
             setIsModelLoaded(true);
@@ -176,11 +157,9 @@ export function useProctoring() {
           } else if (type === 'FRAME_PROCESSED') {
             workerBusySinceRef.current = null;
             const detected = !!hasFace;
-            // Sin descriptor registrado no hay con qué comparar: identidad "no evaluable" (null)
-            const matched = registeredDescriptorRef.current ? !!match : null;
             setFaceDetected(detected);
-            setIsFaceMatch(detected ? matched !== false : false);
-            sendHeartbeat(detected, detected ? matched : null);
+            if (!detected) setIsFaceMatch(false);
+            sendHeartbeat({ faceDetected: detected, descriptor: detected && Array.isArray(descriptor) ? descriptor : null });
           }
         };
 
@@ -192,10 +171,7 @@ export function useProctoring() {
 
         worker.postMessage({
           type: 'INIT',
-          payload: {
-            modelUri: '/models',
-            registeredDescriptor: registeredDescriptorRef.current ? Array.from(registeredDescriptorRef.current) : null
-          }
+          payload: { modelUri: '/models' }
         });
       } catch (err) {
         console.warn('[Proctoring Worker] Could not instantiate Web Worker:', err);
@@ -207,7 +183,7 @@ export function useProctoring() {
       setFaceDetected(true);
       setIsFaceMatch(true);
 
-      heartbeatInterval.current = setInterval(() => sendHeartbeat(true, true), 3000);
+      heartbeatInterval.current = setInterval(() => sendHeartbeat({ faceDetected: true, isMatch: true }), 3000);
       return true;
     }
 
@@ -280,23 +256,9 @@ export function useProctoring() {
                                              .withFaceDescriptor();
 
               const hasFace = !!detection;
-              // Sin descriptor registrado no hay con qué comparar: identidad "no evaluable" (null)
-              let match = registeredDescriptorRef.current ? false : null;
-
-              // I-04: Use descriptor fetched from API endpoint (via registeredDescriptorRef)
-              if (hasFace && registeredDescriptorRef.current) {
-                 try {
-                    const distance = faceapi.euclideanDistance(detection.descriptor, registeredDescriptorRef.current);
-                    // Distance < 0.6 is generally considered a match
-                    match = distance < 0.6;
-                 } catch(e) {
-                    console.error('Error comparing faces', e);
-                 }
-              }
-
               setFaceDetected(hasFace);
-              setIsFaceMatch(hasFace ? match !== false : false);
-              sendHeartbeat(hasFace, hasFace ? match : null);
+              if (!hasFace) setIsFaceMatch(false);
+              sendHeartbeat({ faceDetected: hasFace, descriptor: hasFace ? Array.from(detection.descriptor) : null });
             }
           } catch (detErr) {
             console.error('Main thread detection error:', detErr);
@@ -324,7 +286,7 @@ export function useProctoring() {
   // supervisión desde el inicio. Los latidos anteriores no se guardan porque aún no había intento.
   const confirmSupervision = useCallback(() => {
     const last = lastBeatRef.current || (DEV_MOCK_CAMERA ? { faceDetected: true, isMatch: true } : null);
-    if (last) sendHeartbeat(last.faceDetected, last.isMatch);
+    if (last) sendHeartbeat(last);
   }, [DEV_MOCK_CAMERA, sendHeartbeat]);
 
   const stopProctoring = useCallback(() => {

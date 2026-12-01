@@ -137,7 +137,8 @@ Los riesgos principales no son de inyección sino de **integridad académica y d
 - `/submit-exam` solo califica con latidos desde el inicio hasta el envío y sin huecos de más de 60 s. Si no, responde `409 PROCTORING_MISSING` o `PROCTORING_GAP`, deja el intento `unsupervised` y registra la incidencia.
 - Emitir `end_exam` ya no sirve para evadir la supervisión.
 - La calificación revisa el intento dentro de una transacción con bloqueo (esto también resuelve A-04).
-- **Límite conocido:** la detección facial sigue en el navegador, así que un cliente modificado puede fingir los latidos. Cerrarlo requiere verificar en el servidor (recomendación 3).
+- **Comparación de identidad en el servidor (2026-12-01):** el navegador ya no recibe el vector facial registrado (`GET /api/student/descriptor` se retiró) ni decide si coincide. Envía en cada latido el vector del cuadro actual y el servidor lo compara con el registrado (`evaluateHeartbeat` en `server/services/proctoring.js`, umbral 0,6). Declarar `isMatch: true` ya no sirve.
+- **Límite que queda:** un cliente modificado podría enviar un vector fabricado a partir de una foto del estudiante. Cerrarlo del todo exigiría instantáneas revisables por una persona (recomendación 3), que guardarían fotos: se descartó por ahora para no tratar más datos sensibles.
 
 **Dónde:**
 - `server.js:314-359`: el monitor en memoria y los eventos `start_exam`, `proctoring_heartbeat` y `end_exam`.

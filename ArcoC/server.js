@@ -35,7 +35,9 @@ import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/s
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
-import { PROCTORING_PERSIST_EVERY_MS, recordProctoringBeat } from './server/services/proctoring.js';
+import {
+  PROCTORING_PERSIST_EVERY_MS, recordProctoringBeat, loadReferenceDescriptor, evaluateHeartbeat,
+} from './server/services/proctoring.js';
 import { hasValidTestSecret, testEndpointsEnabled, unsafeRuntimeConfig } from './server/config/testEndpoints.js';
 import { productionConfigProblems } from './server/config/productionConfig.js';
 
@@ -364,12 +366,14 @@ io.on('connection', (socket) => {
   const authenticatedStudentId = socket.user?.id;
 
   socket.on('start_exam', () => {
-    activeExams.set(socket.id, { 
-      studentId: authenticatedStudentId, 
+    activeExams.set(socket.id, {
+      studentId: authenticatedStudentId,
       lastHeartbeat: Date.now(),
       faceDetected: true,
       isMatch: true,
-      violationCount: 0
+      violationCount: 0,
+      // Vector facial registrado: se compara en el servidor y nunca se envía al navegador
+      reference: authenticatedStudentId ? loadReferenceDescriptor(authenticatedStudentId) : Promise.resolve(null),
     });
     if (process.env.NODE_ENV !== 'production') {
       console.log(`📝 Exam started for student ${authenticatedStudentId} on socket ${socket.id}`);
@@ -380,31 +384,35 @@ io.on('connection', (socket) => {
   // intento abierto (la cámara arranca antes de /start-exam) se reintenta en cada latido.
   let lastPersistedBeatMs = 0;
 
-  socket.on('proctoring_heartbeat', (payload, ack) => {
-    const { faceDetected, isMatch } = payload && typeof payload === 'object' ? payload : {};
+  socket.on('proctoring_heartbeat', async (payload, ack) => {
     const now = Date.now();
     const session = activeExams.get(socket.id);
-    if (session) {
+    // match: lo que decidió el servidor (true/false, o null si no hubo con qué comparar)
+    const done = (recorded, match = null) => { if (typeof ack === 'function') ack({ recorded, match }); };
+    if (!session) return done(false);
+    const reference = await session.reference;
+    // La identidad la decide el servidor (S-01): el navegador solo envía el vector del cuadro actual
+    const { faceDetected, isMatch } = evaluateHeartbeat(payload, reference, { allowDeclaredMatch: testEndpointsEnabled() });
+    if (activeExams.get(socket.id) === session) {
       session.lastHeartbeat = now;
-      session.faceDetected = !!faceDetected;
-      // null/undefined: el cliente no pudo evaluar la identidad (sin descriptor registrado) → no penaliza
-      session.isMatch = isMatch === undefined || isMatch === null ? true : !!isMatch;
+      session.faceDetected = faceDetected;
+      // null: sin vector registrado no hay con qué comparar → no penaliza la identidad
+      session.isMatch = isMatch !== false;
     }
     // Solo cuenta como supervisión un latido con rostro y sin discrepancia de identidad, dentro de
     // la sesión de supervisión abierta con 'start_exam'
-    const supervised = !!session && !!faceDetected && isMatch !== false;
-    const done = (recorded) => { if (typeof ack === 'function') ack({ recorded }); };
+    const supervised = faceDetected && isMatch !== false;
     if (!supervised || !authenticatedStudentId || now - lastPersistedBeatMs < PROCTORING_PERSIST_EVERY_MS) {
-      return done(false);
+      return done(false, isMatch);
     }
     recordProctoringBeat(authenticatedStudentId, now)
       .then((recorded) => {
         if (recorded) lastPersistedBeatMs = now;
-        done(recorded);
+        done(recorded, isMatch);
       })
       .catch((err) => {
         console.error('Error registrando el latido de supervisión:', err.message);
-        done(false);
+        done(false, isMatch);
       });
   });
 

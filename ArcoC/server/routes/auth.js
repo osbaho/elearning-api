@@ -5,7 +5,7 @@ import { get, all, run, withTransaction, getPgPool } from '../config/db.js';
 import { authenticateToken, validateSession } from '../middleware/auth.js';
 import { forgetMediaSessions } from './mediaAccess.js';
 import { loginLimiter, accountRecoveryLimiter } from '../middleware/rateLimiter.js';
-import { encryptText, decryptText } from '../utils/crypto.js';
+import { encryptText } from '../utils/crypto.js';
 import { maskEmail } from '../services/logger.js';
 import { idNumberError, formulaTextError } from '../utils/csv.js';
 import {
@@ -218,26 +218,8 @@ router.get('/student/me', authenticateToken, async (req, res) => {
   }
 });
 
-// GET /api/student/descriptor — endpoint protegido para verificación biométrica (I-04)
-// Devuelve el descriptor facial solo al estudiante autenticado; nunca expuesto en el perfil general.
-router.get('/student/descriptor', authenticateToken, async (req, res) => {
-  try {
-    const student = await get('SELECT face_descriptor FROM students WHERE id = ?', [req.user.id]);
-    if (!student) return res.status(404).json({ error: 'Estudiante no encontrado' });
-    if (!student.face_descriptor) {
-      return res.status(404).json({ error: 'Sin descriptor facial registrado. Completa el onboarding primero.' });
-    }
-    // Sin la autorización vigente del dato biométrico no se usa el vector (Fase 7)
-    if (!consentStatus(await latestConsent(req.user.id)).upToDate) {
-      return res.status(403).json({ error: CONSENT_ERRORS.CONSENT_NOT_CURRENT, code: 'CONSENT_REQUIRED' });
-    }
-    const decryptedJson = decryptText(student.face_descriptor);
-    res.json({ descriptor: JSON.parse(decryptedJson) });
-  } catch (err) {
-    console.error('Descriptor fetch error:', err.message);
-    res.status(500).json({ error: 'Error del servidor' });
-  }
-});
+// GET /api/student/descriptor ya no existe (2026-12-01, S-01): el vector facial registrado no sale del
+// servidor. La comparación con el vector en vivo se hace en el latido del socket (services/proctoring.js).
 
 // POST /api/student/onboarding
 router.post('/student/onboarding', authenticateToken, async (req, res) => {
