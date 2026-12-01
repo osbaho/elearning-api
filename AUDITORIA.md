@@ -331,6 +331,8 @@ Los `docker-compose*.yml` fijan `NODE_ENV=production`. Pero un despliegue manual
 
 El peor caso son 5 comodines (de 10 preguntas), lo que **no basta para aprobar** sin conocimiento. Se recomienda mantener el riesgo documentado.
 
+**✅ Riesgo aceptado por el dueño del producto (2026-12-01).** No se cambia el código. Se revisa si cambian los topes, el costo del comodín o el número de preguntas del examen.
+
 ### A-01 🟠 El proctoring en memoria no escala
 **✅ Documentado (despliegue en una sola instancia):**
 - `DOCUMENTATION.md` §12 y §8 y `docker-compose.prod.yml` explican que el backend no se escala a varias réplicas, qué estado vive en memoria y qué pasa al reiniciar.
@@ -349,7 +351,10 @@ El peor caso son 5 comodines (de 10 preguntas), lo que **no basta para aprobar**
 - A mediano plazo, guardar los latidos en la base (lo que también resuelve S-01) o usar el adaptador de Redis de Socket.IO.
 
 ### A-02 🟠 SQLite con `sql.js` (desarrollo y pruebas)
-**✅ Corregido en parte:** con `NODE_ENV=production` el servidor no arranca sin PostgreSQL (`DATABASE_URL`). El modelo de transacciones de `sql.js` sigue igual: afecta solo a desarrollo y pruebas.
+**✅ Corregido:**
+- Con `NODE_ENV=production` el servidor no arranca sin PostgreSQL (`DATABASE_URL`).
+- **Transacciones en fila (2026-12-01):** en SQLite, `withTransaction` espera a que se cierre la transacción abierta y `run()` de fuera también espera; una transacción anidada o un `run()` dentro del callback se une a la del contexto (`AsyncLocalStorage`). Lo prueba `tests/unit/sqlite-transacciones.test.js`, que falla con el código anterior.
+- El guardado completo de la base en cada escritura sigue igual: afecta solo a desarrollo y pruebas.
 
 **Dónde:** `server/config/db.js`.
 
@@ -382,7 +387,7 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** hacer la lectura con `FOR UPDATE` dentro de la transacción y abortar si `exam_in_progress = 0`.
 
 ### Q-01 🟡 Peso del repositorio
-**✅ Corregido en parte:** las macros de `Simulador_ArcoEnC_M01/.gitattributes` quedan expandidas en cada línea, así que los atributos de Unity se aplican (escenas y assets con LF y `unityyamlmerge`, binarios sin conversión) y desaparece el aviso de Git. La renormalización no cambió ningún archivo. Las imágenes duplicadas también se resolvieron (ver abajo). Git LFS sigue pendiente y es una decisión del equipo.
+**✅ Corregido en parte:** las macros de `Simulador_ArcoEnC_M01/.gitattributes` quedan expandidas en cada línea, así que los atributos de Unity se aplican (escenas y assets con LF y `unityyamlmerge`, binarios sin conversión) y desaparece el aviso de Git. La renormalización no cambió ningún archivo. Las imágenes duplicadas también se resolvieron (ver abajo). **Git LFS: no se adopta (decisión del 2026-12-01).** El repositorio pesa unos 23 MB y ningún archivo versionado supera los 5 MB. Los videos y el build WebGL siguen fuera de git, con sus originales respaldados aparte.
 - **Imágenes duplicadas:** se retira `ArcoC/public/images` (12 MB, idéntica a `client/public/images`). Las lecturas en Markdown y `scripts/enrich_lecturas_with_images.py` apuntan a `../../client/public/images/`. Se regeneraron los 6 PDF con `convert.js` y sus imágenes son idénticas a las publicadas: mismas dimensiones, tipo y tamaño (24, 30, 0, 8, 12 y 0).
 - `public/screenshots` (3,8 MB) se mantiene: son las capturas versionadas a propósito del recorrido del estudiante (`DOCUMENTATION.md` §13).
 
