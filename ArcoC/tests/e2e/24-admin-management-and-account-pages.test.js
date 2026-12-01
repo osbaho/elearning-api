@@ -194,7 +194,10 @@ test.describe('Páginas de acceso y gestión del administrador', () => {
     await page.selectOption('#select-status-filter', 'pending');
     const rows = page.locator('tr[data-student-id]');
     await expect(rows.first()).toBeVisible();
-    const statuses = await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-account-status')));
-    expect(new Set(statuses)).toEqual(new Set(['pending']));
+    // La tabla se vuelve a pedir al cambiar el filtro: hasta que llegue, aún muestra las filas anteriores
+    await expect.poll(
+      async () => [...new Set(await rows.evaluateAll((trs) => trs.map((tr) => tr.getAttribute('data-account-status'))))],
+      { timeout: 10000 }
+    ).toEqual(['pending']);
   });
 });
