@@ -46,7 +46,7 @@
   /* Text */
   --text-primary: #e8eaf6;
   --text-secondary: #8892b0;
-  --text-muted: #4a5568;
+  --text-muted: #7d88a8; /* ≥4.5:1 sobre --bg-card (WCAG AA); antes #4a5568, 2.2:1 */
 
   /* Borders */
   --border: rgba(74, 144, 226, 0.2);
@@ -3348,4 +3348,118 @@ main {
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+/* ─── 21. Accesibilidad y experiencia (WCAG 2.2 AA) ─────────────
+   Reglas transversales: foco visible por teclado, salto al contenido,
+   movimiento reducido y estados del curso más legibles.            */
+
+/* Foco visible en todo lo interactivo cuando se navega con teclado */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-cyan);
+  outline-offset: 2px;
+}
+
+/* «Saltar al contenido»: oculto hasta que recibe el foco */
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 10000;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-cyan);
+  color: #000;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* Pista de la barra de progreso visible incluso al 0 % */
+.progress-bar-wrap {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Barra lateral del curso: avance de cada módulo */
+.sidebar-nav-btn .sidebar-nav-meta {
+  margin-left: auto;
+  padding-left: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.sidebar-nav-btn.active .sidebar-nav-meta {
+  color: #000;
+}
+
+.sidebar-nav-btn .sidebar-nav-meta.is-done {
+  color: var(--accent-green);
+}
+
+.sidebar-nav-btn.active .sidebar-nav-meta.is-done {
+  color: #003d1f;
+}
+
+/* Campo de contraseña con botón «Mostrar» */
+.password-field {
+  position: relative;
+}
+
+.password-field .form-input {
+  padding-right: 92px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--accent-cyan);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.password-toggle:hover {
+  background: rgba(0, 212, 255, 0.08);
+}
+
+/* Quien pide menos movimiento no recibe animaciones ni desplazamiento suave */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* El destino del «Saltar al contenido» recibe el foco sin dibujar un marco alrededor de toda la página */
+main[tabindex='-1']:focus {
+  outline: none;
+}
+
+/* Navegación de preguntas del examen: cada cuadro es un enlace a su pregunta */
+a.q-dot {
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.question-card {
+  scroll-margin-top: calc(var(--header-height) + 16px);
 }

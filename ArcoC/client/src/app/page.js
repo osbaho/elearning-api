@@ -15,7 +15,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main>
+      <main id="contenido" tabIndex={-1}>
         <section className="hero">
           <div className="container">
             <div className="hero-badge">🌟 Capacitación Técnica Quirúrgica</div>

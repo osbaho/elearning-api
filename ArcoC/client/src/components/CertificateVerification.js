@@ -61,7 +61,7 @@ export default function CertificateVerification({ code: initialCode = '' }) {
         </div>
       </header>
 
-      <main className="container section-narrow py-course">
+      <main id="contenido" tabIndex={-1} className="container section-narrow py-course">
         <div className="verify-page">
           <h1 className="title-lg mb-8">Verificar una constancia</h1>
           <p className="text-secondary text-sm mb-16">

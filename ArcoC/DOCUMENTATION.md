@@ -220,6 +220,7 @@ ArcoC/
 │       │   ├── SimulatorView.js   # Página de práctica: partidas, iframe del simulador Unity y Atlas Radiológico
 │       │   ├── ProtectedRoute.js  # Guardián de rutas por autenticación y rol
 │       │   ├── PublicShell.js     # Marco de las páginas públicas de acceso
+│       │   ├── PasswordInput.js   # Campo de contraseña con «Mostrar / Ocultar»
 │       │   └── SetPasswordForm.js # Formulario de contraseña con enlace de un solo uso
 │       ├── context/
 │       │   ├── AuthContext.js     # Estado reactivo global de usuario
@@ -238,7 +239,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 52 suites Playwright (ver sección 13)
+    └── e2e/                       # 54 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -251,6 +252,17 @@ No hay Tailwind ni CSS por componente: todo el estilo vive en [`client/src/app/g
 * **Ninguna clase usada en el marcado debe faltar en el CSS.** Hasta noviembre de 2026 faltaban 109 (`flex-wrap`, `grid-cols-5`, `gap-*`, `mt-4`, `font-bold`, `input`…). Por eso el encabezado del panel se aplastaba, las tarjetas de indicadores se apilaban y los campos del admin salían sin estilo. Las que quedan sin definir son ganchos sin estilo propio (`tour-exam`, `tour-progress` para el recorrido guiado) o del estudiante que se revisarán en la Fase 6.
 * **La suite 36 lo verifica:** toda clase escrita en `className` (cadenas y partes fijas de plantillas) debe tener una regla en el CSS. Las únicas excepciones son `tour-exam` y `tour-progress`, que el recorrido guiado del curso usa como selectores. En la Fase 6 se definieron las que faltaban (`hero-title`, `badge`, `badge-cyan`, `atlas-card`, `simulator-frame-wrapper`, `font-sans`, `antialiased`), se quitaron las que no se usaban y el veredicto del estándar IES dejó de usar clases de Tailwind (`bg-green/10`…) que el proyecto no tiene.
 * **Móvil (hasta 640 px):** el encabezado crece a dos líneas en vez de desbordarse y los avisos emergentes van abajo para no taparlo. Hasta 900 px, el menú de módulos del curso pasa arriba como una fila de botones (antes ocupaba 280 px fijos y al contenido le quedaban unos 50 px en un teléfono). El resplandor de la portada (`.hero::after`) no pasa del ancho de la pantalla. La suite 36 comprueba a 390 px que el encabezado no se sale y que la página no se desplaza a lo ancho.
+* **Accesibilidad (WCAG 2.2 AA, diciembre de 2026):** sección 21 de `globals.css`.
+  * `--text-muted` pasó de `#4a5568` (2,2:1 sobre las tarjetas) a `#7d88a8` (4,8:1).
+  * Todo lo interactivo muestra un contorno cian con `:focus-visible` al navegar con teclado.
+  * El primer Tab de cualquier página ofrece «Saltar al contenido» (`.skip-link` en `app/layout.js`), que lleva a `main#contenido`. Cada página tiene un solo `<main>`: el curso y el examen ya no anidan otro dentro del de `course/layout.js`.
+  * El `viewport` ya no fija `maximumScale: 1`, que impedía ampliar el texto en un teléfono.
+  * Con `prefers-reduced-motion` se apagan animaciones, transiciones y el desplazamiento suave.
+* **Experiencia del estudiante (diciembre de 2026):**
+  * Los campos de contraseña (login, activar y restablecer) usan [`PasswordInput`](client/src/components/PasswordInput.js), con el botón «Mostrar / Ocultar». El login ya no muestra puntos de ejemplo como si hubiera algo escrito, y enlaza a «Solicitar información».
+  * La barra lateral del curso muestra el avance de cada módulo («2/6», o ✓ si está completo) y marca el módulo abierto con `aria-current`. El examen bloqueado explica por qué al pasar el puntero.
+  * Un paso bloqueado ya no ofrece «Reportar un problema», porque todavía no se puede usar.
+  * En el examen, los cuadros numerados de «Progreso» son enlaces a su pregunta: sirven para volver a las que faltan antes de enviar.
 * **Contenedor ancho:** `.container-wide` (1440 px) para las páginas del admin, que tienen tablas anchas. `.container` no fija `z-index`: así no crea un contexto de apilamiento, y los modales (`z-index` 1050) quedan sobre el encabezado fijo (100).
 
 ---
@@ -1620,10 +1632,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, la dirección del QR de la constancia y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **202 pruebas E2E automatizadas** organizadas en **53 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **205 pruebas E2E automatizadas** organizadas en **54 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 53 suites E2E (202 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 54 suites E2E (205 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1673,7 +1685,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (202 Tests / 53 Suites)
+### Matriz de Cobertura de Pruebas (205 Tests / 54 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1732,6 +1744,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **51** | **`51-data-retention.test.js`** | **Plazos de conservación** (sección 11): con un «ahora» simulado, el vector facial sigue a los 29 días y se borra a los 31 (el que aprobó conserva su registro; el que no, vuelve al registro), de forma idempotente y solo sobre los estudiantes indicados; a los 2 años del cierre se borra la actividad, la constancia se sigue verificando y la identidad sin constancia se anonimiza; a los 10 años la constancia deja de verificarse. |
 | **52** | **`52-public-verification-page.test.js`** | **Página pública de verificación** (sección 9): sin sesión, `/verificar/CARM-…` muestra la constancia válida (titular, documento enmascarado, código, nota de alcance) sin la nota del examen, y acepta el código en minúsculas; un código mal formado o inexistente se explica; el formulario de `/verificar` lleva a la página del código. |
 | **53** | **`53-admin-daily-digest.test.js`** | **Resumen diario para el admin** (sección 10.19): con un estudiante que espera la práctica presencial, el resumen de un día sale a los destinatarios indicados, no se repite ese día y queda en la bitácora de correos; un intento que falla tras encolar a un destinatario, o la reserva vieja de un proceso cortado, se retoma sin repetirle el correo a nadie; un día mal escrito da `400`; la vista previa es solo para el admin (`401` sin sesión, `403` para un estudiante) y el panel muestra el resumen, los destinatarios y que el envío está apagado en el servidor de pruebas. |
+| **54** | **`54-accessibility-ux.test.js`** | **Accesibilidad y experiencia** (sección 2.1): la página permite ampliar (sin `maximum-scale`), el primer Tab enfoca «Saltar al contenido» y lleva el foco a `main#contenido`; en el login, «Mostrar» cambia la contraseña a texto sin perder lo escrito (`aria-pressed`); en el curso, la barra lateral dice cuántos pasos lleva cada módulo («1/6», con `aria-label` y `aria-current`), hay un solo `<main>` y los pasos bloqueados no ofrecen «Reportar un problema». |
 
 ---
 

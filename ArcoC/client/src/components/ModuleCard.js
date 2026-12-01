@@ -100,7 +100,8 @@ export default function ModuleCard({
         </>
       )}
 
-      {showReport && (
+      {/* Un paso bloqueado todavía no se puede usar: no hay nada que reportar */}
+      {showReport && !isLocked && (
         <div className="card-report">
           <ReportProblemButton
             stepId={type === 'exam' ? 'exam' : moduleKey || null}

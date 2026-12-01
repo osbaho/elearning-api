@@ -194,7 +194,7 @@ export default function OnboardingPage() {
   if (loading || !user) return null;
 
   return (
-    <main className="login-main min-h-80vh">
+    <main id="contenido" tabIndex={-1} className="login-main min-h-80vh">
       <div className="login-card max-w-600 w-full onboarding-card">
         
         {/* Paso 1: Datos */}

@@ -15,7 +15,7 @@ export default function PublicShell({ children }) {
         </div>
       </header>
 
-      <main className="login-main">
+      <main id="contenido" tabIndex={-1} className="login-main">
         <div className="login-card">{children}</div>
       </main>
 

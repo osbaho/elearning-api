@@ -9,7 +9,7 @@ export default function GlobalError({ error, reset }) {
   }, [error]);
 
   return (
-    <main className="login-main min-h-80vh">
+    <main id="contenido" tabIndex={-1} className="login-main min-h-80vh">
       <div className="login-card max-w-500 w-full text-center">
         <div className="text-5xl mb-16">⚠️</div>
         <h1 className="title-lg mb-8 text-cyan">Ha ocurrido un imprevisto</h1>
