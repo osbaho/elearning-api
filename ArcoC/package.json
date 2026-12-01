@@ -18,7 +18,9 @@
     "test:unit": "node --test tests/unit/*.test.js",
     "seed": "node server/scripts/seed.js",
     "load-test": "node scripts/load-test.mjs",
-    "seed:questions": "node server/scripts/seed_50_questions.js"
+    "seed:questions": "node server/scripts/seed_50_questions.js",
+    "lint": "npm run lint:server && npm --workspace=client run lint",
+    "lint:server": "eslint ."
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -38,9 +40,15 @@
     "sql.js": "^1.12.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.40.0",
+    "eslint": "^9.39.5",
+    "globals": "^14.0.0",
     "mailparser": "3.14.3",
     "playwright": "^1.63.0",
     "smtp-server": "3.21.4"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

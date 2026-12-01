@@ -52,6 +52,10 @@ El backend queda en `http://localhost:5000` y el frontend en `http://localhost:3
 Desde `ArcoC/`:
 
 ```bash
+npm run lint
+```
+
+```bash
 npm run test:unit
 ```
 
@@ -63,11 +67,16 @@ npm test
 npm run test:pg
 ```
 
+- `lint`: ESLint del backend, las pruebas y los scripts (`ArcoC/eslint.config.mjs`) y del frontend (`client/eslint.config.mjs`).
 - `test:unit`: lógica pura del servidor (`tests/unit/`), en segundos y sin levantar servidores.
 - `npm test`: suite E2E sobre SQLite. Levanta sus propios servidores.
 - `test:pg`: la misma suite sobre un PostgreSQL desechable.
 
-El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre el lint, las pruebas unitarias y las dos suites E2E en cada PR.
+El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre el lint, las pruebas unitarias y las dos suites E2E en cada PR, con la versión de Node de [`.nvmrc`](.nvmrc).
+
+## Configuración común
+
+En la raíz están `.editorconfig`, `.gitattributes`, `.gitignore`, `.nvmrc` y la plantilla de PR (`.github/pull_request_template.md`). Cada proyecto conserva además sus propios `.gitignore` y `.gitattributes`. El detalle está en la sección 16.6 de `DOCUMENTATION.md`.
 
 ## Flujo de trabajo con Git
 

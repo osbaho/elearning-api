@@ -68,7 +68,6 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
 
     // 4. Probar verificación pública de certificado con código legítimo
     // Para cualquier estudiante aprobado, consultamos un código CARM generado
-    const { calculateVerificationCode } = await import('../../server/utils/certificate.js');
     // Obtenemos los datos para calcular su código o verificar formato
     const verifyAnyRes = await request.get(`http://localhost:5000/api/verify/CARM-TEST`);
     expect(verifyAnyRes.status()).toBe(404);

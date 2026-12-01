@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { API, ADMIN_PASSWORD, adminSession } from '../helpers/adminHelper.js';
+import { ADMIN_PASSWORD, adminSession } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
 
 const PERFECT = { score: 100, maxScore: 100, passed: true, errorCount: 0, doseMsv: 0, timeSeconds: 1 };

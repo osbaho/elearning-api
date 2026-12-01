@@ -3,7 +3,7 @@ import { recordApprovedPractical } from '../helpers/practicalHelper.js';
 import { resetStudentState } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
 import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
-import { initDb, all, run } from '../../server/config/db.js';
+import { initDb, all } from '../../server/config/db.js';
 import fs from 'fs';
 import path from 'path';
 

@@ -397,7 +397,8 @@ app.get('*', (req, res) => {
 });
 
 // Global error handler
-app.use((err, req, res, next) => {
+// Express reconoce el manejador de errores por sus 4 parámetros: _next debe quedarse
+app.use((err, req, res, _next) => {
   if (err.message && err.message.startsWith('CORS')) {
     return res.status(403).json({ error: err.message });
   }

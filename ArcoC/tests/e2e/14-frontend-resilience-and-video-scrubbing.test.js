@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { performLogin } from '../helpers/loginHelper.js';
 
 test.describe('Frontend Resilience, Anti-Scrubbing & Session Recovery', () => {
 

@@ -5,7 +5,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
 test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
 
-  test('Admin downloads official Cohort Acta PDF (Grade Book) with institutional validation', async ({ page, request }) => {
+  test('Admin downloads official Cohort Acta PDF (Grade Book) with institutional validation', async ({ request }) => {
     // 1. Obtener token de administrador
     const loginRes = await request.post('http://localhost:5000/api/login', {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }

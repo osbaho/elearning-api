@@ -1,0 +1,27 @@
+# Atributos comunes del monorepo. Cada proyecto tiene además los suyos:
+#   ArcoC/.gitattributes (scripts de despliegue con LF) y
+#   Simulador_ArcoEnC_M01/.gitattributes (YAML de Unity con unityyamlmerge).
+
+# Git detecta texto y lo guarda con LF en el repositorio (todo el historial ya está así).
+* text=auto
+
+# Binarios: sin conversión de fin de línea ni diff de texto
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.ico    binary
+*.pdf    binary
+*.mp4    binary
+*.webm   binary
+*.wav    binary
+*.mp3    binary
+*.ogg    binary
+*.ttf    binary
+*.otf    binary
+*.woff   binary
+*.woff2  binary
+*.fbx    binary
+*.sqlite binary
+*.zip    binary

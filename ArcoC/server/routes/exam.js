@@ -157,7 +157,7 @@ router.get('/questions', authenticateToken, rejectPreviewUser, async (req, res) 
     res.json(attempt.questionIds.map(id => byId.get(id)).filter(Boolean).map(q => (
       used[q.id] ? { ...q, eliminated_options: used[q.id] } : q
     )));
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Error del servidor' });
   }
 });
@@ -466,7 +466,7 @@ router.post('/submit-exam', authenticateToken, rejectPreviewUser, requireOpenAcc
 
     // Sin detalle por pregunta: revelaría qué respuestas son correctas
     res.json({ success: true, score, correct, total: answers.length });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Error del servidor' });
   }
 });
@@ -626,7 +626,7 @@ router.post('/log-incident', authenticateToken, async (req, res) => {
     );
 
     res.json({ success: true });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Error del servidor' });
   }
 });

@@ -92,6 +92,7 @@ ArcoC/
 ├── Dockerfile.frontend            # Imagen de producción Next.js
 ├── .dockerignore                  # Lo que no entra al contexto de build de Docker
 ├── playwright.config.js           # Configuración de pruebas E2E
+├── eslint.config.mjs              # ESLint del backend, las pruebas y los scripts (npm run lint:server)
 ├── .env.example                   # Plantilla de variables de entorno backend
 │
 ├── docs/
@@ -242,7 +243,7 @@ ArcoC/
     └── e2e/                       # 54 suites Playwright (ver sección 13)
 ```
 
-En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
+En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint (backend y frontend), las pruebas unitarias y la suite E2E sobre SQLite y PostgreSQL (ver sección 13). La configuración común del monorepo está en la sección 16.6.
 
 ### 2.1 Estilos del frontend
 No hay Tailwind ni CSS por componente: todo el estilo vive en [`client/src/app/globals.css`](client/src/app/globals.css).
@@ -1429,6 +1430,7 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
   * Tras cambiar scripts del simulador, regenera el build. El que está en `client/public/webgl` sigue funcionando, pero no incluye lo nuevo (por ejemplo, el detalle de errores de la sección 6).
 * **Sin Git LFS (decisión del 2026-12-01, Q-01):** el repositorio pesa unos 23 MB y ningún archivo versionado supera los 5 MB, así que LFS no aporta y gastaría la cuota de GitHub en cada checkout del CI. Los videos y el build WebGL no se versionan: sus originales se conservan fuera de git (masters en el equipo de producción y una copia de `MEDIA_DIR`, ver `GUIA_DEL_SERVIDOR.md` §8). GitHub rechaza archivos de más de 100 MB.
 * **Banco oficial de preguntas:** una base nueva arranca con 5 preguntas de muestra. En producción hay que cargar las 50 oficiales una vez con `npm run seed:questions`; el script reemplaza el banco, así que no debe correrse con exámenes en curso. La tarjeta de preparación del lanzamiento (sección 10.9) y el aviso al arrancar lo verifican.
+* El lint del backend (`npm run lint:server`, [`eslint.config.mjs`](eslint.config.mjs)) usa las reglas recomendadas de ESLint más `eqeqeq`, `no-var` y `prefer-const`, con los globales de Node (y los del navegador en `tests/`, por `page.evaluate`). Un parámetro sin usar que empieza con `_` es intencional: el manejador de errores de Express necesita sus 4 parámetros (`_next`) para que Express lo reconozca. Al activarlo (diciembre de 2026) se quitaron 17 importaciones y variables sin usar, y el BOM literal de `server/utils/csv.js` pasó a escribirse `﻿`.
 * El lint del cliente (`npm --workspace=client run lint`) no analiza el build WebGL (`client/public/webgl/**`) ni los bundles minificados de terceros (`client/public/**/*.min.js`, como `workers/face-api.min.js`): no son código del proyecto. Ver `globalIgnores` en `client/eslint.config.mjs`.
 
 ### 6. Dependencias npm y Alertas de Seguridad (Dependabot)
@@ -1681,7 +1683,8 @@ $env:UPDATE_PUBLIC_SCREENSHOTS = '1'; npx playwright test tests/e2e/15-student-s
 
 ### Integración Continua ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml))
 En cada push a `main` y en cada pull request:
-* **Lint del cliente** (`npm --workspace=client run lint`).
+* **Lint y pruebas unitarias:** `npm run lint` revisa el backend, las pruebas y los scripts ([`eslint.config.mjs`](eslint.config.mjs)) y luego el frontend (`client/eslint.config.mjs`); después corre `npm run test:unit`. Node sale de [`.nvmrc`](../.nvmrc), la misma versión mayor que las imágenes Docker (26).
+* El token del workflow solo tiene permiso de lectura (`permissions: contents: read`).
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
@@ -1893,7 +1896,7 @@ Regla general: **cada rama tiene una sola función y desaparece cuando la cumple
 2. Commits con mensajes descriptivos en español (`tipo: resumen`), con `DOCUMENTATION.md` al día en el mismo trabajo.
 3. Antes de fusionar, en `ArcoC/`, correr estos comandos (los mismos que el CI):
    * `npm ci`
-   * `npm --workspace=client run lint`
+   * `npm run lint` (backend y frontend) y `npm run test:unit`
    * `npm test` (SQLite)
    * `npm run test:pg` (PostgreSQL)
 
@@ -1927,6 +1930,18 @@ Regla general: **cada rama tiene una sola función y desaparece cuando la cumple
 La aplica el dueño del repositorio en *Settings*:
 * **General → Pull Requests → Automatically delete head branches:** GitHub borra la rama al fusionar el PR.
 * **Branches → protección de `main`** (cuando el CI pueda ejecutarse): exigir PR y checks en verde antes de fusionar.
+
+### 16.6 Configuración común del monorepo
+En la raíz, compartida por la plataforma y el simulador:
+
+| Archivo | Para qué |
+| :--- | :--- |
+| `.editorconfig` | UTF-8, salto de línea final y sangría de 2 espacios (4 en C#). Los `.ps1` llevan BOM porque PowerShell 5.1 lo necesita para leer las tildes. No toca los archivos que serializa Unity. |
+| `.gitattributes` | `* text=auto` (el repositorio guarda todo con LF) y los binarios (imágenes, videos, fuentes, `.fbx`, `.sqlite`) marcados como tales. Los atributos propios siguen en `ArcoC/.gitattributes` (LF en los scripts del servidor) y `Simulador_ArcoEnC_M01/.gitattributes` (YAML de Unity). |
+| `.gitignore` | Sistema operativo, editores, `node_modules/` y lo personal de Claude Code (`.claude/worktrees/`, `.claude/settings.local.json`). Cada proyecto conserva su propio `.gitignore`. |
+| `.nvmrc` | Versión mayor de Node (26), la de las imágenes Docker. La usan el CI y `nvm use`. `ArcoC/package.json` exige `node >= 22` en `engines`. |
+| `.claude/launch.json` | Arranca la API (puerto 5000) y el frontend (3000) desde Claude Code: `arcoc-api` y `arcoc-web`. |
+| `.github/pull_request_template.md` | Lista de verificación de cada PR: lint, pruebas, documentación, `.env.example` y una sola función por rama. |
 
 ---
 

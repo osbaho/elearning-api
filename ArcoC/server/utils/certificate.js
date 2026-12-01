@@ -1,7 +1,6 @@
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
-import crypto from 'crypto';
-import { get, all, run } from '../config/db.js';
+import { get, run } from '../config/db.js';
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';
 import { hmacHex } from './integrity.js';
 import { latestPractical, practicalApprovedSql, PRACTICAL_ERRORS } from '../services/practicalAssessment.js';

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "arcoc-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "ArcoC", "run", "dev:server"],
+      "port": 5000
+    },
+    {
+      "name": "arcoc-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "ArcoC", "run", "dev:client"],
+      "port": 3000
+    }
+  ]
+}
