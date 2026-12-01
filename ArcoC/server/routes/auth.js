@@ -19,7 +19,7 @@ import { EXAM_MODALITIES, videoCallStatus } from '../services/videoCallExam.js';
 import { latestPractical, practicalStatus, PRACTICAL_HOURS } from '../services/practicalAssessment.js';
 import { sendWelcomeInductionEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import {
-  CONSENT_ERRORS, CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent,
+  CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent,
 } from '../services/consent.js';
 
 const router = express.Router();
@@ -223,7 +223,7 @@ router.get('/student/me', authenticateToken, async (req, res) => {
     if (!student) return res.status(404).json({ error: 'Estudiante no encontrado' });
 
     res.json(await buildStudentDto(student));
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: 'Error del servidor' });
   }
 });

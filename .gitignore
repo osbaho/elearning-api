@@ -1,0 +1,20 @@
+# Reglas comunes del monorepo. Cada proyecto tiene además las suyas:
+#   ArcoC/.gitignore (Node/Next.js) y Simulador_ArcoEnC_M01/.gitignore (Unity).
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+
+# Claude Code: worktrees de sesiones y ajustes personales (launch.json sí se versiona)
+.claude/worktrees/
+.claude/settings.local.json
+
+# Dependencias que se instalan con npm ci
+node_modules/

@@ -335,7 +335,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
 
     // Módulos completados por estudiante
     const studentIds = rows.map(r => r.id);
-    let stepCounts = {};
+    const stepCounts = {};
     if (studentIds.length > 0) {
       const placeholders = studentIds.map(() => '?').join(',');
       const stepRows = await all(`

@@ -1,6 +1,5 @@
 import PDFDocument from 'pdfkit';
 import QRCode from 'qrcode';
-import crypto from 'crypto';
 import { get, all } from '../config/db.js';
 import { TOTAL_COURSE_STEPS, countCompletedCourseSteps } from '../config/curriculum.js';
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';

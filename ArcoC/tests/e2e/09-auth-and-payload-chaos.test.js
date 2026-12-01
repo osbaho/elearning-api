@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { io } from 'socket.io-client';
-import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { performLogin } from '../helpers/loginHelper.js';
 import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
 
 test.describe('Auth, Session & Payload Chaos Testing', () => {

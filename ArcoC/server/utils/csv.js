@@ -30,7 +30,7 @@ function detectDelimiter(firstLine) {
 
 /** Divide el texto en filas de celdas respetando comillas. */
 export function parseCsvRows(text) {
-  const source = String(text).replace(/^﻿/, '');
+  const source = String(text).replace(/^\uFEFF/, '');
   const firstLine = source.split(/\r?\n/, 1)[0] || '';
   const delimiter = detectDelimiter(firstLine);
   const rows = [];

@@ -1,4 +1,4 @@
-# Integración continua de ArcoC: lint del cliente y suite E2E sobre SQLite y PostgreSQL.
+# Integración continua de ArcoC: lint (backend y frontend), pruebas unitarias y suite E2E sobre SQLite y PostgreSQL.
 # Ver ArcoC/DOCUMENTATION.md, sección 13 (Suite de Pruebas Automatizadas).
 name: CI
 
@@ -6,6 +6,10 @@ on:
   push:
     branches: [main]
   pull_request:
+
+# El token del CI solo lee el repositorio
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,17 +32,18 @@ env:
 
 jobs:
   lint:
-    name: Lint del cliente
+    name: Lint y pruebas unitarias
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: ArcoC/package-lock.json
       - run: npm ci
-      - run: npm --workspace=client run lint
+      # Backend, pruebas y scripts (ArcoC/eslint.config.mjs) y el frontend (client/eslint.config.mjs)
+      - run: npm run lint
       # Lógica pura del servidor (segundos, sin levantar servidores): tests/unit
       - run: npm run test:unit
 
@@ -54,7 +59,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
-          node-version: lts/*
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: |
             ArcoC/package-lock.json

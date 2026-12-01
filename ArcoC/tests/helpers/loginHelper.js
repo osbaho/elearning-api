@@ -7,7 +7,7 @@ export async function performLogin(page, email = 'student@test.com', password = 
           'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local'
         }
       });
-    } catch (e) {
+    } catch {
       // Ignore if test-reset is unavailable
     }
   }

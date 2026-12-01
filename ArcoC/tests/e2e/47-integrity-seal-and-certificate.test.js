@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'crypto';
-import { API, adminSession, ensureCohort, uniqueSuffix } from '../helpers/adminHelper.js';
+import { adminSession, ensureCohort, uniqueSuffix } from '../helpers/adminHelper.js';
 import { calculateVerificationCode } from '../../server/utils/certificate.js';
 import { hmacHex, sealOf } from '../../server/utils/integrity.js';
 
