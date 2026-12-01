@@ -19,7 +19,7 @@ Para abordar este déficit formativo y estandarizar la interacción con el Arco 
 
 ### 🛡️ S - Seguridad (Safety)
 La radiación ionizante acarrea riesgos estocásticos y determinísticos bien documentados. Este pilar aborda:
-* Las normativas de protección radiológica basadas en la dosis biológica y los límites ocupacionales internacionales (ICRP, OIEA) y nacionales (Resolución 1811).
+* Las normativas de protección radiológica basadas en la dosis biológica y los límites ocupacionales internacionales (ICRP, OIEA) y nacionales (Resolución 1811 de 2025).
 * La protección del cristalino (con límite actualizado de 20 mSv/año), el tejido tiroideo y las extremidades distales del cirujano (las manos), siendo estas últimas las áreas anatómicas con mayor riesgo de exposición directa al haz primario (*Müller et al., 1998; Lee et al., 2012*).
 * La desmitificación de dogmas intraoperatorios infundados (como la supuesta inocuidad a 3 pies sin EPP).
 

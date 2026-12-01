@@ -12,7 +12,7 @@ export const QUESTION_BANK = [
   // ── 1–10: Normativa y Límites de Dosis ──────────────────────────────────
   {
     category: 'Normativa y Límites de Dosis',
-    text: 'Según la Resolución 1811, ¿cuál es el límite de dosis efectiva para trabajadores ocupacionalmente expuestos (TOE/POE)?',
+    text: 'Según la Resolución 1811 de 2025, ¿cuál es el límite de dosis efectiva para trabajadores ocupacionalmente expuestos (TOE/POE)?',
     a: '100 mSv al año, con revisión médica obligatoria cada semestre',
     b: '20 mSv al año promediados en 5 años, sin superar 50 mSv en uno solo',
     c: '50 mSv al año en todos los casos, sin promedio entre años',
@@ -36,7 +36,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Normativa y Límites de Dosis',
-    text: 'Según la Resolución 1811, el límite de dosis efectiva anual para el público en general es de:',
+    text: 'Según la Resolución 1811 de 2025, el límite de dosis efectiva anual para el público en general es de:',
     a: '5 mSv al año',
     b: '1 mSv al año',
     c: '20 mSv al año',
@@ -44,7 +44,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Normativa y Límites de Dosis',
-    text: 'Bajo la Resolución 1811, los elementos de protección personal (delantales plomados, gafas) deben tener un equivalente de plomo de al menos:',
+    text: 'Bajo la Resolución 1811 de 2025, los elementos de protección personal (delantales plomados, gafas) deben tener un equivalente de plomo de al menos:',
     a: '0.10 mm Pb, suficiente para cualquier energía del haz',
     b: '0.25 a 0.50 mm Pb, según la zona y la energía del haz',
     c: '10 mm Pb, como el blindaje de las paredes del búnker',
@@ -52,7 +52,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Normativa y Límites de Dosis',
-    text: '¿Quién es el responsable de la protección radiológica en la instalación según la Resolución 1811?',
+    text: '¿Quién es el responsable de la protección radiológica en la instalación según la Resolución 1811 de 2025?',
     a: 'Solo el tecnólogo de rayos X que opera el equipo en cada turno',
     b: 'El titular de la licencia y el oficial de protección radiológica',
     c: 'El fabricante del equipo, mientras esté vigente la garantía',
@@ -60,7 +60,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Normativa y Límites de Dosis',
-    text: 'La Resolución 1811 de Colombia está alineada con recomendaciones de organismos internacionales, particularmente:',
+    text: 'La Resolución 1811 de 2025 de Colombia está alineada con recomendaciones de organismos internacionales, particularmente:',
     a: 'Exclusivamente la OMS, a través de sus guías generales de salud ocupacional',
     b: 'El OIEA y la ICRP, referentes internacionales en protección radiológica',
     c: 'La ONU y UNICEF, mediante sus programas de salud infantil',
@@ -76,7 +76,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Normativa y Límites de Dosis',
-    text: 'De acuerdo con las directrices operacionales de seguridad radiológica en quirófano móvil (Manual ACHS / OIEA), ¿cómo se delimita la zona controlada durante el uso del Arco en C?',
+    text: 'De acuerdo con las directrices operacionales de seguridad radiológica en quirófano móvil (guía de referencia ACHS / OIEA), ¿cómo se delimita la zona controlada durante el uso del Arco en C?',
     a: 'Un radio de 10 m que incluye los pasillos externos del quirófano',
     b: 'Un radio de 2 m alrededor del paciente y el tubo; dentro, solo personal con EPP',
     c: 'Solo el espacio que queda exactamente debajo de la mesa quirúrgica, junto al tubo',
@@ -84,7 +84,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Normativa y Límites de Dosis',
-    text: 'El historial dosimétrico del POE según la Resolución 1811 debe conservarse:',
+    text: 'El historial dosimétrico del POE según la Resolución 1811 de 2025 debe conservarse:',
     a: 'Durante 1 año, hasta la siguiente renovación de la licencia',
     b: 'Toda la vida laboral y hasta 30 años después del cese',
     c: 'Durante 5 años, igual que el resto de la historia clínica',
@@ -208,7 +208,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Mecánica y Operación del Arco en C',
-    text: 'Según el Manual de Seguridad Radiológica en Fluoroscopia (ACHS), ¿cuál es la distancia foco-piel mínima (SSD) obligatoria para evitar eritema y quemaduras cutáneas en el paciente?',
+    text: 'Según el Manual de Seguridad Radiológica en Fluoroscopia de la ACHS (guía de referencia), ¿cuál es la distancia foco-piel mínima (SSD) recomendada para evitar eritema y quemaduras cutáneas en el paciente?',
     a: 'No menos de 5 cm en cualquier equipo, sea grande o mini arco',
     b: 'No menos de 30 cm en arcos móviles y no menos de 20 cm en mini arcos',
     c: 'Al menos 2 metros entre el tubo y el paciente en todos los casos',
@@ -224,7 +224,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Mecánica y Operación del Arco en C',
-    text: 'Respecto a los controles de consola en arcos GE OEC, Philips, Siemens y Ziehm (Estándar ACHS), ¿cuál es la regla de oro para la tasa de pulsos y el Modo Cine en traumatología?',
+    text: 'Respecto a los controles de consola en arcos GE OEC, Philips, Siemens y Ziehm (guía de referencia ACHS), ¿cuál es la regla de oro para la tasa de pulsos y el Modo Cine en traumatología?',
     a: 'Usar siempre el Modo Cine para tener la máxima nitidez en la fractura',
     b: 'Usar modos pulsados de baja dosis (4–8 pps) y evitar el Modo Cine',
     c: 'Mantener fluoroscopia continua a 30 fps sin pulsar durante todo el caso',

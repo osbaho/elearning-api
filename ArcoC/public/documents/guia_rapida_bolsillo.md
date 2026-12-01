@@ -16,7 +16,7 @@
 
 ## 🎯 DISTANCIAS CRÍTICAS Y PERÍMETROS DE SEGURIDAD
 * **Distancia Foco-Piel Mínima (SSD):** $\ge \mathbf{30\text{ cm}}$ en arcos móviles estándar; $\ge \mathbf{20\text{ cm}}$ en Mini Arcos. *Evita quemaduras cutáneas y eritema dérmico.*
-* **Perímetro de Zona Controlada (ACHS / OIEA):** $\mathbf{2\text{ metros}}$ de radio alrededor del paciente y del tubo. Nadie sin blindaje plomado dentro de este radio.
+* **Perímetro de Zona Controlada (guía ACHS / OIEA, referencia):** $\mathbf{2\text{ metros}}$ de radio alrededor del paciente y del tubo. Nadie sin blindaje plomado dentro de este radio.
 * **Asimetría de Scatter en Lateral:** Del lado del tubo generador, el torso recibe **25 veces más dosis** y la tiroides **4 veces más**. Regla de oro: **"¡Hug the Intensifier!"** (permanecer siempre del lado del receptor).
 * **Ley del Inverso del Cuadrado ($1/d^2$):** A 1 metro = dosis dispersa detectable (10 mrem en gónadas); a 2 metros (6 pies) = dosis prácticamente nula (0.025%).
 
@@ -33,7 +33,7 @@
 
 ---
 
-## 🛡️ LÍMITES OCUPACIONALES Y GESTACIÓN (ICRP 118 / RES. 1811)
+## 🛡️ LÍMITES OCUPACIONALES Y GESTACIÓN (ICRP 118 / RES. 1811 DE 2025)
 * **Cristalino (Ojo):** **$20\text{ mSv/año}$** (límite ICRP 118; umbral determinista reducido a $0.5\text{ Gy}$). Gafas plomadas con protección lateral ($\ge 0.5\text{ mm Pb}$) obligatorias.
 * **Cuerpo Entero (POE):** $20\text{ mSv/año}$ promediado en 5 años (máx $50\text{ mSv}$ en un año). Mandil plomado $\ge 0.5\text{ mm Pb}$ atenúa $>95\%$.
 * **Tiroides:** Collarín tiroideo reduce la dosis un $88.9\%$ (el $85\%$ de carcinomas papilares se relacionan con radiación).
