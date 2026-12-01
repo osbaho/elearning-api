@@ -109,7 +109,8 @@ export default function MyProgressView() {
   if (error) return <div className="container py-course" id="my-progress"><div className="card p-20 text-red">{error}</div></div>;
   if (!data) return <div className="container py-course" id="my-progress"><div className="loader" aria-label="Cargando tu progreso" /></div>;
 
-  const { summary, modules, points, exam, account } = data;
+  const { summary, modules, points, exam, account, practical, examModality, videoCall } = data;
+  const practicalApproved = !practical || practical.status === 'approved';
 
   const downloadCertificate = async () => {
     setDownloadError(null);
@@ -217,14 +218,47 @@ export default function MyProgressView() {
           {exam.questionCount} preguntas por intento · nota mínima {exam.passScore} % · {exam.maxAttempts} intentos
           {exam.bonusAttempts > 0 ? ` (incluye ${exam.bonusAttempts} adicional)` : ''} · el comodín 50/50 cuesta {exam.wildcardCost} puntos.
         </p>
-        {exam.passed && (
+        <p className="text-sm mb-12" style={{ marginTop: 0 }} id="progress-exam-modality" data-modality={examModality}>
+          {examModality === 'video_call' ? '📹 Modalidad: por videollamada con un auditor (sin dato biométrico).' : '🎥 Modalidad: en línea con verificación facial.'}
+        </p>
+        {examModality === 'video_call' && videoCall && !exam.passed && (
+          <div className="card p-16 mb-12" id="progress-video-call">
+            {videoCall.open
+              ? `🟢 Tu examen está abierto hasta el ${formatDateTime(videoCall.openUntil)}: empiézalo mientras sigues en la llamada.`
+              : videoCall.scheduledFor
+                ? `📅 Videollamada programada para el ${formatDateTime(videoCall.scheduledFor)} con ${videoCall.auditor}. El coordinador abrirá el examen durante la llamada.`
+                : videoCall.presented
+                  ? 'Ya presentaste un intento por videollamada. Para otro intento, el coordinador programará una nueva.'
+                  : `⏳ Por programar: el coordinador te contactará para acordarla${videoCall.deadline ? ` antes del ${formatDay(videoCall.deadline)}` : ''} (sujeto a disponibilidad).`}
+          </div>
+        )}
+        {practical && (
+          <div className="card p-16 mb-12" id="progress-practical" data-status={practical.status}>
+            <strong>🥽 Práctica presencial en el simulador de realidad virtual ({practical.hours} h)</strong>
+            <div className="text-xs text-secondary mt-4">
+              {practical.status === 'approved' && `Aprobada el ${formatDay(practical.assessedOn)}.`}
+              {practical.status === 'not_approved' && `No quedó aprobada (${formatDay(practical.assessedOn)}). Tu coordinador te indicará cómo repetirla.`}
+              {practical.status === 'pending' && 'Pendiente: la programa tu institución y el coordinador registra el resultado. Es requisito para tu constancia.'}
+            </div>
+            {practical.notes && <div className="text-xs mt-4" id="progress-practical-notes">Observaciones: {practical.notes}</div>}
+          </div>
+        )}
+        {exam.passed && !practicalApproved && (
+          <div className="card p-16 mb-12" id="progress-certificate-pending">
+            <strong>🎓 Examen aprobado</strong>
+            <div className="text-xs text-secondary mt-4">
+              Aprobado el {formatDay(exam.certifiedAt)}. Tu constancia estará disponible cuando se registre la práctica presencial aprobada.
+            </div>
+          </div>
+        )}
+        {exam.passed && practicalApproved && (
           <div className="card p-16 mb-12 card-course-passed" id="progress-certificate">
-            <strong>🎓 Certificado disponible</strong>
+            <strong>🎓 Constancia disponible</strong>
             <div className="text-xs text-secondary mt-4">
               Aprobado el {formatDay(exam.certifiedAt)}. Código de verificación: <code>{exam.certificateCode}</code>
             </div>
             <button className="btn btn-primary text-sm mt-12" id="btn-download-certificate" onClick={downloadCertificate}>
-              ⬇ Descargar certificado (PDF)
+              ⬇ Descargar constancia (PDF)
             </button>
             {downloadError && <div className="text-red text-xs mt-8">{downloadError}</div>}
           </div>
