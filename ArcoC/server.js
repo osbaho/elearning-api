@@ -36,6 +36,7 @@ import { validateSession } from './server/middleware/auth.js';
 import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/services/mailer.js';
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
 import { archiveCurrentLegalVersion } from './server/services/legalArchive.js';
+import { applyRetention, startRetentionJob, stopRetentionJob } from './server/services/retention.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
 import {
@@ -193,6 +194,13 @@ app.use('/api/simulator', simulatorRoutes);
 // con TEST_RESET_SECRET, que cada solicitud debe enviar en `x-test-secret` (server/config/testEndpoints.js)
 if (testEndpointsEnabled()) {
   console.warn('⚠️  Endpoints de prueba habilitados (ENABLE_TEST_ENDPOINTS=1): no usar en un despliegue real.');
+  // Retención de datos con un «ahora» simulado (services/retention.js), para probar los plazos
+  app.post('/api/test-retention', async (req, res) => {
+    if (!hasValidTestSecret(req)) return res.status(403).json({ error: 'Secreto de pruebas inválido.' });
+    const now = req.body?.now ? new Date(req.body.now) : new Date();
+    if (Number.isNaN(now.getTime())) return res.status(400).json({ error: 'now no es una fecha válida.' });
+    res.json({ success: true, ...(await applyRetention({ now, studentIds: req.body?.studentIds ?? [] })) });
+  });
   // La suite E2E comprueba al empezar que este backend los tenga (tests/global-setup.js)
   app.get('/api/test-endpoints', (req, res) => {
     if (!hasValidTestSecret(req)) return res.status(403).json({ error: 'Forbidden: x-test-secret header required.' });
@@ -535,6 +543,8 @@ initDb().then(() => {
   startEmailWorker();
   // Texto de la versión vigente de los documentos legales: prueba de lo que aceptan los estudiantes
   archiveCurrentLegalVersion().catch((err) => console.error('Error archivando los documentos legales:', err));
+  // Plazos de conservación de la política de datos: ahora y una vez al día
+  startRetentionJob();
   // Producción: advierte si falta contenido o el banco oficial de preguntas
   if (process.env.NODE_ENV === 'production') {
     getLaunchReadiness()
@@ -555,6 +565,7 @@ function gracefulShutdown(signal, exitCode = 0) {
   console.log(`\n🛑 Received ${signal}, starting graceful shutdown...`);
   if (proctoringMonitorInterval) clearInterval(proctoringMonitorInterval);
   stopEmailWorker();
+  stopRetentionJob();
   activeExams.clear();
   if (runningServer) {
     runningServer.close(() => {

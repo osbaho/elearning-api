@@ -238,7 +238,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 50 suites Playwright (ver sección 13)
+    └── e2e/                       # 51 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -1245,6 +1245,13 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 | Registros técnicos con IP (accesos de Caddy) | 30 días (`roll_keep_for 720h` en `deploy/Caddyfile`) |
 | Copias de seguridad | `BACKUP_KEEP_DAYS` (14) |
 
+**Cómo se aplican** ([`server/services/retention.js`](server/services/retention.js), migración 20): el backend corre la retención al arrancar y una vez al día. Es idempotente (`students.retention_purged_at` y `anonymized_at` marcan lo hecho). Si hizo algo, lo registra en el log (`🗑️ Retención de datos: {...}`).
+* **Vector facial:** se borra 30 días después de aprobar el examen o del cierre de la promoción (`cohorts.ends_on`). Si el estudiante no aprobó, también vuelve al registro (`is_onboarded = 0`): si la promoción se reabre, debe registrar su rostro otra vez o elegir la videollamada. No se toca a quien tiene un intento abierto.
+* **Dos años después del cierre de la promoción:** se borran las partidas, los videos vistos, los intentos y registros del examen, los avisos, los correos, los reportes, las alertas, las videollamadas y los enlaces de acceso, y los pasos completados salvo el del examen. Sin constancia, la identidad se anonimiza: nombre «Estudiante anonimizado», correo `anonimizado-<id>@retencion.invalid`, sin documento ni institución, cuenta desactivada y sesiones invalidadas. Con constancia se conserva lo mínimo para verificarla (identidad, el paso del examen con su código y la práctica).
+* **Diez años después de emitida la constancia:** se borra su registro y la identidad se anonimiza.
+* Las promociones sin fecha de cierre no cuentan los plazos de la promoción: el vector se borra igual a los 30 días de aprobar.
+* **Pruebas:** con `ENABLE_TEST_ENDPOINTS=1`, `POST /api/test-retention { now, studentIds }` la aplica con un «ahora» simulado y solo sobre esos estudiantes (suite 51).
+
 **Archivo de los textos aceptados (L-13):** al arrancar, el backend guarda en `legal_document_versions` (migración 19) el texto completo de la versión vigente, con los datos del responsable tal como se ven, y su SHA-256 ([`server/services/legalArchive.js`](server/services/legalArchive.js)). Si cambian los datos del responsable en el entorno, la misma versión queda con otra fila y otro hash. `GET /api/admin/legal/versions` lista lo archivado y `GET /api/admin/legal/versions/:version` devuelve el texto (solo admin).
 
 **Revocación o supresión.** El estudiante la pide al correo de contacto (la política explica los plazos: consultas en 10 días hábiles, reclamos en 15). El admin la atiende desde la ficha con **Eliminar dato biométrico**. La supresión del resto de los datos no procede mientras exista un deber de conservarlos (por ejemplo, el registro de un certificado emitido).
@@ -1568,10 +1575,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL y las transacciones en fila de SQLite. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **191 pruebas E2E automatizadas** organizadas en **50 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **193 pruebas E2E automatizadas** organizadas en **51 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 50 suites E2E (191 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 51 suites E2E (193 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1621,7 +1628,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (191 Tests / 50 Suites)
+### Matriz de Cobertura de Pruebas (193 Tests / 51 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1677,6 +1684,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **48** | **`48-wildcard-idempotent.test.js`** | **Comodín 50/50 (auditoría 2026-11-30).** Repetirlo sobre la misma pregunta no vuelve a cobrar (aun sin saldo) y devuelve las mismas opciones; una pregunta nueva sin saldo se rechaza; al recargar y al reiniciar el intento, `/api/questions` trae los comodines ya usados; 4 usos simultáneos con saldo para 2 cobran solo 2 y el saldo no queda negativo. |
 | **49** | **`49-practical-vr-assessment.test.js`** | **Práctica presencial en el simulador de VR** (sección 10.17): con el examen aprobado y sin práctica, el certificado responde `409 PRACTICAL_PENDING` (estudiante y admin) y el código no se verifica; validación del registro (resultado, auditor, fecha futura o inexistente, estudiante inexistente, solo admin); una práctica no aprobada mantiene el bloqueo y avisa al estudiante con las observaciones; la aprobada habilita el PDF y la verificación; historial, línea de tiempo, bitácora y columna del CSV. Las suites 15 y 16 registran la práctica antes de descargar el certificado. |
 | **50** | **`50-video-call-exam.test.js`** | **Examen por videollamada sin dato biométrico** (sección 10.18): registro sin vector ni autorización biométrica (y `400` si se pide videollamada autorizando el dato, o verificación facial sin autorizarlo), plazo de 30 días; `start-exam` responde `403 VIDEO_CALL_NOT_OPEN` sin videollamada abierta; validación de la programación (auditor, fecha inválida o pasada, estudiante con verificación facial `409`, abrir sin programar `409`); aviso al estudiante; con la videollamada abierta el intento se califica sin latidos de la cámara y la videollamada queda usada; bitácora; renovación de la autorización sin el dato biométrico. |
+| **51** | **`51-data-retention.test.js`** | **Plazos de conservación** (sección 11): con un «ahora» simulado, el vector facial sigue a los 29 días y se borra a los 31 (el que aprobó conserva su registro; el que no, vuelve al registro), de forma idempotente y solo sobre los estudiantes indicados; a los 2 años del cierre se borra la actividad, la constancia se sigue verificando y la identidad sin constancia se anonimiza; a los 10 años la constancia deja de verificarse. |
 
 ---
 

@@ -575,4 +575,14 @@ export const MIGRATIONS = [
       )`);
     },
   },
+  {
+    version: 20,
+    name: 'retencion_de_datos',
+    // Plazos de conservación (services/retention.js): cuándo se borró la actividad del estudiante
+    // (2 años después del cierre de su promoción) y cuándo se anonimizó su identidad.
+    async up(db) {
+      await db.addColumnIfMissing('students', 'retention_purged_at', 'TEXT');
+      await db.addColumnIfMissing('students', 'anonymized_at', 'TEXT');
+    },
+  },
 ];

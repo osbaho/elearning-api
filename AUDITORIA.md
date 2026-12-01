@@ -501,7 +501,7 @@ Decisiones del dueño del producto: responsable SKILLSUP S.A.S. (datos solo en `
 | L-03 | 🔴 | «Certificado… suficiencia teórica y práctica» en un curso en línea | ✅ «Constancia de aprobación», 8 horas, quién la expide y nota de alcance (Res. 1811 de 2025) |
 | L-04 | 🔴 | Norma chilena presentada como ley colombiana | ✅ en los términos (la ACHS como referencia). ⏳ Falta revisar las lecturas, los guiones, las preguntas y `DOCUMENTATION.md` §14 frente a la Res. 1811 de 2025 |
 | L-05 | 🟠 | Papel de la institución sin definir; empleador y dato biométrico | ✅ La institución recibe datos como responsable y no puede exigir el dato biométrico. ⏳ Contrato de transmisión o corresponsabilidad con cada institución (fuera del sistema) |
-| L-06 | 🟠 | Conservación indefinida | ✅ Plazos en la política (`server/config/retention.js`). ⏳ El borrado automático del vector y la anonimización a los 2 años van en la rama de retención |
+| L-06 | 🟠 | Conservación indefinida | ✅ Plazos en la política (`server/config/retention.js`) y aplicados cada día por `server/services/retention.js` (vector a los 30 días, actividad y anonimización a los 2 años, constancia a los 10) |
 | L-07 | 🟠 | «La IP no se guarda», pero los registros de Caddy la guardaban sin límite | ✅ Accesos rotados a 30 días y registros de Docker acotados |
 | L-08 | 🟠 | Sanciones automáticas sin debido proceso | ✅ Procedimiento en los términos: revisión humana en 5 días hábiles, descargos, decisión motivada y reconsideración |
 | L-09 | 🟠 | Sin procedimiento de incidentes de seguridad | ✅ Compromiso de aviso a la SIC (15 días hábiles) y a los titulares. ⏳ Protocolo interno y, si aplica, inscripción en el RNBD |
