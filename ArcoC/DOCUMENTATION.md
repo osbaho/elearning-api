@@ -654,6 +654,13 @@ La regla es una función pura, `attemptBlockReason(stepId, { production })`, que
 5. **Build:** en Unity, menú **CArm → Build WebGL para ArcoC** (genera `client/public/webgl`).
 6. **Pruebas y documentación:** ejecutar la suite y actualizar este documento. La tarjeta «Preparación del lanzamiento» del panel deja de listar el módulo.
 
+### Interfaz del Simulador (uGUI) ([`CyanNeonUiFactory.cs`](../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/CyanNeonUiFactory.cs))
+El HUD de los 5 módulos se construye por código con uGUI (`Canvas` con `CanvasScaler` en *Scale With Screen Size*, referencia 1920×1080) y la paleta cian de `CyanNeonUiFactory`.
+* **Color de los botones (corrección de diciembre de 2026):** uGUI multiplica el tinte del `Button` (`ColorBlock`) por el color de su `Image`. El código pintaba el fondo en los dos, así que el color salía al cuadrado: los botones oscuros quedaban casi negros, el verde de «activo» perdía brillo y el resaltado al pasar el puntero (`× 1,2`) apenas se notaba. Ahora todo botón pasa por `CyanNeonUiFactory.ApplyButtonColors`: el `Image` lleva el color y el `ColorBlock` solo cambia el brillo (`colorMultiplier` 1,4: color exacto en reposo, +40 % al pasar el puntero o con el foco del teclado, más oscuro al presionar y atenuado si está deshabilitado). Lo usan el HUD de los módulos 2–5, los botones del módulo 1 (`CArmUIController`) y el asistente que arma la escena (`CArmSceneSetupWizard`).
+* **Tamaño mínimo del texto:** el ajuste automático (*best fit*) ya no baja de 14 px (antes 11), que en un canvas WebGL de 1280×720 quedaba en unos 7 px.
+* **Para verlo en el build:** compila sin errores (Roslyn de Unity 6000.6.10f1, ensamblados de runtime y de editor). Falta probarlo en el editor y regenerar el build WebGL (sección 12.5). Los botones guardados en la escena `Modulo01` conservan su `ColorBlock` anterior hasta que el código los vuelve a pintar o se regenera la escena con el asistente.
+* **Fuente de respaldo de TextMesh Pro:** `LiberationSans SDF - Fallback` es dinámica y tiene `Clear Dynamic Data On Build`: se versiona vacía. Unity la llena en el editor; si aparece modificada en `git status`, no es un cambio para subir.
+
 ### Atlas Radiológico Ilustrativo
 > **Revisión legal (2026-12-01, L-11):** las imágenes del atlas se crearon con inteligencia artificial (HeyGen) para el curso. El panel ya no las presenta como «oficiales de la AO Foundation» ni como «Casos Reales AO Trauma», ni usa la marca AO en los títulos: dice que son ilustrativas, creadas con IA, y que no son casos clínicos reales ni material de la AO Foundation. Las lecturas pueden citar los principios de la AO como referencia bibliográfica.
 

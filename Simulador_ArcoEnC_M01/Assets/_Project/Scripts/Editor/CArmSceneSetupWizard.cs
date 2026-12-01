@@ -1610,11 +1610,8 @@ namespace CArmSimulator.Editor
         {
             var panel = CreateUIPanel(name, parent, btnColor, anchorMin, anchorMax, offsetMin, offsetMax);
             var btn = panel.AddComponent<Button>();
-            var colors = btn.colors;
-            colors.normalColor = btnColor;
-            colors.highlightedColor = btnColor * 1.25f;
-            colors.pressedColor = btnColor * 0.75f;
-            btn.colors = colors;
+            btn.targetGraphic = panel.GetComponent<Image>();
+            CArmSimulator.UI.CyanNeonUiFactory.ApplyButtonColors(btn, btnColor);
 
             // Touch Ergonomics: LayoutElement guarantees minimum 64x64px touch target
             var le = panel.AddComponent<LayoutElement>();

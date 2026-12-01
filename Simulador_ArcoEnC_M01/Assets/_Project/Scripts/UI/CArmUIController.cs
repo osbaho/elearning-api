@@ -1042,14 +1042,7 @@ namespace CArmSimulator.UI
         private void SetButtonBaseAppearance(Button btn)
         {
             if (btn == null) return;
-            var img = btn.GetComponent<Image>();
-            if (img != null) img.color = btnDarkBg;
-
-            var cb = btn.colors;
-            cb.normalColor = btnDarkBg;
-            cb.highlightedColor = btnDarkBg * 1.3f;
-            cb.selectedColor = btnDarkBg;
-            btn.colors = cb;
+            CyanNeonUiFactory.ApplyButtonColors(btn, btnDarkBg);
         }
 
         private void EnsureMG3Buttons()
@@ -1110,14 +1103,7 @@ namespace CArmSimulator.UI
         {
             if (btn == null) return;
             Color col = active ? new Color(0.1f, 0.88f, 0.45f, 1f) : new Color(14f / 255f, 34f / 255f, 46f / 255f, 1f);
-            var img = btn.GetComponent<Image>();
-            if (img != null) img.color = col;
-
-            var colors = btn.colors;
-            colors.normalColor = col;
-            colors.highlightedColor = col * 1.15f;
-            colors.selectedColor = col;
-            btn.colors = colors;
+            CyanNeonUiFactory.ApplyButtonColors(btn, col);
 
             var txt = btn.GetComponentInChildren<Text>();
             if (txt != null && active && !txt.text.StartsWith("✓ "))
@@ -1137,14 +1123,7 @@ namespace CArmSimulator.UI
                 Color bg = isSelected ? cyanNeon : btnDarkBg;
                 Color fg = isSelected ? Color.black : hudTextLight;
 
-                var img = b.GetComponent<Image>();
-                if (img != null) img.color = bg;
-
-                var cb = b.colors;
-                cb.normalColor = bg;
-                cb.highlightedColor = isSelected ? bg * 1.15f : bg * 1.3f;
-                cb.selectedColor = bg;
-                b.colors = cb;
+                CyanNeonUiFactory.ApplyButtonColors(b, bg);
 
                 var txt = b.GetComponentInChildren<Text>();
                 if (txt != null) txt.color = fg;
@@ -1168,14 +1147,7 @@ namespace CArmSimulator.UI
                 Color bg = btnDarkBg;
                 Color fg = hudTextLight;
 
-                var img = b.GetComponent<Image>();
-                if (img != null) img.color = bg;
-
-                var cb = b.colors;
-                cb.normalColor = bg;
-                cb.highlightedColor = bg * 1.3f;
-                cb.selectedColor = bg;
-                b.colors = cb;
+                CyanNeonUiFactory.ApplyButtonColors(b, bg);
 
                 var txt = b.GetComponentInChildren<Text>();
                 if (txt != null) txt.color = fg;

@@ -28,6 +28,39 @@ namespace CArmSimulator.UI
         public static Font DefaultFont =>
             Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
 
+        /// <summary>
+        /// Minimum legible size for best-fit text (reference resolution 1920x1080).
+        /// Below 14 px the HUD became unreadable on 1280x720 WebGL canvases.
+        /// </summary>
+        public const int MinReadableFontSize = 14;
+
+        // uGUI multiplies the Button tint by the Image color. Painting the background on both
+        // squared it (dark buttons turned almost black and the hover state was invisible), so
+        // the Image carries the color and the ColorBlock only scales its brightness.
+        private const float TintMultiplier = 1.4f;
+        private const float BaseTint = 1f / TintMultiplier;
+
+        /// <summary>
+        /// Paints a button background once and gives it visible hover, keyboard-focus,
+        /// pressed and disabled states relative to that color.
+        /// </summary>
+        public static void ApplyButtonColors(Button btn, Color bgColor)
+        {
+            if (btn == null) return;
+            var img = btn.targetGraphic != null ? btn.targetGraphic : btn.GetComponent<Image>();
+            if (img != null) img.color = bgColor;
+
+            var colors = btn.colors;
+            colors.colorMultiplier = TintMultiplier;
+            colors.normalColor = new Color(BaseTint, BaseTint, BaseTint, BaseTint);      // exact bgColor
+            colors.highlightedColor = new Color(1f, 1f, 1f, BaseTint);                   // +40 % brightness
+            colors.selectedColor = colors.highlightedColor;                              // keyboard/gamepad focus
+            colors.pressedColor = new Color(0.55f, 0.55f, 0.55f, BaseTint);
+            colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.5f);
+            colors.fadeDuration = 0.08f;
+            btn.colors = colors;
+        }
+
         public static GameObject CreatePanel(
             string name,
             Transform parent,
@@ -69,7 +102,7 @@ namespace CArmSimulator.UI
             txt.alignment = alignment;
             txt.lineSpacing = 1.15f;
             txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = Mathf.Max(11, fontSize - 6);
+            txt.resizeTextMinSize = Mathf.Min(fontSize, Mathf.Max(MinReadableFontSize, fontSize - 6));
             txt.resizeTextMaxSize = fontSize;
 
             var le = go.AddComponent<LayoutElement>();
@@ -107,7 +140,7 @@ namespace CArmSimulator.UI
             txt.color = color;
             txt.alignment = alignment;
             txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = Mathf.Max(11, fontSize - 6);
+            txt.resizeTextMinSize = Mathf.Min(fontSize, Mathf.Max(MinReadableFontSize, fontSize - 6));
             txt.resizeTextMaxSize = fontSize;
             return txt;
         }
@@ -124,15 +157,9 @@ namespace CArmSimulator.UI
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
-            var img = go.GetComponent<Image>();
-            img.color = bgColor;
-
             var btn = go.GetComponent<Button>();
-            var colors = btn.colors;
-            colors.normalColor = bgColor;
-            colors.highlightedColor = bgColor * 1.2f;
-            colors.pressedColor = bgColor * 0.8f;
-            btn.colors = colors;
+            btn.targetGraphic = go.GetComponent<Image>();
+            ApplyButtonColors(btn, bgColor);
 
             var outline = go.AddComponent<Outline>();
             outline.effectColor = new Color(CyanNeon.r, CyanNeon.g, CyanNeon.b, 0.35f);
@@ -302,14 +329,7 @@ namespace CArmSimulator.UI
                 ? (activeBg ?? new Color(0f, 0.50f, 0.68f, 1f))
                 : (idleBg ?? BtnDarkBg);
 
-            var img = btn.GetComponent<Image>();
-            if (img != null) img.color = targetBg;
-
-            var colors = btn.colors;
-            colors.normalColor = targetBg;
-            colors.highlightedColor = targetBg * 1.2f;
-            colors.pressedColor = targetBg * 0.8f;
-            btn.colors = colors;
+            ApplyButtonColors(btn, targetBg);
 
             var outline = btn.GetComponent<Outline>();
             if (outline != null)
