@@ -238,7 +238,7 @@ ArcoC/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
     │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
-    └── e2e/                       # 48 suites Playwright (ver sección 13)
+    └── e2e/                       # 49 suites Playwright (ver sección 13)
 ```
 
 En la raíz del monorepo, [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) corre el lint del cliente y la suite E2E sobre SQLite y PostgreSQL (ver sección 13).
@@ -389,8 +389,11 @@ Historial de intentos del examen, una fila por intento:
 #### 12. `support_cases` (migración 5)
 Casos de «Reportar un problema» (sección 10.13): `student_id`, `step_id` (paso de la malla, `exam` o vacío), `category` (`video` | `minigame` | `exam` | `account` | `other`), `description`, `context` (JSON con URL, navegador y tamaño de ventana), `status` (`open` | `resolved` | `rejected`), `created_at`, `resolved_at`, `resolved_by_admin_id` y `resolution` (la respuesta que recibe el estudiante).
 
+#### 17. `practical_assessments` (migración 17)
+Resultados de la práctica presencial en el simulador de realidad virtual (sección 10.17): `student_id`, `result` (`approved` | `not_approved`), `assessed_on` (AAAA-MM-DD), `auditor`, `notes`, `recorded_by` (el admin) y `created_at`. Cada registro se conserva; el último manda.
+
 #### 15. `student_notifications` (migración 12)
-Avisos del estudiante dentro de la plataforma (sección 5): `student_id`, `kind` (`case_answered` | `step_reopened` | `exam_attempt_granted` | `reinforcement`), `title`, `body`, `link` (a dónde lleva), `created_at` y `read_at` (vacío = sin leer).
+Avisos del estudiante dentro de la plataforma (sección 5): `student_id`, `kind` (`case_answered` | `step_reopened` | `exam_attempt_granted` | `reinforcement` | `practical_recorded`), `title`, `body`, `link` (a dónde lleva), `created_at` y `read_at` (vacío = sin leer).
 
 #### 16. `data_consents` (migración 13)
 Cada aceptación de los términos de uso, la política de datos y la autorización del dato biométrico (sección 11): `student_id`, `version` (la de `LEGAL_VERSION` que aceptó), `source` (`onboarding` | `renewal`), `accepted_at` y `revoked_at` (el admin eliminó el dato biométrico). Es la prueba de la autorización; los estudiantes registrados antes de la migración no tienen fila y se les pide aceptar.
@@ -776,7 +779,7 @@ El monitor en vivo solo vigila los sockets que abre el navegador: antes, quien e
 
 ## 9. Certificación Digital y Verificación Pública
 
-Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` en `examRules.js`, hoy **90%**), el estudiante se hace acreedor a la constancia académica oficial.
+Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` en `examRules.js`, hoy **90%**) **y tener aprobada la práctica presencial en el simulador de VR** (sección 10.17), el estudiante se hace acreedor a la constancia académica oficial.
 
 ### Generación Dinámica en PDF ([`server/utils/certificate.js`](server/utils/certificate.js))
 * Construido con **PDFKit** en orientación horizontal (*landscape*), tamaño carta.
@@ -1127,6 +1130,21 @@ Guardar y restaurar quedan en la bitácora (`template.update`, `template.restore
 | `PUT /api/admin/reinforcement-templates/:code` | `{ subject, body }`. `400` si no es válida, `404` si ese tipo de alerta no tiene plantilla |
 | `DELETE /api/admin/reinforcement-templates/:code` | Vuelve al texto original |
 | `POST /api/admin/reinforcement-templates/:code/preview` | `{ subject, body }` sin guardar, con valores de muestra |
+
+### 10.17 Práctica Presencial en el Simulador de VR ([`server/services/practicalAssessment.js`](server/services/practicalAssessment.js))
+El curso tiene una parte práctica que hoy se presenta **en persona**, con el visor de realidad virtual y un auditor; todavía no está integrada en la plataforma (la idea es integrarla más adelante y pasar a un modelo completamente virtual). El coordinador registra aquí su resultado.
+
+* **Requisito del certificado:** sin una práctica **aprobada**, `GET /api/certificate` y `GET /api/admin/certificate/:id` responden `409 PRACTICAL_PENDING` y `/api/verify/:code` no valida el código, aunque el examen esté aprobado. El código se genera igual al aprobar el examen; empieza a validar cuando se registra la práctica aprobada.
+* **En la ficha:** sección **Práctica presencial (simulador VR)** con el estado, el historial (fecha, resultado, auditor, observaciones y quién lo registró) y **＋ Registrar resultado de la práctica**. Cada registro queda en la bitácora (`student.practical_recorded`) y en la línea de tiempo. El último registro manda: una práctica no aprobada se puede repetir y registrar otra vez.
+* **Para el estudiante:** `GET /api/student/me` trae `practical: { status, assessedOn, hours }` (`pending` | `approved` | `not_approved`; `hours` = 2, la duración de la práctica). Con el examen aprobado y la práctica pendiente, el curso muestra «falta la práctica presencial» en lugar del botón del certificado. Al registrar un resultado recibe un aviso (`practical_recorded`); si no aprobó, con las observaciones.
+* **CSV de auditoría:** columna **Práctica Presencial VR** («Aprobada (fecha)», «No aprobada (fecha)» o «Pendiente»), y «Cumple Estándar IES» exige la práctica aprobada.
+* **Estudiantes de prueba:** «Copiar estado» copia también el historial de la práctica, y reiniciarlos lo borra.
+* **Validación:** resultado `approved` o `not_approved`, fecha real y no futura, auditor de 3 a 120 caracteres y observaciones de hasta 1000.
+
+| Endpoint | Descripción |
+| :--- | :--- |
+| `GET /api/admin/students/:id/practical` | `{ status, latest, history }` |
+| `POST /api/admin/students/:id/practical` | `{ result, assessedOn, auditor, notes? }` → `201`. `400` si no es válido, `404` si no es un estudiante |
 
 ---
 
@@ -1500,10 +1518,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL y las transacciones en fila de SQLite. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **186 pruebas E2E automatizadas** organizadas en **48 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **187 pruebas E2E automatizadas** organizadas en **49 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 48 suites E2E (186 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 49 suites E2E (187 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1553,7 +1571,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (186 Tests / 48 Suites)
+### Matriz de Cobertura de Pruebas (187 Tests / 49 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1607,6 +1625,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **46** | **`46-hardening-config-and-logs.test.js`** | **Endurecimiento (auditoría 2026-11-30).** `/api/health` sin detalles internos y `/health` con ellos; producción exige PostgreSQL y una `BIOMETRIC_ENCRYPTION_KEY` propia; sin clave no hay cifrado (ya no existe una de respaldo); correos enmascarados en los registros; el guardado de la posición de los videos va con su propio límite. |
 | **47** | **`47-integrity-seal-and-certificate.test.js`** | **Integridad (auditoría 2026-11-30).** El código del certificado es un HMAC que depende de la clave del servidor; el sello de la promoción se verifica, es reproducible y detecta un cambio posterior al cierre. El código se calcula en el proceso de Playwright: si no tiene `JWT_SECRET` (en local no lee el `.env`), la prueba usa una clave propia. |
 | **48** | **`48-wildcard-idempotent.test.js`** | **Comodín 50/50 (auditoría 2026-11-30).** Repetirlo sobre la misma pregunta no vuelve a cobrar (aun sin saldo) y devuelve las mismas opciones; una pregunta nueva sin saldo se rechaza; al recargar y al reiniciar el intento, `/api/questions` trae los comodines ya usados; 4 usos simultáneos con saldo para 2 cobran solo 2 y el saldo no queda negativo. |
+| **49** | **`49-practical-vr-assessment.test.js`** | **Práctica presencial en el simulador de VR** (sección 10.17): con el examen aprobado y sin práctica, el certificado responde `409 PRACTICAL_PENDING` (estudiante y admin) y el código no se verifica; validación del registro (resultado, auditor, fecha futura o inexistente, estudiante inexistente, solo admin); una práctica no aprobada mantiene el bloqueo y avisa al estudiante con las observaciones; la aprobada habilita el PDF y la verificación; historial, línea de tiempo, bitácora y columna del CSV. Las suites 15 y 16 registran la práctica antes de descargar el certificado. |
 
 ---
 

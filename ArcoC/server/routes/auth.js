@@ -15,6 +15,7 @@ import { getStudentAccess, accessBlockedMessage } from '../services/access.js';
 import {
   TOKEN_PURPOSES, TOKEN_ERROR_MESSAGES, issueToken, findToken, consumeToken
 } from '../services/authTokens.js';
+import { latestPractical, practicalStatus, PRACTICAL_HOURS } from '../services/practicalAssessment.js';
 import { sendWelcomeInductionEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import {
   CONSENT_ERRORS, CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent,
@@ -90,6 +91,8 @@ async function buildStudentDto(student) {
   );
   // Autorización del tratamiento de datos (Fase 7): el curso pide aceptar la versión vigente
   const consent = student.role === 'student' ? consentStatus(await latestConsent(student.id)) : null;
+  // Práctica presencial en el simulador de VR: sin una aprobada no hay constancia
+  const practical = student.role === 'student' ? practicalStatus(await latestPractical(student.id)) : null;
 
   return {
     id: student.id,
@@ -102,6 +105,9 @@ async function buildStudentDto(student) {
     isOnboarded: !!student.is_onboarded,
     hasFaceDescriptor: !!student.face_descriptor,
     consent,
+    practical: practical
+      ? { status: practical.status, assessedOn: practical.latest?.assessedOn || null, hours: PRACTICAL_HOURS }
+      : null,
     exam: {
       questionCount: EXAM_QUESTION_COUNT,
       passScore: EXAM_PASS_SCORE_PERCENT,

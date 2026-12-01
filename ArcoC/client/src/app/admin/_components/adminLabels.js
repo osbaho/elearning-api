@@ -42,6 +42,7 @@ export const ACTION_LABELS = {
   'case.reject': 'Cerró sin cambios un reporte del estudiante',
   'student.reopen': 'Reabrió un paso del curso (reintento autorizado)',
   'student.biometric_revoked': 'Eliminó el dato biométrico (autorización revocada)',
+  'student.practical_recorded': 'Registró el resultado de la práctica presencial en VR',
   'alert.postpone': 'Pospuso una alerta del seguimiento',
   'alert.dismiss': 'Descartó una alerta del seguimiento',
   'alert.send': 'Envió un correo de refuerzo',

@@ -40,6 +40,10 @@ export function notificationFor(kind, data = {}) {
       return { title: 'Tienes un intento adicional del examen', body: `Motivo: ${data.reason}`, link: '/course/exam' };
     case 'reinforcement':
       return { title: `Mensaje de tu coordinador: ${data.subject}`, body: data.text, link: '/course' };
+    case 'practical_recorded':
+      return data.approved
+        ? { title: 'Tu práctica presencial quedó aprobada', body: data.examPassed ? 'Ya puedes descargar tu constancia.' : 'Cuando apruebes el examen final podrás descargar tu constancia.', link: '/course' }
+        : { title: 'Tu práctica presencial no quedó aprobada', body: data.notes ? `Observaciones: ${data.notes}` : 'Tu coordinador te indicará cómo repetirla.', link: '/course' };
     default:
       throw new Error(`Tipo de aviso desconocido: ${kind}`);
   }
