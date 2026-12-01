@@ -969,6 +969,7 @@ El resumen (estudiantes, avance promedio, certificados y cuántos tienen alertas
 | ⏰ Cierre cercano | La promoción cierra en 7 días o menos |
 | 🎮 Minijuego difícil | 3 o más partidas de un minijuego sin aprobar ninguna, y sin haberlo finalizado |
 | 📝 Sin intentos de examen | Usó los 3 intentos sin aprobar |
+| 📹 Videollamada por programar | Presenta el examen por videollamada (sección 10.18) y no tiene una programada ni presentada: avisa desde 7 días antes de que venza el plazo de 30 días y, si ya venció, dice cuántos días lleva. Se resuelve sola al programarla. Su correo de refuerzo («Programemos tu examen por videollamada») le pide al estudiante fechas y horarios |
 
 Los umbrales están en `ALERT_RULES` (`progressTracking.js`).
 
@@ -1130,7 +1131,7 @@ El refuerzo es un correo para que el estudiante retome; solo sale cuando el admi
 * **Envío seguro:** cada alerta se reserva en una transacción antes de encolar el correo (con bloqueo de fila en PostgreSQL), así dos admins no envían el mismo. Si el correo no se pudo encolar, la alerta vuelve a como estaba. No se envía a cuentas desactivadas.
 * **Registro:** el correo queda en `email_logs` (plantilla `reinforcement_<alerta>`, con el admin que lo envió) y enlazado a la alerta (`email_log_id`). En la bitácora, como `alert.send`. La ficha del estudiante lo muestra entre sus correos.
 
-**Plantillas.** Hay un texto por tipo de alerta: inactivo, atrasado, cierre cercano, minijuego difícil y sin intentos de examen. Se editan con **✏️ Plantillas de correo** en la bandeja:
+**Plantillas.** Hay un texto por tipo de alerta: inactivo, atrasado, cierre cercano, minijuego difícil, sin intentos de examen y videollamada por programar. Se editan con **✏️ Plantillas de correo** en la bandeja:
 * asunto (una línea, hasta 150 caracteres) y texto (hasta 4000), con los párrafos separados por una línea en blanco;
 * variables entre llaves dobles, que se insertan con un clic: `{{nombre}}`, `{{promocion}}`, `{{avance}}`, `{{pasos_completados}}`, `{{pasos_totales}}`, `{{paso_actual}}`, `{{dias_sin_actividad}}`, `{{avance_esperado}}`, `{{fecha_cierre}}`, `{{dias_para_cierre}}`, `{{minijuego}}`, `{{partidas}}` y `{{enlace_curso}}`. Una variable desconocida se rechaza (`400`), y una sin valor para ese estudiante se muestra como «—»;
 * vista previa con datos de muestra, sin guardar;
@@ -1171,6 +1172,7 @@ La Ley 1581 de 2012 y el Decreto 1377 de 2013 (art. 6) no permiten condicionar u
 * **Durante la llamada:** **▶ Abrir el examen ahora** deja el examen abierto 2 horas (`VIDEO_CALL_OPEN_MINUTES`). `POST /api/start-exam` de un estudiante por videollamada responde `403 VIDEO_CALL_NOT_OPEN` sin una videollamada abierta; con ella crea el intento con `supervision = 'video_call'` y `proctoring_required = 0` (la supervisión la hace el auditor; la página no enciende la cámara) y la marca como usada. Otro intento necesita otra videollamada. Recargar el intento abierto lo conserva.
 * **Igual que el resto:** reglas del examen, intentos, tiempo límite, comodín, práctica presencial (sección 10.17) y certificado.
 * Cada programación y apertura queda en la bitácora (`student.video_call_scheduled`, `student.video_call_opened`).
+* **Alerta del plazo:** la bandeja de alertas avisa con **📹 Videollamada por programar** desde 7 días antes de que venza el plazo de 30 días (`ALERT_RULES.VIDEO_CALL_WARNING_DAYS`), y sigue avisando si venció, hasta que se programe (sección 10.10).
 
 | Endpoint | Descripción |
 | :--- | :--- |
@@ -1582,10 +1584,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring y la dirección del QR de la constancia. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **195 pruebas E2E automatizadas** organizadas en **52 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **196 pruebas E2E automatizadas** organizadas en **52 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 52 suites E2E (195 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 52 suites E2E (196 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1635,7 +1637,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (195 Tests / 52 Suites)
+### Matriz de Cobertura de Pruebas (196 Tests / 52 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1690,7 +1692,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **47** | **`47-integrity-seal-and-certificate.test.js`** | **Integridad (auditoría 2026-11-30).** El código del certificado es un HMAC que depende de la clave del servidor; el sello de la promoción se verifica, es reproducible y detecta un cambio posterior al cierre. El código se calcula en el proceso de Playwright: si no tiene `JWT_SECRET` (en local no lee el `.env`), la prueba usa una clave propia. |
 | **48** | **`48-wildcard-idempotent.test.js`** | **Comodín 50/50 (auditoría 2026-11-30).** Repetirlo sobre la misma pregunta no vuelve a cobrar (aun sin saldo) y devuelve las mismas opciones; una pregunta nueva sin saldo se rechaza; al recargar y al reiniciar el intento, `/api/questions` trae los comodines ya usados; 4 usos simultáneos con saldo para 2 cobran solo 2 y el saldo no queda negativo. |
 | **49** | **`49-practical-vr-assessment.test.js`** | **Práctica presencial en el simulador de VR** (sección 10.17): con el examen aprobado y sin práctica, el certificado responde `409 PRACTICAL_PENDING` (estudiante y admin) y el código no se verifica; validación del registro (resultado, auditor, fecha futura o inexistente, estudiante inexistente, solo admin); una práctica no aprobada mantiene el bloqueo y avisa al estudiante con las observaciones; la aprobada habilita el PDF y la verificación; historial, línea de tiempo, bitácora y columna del CSV. Las suites 15 y 16 registran la práctica antes de descargar el certificado. |
-| **50** | **`50-video-call-exam.test.js`** | **Examen por videollamada sin dato biométrico** (sección 10.18): registro sin vector ni autorización biométrica (y `400` si se pide videollamada autorizando el dato, o verificación facial sin autorizarlo), plazo de 30 días; `start-exam` responde `403 VIDEO_CALL_NOT_OPEN` sin videollamada abierta; validación de la programación (auditor, fecha inválida o pasada, estudiante con verificación facial `409`, abrir sin programar `409`); aviso al estudiante; con la videollamada abierta el intento se califica sin latidos de la cámara y la videollamada queda usada; bitácora; renovación de la autorización sin el dato biométrico. |
+| **50** | **`50-video-call-exam.test.js`** | **Examen por videollamada sin dato biométrico** (sección 10.18): registro sin vector ni autorización biométrica (y `400` si se pide videollamada autorizando el dato, o verificación facial sin autorizarlo), plazo de 30 días; `start-exam` responde `403 VIDEO_CALL_NOT_OPEN` sin videollamada abierta; validación de la programación (auditor, fecha inválida o pasada, estudiante con verificación facial `409`, abrir sin programar `409`); aviso al estudiante; con la videollamada abierta el intento se califica sin latidos de la cámara y la videollamada queda usada; bitácora; renovación de la autorización sin el dato biométrico; la bandeja avisa cuando faltan 5 días para el plazo de 30 (no con una solicitud reciente), la alerta tiene su correo de refuerzo y se resuelve al programar la videollamada. |
 | **51** | **`51-data-retention.test.js`** | **Plazos de conservación** (sección 11): con un «ahora» simulado, el vector facial sigue a los 29 días y se borra a los 31 (el que aprobó conserva su registro; el que no, vuelve al registro), de forma idempotente y solo sobre los estudiantes indicados; a los 2 años del cierre se borra la actividad, la constancia se sigue verificando y la identidad sin constancia se anonimiza; a los 10 años la constancia deja de verificarse. |
 | **52** | **`52-public-verification-page.test.js`** | **Página pública de verificación** (sección 9): sin sesión, `/verificar/CARM-…` muestra la constancia válida (titular, documento enmascarado, código, nota de alcance) sin la nota del examen, y acepta el código en minúsculas; un código mal formado o inexistente se explica; el formulario de `/verificar` lleva a la página del código. |
 

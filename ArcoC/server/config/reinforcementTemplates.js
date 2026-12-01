@@ -63,6 +63,15 @@ export const DEFAULT_TEMPLATES = Object.freeze({
       'Si crees que el simulador no funciona bien, usa «Reportar un problema» desde la práctica.',
     ].join('\n\n'),
   }),
+  video_call_pending: Object.freeze({
+    subject: 'Programemos tu examen por videollamada',
+    body: [
+      'Hola, {{nombre}}:',
+      'Elegiste presentar el examen final por videollamada, supervisado por un auditor. Queremos programarla contigo.',
+      'Responde este correo con dos o tres fechas y horarios en los que puedas conectarte durante una hora, con una cámara y una conexión estable. Te confirmaremos la cita y el nombre del auditor.',
+      'Mientras tanto puedes seguir con el resto del curso: {{enlace_curso}}',
+    ].join('\n\n'),
+  }),
   exam_exhausted: Object.freeze({
     subject: 'Sobre tus intentos del examen final',
     body: [

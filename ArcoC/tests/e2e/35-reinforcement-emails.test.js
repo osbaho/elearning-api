@@ -45,7 +45,7 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
 
   test('Reglas puras: plantillas, variables, valores y la invitación de «Sin activar»', async () => {
     expect(Object.keys(DEFAULT_TEMPLATES).sort())
-      .toEqual(['behind_schedule', 'cohort_closing', 'exam_exhausted', 'inactive', 'minigame_struggling']);
+      .toEqual(['behind_schedule', 'cohort_closing', 'exam_exhausted', 'inactive', 'minigame_struggling', 'video_call_pending']);
     for (const [code, template] of Object.entries(DEFAULT_TEMPLATES)) {
       expect(validateTemplate(template).value, code).toBeTruthy();
     }
