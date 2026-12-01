@@ -1,7 +1,8 @@
 /**
  * Proctoring Web Worker for C-Arm Master
- * Offloads face detection, landmark calculation, and biometric distance comparison
- * from the browser main thread to keep UI interaction smooth at 60 FPS.
+ * Offloads face detection, landmarks and the face descriptor of each frame from the browser main
+ * thread. The comparison with the registered descriptor happens on the server (S-01): the worker
+ * only returns the live descriptor.
  */
 
 // 1. Shims for WorkerGlobalScope (face-api.js expects browser globals)
@@ -49,7 +50,6 @@ if (self.faceapi && typeof OffscreenCanvas !== 'undefined') {
 }
 
 let isInitialized = false;
-let registeredDescriptor = null;
 let sharedCanvas = null;
 let sharedCtx = null;
 
@@ -61,10 +61,6 @@ self.onmessage = async (event) => {
     case 'INIT': {
       try {
         const modelUri = payload?.modelUri || '/models';
-        if (payload?.registeredDescriptor) {
-          registeredDescriptor = new Float32Array(payload.registeredDescriptor);
-        }
-
         if (!isInitialized && self.faceapi) {
           await self.faceapi.nets.tinyFaceDetector.loadFromUri(modelUri);
           await self.faceapi.nets.faceLandmark68Net.loadFromUri(modelUri);
@@ -80,19 +76,12 @@ self.onmessage = async (event) => {
       break;
     }
 
-    case 'SET_DESCRIPTOR': {
-      if (payload?.descriptor) {
-        registeredDescriptor = new Float32Array(payload.descriptor);
-      }
-      break;
-    }
-
     case 'PROCESS_FRAME': {
       if (!isInitialized || !self.faceapi) {
         self.postMessage({
           type: 'FRAME_PROCESSED',
           hasFace: false,
-          match: false,
+          descriptor: null,
           error: 'Models not initialized'
         });
         return;
@@ -129,7 +118,7 @@ self.onmessage = async (event) => {
           self.postMessage({
             type: 'FRAME_PROCESSED',
             hasFace: false,
-            match: false,
+            descriptor: null,
             error: 'No frame data received'
           });
           return;
@@ -142,30 +131,17 @@ self.onmessage = async (event) => {
           .withFaceDescriptor();
 
         const hasFace = !!detection;
-        let match = false;
-        let distance = null;
-
-        if (hasFace && registeredDescriptor && detection.descriptor) {
-          try {
-            distance = self.faceapi.euclideanDistance(detection.descriptor, registeredDescriptor);
-            match = distance < 0.6;
-          } catch (compErr) {
-            console.error('[Proctoring Worker] Error comparing descriptors:', compErr);
-          }
-        }
-
         self.postMessage({
           type: 'FRAME_PROCESSED',
           hasFace,
-          match,
-          distance
+          descriptor: hasFace && detection.descriptor ? Array.from(detection.descriptor) : null
         });
       } catch (procErr) {
         console.error('[Proctoring Worker] Inference error:', procErr);
         self.postMessage({
           type: 'FRAME_PROCESSED',
           hasFace: false,
-          match: false,
+          descriptor: null,
           error: procErr.message
         });
       }

@@ -1,5 +1,6 @@
 import { get, run } from '../config/db.js';
 import { PROCTORING_MAX_GAP_SECONDS } from '../config/examRules.js';
+import { decryptText } from '../utils/crypto.js';
 
 /**
  * Supervisión del examen registrada en el servidor (auditoría 2026-11-30, hallazgo S-01).
@@ -10,9 +11,63 @@ import { PROCTORING_MAX_GAP_SECONDS } from '../config/examRules.js';
  * (exam_attempts.proctoring_*) y /api/submit-exam solo califica un intento con latidos desde su
  * inicio hasta el envío, sin huecos mayores que PROCTORING_MAX_GAP_SECONDS.
  *
- * Límite conocido: la detección del rostro y la comparación con el descriptor siguen ocurriendo en
- * el navegador; el servidor confía en { faceDetected, isMatch } que declara el cliente.
+ * Comparación de identidad en el servidor (2026-12-01): el navegador detecta el rostro y calcula el
+ * vector facial del cuadro actual, pero ya no recibe el vector registrado ni decide si coincide.
+ * Envía { faceDetected, descriptor } y el servidor lo compara con el registrado (evaluateHeartbeat).
+ * Un cliente modificado ya no puede declarar «coincide»: tendría que fabricar un vector parecido al
+ * del estudiante. El vector en vivo no se guarda.
  */
+
+/** Distancia euclidiana máxima entre dos vectores faciales de la misma persona (face-api, 128 valores). */
+export const FACE_MATCH_MAX_DISTANCE = 0.6;
+const DESCRIPTOR_LENGTH = 128;
+
+/** Vector facial válido (128 números finitos) o null. */
+export function parseDescriptor(value) {
+  if (!Array.isArray(value) || value.length !== DESCRIPTOR_LENGTH) return null;
+  if (!value.every((v) => typeof v === 'number' && Number.isFinite(v))) return null;
+  return value;
+}
+
+export function descriptorDistance(a, b) {
+  let sum = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    const d = a[i] - b[i];
+    sum += d * d;
+  }
+  return Math.sqrt(sum);
+}
+
+/** Vector facial registrado del estudiante, descifrado, o null si no tiene o no se puede leer. */
+export async function loadReferenceDescriptor(studentId, db = { get }) {
+  try {
+    const row = await db.get('SELECT face_descriptor FROM students WHERE id = ?', [studentId]);
+    if (!row?.face_descriptor) return null;
+    return parseDescriptor(JSON.parse(decryptText(row.face_descriptor)));
+  } catch (err) {
+    console.error('No se pudo leer el vector facial registrado:', err.message);
+    return null;
+  }
+}
+
+/**
+ * Evalúa un latido de la cámara. Devuelve { faceDetected, isMatch }:
+ *   - isMatch true/false: el servidor comparó el vector en vivo con el registrado;
+ *   - isMatch null: el estudiante no tiene vector registrado (no hay con qué comparar) o no hay rostro.
+ * Con vector registrado, un latido con rostro y sin vector en vivo válido no coincide. Solo en el
+ * backend de la suite E2E (allowDeclaredMatch) se acepta el isMatch declarado, para la cámara
+ * simulada del navegador, que no tiene rostro real.
+ */
+export function evaluateHeartbeat(payload, reference, { allowDeclaredMatch = false } = {}) {
+  const data = payload && typeof payload === 'object' ? payload : {};
+  const faceDetected = data.faceDetected === true;
+  if (!faceDetected) return { faceDetected: false, isMatch: null };
+  if (!reference) return { faceDetected: true, isMatch: null };
+  const live = parseDescriptor(data.descriptor);
+  if (live) return { faceDetected: true, isMatch: descriptorDistance(live, reference) < FACE_MATCH_MAX_DISTANCE };
+  if (allowDeclaredMatch && typeof data.isMatch === 'boolean') return { faceDetected: true, isMatch: data.isMatch };
+  return { faceDetected: true, isMatch: false };
+}
 
 /** Cada cuánto se escribe en la base un latido del mismo socket (los latidos llegan cada 3 s). */
 export const PROCTORING_PERSIST_EVERY_MS = 5000;

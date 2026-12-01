@@ -104,9 +104,6 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
       // Registrado antes de que se guardara la autorización (o con una versión anterior)
       const t = await studentApi(`legal_b_${id}@test.com`, { consent: false });
       expect((await t.me()).consent).toMatchObject({ upToDate: false, acceptedVersion: null });
-      const descriptor = await t.get('/student/descriptor');
-      expect(descriptor.status()).toBe(403);
-      expect((await descriptor.json()).code).toBe('CONSENT_REQUIRED');
       const exam = await t.post('/start-exam', {});
       expect(exam.status()).toBe(403);
       expect((await exam.json()).code).toBe('CONSENT_REQUIRED');
@@ -118,7 +115,6 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
       expect(first).toMatchObject({ upToDate: true, acceptedVersion: LEGAL_VERSION });
       // Aceptar otra vez no deja otro registro
       expect((await (await t.post('/student/consent', ACCEPT)).json()).consent.acceptedAt).toBe(first.acceptedAt);
-      expect((await t.get('/student/descriptor')).status()).toBe(200);
 
       // En la ficha: estado, historial y línea de tiempo
       const detail = await (await admin.get(`/admin/students/${t.id}/detail`)).json();
