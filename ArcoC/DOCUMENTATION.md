@@ -787,6 +787,11 @@ Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` e
 ### Generación Dinámica en PDF ([`server/utils/certificate.js`](server/utils/certificate.js))
 * Construido con **PDFKit** en orientación horizontal (*landscape*), tamaño carta.
 * Incluye marcos estilizados en colores institucionales, datos de identificación del estudiante, institución de procedencia (IES u hospital), puntaje final obtenido y fecha formal de emisión en español.
+* **Constancia, no certificado de aptitud (revisión legal 2026-12-01, L-03):** el título es «CONSTANCIA DE APROBACIÓN» y el texto dice que el responsable «hace constar que» el estudiante «cursó y aprobó el curso de formación». Ya no afirma «suficiencia teórica y práctica». Lleva:
+  * la **intensidad horaria**, `COURSE_HOURS` en [`server/config/curriculum.js`](server/config/curriculum.js): 8 horas, 6 en línea y 2 de práctica presencial en el simulador de VR, con la fecha de la práctica aprobada. El cálculo de las 6 horas está en el comentario de `COURSE_HOURS`;
+  * **quién la expide**: `LEGAL_ENTITY_NAME` y `LEGAL_ENTITY_ID`;
+  * una **nota de alcance** (`CERTIFICATE_SCOPE_NOTE`): no es un título ni un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exige la Resolución 1811 de 2025 del Ministerio de Salud.
+  * El archivo se descarga como `Constancia_CArmMaster_<nombre>.pdf`; la de un estudiante de prueba dice «CONSTANCIA DE PRUEBA — SIN VALIDEZ».
 * Se transmite vía *streaming* directo al navegador sin almacenar archivos temporales en el disco duro del servidor.
 
 ### Hash Criptográfico y Código de Verificación
@@ -803,7 +808,8 @@ Terceros, empleadores o instituciones auditoras pueden validar la autenticidad d
 ```http
 GET /api/verify/CARM-XXXXXXXXXXXX
 ```
-* **Respuesta Exitosa (200 OK):** Retorna validez, nombre del estudiante, institución, fecha de emisión, puntaje y documento de identidad enmascarado por privacidad (`••• 1234`).
+* **Respuesta Exitosa (200 OK):** Retorna validez, nombre del estudiante, institución, programa, fecha de emisión y documento de identidad enmascarado por privacidad (`••• 1234`). **No incluye la nota** desde la revisión legal del 2026-12-01 (L-12): no hace falta para comprobar la autenticidad.
+* Solo valida si el estudiante tiene la práctica presencial aprobada (sección 10.17).
 * **Respuesta de Código Inválido (404 Not Found):** Informa que el código no corresponde a ningún certificado legítimo emitido por la plataforma.
 * **Cuentas de prueba:** el certificado de un estudiante de prueba lleva la marca «CERTIFICADO DE PRUEBA — SIN VALIDEZ» y su código responde `404`, igual que uno inexistente (sección 10.12).
 
@@ -1217,6 +1223,30 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 
 **Publicar una versión nueva** (por ejemplo, la revisada por el abogado): editar los textos, cambiar `LEGAL_VERSION` y `LEGAL_UPDATED_ON` y, con la revisión hecha, poner `LEGAL_DRAFT = false`. Cada estudiante verá el aviso de renovación en su próximo ingreso.
 
+**Versión 2026-12-01 (revisión legal L-01 a L-17, ver `AUDITORIA.md` §6).** Sigue siendo borrador hasta que la revise el abogado. Cambios principales:
+* el dato biométrico es opcional y existe la modalidad por videollamada (sección 10.18);
+* la identidad se compara en el servidor;
+* la constancia y su alcance (Resolución 1811 de 2025);
+* plazos de conservación concretos;
+* procedimiento ante suspensiones del examen y sanciones (debido proceso);
+* aviso de incidentes de seguridad a la SIC;
+* accesibilidad (ajustes razonables);
+* relación B2B con la institución, que no puede exigir el dato biométrico a sus empleados;
+* la verificación pública sin la nota.
+
+**Plazos de conservación** ([`server/config/retention.js`](server/config/retention.js), citados por la política):
+
+| Dato | Plazo |
+| :--- | :--- |
+| Vector facial | 30 días después de aprobar el examen o del cierre de la promoción (lo primero), o antes si se revoca |
+| Datos de la cuenta y del curso | 2 años después del cierre de la promoción; después se anonimizan |
+| Registro de la constancia (nombre, documento, curso, fecha, código) | 10 años (Código de Comercio, art. 60; Ley 962 de 2005, art. 28) |
+| Registros de supervisión (`exam_logs`) | `EXAM_LOG_RETENTION_DAYS` (la plantilla de producción trae 365) |
+| Registros técnicos con IP (accesos de Caddy) | 30 días (`roll_keep_for 720h` en `deploy/Caddyfile`) |
+| Copias de seguridad | `BACKUP_KEEP_DAYS` (14) |
+
+**Archivo de los textos aceptados (L-13):** al arrancar, el backend guarda en `legal_document_versions` (migración 19) el texto completo de la versión vigente, con los datos del responsable tal como se ven, y su SHA-256 ([`server/services/legalArchive.js`](server/services/legalArchive.js)). Si cambian los datos del responsable en el entorno, la misma versión queda con otra fila y otro hash. `GET /api/admin/legal/versions` lista lo archivado y `GET /api/admin/legal/versions/:version` devuelve el texto (solo admin).
+
 **Revocación o supresión.** El estudiante la pide al correo de contacto (la política explica los plazos: consultas en 10 días hábiles, reclamos en 15). El admin la atiende desde la ficha con **Eliminar dato biométrico**. La supresión del resto de los datos no procede mientras exista un deber de conservarlos (por ejemplo, el registro de un certificado emitido).
 
 **Pendiente de decisión** (marcado en los textos como «[pendiente: …]»): plazo de conservación de los datos del curso y del vector facial, proveedores de hospedaje y de correo (y su país), copias de seguridad y período de vigencia de la base de datos.
@@ -1492,7 +1522,8 @@ $C start backend
 ```
 Con un `.dump.enc`, en lugar de `cat`: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<archivo de la clave> -in <respaldo>`.
 
-**Registros:** `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f backend` (o `caddy`, `frontend`, `postgres`). Caddy escribe sus accesos en JSON y el backend también (sección 12.9).
+**Registros:** `docker compose -f docker-compose.prod.yml --env-file .env.production logs -f backend` (o `caddy`, `frontend`, `postgres`). El backend escribe en JSON (sección 12.9). Los registros de Docker de cada servicio están acotados a 5 archivos de 10 MB (`x-logging` en el compose).
+* **Accesos con la IP del cliente:** Caddy los escribe en `/data/logs/access.log` (volumen `caddy_data`), en JSON, y los rota: se conservan 30 días, como promete la política de datos (revisión legal L-07). Para verlos: `docker compose -f docker-compose.prod.yml exec caddy tail -f /data/logs/access.log`.
 
 ### 9. Operación: Registros, Configuración y Prueba de Carga
 **Registros estructurados** ([`server/services/logger.js`](server/services/logger.js)):
@@ -1537,10 +1568,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL y las transacciones en fila de SQLite. El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **190 pruebas E2E automatizadas** organizadas en **50 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **191 pruebas E2E automatizadas** organizadas en **50 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 50 suites E2E (190 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 50 suites E2E (191 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1590,7 +1621,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (190 Tests / 50 Suites)
+### Matriz de Cobertura de Pruebas (191 Tests / 50 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1636,7 +1667,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **38** | **`38-video-resume.test.js`** | **Retomar videos.** Validación pura de la posición: redondeo, la posición cuenta como mínimo de lo visto y valores inválidos. Por la API: guarda la posición; hasta dónde llegó nunca baja al volver atrás; responde 400 para valores inválidos y pasos que no son videos, 403 para un video bloqueado, y el admin en revisión no guarda nada. En el curso: el video ofrece retomar en la posición guardada; moverse por lo ya visto se permite y más allá se bloquea; «Ver desde el inicio» quita el aviso. Abrir el curso sin reproducir no marca el video como empezado. |
 | **39** | **`39-free-practice.test.js`** | **Práctica libre.** Por la API: con el minijuego finalizado, una partida normal da 409 y la de práctica se crea. En un minijuego sin finalizar, la de práctica da 409. El resultado de práctica tiene nivel, pero 0 puntos y no toca el saldo; el estado del paso la informa aparte (`practiceAttempts`). El seguimiento y el resumen de la ficha no la cuentan, la ficha la lista con su marca, y «Mi progreso» la cuenta aparte, fuera del historial de puntos. En la práctica: «Practicar sin puntos» aparece con el minijuego finalizado, la partida se juega con la página que sustituye a Unity y el aviso dice que no suma. |
 | **40** | **`40-student-notifications.test.js`** | **Avisos del estudiante.** Textos y enlaces de cada aviso. Por la API: responder un reporte, reabrir un minijuego y conceder un intento del examen dejan tres avisos sin leer, en orden y con su enlace y su motivo. Se marcan uno o todos (ids inválidos dan 400) sin tocar los de otro estudiante. Enviar un refuerzo desde la bandeja deja el mensaje del coordinador. El admin recibe 403. En el curso: la campana muestra el número sin leer, el aviso con su motivo, y «Marcar todos como leídos» quita el contador. |
-| **41** | **`41-legal-and-consent.test.js`** | **Documentos legales y autorización de datos.** Los documentos tienen las secciones de ley; sin entorno muestran «[pendiente: …]» y con él los datos del responsable y el plazo de los registros de supervisión; un marcador desconocido es un error. `GET /api/legal` es público. El onboarding exige las dos casillas (400) y la versión vigente (409); la renovación registra la versión una sola vez y el admin no puede darla (403). Sin la autorización vigente, el descriptor facial y el inicio del examen dan 403. Desde la ficha, el admin elimina el dato biométrico con motivo: la autorización queda revocada, en la bitácora y en la línea de tiempo, y el estudiante vuelve al registro. El pie de página lleva a `/privacidad` y `/terminos` (con el aviso de borrador) y en el curso el aviso de renovación bloquea hasta aceptar las dos casillas. Las suites 09, 15 y 16 registran al estudiante con las dos casillas y la versión vigente. |
+| **41** | **`41-legal-and-consent.test.js`** | **Documentos legales y autorización de datos.** Los documentos tienen las secciones de ley y los cambios de la revisión legal (videollamada, aviso a la SIC, verificación sin nota, Resolución 1811, debido proceso); el texto vigente queda archivado con su SHA-256 y solo el admin lo consulta; sin entorno muestran «[pendiente: …]» y con él los datos del responsable y el plazo de los registros de supervisión; un marcador desconocido es un error. `GET /api/legal` es público. El onboarding exige las dos casillas (400) y la versión vigente (409); la renovación registra la versión una sola vez y el admin no puede darla (403). Sin la autorización vigente, el descriptor facial y el inicio del examen dan 403. Desde la ficha, el admin elimina el dato biométrico con motivo: la autorización queda revocada, en la bitácora y en la línea de tiempo, y el estudiante vuelve al registro. El pie de página lleva a `/privacidad` y `/terminos` (con el aviso de borrador) y en el curso el aviso de renovación bloquea hasta aceptar las dos casillas. Las suites 09, 15 y 16 registran al estudiante con las dos casillas y la versión vigente. |
 | **42** | **`42-production-infrastructure.test.js`** | **Producción en un solo servidor.** `/internal/media-access` (la consulta de Caddy antes de servir videos y WebGL): 204 con sesión, 401 sin ella o con un token vencido o de otro secreto, 302 a `/login` si el archivo se abrió en la pestaña, y no existe bajo `/api`. Configuración: en `docker-compose.prod.yml` solo Caddy publica puertos, `JWT_SECRET`, `BIOMETRIC_ENCRYPTION_KEY` y `POSTGRES_PASSWORD` son obligatorias y la plantilla `.env.production.example` las trae; `INTEGRITY_SIGNING_KEY` llega al backend y está en la plantilla; el Caddyfile envía `/api` y `/socket.io` al backend y sirve los medios con `forward_auth`; los videos publicados están bajo `/videos/moduloN`; las imágenes usan Node 26, el backend no corre como root y los medios quedan fuera del contexto de build. Respaldos: `backup.sh` y `restore-test.sh` con un `docker` simulado (lee `.env.production`, borra los viejos, cifra con openssl, la prueba de restauración descifra, crea y borra la base temporal sin tocar la de producción, y sin la clave no sigue). |
 | **43** | **`43-operations.test.js`** | **Operación en producción.** Registro: JSON en producción y texto en desarrollo (`LOG_FORMAT`), `X-Request-Id` respetado si es válido o generado, línea con nivel, mensaje y pila del error, y `console.*` en JSON en un proceso aparte. Backend: `/health` y un 404 devuelven `X-Request-Id`, el del proxy vuelve igual, y un JSON mal formado responde 400 (antes 500). Configuración del servidor: lista con el entorno de producción completo, cada regla falla sola con su variable, `MAIL_TRANSPORT=log` cuenta como sin correo, y el panel la incluye sin exponer valores. Prueba de carga: opciones, rechazo de un servidor remoto sin `--allow-remote`, percentiles, 429 aparte, y una corrida de 2 s contra `/health`. |
 | **44** | **`44-audit-launch-fixes.test.js`** | **Correcciones previas al lanzamiento (auditoría 2026-11-30).** Sin supervisión registrada el intento no se califica (`PROCTORING_MISSING`) y queda `unsupervised`; con latidos continuos se califica y un hueco largo lo invalida (`PROCTORING_GAP`); un latido sin rostro no cuenta. Hora límite del intento (`EXAM_EXPIRED`, reiniciar no da más tiempo; se admite 1 s de diferencia entre el reloj de la base y el de la prueba). `test-reset` exige el secreto y las reglas de configuración insegura. CSV de auditoría sin fórmulas y formularios que las rechazan. |

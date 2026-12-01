@@ -8,8 +8,17 @@
 # MEDIA_DIR (fuera de las imágenes) y los sirve Caddy con la sesión del estudiante.
 name: carm-master
 
+# Registros de Docker acotados (revisión legal L-07): sin esto crecen sin límite. Los accesos con IP
+# los guarda Caddy en su propio archivo, 30 días (deploy/Caddyfile).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
-  caddy:
+  caddy:
+    logging: *default-logging
     image: caddy:2-alpine
     restart: unless-stopped
     ports:
@@ -28,7 +37,8 @@ services:
       - backend
       - frontend
 
-  postgres:
+  postgres:
+    logging: *default-logging
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
@@ -46,7 +56,8 @@ services:
 
   # Una sola instancia: el monitor de supervisión del examen, los límites de solicitudes y la caché
   # de sesiones de los medios viven en memoria. No usar --scale backend=N (DOCUMENTATION.md §12).
-  backend:
+  backend:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile.backend
@@ -92,7 +103,8 @@ services:
       postgres:
         condition: service_healthy
 
-  frontend:
+  frontend:
+    logging: *default-logging
     build:
       context: .
       dockerfile: Dockerfile.frontend

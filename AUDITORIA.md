@@ -485,3 +485,31 @@ Puntos de `DOCUMENTATION.md` que no coinciden con el código:
 | | Ajustar los límites de solicitudes por ruta | A-03 |
 | **Mediano plazo** | Pruebas unitarias de la lógica pura, deduplicar las imágenes y usar LFS, fijar los paquetes de Unity | Q-01, Q-02, Q-04 |
 | | Bloqueo en `submit-exam` y revalidación de la sesión en los medios | A-04, S-10 |
+
+---
+
+## 6. Revisión legal (2026-12-01)
+
+Revisión de la política de datos, los términos, la autorización, la constancia y lo que hace el sistema frente a lo que prometen los textos (Ley 1581 de 2012, Decreto 1377 de 2013, Ley 1480 de 2011, Decreto 1075 de 2015, Resolución 1811 de 2025 de MinSalud). No reemplaza la revisión de un abogado: los documentos siguen como borrador (`LEGAL_DRAFT`).
+
+Decisiones del dueño del producto: responsable SKILLSUP S.A.S. (datos solo en `LEGAL_*` del entorno); venta solo B2B por ahora; práctica presencial en simulador de VR con auditor como requisito; referencia normativa colombiana: Resolución 1811 de 2025 (la ACHS chilena queda como guía); el curso no es de protección radiológica; contenidos creados con HeyGen; modalidad sin biometría por videollamada en 30 días, sujeta a disponibilidad.
+
+| ID | Severidad | Hallazgo | Estado |
+| :--- | :--- | :--- | :--- |
+| L-01 | 🔴 | El certificado dependía de autorizar el dato biométrico (Decreto 1377, art. 6) | ✅ Modalidad por videollamada (`DOCUMENTATION.md` §10.18) |
+| L-02 | 🔴 | La supervisión prometida no era robusta (S-01) | ✅ Identidad comparada en el servidor; textos con el alcance real |
+| L-03 | 🔴 | «Certificado… suficiencia teórica y práctica» en un curso en línea | ✅ «Constancia de aprobación», 8 horas, quién la expide y nota de alcance (Res. 1811 de 2025) |
+| L-04 | 🔴 | Norma chilena presentada como ley colombiana | ✅ en los términos (la ACHS como referencia). ⏳ Falta revisar las lecturas, los guiones, las preguntas y `DOCUMENTATION.md` §14 frente a la Res. 1811 de 2025 |
+| L-05 | 🟠 | Papel de la institución sin definir; empleador y dato biométrico | ✅ La institución recibe datos como responsable y no puede exigir el dato biométrico. ⏳ Contrato de transmisión o corresponsabilidad con cada institución (fuera del sistema) |
+| L-06 | 🟠 | Conservación indefinida | ✅ Plazos en la política (`server/config/retention.js`). ⏳ El borrado automático del vector y la anonimización a los 2 años van en la rama de retención |
+| L-07 | 🟠 | «La IP no se guarda», pero los registros de Caddy la guardaban sin límite | ✅ Accesos rotados a 30 días y registros de Docker acotados |
+| L-08 | 🟠 | Sanciones automáticas sin debido proceso | ✅ Procedimiento en los términos: revisión humana en 5 días hábiles, descargos, decisión motivada y reconsideración |
+| L-09 | 🟠 | Sin procedimiento de incidentes de seguridad | ✅ Compromiso de aviso a la SIC (15 días hábiles) y a los titulares. ⏳ Protocolo interno y, si aplica, inscripción en el RNBD |
+| L-10 | 🟠 | Accesibilidad: sin subtítulos y cámara obligatoria | ✅ Ajustes razonables y videollamada. ⏳ Subtítulos VTT de los videos (exportar de HeyGen) |
+| L-11 | 🟠 | Origen de los contenidos | ✅ Creados con HeyGen; los términos lo declaran y citan las marcas de fabricantes como referencia. ⏳ Confirmar que el plan de HeyGen permite uso comercial |
+| L-12 | 🟠 | La verificación pública mostraba la nota | ✅ Ya no la muestra |
+| L-13 | 🟠 | No se archivaba el texto de cada versión aceptada | ✅ `legal_document_versions` con SHA-256 (migración 19) |
+| L-14 | 🟡 | No se identificaba la relación contractual | ✅ B2B: lo contrata la institución, sin cobro al estudiante |
+| L-15 | 🟡 | Mayoría de edad sin declarar | ✅ El estudiante declara ser mayor de edad al aceptar; no se admite tarjeta de identidad |
+| L-16 | 🟡 | «Esta política cumple la Ley 1581» | ✅ «se rige por» |
+| L-17 | 🟡 | Terceros frente a la cámara | ✅ La política lo explica (solo se registra que hubo más de un rostro) |

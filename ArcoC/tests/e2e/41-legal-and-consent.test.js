@@ -59,7 +59,16 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
     const full = legalInfo(FULL_ENV);
     const privacy = allText(full.documents.privacy);
     expect(privacy).toContain('Formación Quirúrgica S.A.S., identificado con NIT 900.123.456-7');
-    expect(privacy).toContain('se conservan durante 365 días');
+    expect(privacy).toContain('Registros de supervisión del examen: durante 365 días; después se eliminan');
+    // Revisión legal 2026-12-01: modalidad sin dato biométrico, incidentes, plazos y alcance de la constancia
+    expect(privacy).toContain('Por videollamada, sin dato biométrico');
+    expect(privacy).toContain('Superintendencia de Industria y Comercio dentro de los 15 días hábiles');
+    expect(privacy).toContain('no muestra tu nota');
+    const terms = allText(full.documents.terms);
+    expect(terms).toContain('Resolución 1811 de 2025');
+    expect(terms).toContain('Incumplimientos y debido proceso');
+    expect(terms).toContain('ninguna suspensión es definitiva sin la revisión de una persona');
+    expect(terms).not.toContain('{');
     expect(privacy).not.toContain('[pendiente: correo de contacto]');
     expect(missingLegalSettings(FULL_ENV)).toEqual([]);
     expect(full.contact.email).toBe('datos@formacion.example');
@@ -175,6 +184,27 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
     }
   });
 
+  test('El texto de la versión vigente queda archivado con su hash (L-13)', async () => {
+    const admin = await adminSession();
+    try {
+      const list = await (await admin.get('/admin/legal/versions')).json();
+      expect(list.versions.map((v) => v.version)).toContain(LEGAL_VERSION);
+      const archived = await admin.get(`/admin/legal/versions/${encodeURIComponent(LEGAL_VERSION)}`);
+      expect(archived.status()).toBe(200);
+      const body = await archived.json();
+      expect(body.sha256).toMatch(/^[0-9a-f]{64}$/);
+      expect(body.content.version).toBe(LEGAL_VERSION);
+      expect(body.content.documents.privacy.title).toBe('Política de tratamiento de datos personales');
+      expect((await admin.get('/admin/legal/versions/1999-01-01')).status()).toBe(404);
+      // Solo el admin
+      const anon = await newApiContext();
+      expect((await anon.get(`${API}/admin/legal/versions`)).status()).toBe(401);
+      await anon.dispose();
+    } finally {
+      await admin.dispose();
+    }
+  });
+
   test('Páginas legales: el pie de página lleva a la política y a los términos', async ({ page }) => {
     const anon = await newApiContext();
     const legal = await (await anon.get(`${API}/legal`)).json();
@@ -187,7 +217,7 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
     await expect(page.locator('#legal-version')).toContainText(LEGAL_VERSION);
     await expect(page.locator('#legal-draft-banner')).toHaveCount(LEGAL_DRAFT ? 1 : 0);
     await expect(page.locator('.legal-section')).toHaveCount(legal.documents.privacy.sections.length);
-    await expect(page.locator('#biometria')).toContainText('no estás obligado(a) a autorizar');
+    await expect(page.locator('#biometria')).toContainText(/no estás obligado\(a\) a autorizar/i);
 
     await page.click('#legal-other-document');
     await page.waitForURL('**/terminos');
