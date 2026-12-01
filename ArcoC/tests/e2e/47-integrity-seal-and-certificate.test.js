@@ -11,16 +11,25 @@ import { hmacHex, sealOf } from '../../server/utils/integrity.js';
  */
 test.describe('Integridad: sello de promoción y código de certificado', () => {
   test('S-08: el código del certificado depende de la clave del servidor', () => {
-    const args = [7, 'ana@test.com', 95, '2026-11-30T10:00:00.000Z'];
-    const code = calculateVerificationCode(...args);
-    expect(code).toMatch(/^CARM-[0-9A-F]{12}$/);
-    expect(calculateVerificationCode(...args)).toBe(code);
-    // Ya no es el SHA-256 sin clave de los mismos datos (que cualquiera podía recalcular)
-    const plain = 'CARM-' + crypto.createHash('sha256').update(args.join('-')).digest('hex').substring(0, 12).toUpperCase();
-    expect(code).not.toBe(plain);
-    // Con otra clave, otro resultado
-    expect(hmacHex('dato', { INTEGRITY_SIGNING_KEY: 'clave-a' })).not.toBe(hmacHex('dato', { INTEGRITY_SIGNING_KEY: 'clave-b' }));
-    expect(sealOf('{}', { INTEGRITY_SIGNING_KEY: 'clave-a' })).toHaveLength(64);
+    // El código se calcula aquí, en el proceso de Playwright, que no lee el .env: en local no tiene
+    // JWT_SECRET (el CI sí lo define). Lo que se prueba es la propiedad del HMAC, no la clave del
+    // servidor, así que sin clave en el entorno se usa una solo para esta prueba.
+    const ownKey = !process.env.INTEGRITY_SIGNING_KEY && !process.env.JWT_SECRET;
+    if (ownKey) process.env.INTEGRITY_SIGNING_KEY = 'clave-solo-para-la-prueba-s08';
+    try {
+      const args = [7, 'ana@test.com', 95, '2026-11-30T10:00:00.000Z'];
+      const code = calculateVerificationCode(...args);
+      expect(code).toMatch(/^CARM-[0-9A-F]{12}$/);
+      expect(calculateVerificationCode(...args)).toBe(code);
+      // Ya no es el SHA-256 sin clave de los mismos datos (que cualquiera podía recalcular)
+      const plain = 'CARM-' + crypto.createHash('sha256').update(args.join('-')).digest('hex').substring(0, 12).toUpperCase();
+      expect(code).not.toBe(plain);
+      // Con otra clave, otro resultado
+      expect(hmacHex('dato', { INTEGRITY_SIGNING_KEY: 'clave-a' })).not.toBe(hmacHex('dato', { INTEGRITY_SIGNING_KEY: 'clave-b' }));
+      expect(sealOf('{}', { INTEGRITY_SIGNING_KEY: 'clave-a' })).toHaveLength(64);
+    } finally {
+      if (ownKey) delete process.env.INTEGRITY_SIGNING_KEY;
+    }
   });
 
   test('S-07: el sello se verifica y detecta un cambio posterior al cierre', async () => {

@@ -147,7 +147,9 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
       expect(started.timeLimitMinutes).toBe(EXAM_TIME_LIMIT_MINUTES);
       const deadlineMs = Date.parse(started.deadlineAt);
       expect(deadlineMs - Date.now()).toBeGreaterThan((EXAM_TIME_LIMIT_MINUTES - 1) * 60000);
-      expect(deadlineMs - Date.now()).toBeLessThanOrEqual(EXAM_TIME_LIMIT_MINUTES * 60000);
+      // 1 s de margen: la hora límite sale del reloj del servidor o de la base, y el de esta
+      // prueba puede ir unos milisegundos atrás (en PostgreSQL llegó a quedar 7 ms por encima)
+      expect(deadlineMs - Date.now()).toBeLessThanOrEqual(EXAM_TIME_LIMIT_MINUTES * 60000 + 1000);
       const me = await (await ctx.get(`${API}/student/me`)).json();
       expect(me.exam).toMatchObject({ timeLimitMinutes: EXAM_TIME_LIMIT_MINUTES, deadlineAt: started.deadlineAt, inProgress: true });
 
