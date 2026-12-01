@@ -1,5 +1,6 @@
 import initSqlJs from 'sql.js';
 import fs from 'fs';
+import { AsyncLocalStorage } from 'async_hooks';
 import path from 'path';
 import pg from 'pg';
 import { fileURLToPath } from 'url';
@@ -49,6 +50,20 @@ let saveDebounceTimer = null;
 // Transacción de SQLite abierta (promesa que se resuelve al cerrarla). Mientras su callback espera,
 // exportar la base la desharía: export() de sql.js cierra y reabre la conexión.
 let openSqliteTransaction = null;
+// Qué transacción de SQLite corre en el contexto actual (auditoría A-02). sql.js tiene una sola
+// conexión: una escritura de otra solicitud quedaría dentro de la transacción abierta (y se desharía
+// con su ROLLBACK), y un segundo BEGIN fallaría. Por eso las transacciones van en fila y las
+// escrituras de fuera esperan a que se cierre la abierta.
+const sqliteTxContext = new AsyncLocalStorage();
+
+/**
+ * ¿Hay una transacción de SQLite abierta que no es la del contexto actual? Quien la encuentre
+ * espera con `while (otherSqliteTransaction()) await openSqliteTransaction;` y, sin otro await en
+ * medio, escribe: la comprobación y la escritura quedan en el mismo tramo síncrono.
+ */
+function otherSqliteTransaction() {
+  return Boolean(openSqliteTransaction) && sqliteTxContext.getStore() !== openSqliteTransaction;
+}
 
 /** Contenido actual de la base SQLite, esperando a que no haya una transacción abierta. */
 async function exportSqlite() {
@@ -96,6 +111,7 @@ export async function run(sql, params = []) {
   if (pgPool) {
     await pgPool.query(convertSqlForPg(sql), params);
   } else {
+    while (otherSqliteTransaction()) await openSqliteTransaction;
     sqliteDb.run(sql, params);
     await saveDb();
   }
@@ -162,12 +178,16 @@ export async function withTransaction(callback) {
       get: async (sql, params = []) => get(sql, params),
       all: async (sql, params = []) => all(sql, params)
     };
+    // Anidada dentro de la transacción del contexto: se une a ella (sql.js no admite BEGIN anidado)
+    if (openSqliteTransaction && sqliteTxContext.getStore() === openSqliteTransaction) return callback(tx);
+    // Sin await entre la comprobación y el BEGIN: ninguna otra transacción puede colarse
+    while (otherSqliteTransaction()) await openSqliteTransaction;
     sqliteDb.run('BEGIN TRANSACTION;');
     let closeTransaction;
     const transaction = new Promise((resolve) => { closeTransaction = resolve; });
     openSqliteTransaction = transaction;
     try {
-      const result = await callback(tx);
+      const result = await sqliteTxContext.run(transaction, () => callback(tx));
       sqliteDb.run('COMMIT;');
       await saveDb();
       return result;
