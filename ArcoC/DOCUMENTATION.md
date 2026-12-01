@@ -1474,6 +1474,10 @@ GitHub (Dependabot) revisa **tres** lockfiles en `ArcoC/`, y cada uno se instala
     Copy-Item node_modules\@vladmandic\face-api\dist\face-api.js client\public\workers\face-api.min.js
     ```
   El repositorio del fork está archivado y 1.7.15 es su versión final. Si aparece un fork mantenido que conserve los mismos modelos y el descriptor de 128 valores, conviene migrar a él.
+* **Alertas corregidas el 2026-12-01 (las 3 lockfiles quedan con `npm audit` en 0):**
+  * `cross-spawn` 7.0.6 → 7.1.2 (crítica, inyección de comandos en Windows al lanzar `.bat`). Llega por ESLint: solo afecta a las herramientas de desarrollo.
+  * `engine.io` 6.6.10 → 6.6.13 y `socket.io-adapter` 2.5.8 → 2.5.9 (alta, denegación de servicio por un *upgrade* fallido). Son del servidor de supervisión del examen (Socket.IO).
+  * `ws` 8.21.3 → 8.23.1 (alta, memoria agotada con respuestas *pong* sin límite). `engine.io-client` 6.6.8, la última versión de `socket.io-client` 4.8.4, todavía fija `ws ~8.21.0`, así que `npm audit fix` no podía corregirlo (proponía bajar a `socket.io-client` 4.2.0). Por eso `package.json` lleva `"overrides": { "ws": "^8.23.1" }`, que mantiene la serie 8.x. En el navegador `socket.io-client` usa el WebSocket nativo; `ws` solo corre en Node. **Quitar el override** cuando `engine.io-client` acepte `ws >= 8.23.1` (comprobar con `npm view engine.io-client dependencies.ws`).
 * **Revisión periódica:** `npm audit` en `ArcoC/`, y en `public/documents/` y `scripts/pg-test/` (`npm audit --package-lock-only`). Prefiere `npm audit fix` y versiones menores o de parche. Antes de un salto mayor, lee sus notas; para Next, la guía de `node_modules/next/dist/docs/` (ver `client/AGENTS.md`).
 
 ### 7. Requisitos de Infraestructura: Servidor, Dominio y Correo
