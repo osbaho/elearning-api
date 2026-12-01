@@ -22,8 +22,9 @@ export default function OnboardingPage() {
   });
   // Fase 7: términos, política de datos y autorización del dato biométrico (versión de GET /api/legal)
   const { info: legal, error: legalError, reload: reloadLegal } = useLegalInfo();
-  const [consent, setConsent] = useState({ acceptTerms: false, acceptBiometric: false });
-  const consentReady = Boolean(legal) && consent.acceptTerms && consent.acceptBiometric;
+  // Modalidad del examen: con verificación facial (acceptBiometric) o por videollamada sin dato biométrico
+  const [consent, setConsent] = useState({ acceptTerms: false, acceptBiometric: false, chooseVideoCall: false });
+  const consentReady = Boolean(legal) && consent.acceptTerms && (consent.acceptBiometric || consent.chooseVideoCall);
 
   const [modelsLoaded, setModelsLoaded] = useState(false);
   const [faceDescriptor, setFaceDescriptor] = useState(null);
@@ -83,7 +84,12 @@ export default function OnboardingPage() {
       return;
     }
     if (!consentReady) {
-      addToast('Debes aceptar los términos, la política de datos y la autorización del dato biométrico para continuar', 'error');
+      addToast('Acepta los términos y la política de datos, y elige cómo presentarás el examen', 'error');
+      return;
+    }
+    // Por videollamada no se registra el rostro: termina el registro aquí
+    if (consent.chooseVideoCall) {
+      submitOnboarding({ exam_modality: 'video_call', accept_biometric: false });
       return;
     }
     setStep(2);
@@ -147,7 +153,10 @@ export default function OnboardingPage() {
       addToast('Debes registrar tu rostro para continuar', 'error');
       return;
     }
+    submitOnboarding({ exam_modality: 'biometric', face_descriptor: faceDescriptor, accept_biometric: consent.acceptBiometric });
+  };
 
+  async function submitOnboarding(modalityFields) {
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/student/onboarding`, {
         method: 'POST',
@@ -157,9 +166,8 @@ export default function OnboardingPage() {
         credentials: 'include',
         body: JSON.stringify({
           ...formData,
-          face_descriptor: faceDescriptor,
+          ...modalityFields,
           accept_terms: consent.acceptTerms,
-          accept_biometric: consent.acceptBiometric,
           legal_version: legal?.version
         })
       });
@@ -173,7 +181,7 @@ export default function OnboardingPage() {
         addToast(data.error || 'Error al guardar tus datos', 'error');
         // Los documentos cambiaron mientras se registraba: vuelve a leer y aceptar la versión vigente
         if (data.code === 'LEGAL_VERSION_OUTDATED' || data.code === 'CONSENT_REQUIRED') {
-          setConsent({ acceptTerms: false, acceptBiometric: false });
+          setConsent({ acceptTerms: false, acceptBiometric: false, chooseVideoCall: false });
           reloadLegal();
           setStep(1);
         }
@@ -181,7 +189,7 @@ export default function OnboardingPage() {
     } catch (err) {
       addToast('Error de conexión', 'error');
     }
-  };
+  }
 
   if (loading || !user) return null;
 
@@ -252,7 +260,7 @@ export default function OnboardingPage() {
             </div>
 
             <button type="submit" className="btn btn-primary w-full text-lg py-12" id="btn-onboarding-continue" disabled={!consentReady}>
-              Continuar a Registro Biométrico ▶
+              {consent.chooseVideoCall ? 'Finalizar registro (examen por videollamada) ▶' : 'Continuar a Registro Biométrico ▶'}
             </button>
           </form>
         )}

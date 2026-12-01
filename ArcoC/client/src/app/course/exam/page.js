@@ -60,6 +60,10 @@ export default function ExamPage() {
   const wildcardCost = examRules?.wildcardCost ?? 100;
   const attemptsLeft = examRules?.attemptsLeft;
   const noAttemptsLeft = attemptsLeft === 0;
+  // Modalidad sin dato biométrico: el auditor supervisa por videollamada y el coordinador abre el examen
+  const isVideoCallExam = user?.examModality === 'video_call';
+  const videoCall = user?.videoCall || null;
+  const formatWhen = (iso) => (iso ? new Date(iso).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' }) : '');
 
   const { videoRef, isModelLoaded, faceDetected, isFaceMatch, examSuspended, proctoringWarning, webcamError, isMockMode, startProctoring, confirmSupervision, stopProctoring } = useProctoring();
 
@@ -173,9 +177,12 @@ export default function ExamPage() {
     setStartingExam(true);
     setStartError(null);
     try {
-      // 1. Cámara primero: si no funciona, no se consume un intento (la página muestra el aviso)
-      const cameraReady = await startProctoring();
-      if (!cameraReady) return;
+      // 1. Cámara primero: si no funciona, no se consume un intento (la página muestra el aviso).
+      //    Por videollamada la supervisa el auditor: no se usa la cámara de la plataforma.
+      if (!isVideoCallExam) {
+        const cameraReady = await startProctoring();
+        if (!cameraReady) return;
+      }
 
       // 2. Abrir el intento en el servidor (fija las preguntas y descuenta un intento)
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/start-exam`, {
@@ -191,7 +198,7 @@ export default function ExamPage() {
       }
       setAttemptInfo({ used: data?.attemptsUsed, max: data?.maxAttempts });
       // El servidor solo califica un intento supervisado desde su inicio
-      confirmSupervision();
+      if (!isVideoCallExam) confirmSupervision();
       setDeadlineAt(data?.deadlineAt || null);
       setTimeUp(false);
       autoSubmittedRef.current = false;
@@ -474,9 +481,28 @@ export default function ExamPage() {
                         : `Has usado ${examRules.attemptsUsed} de ${maxAttempts} intentos: te ${attemptsLeft === 1 ? 'queda 1' : `quedan ${attemptsLeft}`}.`}
                     </p>
                   )}
-                  <p className="text-secondary mt-16 text-sm">
-                    Asegúrate de tener buena iluminación. La cámara web estará encendida durante todo el examen.
-                  </p>
+                  {isVideoCallExam ? (
+                    <div className="mt-16 text-sm" id="video-call-exam-status">
+                      {videoCall?.open ? (
+                        <p className="text-cyan m-0">
+                          📹 Tu examen por videollamada está abierto hasta el {formatWhen(videoCall.current?.openUntil)}. Empiézalo mientras sigues en la llamada con el auditor.
+                        </p>
+                      ) : videoCall?.current ? (
+                        <p className="text-secondary m-0">
+                          📹 Tu videollamada está programada para el {formatWhen(videoCall.current.scheduledFor)} con {videoCall.current.auditor}. El coordinador abrirá el examen durante la llamada.
+                        </p>
+                      ) : (
+                        <p className="text-secondary m-0">
+                          📹 Elegiste presentar el examen por videollamada. El coordinador te contactará para programarla
+                          {videoCall?.deadline ? ` antes del ${formatWhen(videoCall.deadline)}` : ''} (sujeto a disponibilidad).
+                        </p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-secondary mt-16 text-sm">
+                      Asegúrate de tener buena iluminación. La cámara web estará encendida durante todo el examen.
+                    </p>
+                  )}
                   {startError && (
                     <div id="exam-start-error" className="camera-error-card mt-16" role="alert">
                       <div className="camera-error-title text-sm">⚠️ {startError}</div>
@@ -486,9 +512,9 @@ export default function ExamPage() {
                     id="start-exam-btn"
                     className="btn btn-primary mt-16"
                     onClick={handleStart}
-                    disabled={startingExam || noAttemptsLeft}
+                    disabled={startingExam || noAttemptsLeft || (isVideoCallExam && !videoCall?.open)}
                   >
-                    {startingExam ? 'Iniciando cámara...' : 'Empezar Examen'}
+                    {startingExam ? (isVideoCallExam ? 'Iniciando...' : 'Iniciando cámara...') : 'Empezar Examen'}
                   </button>
                   <div className="mt-16">
                     <ReportProblemButton stepId="exam" category="exam" />
@@ -670,6 +696,12 @@ export default function ExamPage() {
             </div>
           </div>
 
+          {isVideoCallExam ? (
+          <div className="widget tour-exam" id="video-call-widget">
+            <div className="widget-title">📹 Supervisión por videollamada</div>
+            <p className="text-xs text-secondary m-0">El auditor supervisa tu examen en la videollamada. Mantén la llamada abierta hasta enviarlo.</p>
+          </div>
+          ) : (
           <div className="widget tour-exam">
             <div className="widget-title">🎥 Proctoring AI Biométrico</div>
             <div className={`proctoring-widget ${!faceDetected ? 'status-error' : !isFaceMatch ? 'status-warning' : 'status-ok'}`}>
@@ -698,6 +730,7 @@ export default function ExamPage() {
               </div>
             </div>
           </div>
+          )}
         </aside>
       </div>
     </div>

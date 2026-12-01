@@ -12,7 +12,7 @@ import ConsentFields from './ConsentFields';
  * queda detrás de este aviso hasta que la acepte. También puede cerrar sesión.
  *   status  user.consent ({ requiredVersion, acceptedVersion, ... })
  */
-export default function ConsentRenewalModal({ status, onAccepted, onLogout }) {
+export default function ConsentRenewalModal({ status, onAccepted, onLogout, videoCall = false }) {
   const { info, error, reload } = useLegalInfo();
   const [value, setValue] = useState({ acceptTerms: false, acceptBiometric: false });
   const [saving, setSaving] = useState(false);
@@ -23,7 +23,8 @@ export default function ConsentRenewalModal({ status, onAccepted, onLogout }) {
     setMessage(null);
     const res = await apiRequest('/student/consent', {
       method: 'POST',
-      body: { accept_terms: value.acceptTerms, accept_biometric: value.acceptBiometric, legal_version: info.version },
+      // Por videollamada no se autoriza el dato biométrico
+      body: { accept_terms: value.acceptTerms, accept_biometric: videoCall ? false : value.acceptBiometric, legal_version: info.version },
     });
     if (res.ok) {
       await onAccepted();
@@ -37,7 +38,7 @@ export default function ConsentRenewalModal({ status, onAccepted, onLogout }) {
     }
   };
 
-  const ready = Boolean(info) && value.acceptTerms && value.acceptBiometric && !saving;
+  const ready = Boolean(info) && value.acceptTerms && (videoCall || value.acceptBiometric) && !saving;
 
   return createPortal(
     <div className="modal-backdrop">
@@ -56,14 +57,16 @@ export default function ConsentRenewalModal({ status, onAccepted, onLogout }) {
             <div className="text-xs text-secondary mt-4">
               {status.acceptedVersion
                 ? `Aceptaste la versión ${status.acceptedVersion}. Para seguir usando la plataforma, lee la versión vigente y acéptala.`
-                : 'Para seguir usando la plataforma necesitamos que aceptes los términos de uso, la política de tratamiento de datos y la autorización del dato biométrico.'}
+                : videoCall
+                  ? 'Para seguir usando la plataforma necesitamos que aceptes los términos de uso y la política de tratamiento de datos.'
+                  : 'Para seguir usando la plataforma necesitamos que aceptes los términos de uso, la política de tratamiento de datos y la autorización del dato biométrico.'}
             </div>
           </div>
         </div>
         <div className="modal-body">
           {error && <div className="text-red text-sm">No pudimos cargar los términos: {error}</div>}
           {!info && !error && <div className="text-secondary text-sm">Cargando los términos…</div>}
-          {info && <ConsentFields consent={info.consent} value={value} onChange={setValue} />}
+          {info && <ConsentFields consent={info.consent} value={value} onChange={setValue} mode={videoCall ? 'video_call' : 'biometric'} />}
           {message && <div className="text-red text-xs mt-8" id="consent-renewal-error">{message}</div>}
         </div>
         <div className="modal-footer flex gap-8 justify-end">

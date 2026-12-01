@@ -6,6 +6,7 @@ import { caseDto } from './supportCases.js';
 import { readErrorDetail } from './simulatorErrors.js';
 import { consentStatus } from './consent.js';
 import { practicalHistory, practicalStatus } from './practicalAssessment.js';
+import { videoCallStatus } from './videoCallExam.js';
 
 /**
  * Seguimiento del avance (Fase 2): por estudiante, avance y paso actual, mejor resultado de cada
@@ -357,7 +358,8 @@ export async function loadStudentDetail(
   const [student] = await db.all(
     `SELECT id_type, id_number, institution, is_onboarded, created_at, password_set_at, last_login_at,
             start_date, deactivated_at, deactivation_reason, proctoring_incidents, focus_violations,
-            CASE WHEN face_descriptor IS NULL THEN 0 ELSE 1 END AS has_face_descriptor
+            CASE WHEN face_descriptor IS NULL THEN 0 ELSE 1 END AS has_face_descriptor,
+            exam_modality, video_call_requested_at
        FROM students WHERE id = ?`,
     [studentId]
   );
@@ -366,6 +368,7 @@ export async function loadStudentDetail(
     [studentId]
   );
   const practicalRecords = await practicalHistory(studentId, db);
+  const videoCall = await videoCallStatus({ ...student, id: studentId }, db);
   const attempts = await db.all(
     `SELECT id, step_id, status, started_at, completed_at, score, max_score, passed, error_count, dose_msv,
             time_seconds, tier, points_awarded, voided_at, void_reason, error_detail, practice
@@ -517,6 +520,9 @@ export async function loadStudentDetail(
       history: examHistory,
     },
     practical: { ...practicalStatus(practicalRecords[0] || null), history: practicalRecords },
+    // Modalidad del examen: 'biometric' o 'video_call' (con su programación)
+    examModality: student.exam_modality || 'biometric',
+    videoCall,
     incidents,
     cases,
     emails: emailList,

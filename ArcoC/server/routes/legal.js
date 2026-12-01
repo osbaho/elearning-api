@@ -3,6 +3,7 @@ import { get, run, withTransaction } from '../config/db.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
 import { legalInfo } from '../config/legalDocuments.js';
 import { logAdminAction } from '../services/adminActions.js';
+import { isVideoCall } from '../services/videoCallExam.js';
 import {
   CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent, revokeConsents,
 } from '../services/consent.js';
@@ -29,11 +30,12 @@ router.post('/student/consent', authenticateToken, async (req, res) => {
     if (req.user.role !== 'student') {
       return res.status(403).json({ error: 'La autorización la dan los estudiantes.' });
     }
-    const problem = consentProblem(req.body);
-    if (problem) return res.status(problem.status).json({ error: problem.error, code: problem.code });
-
-    const student = await get('SELECT is_onboarded FROM students WHERE id = ?', [req.user.id]);
+    const student = await get('SELECT is_onboarded, exam_modality FROM students WHERE id = ?', [req.user.id]);
     if (!student) return res.status(404).json({ error: 'Estudiante no encontrado.' });
+    // En la modalidad por videollamada no se autoriza el dato biométrico
+    const videoCall = isVideoCall(student);
+    const problem = consentProblem(req.body, { videoCall });
+    if (problem) return res.status(problem.status).json({ error: problem.error, code: problem.code });
     if (!Number(student.is_onboarded)) {
       return res.status(409).json({ error: 'Completa tu registro: allí aceptas los términos y la autorización.', code: 'NOT_ONBOARDED' });
     }
@@ -41,7 +43,7 @@ router.post('/student/consent', authenticateToken, async (req, res) => {
     // Aceptar dos veces la misma versión no deja otro registro
     let status = consentStatus(await latestConsent(req.user.id));
     if (!status.upToDate) {
-      await recordConsent({ run }, req.user.id, CONSENT_SOURCES.RENEWAL);
+      await recordConsent({ run }, req.user.id, CONSENT_SOURCES.RENEWAL, new Date(), { biometric: !videoCall });
       status = consentStatus(await latestConsent(req.user.id));
     }
     res.json({ success: true, consent: status });

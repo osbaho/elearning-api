@@ -40,6 +40,12 @@ export function notificationFor(kind, data = {}) {
       return { title: 'Tienes un intento adicional del examen', body: `Motivo: ${data.reason}`, link: '/course/exam' };
     case 'reinforcement':
       return { title: `Mensaje de tu coordinador: ${data.subject}`, body: data.text, link: '/course' };
+    case 'video_call_scheduled':
+      return {
+        title: 'Se programó tu examen por videollamada',
+        body: `Fecha: ${new Date(data.scheduledFor).toLocaleString('es-CO', { timeZone: process.env.APP_TIMEZONE || 'America/Bogota', dateStyle: 'long', timeStyle: 'short' })}. Auditor: ${data.auditor}. El coordinador abrirá el examen durante la llamada.`,
+        link: '/course/exam',
+      };
     case 'practical_recorded':
       return data.approved
         ? { title: 'Tu práctica presencial quedó aprobada', body: data.examPassed ? 'Ya puedes descargar tu constancia.' : 'Cuando apruebes el examen final podrás descargar tu constancia.', link: '/course' }

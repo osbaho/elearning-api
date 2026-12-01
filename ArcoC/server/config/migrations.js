@@ -527,4 +527,33 @@ export const MIGRATIONS = [
       await db.run('CREATE INDEX IF NOT EXISTS idx_practical_assessments_student ON practical_assessments (student_id, id)');
     },
   },
+  {
+    version: 18,
+    name: 'examen_por_videollamada',
+    // Modalidad sin dato biométrico (services/videoCallExam.js): quien no autoriza el vector facial
+    // presenta el examen por videollamada con un auditor, que el coordinador programa dentro de 30
+    // días. data_consents.biometric guarda si la aceptación incluyó el dato biométrico.
+    async up(db) {
+      const { id, datetime } = db.types;
+      await db.addColumnIfMissing('students', 'exam_modality', "TEXT DEFAULT 'biometric'");
+      await db.run("UPDATE students SET exam_modality = 'biometric' WHERE exam_modality IS NULL");
+      await db.addColumnIfMissing('students', 'video_call_requested_at', 'TEXT');
+      await db.addColumnIfMissing('data_consents', 'biometric', 'INTEGER DEFAULT 1');
+      await db.run('UPDATE data_consents SET biometric = 1 WHERE biometric IS NULL');
+      await db.addColumnIfMissing('exam_attempts', 'supervision', "TEXT DEFAULT 'biometric'");
+      await db.addColumnIfMissing('exam_attempts', 'video_call_exam_id', 'INTEGER');
+      await db.run(`CREATE TABLE IF NOT EXISTS video_call_exams (
+        id ${id},
+        student_id INTEGER NOT NULL,
+        scheduled_for TEXT NOT NULL,
+        auditor TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'scheduled',
+        opened_at TEXT,
+        used_at TEXT,
+        created_by INTEGER,
+        created_at ${datetime}
+      )`);
+      await db.run('CREATE INDEX IF NOT EXISTS idx_video_call_exams_student ON video_call_exams (student_id, id)');
+    },
+  },
 ];

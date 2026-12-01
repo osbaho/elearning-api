@@ -48,7 +48,7 @@ export default function CourseLayout({ children }) {
 
       <SiteFooter supportHref="/course/ayuda" />
 
-      {needsConsent && <ConsentRenewalModal status={user.consent} onAccepted={checkSession} onLogout={logout} />}
+      {needsConsent && <ConsentRenewalModal status={user.consent} onAccepted={checkSession} onLogout={logout} videoCall={user.examModality === 'video_call'} />}
     </ProtectedRoute>
   );
 }
