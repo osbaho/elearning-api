@@ -27,3 +27,21 @@ test('Simulator points update correctly', async ({ page }) => {
   // Check updated points
   await expect(sessionPointsLocator).toHaveText('+10');
 });
+
+test('Las imágenes del atlas se cargan con la sesión y se amplían', async ({ page }) => {
+  await performLogin(page);
+  await page.request.post('http://localhost:5000/api/progress/m1_v1');
+  await page.route('**/webgl/**', route => route.abort());
+  await page.goto('/course/practice/m1_s1');
+
+  // next/image sin optimizar: el navegador pide la imagen con la cookie de sesión (proxy.js)
+  const first = page.locator('.atlas-card img').first();
+  await expect(first).toBeVisible({ timeout: 10000 });
+  await expect.poll(() => first.evaluate((img) => img.complete && img.naturalWidth), { timeout: 10000 }).toBeGreaterThan(0);
+  expect(await first.getAttribute('src')).toMatch(/^\/images\//);
+
+  // Al hacer clic se abre ampliada
+  await page.locator('.atlas-card').first().click();
+  const zoomed = page.locator('img[src^="/images/"]').last();
+  await expect.poll(() => zoomed.evaluate((img) => img.complete && img.naturalWidth), { timeout: 10000 }).toBeGreaterThan(0);
+});
