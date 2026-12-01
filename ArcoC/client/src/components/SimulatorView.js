@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import ReportProblemButton from './ReportProblemButton';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -593,10 +594,16 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                     className="atlas-card"
                   >
                     <div style={{ height: '140px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#000' }}>
-                      <img
+                      {/* unoptimized: las imágenes del atlas exigen la sesión del estudiante (proxy.js) y
+                          el optimizador de Next las pediría desde el servidor sin la cookie */}
+                      <Image
                         src={img.src}
                         alt={img.title}
-                        style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                        width={0}
+                        height={0}
+                        sizes="100vw"
+                        unoptimized
+                        style={{ width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                         loading="lazy"
                       />
                     </div>
@@ -725,7 +732,15 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
               </button>
             </div>
             <div style={{ padding: '20px', textAlign: 'center', background: '#000', maxHeight: '65vh', overflow: 'auto' }}>
-              <img src={selectedImage.src} alt={selectedImage.title} style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }} />
+              <Image
+                src={selectedImage.src}
+                alt={selectedImage.title}
+                width={0}
+                height={0}
+                sizes="100vw"
+                unoptimized
+                style={{ width: 'auto', height: 'auto', maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }}
+              />
             </div>
             <div style={{ padding: '16px 20px', background: '#0d1527' }}>
               <p style={{ margin: 0, fontSize: '0.9rem', color: '#cbd5e1' }}>{selectedImage.desc}</p>
