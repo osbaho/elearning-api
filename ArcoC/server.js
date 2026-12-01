@@ -27,6 +27,7 @@ import mediaAccessRoutes from './server/routes/mediaAccess.js';
 import adminSupportCasesRoutes from './server/routes/adminSupportCases.js';
 import adminReopenRoutes from './server/routes/adminReopen.js';
 import adminPracticalRoutes from './server/routes/adminPractical.js';
+import adminVideoCallRoutes from './server/routes/adminVideoCall.js';
 import adminAlertsRoutes from './server/routes/adminAlerts.js';
 import progressRoutes from './server/routes/progress.js';
 import simulatorRoutes from './server/routes/simulator.js';
@@ -182,6 +183,7 @@ app.use('/api/admin', adminTestStudentsRoutes);
 app.use('/api/admin', adminSupportCasesRoutes);
 app.use('/api/admin', adminReopenRoutes);
 app.use('/api/admin', adminPracticalRoutes);
+app.use('/api/admin', adminVideoCallRoutes);
 app.use('/api/admin', adminAlertsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/simulator', simulatorRoutes);
@@ -271,7 +273,9 @@ if (testEndpointsEnabled()) {
       // consent: false (pruebas de la renovación). Sin registro no hay autorización.
       await run('DELETE FROM data_consents WHERE student_id = ?', [student.id]);
       if (isOnboarded === 1 && req.body?.consent !== false) {
-        await recordConsent({ run }, student.id, CONSENT_SOURCES.ONBOARDING);
+        await recordConsent({ run }, student.id, CONSENT_SOURCES.ONBOARDING, new Date(), {
+          biometric: req.body?.exam_modality !== 'video_call',
+        });
       }
       // Cuenta activa, con contraseña y en su promoción (o la indicada), sin fecha individual:
       // las pruebas de desactivación, activación y fechas de acceso no afectan a las siguientes
@@ -297,6 +301,13 @@ if (testEndpointsEnabled()) {
       await run('DELETE FROM video_views WHERE student_id = ?', [student.id]);
       await run('DELETE FROM exam_attempts WHERE student_id = ?', [student.id]);
       await run('DELETE FROM practical_assessments WHERE student_id = ?', [student.id]);
+      await run('DELETE FROM video_call_exams WHERE student_id = ?', [student.id]);
+      // Modalidad del examen: con verificación facial salvo que la prueba pida videollamada
+      const videoCallMode = req.body?.exam_modality === 'video_call';
+      await run('UPDATE students SET exam_modality = ?, video_call_requested_at = ? WHERE id = ?', [
+        videoCallMode ? 'video_call' : 'biometric', videoCallMode ? new Date().toISOString() : null, student.id,
+      ]);
+      if (videoCallMode) await run('UPDATE students SET face_descriptor = NULL WHERE id = ?', [student.id]);
 
       // Opcional para pruebas: marcar curso completo
       if (req.body?.complete_course) {

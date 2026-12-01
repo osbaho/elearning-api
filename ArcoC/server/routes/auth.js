@@ -15,6 +15,7 @@ import { getStudentAccess, accessBlockedMessage } from '../services/access.js';
 import {
   TOKEN_PURPOSES, TOKEN_ERROR_MESSAGES, issueToken, findToken, consumeToken
 } from '../services/authTokens.js';
+import { EXAM_MODALITIES, videoCallStatus } from '../services/videoCallExam.js';
 import { latestPractical, practicalStatus, PRACTICAL_HOURS } from '../services/practicalAssessment.js';
 import { sendWelcomeInductionEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import {
@@ -27,7 +28,7 @@ const SESSION_MAX_AGE_MS = 12 * 60 * 60 * 1000; // 12 horas
 
 // Columnas que necesita buildStudentDto (sin contraseña ni descriptor facial)
 const STUDENT_DTO_COLUMNS =
-  'id, name, email, role, reserve_points, exam_score, exam_attempts, exam_bonus_attempts, exam_in_progress, is_onboarded, face_descriptor';
+  'id, name, email, role, reserve_points, exam_score, exam_attempts, exam_bonus_attempts, exam_in_progress, is_onboarded, face_descriptor, exam_modality, video_call_requested_at';
 
 /** Política de contraseñas: al menos 8 caracteres, con letras y números. Devuelve el error o null. */
 export function passwordPolicyError(password) {
@@ -105,6 +106,9 @@ async function buildStudentDto(student) {
     isOnboarded: !!student.is_onboarded,
     hasFaceDescriptor: !!student.face_descriptor,
     consent,
+    // Modalidad del examen y, por videollamada, su programación
+    examModality: student.exam_modality || EXAM_MODALITIES.BIOMETRIC,
+    videoCall: student.role === 'student' ? await videoCallStatus(student) : null,
     practical: practical
       ? { status: practical.status, assessedOn: practical.latest?.assessedOn || null, hours: PRACTICAL_HOURS }
       : null,
@@ -231,6 +235,8 @@ router.get('/student/me', authenticateToken, async (req, res) => {
 router.post('/student/onboarding', authenticateToken, async (req, res) => {
   try {
     const { id_number, id_type, institution, face_descriptor } = req.body;
+    // Modalidad del examen: con verificación facial, o por videollamada sin dato biométrico
+    const videoCall = req.body?.exam_modality === EXAM_MODALITIES.VIDEO_CALL;
 
     if (!id_number || typeof id_number !== 'string' || !id_number.trim()) {
       return res.status(400).json({ error: 'El número de identificación es requerido.' });
@@ -247,29 +253,33 @@ router.post('/student/onboarding', authenticateToken, async (req, res) => {
     const validIdTypes = ['CC', 'CE', 'Pasaporte'];
     const chosenType = validIdTypes.includes(id_type) ? id_type : 'CC';
 
-    if (!Array.isArray(face_descriptor) || face_descriptor.length !== 128) {
-      return res.status(400).json({ error: 'El descriptor facial biométrico es inválido (debe contener 128 puntos vectoriales).' });
+    if (!videoCall) {
+      if (!Array.isArray(face_descriptor) || face_descriptor.length !== 128) {
+        return res.status(400).json({ error: 'El descriptor facial biométrico es inválido (debe contener 128 puntos vectoriales).' });
+      }
+      const isValidNumbers = face_descriptor.every(val => typeof val === 'number' && !isNaN(val));
+      if (!isValidNumbers) {
+        return res.status(400).json({ error: 'El vector biométrico contiene valores numéricos inválidos.' });
+      }
     }
 
-    const isValidNumbers = face_descriptor.every(val => typeof val === 'number' && !isNaN(val));
-    if (!isValidNumbers) {
-      return res.status(400).json({ error: 'El vector biométrico contiene valores numéricos inválidos.' });
-    }
-
-    // Fase 7: términos, política de datos y autorización del dato biométrico, en la versión vigente
-    const problem = consentProblem(req.body);
+    // Fase 7: términos, política de datos y, con verificación facial, autorización del dato biométrico
+    const problem = consentProblem(req.body, { videoCall });
     if (problem) return res.status(problem.status).json({ error: problem.error, code: problem.code });
 
-    // B-1: Cifrado AES-256-GCM antes de persistir en base de datos
-    const encryptedDescriptor = encryptText(JSON.stringify(face_descriptor));
+    // B-1: Cifrado AES-256-GCM antes de persistir en base de datos. Por videollamada no se guarda vector.
+    const encryptedDescriptor = videoCall ? null : encryptText(JSON.stringify(face_descriptor));
+    const now = new Date();
 
     // El registro y la prueba de la autorización van juntos
     await withTransaction(async (tx) => {
       await tx.run(
-        'UPDATE students SET id_number = ?, id_type = ?, institution = ?, face_descriptor = ?, is_onboarded = 1 WHERE id = ?',
-        [id_number.trim(), chosenType, institution.trim(), encryptedDescriptor, req.user.id]
+        `UPDATE students SET id_number = ?, id_type = ?, institution = ?, face_descriptor = ?, is_onboarded = 1,
+                exam_modality = ?, video_call_requested_at = ? WHERE id = ?`,
+        [id_number.trim(), chosenType, institution.trim(), encryptedDescriptor,
+          videoCall ? EXAM_MODALITIES.VIDEO_CALL : EXAM_MODALITIES.BIOMETRIC, videoCall ? now.toISOString() : null, req.user.id]
       );
-      await recordConsent(tx, req.user.id, CONSENT_SOURCES.ONBOARDING);
+      await recordConsent(tx, req.user.id, CONSENT_SOURCES.ONBOARDING, now, { biometric: !videoCall });
     });
 
     res.json({ success: true });

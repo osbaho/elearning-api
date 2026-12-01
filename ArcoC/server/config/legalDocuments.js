@@ -400,7 +400,9 @@ const TERMS_OF_USE = {
 const CONSENT_TEXTS = {
   terms: 'He leído y acepto los Términos de uso y la Política de tratamiento de datos personales.',
   biometric: 'Autorizo de forma previa, expresa e informada el tratamiento de mi dato biométrico (vector facial) para verificar mi identidad durante el examen del curso.',
-  biometricNote: 'Es un dato sensible: no estás obligado(a) a autorizarlo, pero sin esta autorización no es posible presentar el examen supervisado ni obtener el certificado. El vector se calcula en tu navegador y se guarda cifrado; no se guardan fotos ni videos.',
+  biometricNote: 'Es un dato sensible: no estás obligado(a) a autorizarlo. El vector se calcula en tu navegador y se guarda cifrado; no se guardan fotos ni videos.',
+  videoCall: 'No autorizo el tratamiento de mi dato biométrico. Presentaré el examen por videollamada, supervisado por un auditor.',
+  videoCallNote: 'La videollamada se programa dentro de los 30 días siguientes a tu registro y está sujeta a la disponibilidad de quien presta el curso. El resto del curso lo haces igual, en línea.',
 };
 
 function fillDocument(doc, values) {

@@ -8,6 +8,7 @@ import { CASE_CATEGORIES, CASE_STATUS_INFO } from '../../../../lib/supportCases'
 import ReopenControl from './ReopenControl';
 import BiometricRevocationControl from './BiometricRevocationControl';
 import PracticalControl from './PracticalControl';
+import VideoCallControl from './VideoCallControl';
 import {
   ACCESS_STATE, ACTION_LABELS, ALERT_INFO, EMAIL_STATUS, EXAM_ATTEMPT_STATUS, INCIDENT_LABELS, TIER_INFO,
   accountStatus, alertText, currentStepLabel, describeDetails, stepLabel,
@@ -155,7 +156,7 @@ export default function StudentDetailView({ studentId }) {
   }
   if (!detail) return <div className="container py-course text-center text-secondary">Cargando ficha...</div>;
 
-  const { student, steps, exam, practical, incidents, cases = [], emails, adminActions, timeline, timelineTruncated } = detail;
+  const { student, steps, exam, practical, examModality, videoCall, incidents, cases = [], emails, adminActions, timeline, timelineTruncated } = detail;
   const account = accountStatus({ isActive: student.account.isActive, activated: student.account.activated });
   const access = ACCESS_STATE[student.access.state];
   const toggleStep = (stepId) =>
@@ -341,6 +342,16 @@ export default function StudentDetailView({ studentId }) {
         </div>
       </div>
 
+      {/* Examen por videollamada: modalidad sin dato biométrico (2026-12-01) */}
+      {examModality === 'video_call' && videoCall && (
+        <div className="detail-section">
+          <h2 className="title-sm text-cyan mb-12">Examen por videollamada (sin dato biométrico)</h2>
+          <div className="card p-16 overflow-auto" id="detail-video-call">
+            <VideoCallControl studentId={student.id} videoCall={videoCall} onDone={reload} />
+          </div>
+        </div>
+      )}
+
       {/* Práctica presencial en el simulador de realidad virtual (2026-12-01) */}
       <div className="detail-section">
         <h2 className="title-sm text-cyan mb-12">Práctica presencial (simulador VR)</h2>
@@ -400,7 +411,7 @@ export default function StudentDetailView({ studentId }) {
         <div className="card p-16" id="detail-consent" data-up-to-date={student.consent.upToDate ? 'true' : 'false'}>
           <div className="text-sm" id="detail-consent-status">{consentSummary(student.consent)}</div>
           <div className="text-xs text-secondary mt-4" id="detail-biometric">
-            Dato biométrico: {student.hasFaceDescriptor ? 'registrado (vector facial cifrado)' : 'no registrado'}
+            Dato biométrico: {student.hasFaceDescriptor ? 'registrado (vector facial cifrado)' : examModality === 'video_call' ? 'no autorizado (examen por videollamada)' : 'no registrado'}
           </div>
           {student.consent.history.length > 0 && (
             <ul className="text-xs mt-8 mb-0" id="detail-consent-history">

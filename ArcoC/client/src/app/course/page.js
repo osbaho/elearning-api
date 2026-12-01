@@ -319,6 +319,16 @@ export default function Course() {
               </p>
             </div>
           )}
+          {!examPassed && user.examModality === 'video_call' && (
+            <div className="card mb-24 animate-fade-in" id="video-call-notice">
+              <h3 className="text-cyan font-bold mb-4">📹 Tu examen final será por videollamada</h3>
+              <p className="text-secondary text-sm m-0">
+                {user.videoCall?.current
+                  ? `Programada para el ${new Date(user.videoCall.current.scheduledFor).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })} con ${user.videoCall.current.auditor}.`
+                  : `No autorizaste el dato biométrico, así que un auditor supervisará tu examen por videollamada. El coordinador te contactará para programarla${user.videoCall?.deadline ? ` antes del ${new Date(user.videoCall.deadline).toLocaleDateString('es-CO', { dateStyle: 'long' })}` : ''} (sujeto a disponibilidad).`}
+              </p>
+            </div>
+          )}
           {examPassed && user.practical && user.practical.status !== 'approved' && (
             <div className="card mb-24 animate-fade-in" id="practical-pending">
               <h3 className="text-cyan font-bold mb-4">🎓 Aprobaste el examen final ({user.examScore}%)</h3>

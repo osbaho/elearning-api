@@ -14,17 +14,20 @@ export const CONSENT_SOURCES = {
 };
 
 export const CONSENT_ERRORS = {
-  CONSENT_REQUIRED: 'Para continuar debes aceptar los términos de uso, la política de tratamiento de datos y la autorización del dato biométrico.',
+  CONSENT_REQUIRED: 'Para continuar debes aceptar los términos de uso y la política de tratamiento de datos, y elegir cómo presentarás el examen: con verificación facial (autorizando el dato biométrico) o por videollamada.',
   LEGAL_VERSION_OUTDATED: 'Los términos se actualizaron mientras los leías. Recarga la página para ver la versión vigente.',
   CONSENT_NOT_CURRENT: 'Debes aceptar la versión vigente de los términos y de la autorización del dato biométrico para usar la verificación facial.',
 };
 
 /**
- * Revisa la aceptación que envía el estudiante: { accept_terms: true, accept_biometric: true,
- * legal_version }. Devuelve null si es válida, o { status, code, error }.
+ * Revisa la aceptación que envía el estudiante: { accept_terms: true, accept_biometric, legal_version }.
+ * Con la verificación facial, accept_biometric debe ser true. En la modalidad por videollamada
+ * (videoCall) el dato biométrico no se autoriza: accept_biometric no puede venir en true.
+ * Devuelve null si es válida, o { status, code, error }.
  */
-export function consentProblem(body) {
-  if (body?.accept_terms !== true || body?.accept_biometric !== true) {
+export function consentProblem(body, { videoCall = false } = {}) {
+  const biometricOk = videoCall ? body?.accept_biometric !== true : body?.accept_biometric === true;
+  if (body?.accept_terms !== true || !biometricOk) {
     return { status: 400, code: 'CONSENT_REQUIRED', error: CONSENT_ERRORS.CONSENT_REQUIRED };
   }
   if (body.legal_version !== LEGAL_VERSION) {
@@ -36,7 +39,7 @@ export function consentProblem(body) {
 /** Última autorización registrada del estudiante (vigente o revocada), o undefined. */
 export async function latestConsent(studentId, db = { get }) {
   return db.get(
-    'SELECT version, source, accepted_at, revoked_at FROM data_consents WHERE student_id = ? ORDER BY id DESC LIMIT 1',
+    'SELECT version, source, accepted_at, revoked_at, biometric FROM data_consents WHERE student_id = ? ORDER BY id DESC LIMIT 1',
     [studentId]
   );
 }
@@ -50,6 +53,8 @@ export function consentStatus(row) {
     acceptedAt: active?.accepted_at ?? null,
     revokedAt: row?.revoked_at ?? null,
     upToDate: active?.version === LEGAL_VERSION,
+    // La aceptación vigente incluye el dato biométrico (false: modalidad por videollamada)
+    biometric: active ? Number(active.biometric ?? 1) === 1 : null,
   };
 }
 
@@ -58,11 +63,14 @@ export async function hasCurrentConsent(studentId, db = { get }) {
   return consentStatus(await latestConsent(studentId, db)).upToDate;
 }
 
-/** Registra la aceptación de la versión vigente. `tx` = withTransaction o { run }. */
-export async function recordConsent(tx, studentId, source, now = new Date()) {
+/**
+ * Registra la aceptación de la versión vigente. `tx` = withTransaction o { run }. `biometric`:
+ * si incluyó la autorización del dato biométrico (false en la modalidad por videollamada).
+ */
+export async function recordConsent(tx, studentId, source, now = new Date(), { biometric = true } = {}) {
   await tx.run(
-    'INSERT INTO data_consents (student_id, version, source, accepted_at) VALUES (?, ?, ?, ?)',
-    [studentId, LEGAL_VERSION, source, now.toISOString()]
+    'INSERT INTO data_consents (student_id, version, source, accepted_at, biometric) VALUES (?, ?, ?, ?, ?)',
+    [studentId, LEGAL_VERSION, source, now.toISOString(), biometric ? 1 : 0]
   );
 }
 

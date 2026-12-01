@@ -17,6 +17,7 @@ import { rejectPreviewUser } from '../services/preview.js';
 import { CONSENT_ERRORS, hasCurrentConsent } from '../services/consent.js';
 // Supervisión continua registrada en el servidor (auditoría 2026-11-30)
 import { proctoringProblem } from '../services/proctoring.js';
+import { isVideoCall, useOpenVideoCall, VIDEO_CALL_ERRORS } from '../services/videoCallExam.js';
 import { testEndpointsEnabled } from '../config/testEndpoints.js';
 
 const router = express.Router();
@@ -74,7 +75,8 @@ async function getOpenAttempt(studentId, db = { get }) {
   const questionIds = parseQuestionIds(student.exam_question_ids);
   if (!questionIds) return null;
   const row = await db.get(
-    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required, wildcards_used
+    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required, wildcards_used,
+            supervision, video_call_exam_id
        FROM exam_attempts WHERE student_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1`,
     [studentId]
   );
@@ -495,6 +497,8 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
     if (!(await hasCurrentConsent(studentId))) {
       return res.status(403).json({ error: CONSENT_ERRORS.CONSENT_NOT_CURRENT, code: 'CONSENT_REQUIRED' });
     }
+    // Modalidad sin dato biométrico: el examen solo empieza con la videollamada abierta por el coordinador
+    const videoCall = isVideoCall(await get('SELECT exam_modality FROM students WHERE id = ?', [studentId]));
 
     const blocked = await courseIncompleteMessage(studentId);
     if (blocked) return res.status(403).json({ error: blocked });
@@ -532,6 +536,19 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
       // Reiniciar no da más tiempo ni borra la supervisión: el intento nuevo hereda la hora de
       // inicio, la hora límite y los latidos del abierto (el tiempo de la recarga cuenta como hueco)
       const inherited = open?.row || null;
+      // Por videollamada: recargar un intento abierto lo conserva; uno nuevo usa la videollamada abierta
+      let videoCallExamId = null;
+      if (videoCall) {
+        videoCallExamId = inherited?.supervision === 'video_call'
+          ? inherited.video_call_exam_id ?? null
+          : await useOpenVideoCall(tx, studentId);
+        if (!videoCallExamId && inherited?.supervision !== 'video_call') {
+          const err = new Error(VIDEO_CALL_ERRORS.VIDEO_CALL_NOT_OPEN);
+          err.statusCode = 403;
+          err.code = 'VIDEO_CALL_NOT_OPEN';
+          throw err;
+        }
+      }
       const startedAt = inherited?.started_at || nowIso;
       const deadlineAt = inherited?.deadline_at || examDeadlineFor(startedAt);
       if (questionIds.length === 0) {
@@ -556,15 +573,18 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
       await tx.run(
         `INSERT INTO exam_attempts (student_id, attempt_number, question_ids, question_count, status, started_at,
                                     deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required,
-                                    wildcards_used)
-         VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?, ?, ?)`,
+                                    wildcards_used, supervision, video_call_exam_id)
+         VALUES (?, ?, ?, ?, 'in_progress', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           studentId, Number(last?.n || 0) + 1, JSON.stringify(questionIds), questionIds.length, startedAt, deadlineAt,
           inherited?.proctoring_first_ms ?? null, inherited?.proctoring_last_ms ?? null, inherited?.proctoring_max_gap_ms ?? null,
-          // Un intento exento por la migración 15 lo sigue siendo al reiniciarlo (mismo plazo)
-          inherited && Number(inherited.proctoring_required) === 0 ? 0 : 1,
+          // Un intento exento por la migración 15 lo sigue siendo al reiniciarlo (mismo plazo). Por
+          // videollamada la supervisión la hace el auditor: no se exigen latidos de la cámara.
+          videoCall || (inherited && Number(inherited.proctoring_required) === 0) ? 0 : 1,
           // Los comodines ya pagados siguen valiendo en las mismas preguntas
           inherited?.wildcards_used ?? null,
+          videoCall ? 'video_call' : 'biometric',
+          videoCallExamId,
         ]
       );
       await tx.run(
@@ -579,7 +599,7 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
     res.json({ success: true, ...started });
   } catch (err) {
     if (err.statusCode) {
-      return res.status(err.statusCode).json({ error: err.message });
+      return res.status(err.statusCode).json({ error: err.message, ...(err.code ? { code: err.code } : {}) });
     }
     res.status(500).json({ error: 'Error del servidor' });
   }

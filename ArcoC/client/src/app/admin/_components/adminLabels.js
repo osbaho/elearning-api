@@ -43,6 +43,8 @@ export const ACTION_LABELS = {
   'student.reopen': 'Reabrió un paso del curso (reintento autorizado)',
   'student.biometric_revoked': 'Eliminó el dato biométrico (autorización revocada)',
   'student.practical_recorded': 'Registró el resultado de la práctica presencial en VR',
+  'student.video_call_scheduled': 'Programó el examen por videollamada',
+  'student.video_call_opened': 'Abrió el examen por videollamada',
   'alert.postpone': 'Pospuso una alerta del seguimiento',
   'alert.dismiss': 'Descartó una alerta del seguimiento',
   'alert.send': 'Envió un correo de refuerzo',
