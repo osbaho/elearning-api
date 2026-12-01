@@ -79,11 +79,13 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
     }
     expect(prod.postgres).toMatch(/POSTGRES_PASSWORD: \$\{POSTGRES_PASSWORD:\?/);
     expect(prod.backend).toContain('TRUST_PROXY: "1"');
+    // La clave de los certificados y los sellos llega al backend (opcional: sin ella se usa JWT_SECRET)
+    expect(prod.backend).toContain('INTEGRITY_SIGNING_KEY: ${INTEGRITY_SIGNING_KEY:-}');
     expect(prod.backend).toContain('ALLOWED_ORIGINS: https://${APP_DOMAIN}');
     expect(prod.frontend).toContain('NEXT_PUBLIC_API_URL: https://${APP_DOMAIN}/api');
     // Todas las variables del backend de producción están en la plantilla
     const example = read('.env.production.example');
-    for (const name of ['APP_DOMAIN', 'ACME_EMAIL', 'JWT_SECRET', 'BIOMETRIC_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'MEDIA_DIR', 'LEGAL_CONTACT_EMAIL', 'EXAM_LOG_RETENTION_DAYS']) {
+    for (const name of ['APP_DOMAIN', 'ACME_EMAIL', 'JWT_SECRET', 'BIOMETRIC_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'MEDIA_DIR', 'LEGAL_CONTACT_EMAIL', 'EXAM_LOG_RETENTION_DAYS', 'INTEGRITY_SIGNING_KEY']) {
       expect(example, name).toMatch(new RegExp(`^${name}=`, 'm'));
     }
 
