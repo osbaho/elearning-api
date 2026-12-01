@@ -69,6 +69,10 @@ namespace CArmSimulator.UI.Binders
             CyanNeonUiFactory.CreateText("Title", col.transform, "CENTINELA DOSIMÉTRICO (ICRP 118)", 19, CyanNeonUiFactory.CyanNeon);
             mg1CaseHeader = CyanNeonUiFactory.CreateText("CaseHdr", col.transform, "", 15, CyanNeonUiFactory.GreenSuccess, minHeight: 38f);
             mg1SemaphoreLabel = CyanNeonUiFactory.CreateText("SemLbl", col.transform, "SEMÁFORO: VERDE | CRISTALINO: 0.0 / 20 mSv", 16, CyanNeonUiFactory.TextLight, minHeight: 34f);
+            // Etiqueta nueva: el primer aviso de dosimetría debe pintarla aunque los valores coincidan con los anteriores
+            mg1LastSemaphore = -1;
+            mg1LastLensTenths = int.MinValue;
+            mg1LastDistTenths = int.MinValue;
 
             var rowMode = CyanNeonUiFactory.CreateHorizontalRow("RowMode", col.transform, 44f);
             mg1BtnCont = CyanNeonUiFactory.CreateButton("BtnCont", rowMode.transform, "Modo Continuo", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () =>
@@ -121,9 +125,23 @@ namespace CArmSimulator.UI.Binders
             RefreshMg1ModeButtons();
         }
 
+        // Último estado mostrado: el evento llega en cada cuadro, pero el texto solo cambia con el semáforo
+        // o con la décima de la dosis o la distancia (evita armar un string y reconstruir el Text por cuadro).
+        private int mg1LastSemaphore = -1;
+        private int mg1LastLensTenths = int.MinValue;
+        private int mg1LastDistTenths = int.MinValue;
+
         private void HandleMg1Dosimetry(DosimetrySemaphore sem, float lensMsv, float distM)
         {
             if (mg1SemaphoreLabel == null) return;
+            int semKey = (int)sem;
+            int lensTenths = Mathf.RoundToInt(lensMsv * 10f);
+            int distTenths = Mathf.RoundToInt(distM * 10f);
+            if (semKey == mg1LastSemaphore && lensTenths == mg1LastLensTenths && distTenths == mg1LastDistTenths) return;
+            mg1LastSemaphore = semKey;
+            mg1LastLensTenths = lensTenths;
+            mg1LastDistTenths = distTenths;
+
             string semStr = sem == DosimetrySemaphore.Red ? "ROJO" : sem == DosimetrySemaphore.Amber ? "ÁMBAR" : "VERDE";
             mg1SemaphoreLabel.color = sem == DosimetrySemaphore.Red ? CyanNeonUiFactory.RedDanger
                 : sem == DosimetrySemaphore.Amber ? CyanNeonUiFactory.AmberTutor : CyanNeonUiFactory.GreenSuccess;

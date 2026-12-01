@@ -158,7 +158,8 @@ namespace CArmSimulator.UI
         // UI component & zero-GC state caches
         private Outline draNovaOutline;
         private Text draNovaContinueButtonText;
-        private string lastMonitorTelemetryText = null;
+        // Clave entera de lo que muestra el monitor: el texto solo se arma cuando cambia (antes, 1–2 strings por cuadro)
+        private int lastMonitorTelemetryKey = int.MinValue;
         private int lastReticleAligned = -1;
         private int lastAttemptsFails = -1;
         private bool lastAttemptsTutorActive = false;
@@ -352,6 +353,10 @@ namespace CArmSimulator.UI
         {
             if (txtMonitorTelemetry == null) return;
 
+            int key = ComputeMonitorTelemetryKey();
+            if (key == lastMonitorTelemetryKey) return;
+            lastMonitorTelemetryKey = key;
+
             string proy = "PROY: AP 0°";
             string iso = "ISO: CENTRADO";
 
@@ -391,12 +396,35 @@ namespace CArmSimulator.UI
                 iso = aligned ? "ISO: CENTRADO" : "ISO: DESALINEADO";
             }
 
-            string combined = $"{proy} | {iso}";
-            if (combined != lastMonitorTelemetryText)
+            txtMonitorTelemetry.text = $"{proy} | {iso}";
+        }
+
+        /// <summary>
+        /// Resume en un entero todo lo que decide el texto del monitor (pestaña, caso, proyección y alineación),
+        /// sin asignar memoria. Dos estados con la misma clave muestran exactamente el mismo texto.
+        /// </summary>
+        private int ComputeMonitorTelemetryKey()
+        {
+            if (currentActiveTab == 1)
             {
-                lastMonitorTelemetryText = combined;
-                txtMonitorTelemetry.text = combined;
+                bool inv = protocolZeroController != null && protocolZeroController.IsArcInverted;
+                return 100 + (inv ? 1 : 0);
             }
+            if (currentActiveTab == 2)
+            {
+                if (beamMasterController == null || beamMasterController.CurrentCase == null) return 200;
+                int idx = beamMasterController.CurrentCaseIndex;
+                return 201 + (idx == 0 ? 0 : idx == 1 ? 1 : 2);
+            }
+            if (currentActiveTab == 3 && isocenterController != null)
+            {
+                int caseIdx = isocenterController.CurrentFractureIndex;
+                int caseKey = caseIdx == 0 ? 0 : caseIdx == 1 ? 1 : 2;
+                bool lateral = caseKey == 0 && isocenterController.ArcOrbitalAngle >= 85f;
+                bool aligned = isocenterController.IsIsocenterAligned;
+                return 300 + caseKey * 4 + (lateral ? 2 : 0) + (aligned ? 1 : 0);
+            }
+            return 0;
         }
 
         private void UpdateReticleCrosshair()
@@ -1229,6 +1257,10 @@ namespace CArmSimulator.UI
                 if (qualityText) qualityText.text = "100%";
                 if (anodeText) anodeText.text = "0% HU (Régimen Seguro)";
                 if (anodeFillImage) { anodeFillImage.fillAmount = 0.05f; anodeFillImage.color = safeGreen; }
+                // Los textos se reescribieron a mano: invalidar las cachés para que la consola del haz vuelva a pintarlos
+                lastDisplayedDoseTenths = int.MinValue;
+                lastDisplayedQuality = -1;
+                lastDisplayedAnodeTemp = -1;
                 UpdateTimer(protocolZeroController != null ? protocolZeroController.RemainingTime : 300f);
 
                 ShowDraNovaDialog("QUIRÓFANO // PROTOCOLO CERO",
@@ -2085,16 +2117,18 @@ namespace CArmSimulator.UI
             }
         }
 
-        private float lastDisplayedDose = -1f;
+        // Dosis mostrada en décimas (el texto usa F1): comparar el float exacto redibujaba en cada cuadro con el haz activo
+        private int lastDisplayedDoseTenths = int.MinValue;
         private int lastDisplayedQuality = -1;
         private int lastDisplayedAnodeTemp = -1;
 
         private void UpdateConsoleDisplay(ConsoleState state)
         {
             float doseVal = state.patientDose * 100f;
-            if (doseText && !Mathf.Approximately(doseVal, lastDisplayedDose))
+            int doseTenths = Mathf.RoundToInt(doseVal * 10f);
+            if (doseText && doseTenths != lastDisplayedDoseTenths)
             {
-                lastDisplayedDose = doseVal;
+                lastDisplayedDoseTenths = doseTenths;
                 doseText.text = $"{doseVal:F1} mSv";
             }
 
