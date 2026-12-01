@@ -12,6 +12,17 @@ import { controllerFromEnv } from '../config/legalDocuments.js';
 export const CERTIFICATE_SCOPE_NOTE =
   'Constancia de un curso de formación en el manejo y la operación del Arco en C. No es un título, no es un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exigen la Resolución 1811 de 2025 del Ministerio de Salud y Protección Social y las demás normas aplicables.';
 
+/**
+ * Dirección que abre el QR: la página pública /verificar/CARM-… del frontend, legible para quien la
+ * escanea (antes abría /api/verify, que devuelve JSON). Base: PUBLIC_VERIFY_BASE_URL, APP_PUBLIC_URL
+ * o el primer origen permitido.
+ */
+export function verificationPageUrl(code, env = process.env) {
+  const base = env.PUBLIC_VERIFY_BASE_URL || env.APP_PUBLIC_URL
+    || (env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(',')[0] : 'http://localhost:3000');
+  return `${base.trim().replace(/\/$/, '')}/verificar/${encodeURIComponent(code)}`;
+}
+
 function formatPracticalDay(isoDay) {
   const [y, m, d] = String(isoDay).split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('es-CO', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -140,9 +151,7 @@ export async function generateCertificatePDF(studentId, res) {
     doc.moveDown(1.2);
 
     // Generar Código QR Dinámico de Verificación
-    const verifyBaseUrl = process.env.PUBLIC_VERIFY_BASE_URL ||
-      (process.env.ALLOWED_ORIGINS ? process.env.ALLOWED_ORIGINS.split(',')[0] : 'http://localhost:5000');
-    const verifyUrl = `${verifyBaseUrl.replace(/\/$/, '')}/api/verify/${verificationCode}`;
+    const verifyUrl = verificationPageUrl(verificationCode);
 
     let qrBuffer = null;
     try {
