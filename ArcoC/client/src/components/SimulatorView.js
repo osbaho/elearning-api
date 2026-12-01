@@ -52,7 +52,7 @@ const MODULE_GUIDE_ASSETS = {
     ]
   },
   m2: {
-    title: 'Guía Táctica de Radioprotección y Scatter AO Trauma',
+    title: 'Guía Táctica de Radioprotección y Radiación Dispersa',
     images: [
       { src: '/images/modulo2/hug_the_intensifier_lateral_rule.png', title: 'Regla de Oro: Hug the Intensifier!', desc: 'Ubicación obligatoria del lado del receptor en proyección lateral.' },
       { src: '/images/modulo2/torso_25x_lateral_scatter_diagram.jpg', title: 'Scatter Asimétrico (25X en Torso)', desc: 'Riesgo crítico de exposición del lado del tubo generador de rayos X.' },
@@ -70,7 +70,7 @@ const MODULE_GUIDE_ASSETS = {
     ]
   },
   m4: {
-    title: 'Estaciones AO Trauma en Miembro Inferior (Fémur y Tobillo)',
+    title: 'Estaciones Quirúrgicas en Miembro Inferior (Fémur y Tobillo)',
     images: [
       { src: '/images/modulo4/proximal_femur_carm_positioning.png', title: 'Fémur Proximal: Tránsito AP/Axial', desc: 'Maniobra libre de colisiones en mesa de tracción ortopédica.' },
       { src: '/images/modulo4/femur_nail_entry_point_projection.png', title: 'Punto de Entrada Cefalomedular', desc: 'Centrado estricto en trocánter mayor y tornillo centro-centro.' },
@@ -79,7 +79,7 @@ const MODULE_GUIDE_ASSETS = {
     ]
   },
   m5: {
-    title: 'Estaciones AO Trauma en Miembro Superior y Columna',
+    title: 'Estaciones Quirúrgicas en Miembro Superior y Columna',
     images: [
       { src: '/images/modulo5/proximal_humerus_beach_chair_setup.png', title: 'Húmero Proximal: Silla de Playa', desc: 'Entrada oblicua del arco y control de tornillos calcar sin penetración.' },
       { src: '/images/modulo5/distal_radius_standard_projections.png', title: 'Radio Distal: Inclinación 11°-15°', desc: 'Tangencial articular radiocarpiana para evitar tornillos intraarticulares.' },
@@ -571,10 +571,11 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                     <span>📖</span> {guideData.title}
                   </h3>
                   <p className="text-muted text-xs mt-4">
-                    Referencias radiológicas y posicionamientos quirúrgicos oficiales de la AO Foundation para esta estación.
+                    Imágenes ilustrativas creadas para el curso con inteligencia artificial: muestran los principios de
+                    radiología y posicionamiento de esta estación. No son casos clínicos reales ni material de la AO Foundation.
                   </p>
                 </div>
-                <span className="badge badge-cyan text-xs">Casos Reales AO Trauma</span>
+                <span className="badge badge-cyan text-xs" id="atlas-badge">Imágenes ilustrativas</span>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
