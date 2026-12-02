@@ -27,10 +27,10 @@ Las conclusiones del simulador salen de leer el código y la configuración. Fal
 | U1 | `UI/Binders/Module02HudBinder.cs` (`HandleMg1Dosimetry`), disparado en cada `Update` de `M02_MG1_DoseSentinel.cs` | Cada cuadro arma un texto con dos `float` y lo asigna: unas 60 asignaciones por segundo y una reconstrucción de la malla con *Best Fit* por cuadro, aunque a un decimal el valor casi no cambia | Redibujar solo cuando cambia lo visible (semáforo, dosis y distancia redondeadas a 0,1) | N1 | ✅ Hecho |
 | U2 | `UI/CArmUIController.cs` (`UpdateMonitorTelemetry`, en cada `Update`) | Arma 1 o 2 textos por cuadro (`$"PROY: … ({seg})"` y `$"{proy} \| {iso}"`) solo para compararlos con el anterior: unas 120 asignaciones por segundo en el módulo 1 | Comparar una clave entera (pestaña, caso, proyección y alineación) y armar el texto solo cuando cambia | N1 | ✅ Hecho |
 | U3 | `UI/CArmUIController.cs` (`UpdateConsoleDisplay`) | Compara la dosis con `Mathf.Approximately` sobre un `float` que crece en cada cuadro con el haz activo: redibuja cada cuadro aunque muestre `F1` | Comparar el valor redondeado a décimas, lo que se muestra | N1 | ✅ Hecho |
-| U4 | `ProjectSettings` (`m_StackTraceTypes`) | `Debug.Log` y `Debug.LogWarning` capturan la pila (*ScriptOnly*) también en el build: hay 54 llamadas, ninguna por cuadro, la mayoría en eventos | En el build WebGL de producción, pila «None» para Log y Warning (Error y Exception la conservan) | N2 | Pendiente (editor) |
-| U5 | `Packages/manifest.json` | Módulos y paquetes sin uso aparente: Cloth, Terrain, Vehicles, Wind, XR, AndroidJNI, Tilemap, Physics2D, Unity Analytics, Adaptive Performance, Vector Graphics, Cinemachine y glTFast | Confirmar en el editor que no se usan (escenas y *prefabs*) y quitarlos. `stripEngineCode` ya descarta lo que no se referencia, así que la ganancia en el build es pequeña; sobre todo baja el tiempo de compilación | N2 | Pendiente (editor) |
-| U6 | `ProjectSettings` (`managedStrippingLevel` por defecto) | Se puede recortar más código del `.wasm` | Probar «Medium» o «High» con un `link.xml` para lo que use reflexión (`JsonUtility`), y medir el tamaño | N2 | Pendiente (editor) |
-| U7 | `ProjectSettings` (`webGLNameFilesAsHashes: 0`) y `Caddyfile` (`max-age=0, must-revalidate` en `/webgl/*`) | Cada carga revalida los archivos del build (respuestas 304) | Nombres con *hash* y `Cache-Control: immutable` para `/webgl/Build/*`: el navegador no vuelve a preguntar | N2 | Pendiente (build + Caddy) |
+| U4 | `ProjectSettings` (`m_StackTraceTypes`) | `Debug.Log` y `Debug.LogWarning` capturan la pila (*ScriptOnly*) también en el build: hay 54 llamadas, ninguna por cuadro, la mayoría en eventos | En el build WebGL de producción, pila «None» para Log y Warning (Error y Exception la conservan) | N2 | ✅ Hecho: el builder lo fija solo en el build de producción |
+| U5 | `Packages/manifest.json` | Módulos y paquetes sin uso aparente: Cloth, Terrain, Vehicles, Wind, XR, AndroidJNI, Tilemap, Physics2D, Unity Analytics, Adaptive Performance, Vector Graphics, Cinemachine y glTFast | Confirmar en el editor que no se usan (escenas y *prefabs*) y quitarlos. `stripEngineCode` ya descarta lo que no se referencia, así que la ganancia en el build es pequeña; sobre todo baja el tiempo de compilación | N2 | ✅ Hecho: 14 paquetes y módulos fuera, sin referencias en escenas, *prefabs* ni código |
+| U6 | `ProjectSettings` (`managedStrippingLevel` por defecto) | Se puede recortar más código del `.wasm` | Probar «Medium» o «High» con un `link.xml` para lo que use reflexión (`JsonUtility`), y medir el tamaño | N2 | ✅ Hecho: *Medium* con `link.xml` que conserva `Assembly-CSharp`. Junto con U5: `.wasm` 40,4 → 33,1 MB y `.data` 12,0 → 9,0 MB (−20 % en total); módulos 1 y 2 probados en el navegador |
+| U7 | `ProjectSettings` (`webGLNameFilesAsHashes: 0`) y `Caddyfile` (`max-age=0, must-revalidate` en `/webgl/*`) | Cada carga revalida los archivos del build (respuestas 304) | Nombres con *hash* y `Cache-Control: immutable` para `/webgl/Build/*`: el navegador no vuelve a preguntar | N2 | ✅ Hecho (la suite 42 lo comprueba) |
 | U8 | Interfaz con `Text` heredado y *Best Fit* | *Best Fit* cuesta en cada cambio de texto y el `Text` heredado se ve borroso al escalar | Migrar el HUD a TextMeshPro, que ya está en el proyecto, por la fábrica `CyanNeonUiFactory` | N3 | Recomendado |
 | U9 | Canvas único del HUD | Un texto que cambia (temporizador o dosis) reconstruye el lote de todo el Canvas | Separar en un Canvas hijo lo que cambia seguido (temporizador, dosis y semáforo) | N3 | Recomendado: medir primero `Canvas.SendWillRenderCanvases` |
 
@@ -74,13 +74,12 @@ Ninguno nuevo. Las suscripciones y desuscripciones están pareadas y no hay cód
 
 ---
 
-## 3. Orden recomendado
+## 3. Orden recomendado y estado
 1. ✅ **N1 de los dos lados (U1–U3 y A1):** hechos en sus ramas, con pruebas.
-2. **Con el editor de Unity abierto:**
-   1. Prueba de los módulos 2–5 (pendiente de antes).
-   2. U4–U6.
-   3. Regenerar el WebGL y medir con el Profiler según la sección 1.
-   4. Poner `ready: true` en el catálogo.
-3. **U7 junto con el despliegue:** nombres con *hash* en el build y `immutable` en Caddy.
-4. **N3 de la API (A2–A4) antes de sumar funciones grandes:** una rama por punto y con la suite completa en los dos motores.
+2. ✅ **N2 del simulador (U4–U7):** hechos y medidos (build −20 %); los módulos 1 y 2 cargan sin errores en el navegador.
+3. ✅ **N3 de la API (A2–A4):** hechos, una rama por punto, con la suite completa en los dos motores (212/212) y 59 pruebas unitarias.
+4. **Queda, con el editor de Unity abierto (lo hace una persona):**
+   1. Medir *GC Alloc* con el Profiler (sección 1): el build de desarrollo ya se genera con **CArm → Build WebGL de desarrollo (Profiler)**, pero conectar el Profiler necesita la interfaz del editor.
+   2. Probar a fondo los módulos 2–5 y poner `ready: true` en el catálogo.
 5. **U8–U9 solo si el Profiler muestra que la interfaz pesa en equipos modestos.**
+6. **Vigilar:** A5 (búsqueda con `pg_trgm` si crece la base) y A7 (quitar el *override* de `ws`). A6 (OpenAPI) queda como recomendado.

@@ -130,8 +130,9 @@ namespace CArmSimulator.EditorTools
             BuildSummary summary = report.summary;
             if (summary.result == BuildResult.Succeeded)
             {
-                Debug.Log($"[ArcoCWebGLBuilder] Build OK: {summary.totalSize / (1024f * 1024f):F1} MB en {summary.totalTime.TotalMinutes:F1} min → {outputDir}");
-                LogBuildFileSizes(outputDir);
+                // summary.totalSize llega en 0 para WebGL en Unity 6: el total se suma desde Build/
+                long buildBytes = LogBuildFileSizes(outputDir);
+                Debug.Log($"[ArcoCWebGLBuilder] Build OK: {buildBytes / (1024f * 1024f):F1} MB en Build/ ({summary.totalTime.TotalMinutes:F1} min) → {outputDir}");
                 if (exitWhenDone) EditorApplication.Exit(0);
             }
             else
@@ -141,14 +142,18 @@ namespace CArmSimulator.EditorTools
         }
 
         /// <summary>Tamaño de cada archivo de Build/: lo que descarga el navegador (antes de comprimir).</summary>
-        private static void LogBuildFileSizes(string outputDir)
+        private static long LogBuildFileSizes(string outputDir)
         {
             string buildDir = Path.Combine(outputDir, "Build");
-            if (!Directory.Exists(buildDir)) return;
+            if (!Directory.Exists(buildDir)) return 0;
+            long total = 0;
             foreach (string file in Directory.GetFiles(buildDir).OrderBy(f => f))
             {
-                Debug.Log($"[ArcoCWebGLBuilder]   {Path.GetFileName(file)}: {new FileInfo(file).Length / 1024f:F0} KB");
+                long bytes = new FileInfo(file).Length;
+                total += bytes;
+                Debug.Log($"[ArcoCWebGLBuilder]   {Path.GetFileName(file)}: {bytes / 1024f:F0} KB");
             }
+            return total;
         }
 
         private static void Fail(string message, bool exitWhenDone)
