@@ -239,4 +239,56 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
     await page.click('#link-back-admin');
     await page.waitForURL('**/admin');
   });
+
+  test('Análisis por caso clínico: partidas y errores de cada caso del banco, en la API y en el panel', async ({ page }) => {
+    test.setTimeout(90000);
+    const s = await freshStudent('analisis_casos@test.com', 'Analisis2026!', { name: 'Dra. Análisis' });
+    await completeStep(s.ctx, 'm1_v1');
+    await completeStep(s.ctx, 'm1_s1');
+    await completeStep(s.ctx, 'm1_v2');
+    // Partida con puntos de m1_s2 con dos errores en su primer caso y uno sin caso (build anterior)
+    const attempt = await (await s.ctx.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s2' } })).json();
+    const [first] = attempt.cases;
+    const result = await s.ctx.post(`${API}/simulator/attempts/${attempt.attemptId}/result`, {
+      data: {
+        phase: attempt.phase, score: 60, maxScore: 100, passed: false, errorCount: 3, doseMsv: 0, timeSeconds: 1,
+        errors: [
+          { code: 'BM_EXPOSURE_SUBOPTIMAL', message: 'kVp bajo', atSeconds: 5, caseId: first.id },
+          { code: 'BM_EXPOSURE_SUBOPTIMAL', message: 'kVp bajo', atSeconds: 9, caseId: first.id },
+          { code: 'BM_ANODE_OVERHEAT', message: 'Ánodo', atSeconds: 12 },
+        ],
+      },
+    });
+    expect(result.status()).toBe(200);
+    // Una de práctica libre no cuenta
+    await playPracticePhase(s.ctx, 'm1_s2', FAILED);
+    await s.ctx.dispose();
+
+    const admin = await adminSession();
+    try {
+      const res = await admin.get(`/admin/analytics/cases?cohort=${encodeURIComponent(COHORT)}`);
+      expect(res.status()).toBe(200);
+      const { steps } = await res.json();
+      expect(steps).toHaveLength(15);
+      const step = steps.find((x) => x.stepId === 'm1_s2');
+      expect(step.cases).toHaveLength(6);
+      const row = step.cases.find((c) => c.id === first.id);
+      expect(row.plays).toBeGreaterThanOrEqual(1);
+      expect(row.errors).toBeGreaterThanOrEqual(2);
+      expect(row.topErrors[0]).toMatchObject({ code: 'BM_EXPOSURE_SUBOPTIMAL' });
+      expect(step.unattributedErrors).toBeGreaterThanOrEqual(1);
+      // Solo admin
+      const anon = await newApiContext();
+      expect((await anon.get(`${API}/admin/analytics/cases`)).status()).toBe(401);
+      await anon.dispose();
+    } finally {
+      await admin.dispose();
+    }
+
+    await performLogin(page, 'admin@admin.com', ADMIN_PASSWORD, false);
+    await page.goto(`/admin/analisis-casos?cohort=${encodeURIComponent(COHORT)}`);
+    await expect(page.locator(`section[data-step="m1_s2"] tr[data-case="${first.id}"]`)).toBeVisible({ timeout: 30000 });
+    await page.click('#link-back-admin');
+    await page.waitForURL('**/admin');
+  });
 });

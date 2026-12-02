@@ -83,6 +83,13 @@ export default function ProgressTrackingView({ cohort, search, status }) {
             {summary.testStudents > 0 && <> · <span id="progress-test-students">{summary.testStudents} de prueba (no cuentan)</span></>}
           </div>
         </div>
+        <Link
+          href={`/admin/analisis-casos${cohort && cohort !== 'all' ? `?cohort=${encodeURIComponent(cohort)}` : ''}`}
+          className="btn btn-secondary text-xs"
+          id="link-case-analytics"
+        >
+          📊 Análisis por caso clínico
+        </Link>
         <label className="text-xs flex items-center gap-6">
           <input
             type="checkbox"
