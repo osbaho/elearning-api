@@ -116,6 +116,18 @@ namespace CArmSimulator.EditorTools
                 foreach (LogType type in QuietLogTypes) PlayerSettings.SetStackTraceLogType(type, StackTraceLogType.None);
             }
 
+            // Descarga más chica (2026-12-02): Brotli precomprimido en lugar de archivos sin comprimir que
+            // Caddy volvía a comprimir en cada descarga. Con la descompresión de respaldo, el build funciona
+            // también donde nadie envía Content-Encoding: br (el servidor de desarrollo de Next); en
+            // producción Caddy envía la cabecera y el navegador descomprime de forma nativa (deploy/Caddyfile).
+            // IL2CPP «Optimize Size» en producción achica el .wasm. Todo se restaura al terminar.
+            var previousCompression = PlayerSettings.WebGL.compressionFormat;
+            bool previousFallback = PlayerSettings.WebGL.decompressionFallback;
+            var previousCodeGeneration = PlayerSettings.GetIl2CppCodeGeneration(NamedBuildTarget.WebGL);
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            if (!development) PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+
             BuildReport report;
             try
             {
@@ -125,6 +137,9 @@ namespace CArmSimulator.EditorTools
             finally
             {
                 foreach (var entry in previousStackTraces) PlayerSettings.SetStackTraceLogType(entry.Key, entry.Value);
+                PlayerSettings.WebGL.compressionFormat = previousCompression;
+                PlayerSettings.WebGL.decompressionFallback = previousFallback;
+                PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, previousCodeGeneration);
             }
 
             BuildSummary summary = report.summary;
@@ -141,7 +156,7 @@ namespace CArmSimulator.EditorTools
             }
         }
 
-        /// <summary>Tamaño de cada archivo de Build/: lo que descarga el navegador (antes de comprimir).</summary>
+        /// <summary>Tamaño de cada archivo de Build/: lo que descarga el navegador (ya comprimido con Brotli).</summary>
         private static long LogBuildFileSizes(string outputDir)
         {
             string buildDir = Path.Combine(outputDir, "Build");

@@ -1,4 +1,5 @@
 using UnityEngine;
+using CArmSimulator.Core;
 using UnityEngine.SceneManagement;
 
 namespace CArmSimulator.Web
@@ -26,7 +27,7 @@ namespace CArmSimulator.Web
                 return;
             }
 
-            Debug.Log($"[WebSceneRouter] Cargando escena '{target}' solicitada por la plataforma.");
+            Log.Info($"[WebSceneRouter] Cargando escena '{target}' solicitada por la plataforma.");
 
             // Evita que controladores de Modulo01 sigan activos dentro de DontDestroyOnLoad durante la transición
             foreach (var mg in Object.FindObjectsByType<CArmSimulator.Core.MinigameBase>())

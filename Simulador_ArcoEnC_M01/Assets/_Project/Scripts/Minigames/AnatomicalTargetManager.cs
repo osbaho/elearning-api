@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using CArmSimulator.Core;
 
 namespace CArmSimulator.Minigames
 {
@@ -149,7 +150,7 @@ namespace CArmSimulator.Minigames
 
             SyncRigAndCameraToAnatomy(type, extraOffset, animate);
 
-            Debug.Log($"[AnatomicalTargetManager] Active fluoroscopic anatomy switched to: {type} (Offset: {extraOffset})");
+            Log.Info($"[AnatomicalTargetManager] Active fluoroscopic anatomy switched to: {type} (Offset: {extraOffset})");
         }
 
         /// <summary>

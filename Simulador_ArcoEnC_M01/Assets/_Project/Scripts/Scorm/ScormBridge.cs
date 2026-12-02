@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
+using CArmSimulator.Core;
 using CArmSimulator.Core.Interfaces;
 using CArmSimulator.Data;
 
@@ -163,7 +164,7 @@ namespace CArmSimulator.Scorm
             SCORM_SetSuccess(session.passed ? "passed" : "failed");
             SCORM_Commit();
 
-            Debug.Log($"[ScormBridge] Final mastery reported: Score={session.finalScore:F1}%, Success={(session.passed ? "passed" : "failed")}");
+            Log.Info($"[ScormBridge] Final mastery reported: Score={session.finalScore:F1}%, Success={(session.passed ? "passed" : "failed")}");
         }
 
         /// <summary>

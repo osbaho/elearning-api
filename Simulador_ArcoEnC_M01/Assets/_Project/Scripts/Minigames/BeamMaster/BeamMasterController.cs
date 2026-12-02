@@ -145,7 +145,7 @@ namespace CArmSimulator.Minigames.BeamMaster
                 hasFiredAnodeWarning = true;
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnAnodeThermalWarning?.Invoke(FEEDBACK_ANODE_OVERHEAT);
-                Debug.LogWarning($"[BeamMaster] {FEEDBACK_ANODE_OVERHEAT}");
+                Log.Warn($"[BeamMaster] {FEEDBACK_ANODE_OVERHEAT}");
             }
             else if (!thermalModel.IsInWarningZone)
             {
@@ -159,12 +159,12 @@ namespace CArmSimulator.Minigames.BeamMaster
                     "Sobrecalentó el ánodo del tubo: la exposición se bloqueó.");
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnAnodeOverheatStateChanged?.Invoke(true, FEEDBACK_ANODE_OVERHEAT);
-                Debug.LogWarning("[BeamMaster] Anode overheated! Exposure blocked.");
+                Log.Warn("[BeamMaster] Anode overheated! Exposure blocked.");
             }
             else if (!thermalModel.IsOverheated && wasBlocked)
             {
                 OnAnodeOverheatStateChanged?.Invoke(false, "Ánodo enfriado por debajo del margen seguro. Pedal desbloqueado.");
-                Debug.Log("[BeamMaster] Anode cooled down. System unblocked.");
+                Log.Info("[BeamMaster] Anode cooled down. System unblocked.");
             }
 
             // Dosimetry accumulation during active beam
@@ -215,7 +215,7 @@ namespace CArmSimulator.Minigames.BeamMaster
             OnCaseStarted?.Invoke(index, c);
             NotifyConsoleUpdate();
 
-            Debug.Log($"[BeamMaster] Case {index + 1} started: {c.caseName} ({c.clinicalContext})");
+            Log.Info($"[BeamMaster] Case {index + 1} started: {c.caseName} ({c.clinicalContext})");
         }
 
         // ── Console Adjustments ─────────────────────────────────────────────
@@ -256,7 +256,7 @@ namespace CArmSimulator.Minigames.BeamMaster
             {
                 stepBackRewardedForCurrentCase = true;
                 AddScore(PTS_DISTANCE_STEP_BACK);
-                Debug.Log("[BeamMaster] 1 Paso Atrás aplicado (+10 pts otorgados una sola vez en este caso).");
+                Log.Info("[BeamMaster] 1 Paso Atrás aplicado (+10 pts otorgados una sola vez en este caso).");
             }
             NotifyConsoleUpdate();
         }
@@ -268,7 +268,7 @@ namespace CArmSimulator.Minigames.BeamMaster
             if (thermalModel.IsOverheated)
             {
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
-                Debug.LogWarning("[BeamMaster] Cannot expose: anode overheat lockout active.");
+                Log.Warn("[BeamMaster] Cannot expose: anode overheat lockout active.");
                 return;
             }
 

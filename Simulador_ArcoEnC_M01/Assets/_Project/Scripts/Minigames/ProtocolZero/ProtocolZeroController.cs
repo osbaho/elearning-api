@@ -261,7 +261,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                 arcTransform.localEulerAngles = new Vector3(isArcInverted ? 180f : 0f, 0f, 0f);
             }
             OnPhaseChanged?.Invoke(CurrentPhase, 3);
-            Debug.Log("[ProtocolZero] Phase 1 active: Critical Node Recognition. Arc positioned initially at 180° (tube up).");
+            Log.Info("[ProtocolZero] Phase 1 active: Critical Node Recognition. Arc positioned initially at 180° (tube up).");
         }
 
         private void HandleNodeLabelAttempt(ArcNodeType nodeType, bool isCorrect)
@@ -299,7 +299,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
         {
             CurrentPhase = MinigamePhase.Phase2_SurgicalOrientation;
             OnPhaseChanged?.Invoke(CurrentPhase, 3);
-            Debug.Log("[ProtocolZero] Phase 2 active: Surgical Geometry Verification.");
+            Log.Info("[ProtocolZero] Phase 2 active: Surgical Geometry Verification.");
         }
 
         public event Action<string> OnExposureBlockedByPpe;
@@ -312,7 +312,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
         {
             if (invertCoroutine != null)
             {
-                Debug.Log("[ProtocolZero] Exposure blocked: Arc movement/inversion in progress.");
+                Log.Info("[ProtocolZero] Exposure blocked: Arc movement/inversion in progress.");
                 return;
             }
 
@@ -338,7 +338,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnFireAttemptedWithInvertedArc?.Invoke(true, INVERTED_TUBE_FEEDBACK);
 
-                Debug.LogWarning("[ProtocolZero] Inverted exposure attempt! Radiation scatter x4 towards operator.");
+                Log.Warn("[ProtocolZero] Inverted exposure attempt! Radiation scatter x4 towards operator.");
             }
             else
             {
@@ -360,7 +360,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     ShowPatientScatterHeatmap(); // Dispersión Compton emanando del PACIENTE hacia los lados
                     if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     OnExposureBlockedByPpe?.Invoke(INCOMPLETE_PPE_FEEDBACK);
-                    Debug.LogWarning("[ProtocolZero] Exposure attempted without PPE! Compton scatter burst emitted from patient.");
+                    Log.Warn("[ProtocolZero] Exposure attempted without PPE! Compton scatter burst emitted from patient.");
                 }
                 else
                 {
@@ -369,7 +369,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
 
                     if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                     OnAllSafetyChecksPassed?.Invoke(PHASE_SUCCESS_FEEDBACK);
-                    Debug.Log("[ProtocolZero] All safety checks passed. Test exposure authorized! OK");
+                    Log.Info("[ProtocolZero] All safety checks passed. Test exposure authorized! OK");
 
                     CompleteMinigame(true);
                 }
@@ -495,7 +495,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
 
             if (invertCoroutine != null)
             {
-                Debug.Log("[ProtocolZero] Arc inversion maneuver already in progress.");
+                Log.Info("[ProtocolZero] Arc inversion maneuver already in progress.");
                 return;
             }
 
@@ -606,7 +606,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
             if (phase2Errors == 0) AddScore(PTS_PERFECT_PHASE_BONUS);
 
             OnArcOrientationCorrected?.Invoke(PHASE_SUCCESS_FEEDBACK);
-            Debug.Log("[ProtocolZero] C-Arm inverted safely: Arc retracted laterally, flipped 180°, and re-entered table without collision. OK");
+            Log.Info("[ProtocolZero] C-Arm inverted safely: Arc retracted laterally, flipped 180°, and re-entered table without collision. OK");
 
             StartPhase3();
         }
@@ -619,7 +619,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
         {
             CurrentPhase = MinigamePhase.Phase3_RadiationProtection;
             OnPhaseChanged?.Invoke(CurrentPhase, 3);
-            Debug.Log("[ProtocolZero] Phase 3 active: Radiation Protection Check.");
+            Log.Info("[ProtocolZero] Phase 3 active: Radiation Protection Check.");
         }
 
         private void HandlePpeItemActivated(PpeType ppeType)
@@ -635,7 +635,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     if (phase3Errors == 0) AddScore(PTS_PERFECT_PHASE_BONUS);
 
                     OnAllSafetyChecksPassed?.Invoke(PHASE_SUCCESS_FEEDBACK);
-                    Debug.Log("[ProtocolZero] All safety checks passed. Exposure pedal unlocked. OK");
+                    Log.Info("[ProtocolZero] All safety checks passed. Exposure pedal unlocked. OK");
 
                     CompleteMinigame(true);
                 }

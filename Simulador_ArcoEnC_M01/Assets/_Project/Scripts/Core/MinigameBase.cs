@@ -186,7 +186,7 @@ namespace CArmSimulator.Core
             lastReportedSecond = -1;
 
             OnScoreChanged?.Invoke(NormalizedScore);
-            Debug.Log($"[{GetType().Name}] Minigame started: {MinigameId}");
+            Log.Info($"[{GetType().Name}] Minigame started: {MinigameId}");
         }
 
         public virtual void PauseMinigame()
@@ -238,12 +238,12 @@ namespace CArmSimulator.Core
             OnMinigameEnded?.Invoke(result);
             if (GameManager.Instance != null) GameManager.Instance.RegisterMinigameResult(result);
 
-            Debug.Log($"[{GetType().Name}] Completed | Passed: {passed} | Score: {currentScore}/{MaxScore}");
+            Log.Info($"[{GetType().Name}] Completed | Passed: {passed} | Score: {currentScore}/{MaxScore}");
         }
 
         protected virtual void OnTimeExpired()
         {
-            Debug.Log($"[{GetType().Name}] Time expired.");
+            Log.Info($"[{GetType().Name}] Time expired.");
             CompleteMinigame(false);
         }
 
@@ -258,7 +258,7 @@ namespace CArmSimulator.Core
             else penaltyPoints -= points;
             currentScore = Mathf.Clamp(earnedPoints - penaltyPoints, 0, MaxScore);
             OnScoreChanged?.Invoke(NormalizedScore);
-            Debug.Log($"[{GetType().Name}] Score updated: {currentScore}/{MaxScore} ({points:+0;-0;0} pts)");
+            Log.Info($"[{GetType().Name}] Score updated: {currentScore}/{MaxScore} ({points:+0;-0;0} pts)");
         }
 
         /// <summary>

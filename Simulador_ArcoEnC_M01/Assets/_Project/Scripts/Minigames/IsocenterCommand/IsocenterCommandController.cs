@@ -346,7 +346,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             OnStageChanged?.Invoke(CurrentStage);
             OnStarsUpdated?.Invoke(precisionStars);
 
-            Debug.Log($"[IsocenterCommand] Fracture case {index + 1} started: {CurrentFracture.fractureName}");
+            Log.Info($"[IsocenterCommand] Fracture case {index + 1} started: {CurrentFracture.fractureName}");
         }
 
         /// <summary>
@@ -494,7 +494,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
             if (!slotCol1Index.HasValue || !slotCol2Index.HasValue || !slotCol3Index.HasValue)
             {
-                Debug.LogWarning("[IsocenterCommand] All 3 slots (Movement, Direction, Magnitude) must be populated.");
+                Log.Warn("[IsocenterCommand] All 3 slots (Movement, Direction, Magnitude) must be populated.");
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnIncompleteOrderSubmitted?.Invoke("Dra. Nova: La orden verbal está incompleta. Debes seleccionar una opción en cada una de las 3 columnas: [1. Movimiento] + [2. Dirección] + [3. Magnitud].");
                 return;
@@ -576,7 +576,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                           (currentFractureIndex == 1) ? PTS_CORRECT_ORDER_C2 : PTS_CORRECT_ORDER_C3;
                 AddScore(pts);
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-                Debug.Log($"[IsocenterCommand] Order verified: {built} OK");
+                Log.Info($"[IsocenterCommand] Order verified: {built} OK");
 
                 if (built.movement.movementType == MovementType.LongitudinalTranslation)
                 {
@@ -647,7 +647,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             isIsocenterAligned = true;
             isocenterAccuracy = 1.0f;
             OnIsocenterAlignmentChanged?.Invoke(true, 1.0f);
-            Debug.Log("[IsocenterCommand] SnapToIsocenter: Arc mathematically centered on target.");
+            Log.Info("[IsocenterCommand] SnapToIsocenter: Arc mathematically centered on target.");
         }
 
         private void TransitionToIsocenterStage()
@@ -655,7 +655,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             CurrentStage = GameStage.IsocenterAlignment;
             OnStageChanged?.Invoke(CurrentStage);
             CheckIsocenterAlignment();
-            Debug.Log("[IsocenterCommand] Stage 2 active: Isocenter Alignment.");
+            Log.Info("[IsocenterCommand] Stage 2 active: Isocenter Alignment.");
         }
 
         public void MoveArcManual(Vector3 delta)
@@ -907,7 +907,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
         {
             precisionStars = Mathf.Max(0, precisionStars - 1);
             OnStarsUpdated?.Invoke(precisionStars);
-            Debug.Log($"[IsocenterCommand] Star lost: {reason} | Remaining: {precisionStars}");
+            Log.Info($"[IsocenterCommand] Star lost: {reason} | Remaining: {precisionStars}");
         }
 
         private void AdvanceToNextFractureCase()
