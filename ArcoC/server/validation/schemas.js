@@ -36,6 +36,17 @@ export const cleanText = (max = 200) => input().transform((value) => (
   typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, max) : ''
 ));
 
+/** cleanText como función, para las rutas que limpian un campo suelto (edición parcial). */
+export function cleanTextValue(value, max = 200) {
+  return cleanText(max).parse(value);
+}
+
+/** Fecha opcional como función: '' o null → null; fecha válida → la fecha; otra cosa → undefined. */
+export function optionalDateValue(value) {
+  if (value === null || value === undefined || value === '') return null;
+  return isValidIsoDate(value) ? value : undefined;
+}
+
 /** Texto opcional: '' → null. */
 const optionalText = (max) => cleanText(max).transform((value) => value || null);
 

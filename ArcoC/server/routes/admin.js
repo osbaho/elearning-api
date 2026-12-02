@@ -12,134 +12,18 @@ import { issueToken, TOKEN_PURPOSES } from '../services/authTokens.js';
 import { logAdminAction } from '../services/adminActions.js';
 import { cohortSealPayload, sealOf } from '../utils/integrity.js';
 import { csvCell } from '../utils/csv.js';
+import { listStudents } from '../services/adminStudentList.js';
 
 // Promociones (crear/editar/listar), matrícula, edición y estado de las cuentas viven en
 // adminManagement.js; aquí quedan el listado, la auditoría IES, los PDF y los correos.
 const router = express.Router();
 const checkAdmin = requireAdmin;
 
-// Filtro por estado de la cuenta en el listado (?status=)
-const STATUS_FILTERS = {
-  active: 'COALESCE(is_active, 1) = 1 AND password_set_at IS NOT NULL',
-  pending: 'COALESCE(is_active, 1) = 1 AND password_set_at IS NULL',
-  inactive: 'COALESCE(is_active, 1) = 0',
-};
-
 // GET /api/admin/students — Listado con filtrado por promoción, estado y búsqueda
+// (consulta y forma de cada fila en services/adminStudentList.js)
 router.get('/students', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
-    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 100));
-    const offset = (page - 1) * limit;
-    const cohortFilter = req.query.cohort && req.query.cohort !== 'all' ? req.query.cohort.trim() : null;
-    const searchFilter = req.query.search ? `%${req.query.search.toLowerCase().trim()}%` : null;
-    const statusFilter = STATUS_FILTERS[req.query.status] || null;
-
-    let query = `
-      SELECT id, name, username, email, role, id_number, id_type, institution,
-             is_onboarded, exam_score, exam_attempts, exam_bonus_attempts, reserve_points,
-             proctoring_incidents, focus_violations, cohort, start_date, created_at,
-             is_active, deactivated_at, deactivation_reason, password_set_at, last_login_at, is_test
-      FROM students
-      WHERE 1=1
-    `;
-    const params = [];
-
-    if (cohortFilter) {
-      query += ` AND COALESCE(cohort, 'Promoción 1') = ?`;
-      params.push(cohortFilter);
-    }
-
-    if (searchFilter) {
-      query += ` AND (LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR id_number LIKE ?)`;
-      params.push(searchFilter, searchFilter, searchFilter);
-    }
-
-    if (statusFilter) {
-      query += ` AND ${statusFilter}`;
-    }
-
-    query += ` ORDER BY id DESC LIMIT ? OFFSET ?`;
-    params.push(limit, offset);
-
-    const students = await all(query, params);
-
-    if (students.length === 0) {
-      return res.json({ success: true, students: [], page, limit, total: 0 });
-    }
-
-    const studentIds = students.map(s => s.id);
-    const placeholders = studentIds.map(() => '?').join(',');
-    
-    // Obtener progreso curricular y certificados emitidos
-    const allProgress = await all(
-      `SELECT student_id, module_id, certificate_code, completed_at 
-       FROM course_progress 
-       WHERE student_id IN (${placeholders}) AND status = 'completed'`,
-      studentIds
-    );
-
-    const progressMap = {};
-    const certMap = {};
-    for (const p of allProgress) {
-      if (!progressMap[p.student_id]) progressMap[p.student_id] = [];
-      progressMap[p.student_id].push(p.module_id);
-      if (p.module_id === 'exam' && p.certificate_code) {
-        certMap[p.student_id] = { certificate_code: p.certificate_code, completed_at: p.completed_at };
-      }
-    }
-
-    // Total count con los mismos filtros
-    let countQuery = `SELECT COUNT(*) AS total FROM students WHERE 1=1`;
-    const countParams = [];
-    if (cohortFilter) {
-      countQuery += ` AND COALESCE(cohort, 'Promoción 1') = ?`;
-      countParams.push(cohortFilter);
-    }
-    if (searchFilter) {
-      countQuery += ` AND (LOWER(name) LIKE ? OR LOWER(email) LIKE ? OR id_number LIKE ?)`;
-      countParams.push(searchFilter, searchFilter, searchFilter);
-    }
-    if (statusFilter) {
-      countQuery += ` AND ${statusFilter}`;
-    }
-    const [totalRow] = await all(countQuery, countParams);
-    const total = totalRow ? parseInt(totalRow.total, 10) : 0;
-
-    const mappedStudents = students.map(s => ({
-      id: s.id,
-      name: s.name,
-      username: s.username,
-      email: s.email,
-      role: s.role,
-      cohort: s.cohort || 'Promoción 1',
-      startDate: s.start_date || null,
-      idNumber: s.id_number || null,
-      idType: s.id_type || 'CC',
-      institution: s.institution || null,
-      isOnboarded: !!s.is_onboarded,
-      reservePoints: s.reserve_points || 0,
-      examScore: s.exam_score,
-      examAttempts: s.exam_attempts || 0,
-      // Intentos que tiene: los del reglamento más los que concedió el admin (Fase 4)
-      examMaxAttempts: maxAttemptsFor(s.exam_bonus_attempts),
-      proctoringIncidents: s.proctoring_incidents || 0,
-      focusViolations: s.focus_violations || 0,
-      completedModules: progressMap[s.id] || [],
-      certificateCode: certMap[s.id]?.certificate_code || null,
-      certifiedAt: certMap[s.id]?.completed_at || null,
-      createdAt: s.created_at,
-      // Estado de la cuenta: activa, pendiente de activación (sin contraseña) o desactivada
-      isActive: !!Number(s.is_active ?? 1),
-      activated: !!s.password_set_at,
-      deactivatedAt: s.deactivated_at || null,
-      deactivationReason: s.deactivation_reason || null,
-      lastLoginAt: s.last_login_at || null,
-      // Estudiante de prueba: se lista, pero no cuenta en estadísticas, actas, CSV ni sellos
-      isTest: !!Number(s.is_test)
-    }));
-
-    res.json({ success: true, students: mappedStudents, page, limit, total });
+    res.json({ success: true, ...(await listStudents(req.query)) });
   } catch (err) {
     console.error('Error fetching admin students:', err);
     res.status(500).json({ error: 'Error del servidor al consultar estudiantes' });
