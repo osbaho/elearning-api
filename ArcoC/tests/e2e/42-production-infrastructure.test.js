@@ -97,6 +97,11 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
     expect(caddy).toContain('root * /srv/media');
     expect(caddy).toContain('@backend path /api/* /socket.io/*');
     expect(caddy).toContain('reverse_proxy frontend:3000');
+    // Build WebGL con nombres con hash: Build/ es inmutable en el navegador, el resto se revalida
+    // (PLAN_DE_MEJORAS.md U7). Sin hash en los nombres, immutable dejaría a los estudiantes con un build viejo.
+    expect(caddy).toMatch(/@webglBuild path \/webgl\/Build\/\*\s+header @webglBuild Cache-Control "private, max-age=31536000, immutable"/);
+    expect(caddy).toMatch(/@revalidate not path \/webgl\/Build\/\*\s+header @revalidate Cache-Control "private, max-age=0, must-revalidate"/);
+    expect(read('../Simulador_ArcoEnC_M01/ProjectSettings/ProjectSettings.asset')).toMatch(/^\s+webGLNameFilesAsHashes: 1$/m);
     // Los videos publicados del curso están bajo /videos/moduloN (los sirve Caddy); el resto es el placeholder
     const videoSources = [...read('client/src/lib/courseConfig.js').matchAll(/videoSrc: [^,]*?'(\/videos\/[^']+)'/g)].map((m) => m[1]);
     expect(videoSources.length).toBeGreaterThan(0);

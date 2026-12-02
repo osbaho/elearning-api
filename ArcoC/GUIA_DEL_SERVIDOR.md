@@ -209,7 +209,7 @@ $C exec backend wget -qO- localhost:5000/health
 
 **Publicar contenido nuevo:**
 * **Videos:** prepáralos con `scripts/prepare-module-videos.ps1` en tu equipo, registra `videoSrc` y la duración en el código (§5 y §12.5), fusiona ese cambio y actualiza la plataforma. Copia el `.mp4` a `media/videos/moduloN/` en el servidor.
-* **Simulador:** tras un build WebGL nuevo, reemplaza el contenido de `media/webgl/` con el de `client/public/webgl`. Si el build activa minijuegos nuevos (`ready: true` en `simulatorCatalog.js`), actualiza también la plataforma.
+* **Simulador:** tras un build WebGL nuevo, borra `media/webgl/` y copia de nuevo `client/public/webgl` completo. Los archivos de `Build/` llevan el *hash* de su contenido en el nombre, así que copiar encima dejaría los del build anterior ocupando espacio. Si el build activa minijuegos nuevos (`ready: true` en `simulatorCatalog.js`), actualiza también la plataforma.
 
 **Registros y errores:**
 ```bash

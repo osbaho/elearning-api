@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -10,37 +11,70 @@ namespace CArmSimulator.EditorTools
     /// Genera el build WebGL directamente en la carpeta pública de la plataforma ArcoC
     /// (monorepo elearning-api): ArcoC/client/public/webgl → servido en /webgl/index.html.
     ///
-    /// Desde el Editor: menú CArm → Build WebGL para ArcoC.
+    /// Desde el Editor: menú CArm → Build WebGL para ArcoC (producción) o
+    /// CArm → Build WebGL de desarrollo (Profiler), que va a Builds/WebGL-Dev y no toca la plataforma.
     /// Por línea de comandos:
     ///   Unity.exe -batchmode -quit -projectPath &lt;Simulador_ArcoEnC_M01&gt; -buildTarget WebGL
     ///             -executeMethod CArmSimulator.EditorTools.ArcoCWebGLBuilder.BuildBatch -logFile build.log
+    ///   (BuildDevelopmentBatch para el build de desarrollo)
+    ///
+    /// Ajustes del build de producción (PLAN_DE_MEJORAS.md U4 y U6):
+    ///   - Debug.Log y Debug.LogWarning sin pila de llamadas: capturarla cuesta en cada mensaje y en
+    ///     el navegador nadie la lee. Error, Assert y Exception la conservan. Se aplica solo durante
+    ///     el build y luego se restaura, así el Editor y el build de desarrollo siguen con la pila.
+    ///   - Recorte de código (managed stripping) en «Medium» para WebGL, fijado en ProjectSettings.
+    ///     Assets/link.xml preserva entero el código del simulador (Assembly-CSharp), que se usa por
+    ///     reflexión (JsonUtility, SendMessage desde la página): solo se recortan motor y bibliotecas.
+    ///   - Nombres de archivo con hash (ProjectSettings, U7): Caddy los sirve como inmutables.
     /// </summary>
     public static class ArcoCWebGLBuilder
     {
         private const string ArcoCPublicRelativePath = "../ArcoC/client/public";
         private const string OutputFolderName = "webgl";
+        private const string DevelopmentOutputRelativePath = "Builds/WebGL-Dev";
+
+        private static readonly LogType[] QuietLogTypes = { LogType.Log, LogType.Warning };
 
         [MenuItem("CArm/Build WebGL para ArcoC")]
         public static void BuildFromMenu()
         {
-            Build(exitWhenDone: false);
+            Build(development: false, exitWhenDone: false);
+        }
+
+        [MenuItem("CArm/Build WebGL de desarrollo (Profiler)")]
+        public static void BuildDevelopmentFromMenu()
+        {
+            Build(development: true, exitWhenDone: false);
         }
 
         public static void BuildBatch()
         {
-            Build(exitWhenDone: true);
+            Build(development: false, exitWhenDone: true);
         }
 
-        private static void Build(bool exitWhenDone)
+        public static void BuildDevelopmentBatch()
+        {
+            Build(development: true, exitWhenDone: true);
+        }
+
+        private static void Build(bool development, bool exitWhenDone)
         {
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            string publicDir = Path.GetFullPath(Path.Combine(projectRoot, ArcoCPublicRelativePath));
-            if (!Directory.Exists(publicDir))
+            string outputDir;
+            if (development)
             {
-                Fail($"No se encontró {publicDir}. Abre el proyecto Unity desde el monorepo elearning-api (carpeta Simulador_ArcoEnC_M01).", exitWhenDone);
-                return;
+                outputDir = Path.Combine(projectRoot, DevelopmentOutputRelativePath);
             }
-            string outputDir = Path.Combine(publicDir, OutputFolderName);
+            else
+            {
+                string publicDir = Path.GetFullPath(Path.Combine(projectRoot, ArcoCPublicRelativePath));
+                if (!Directory.Exists(publicDir))
+                {
+                    Fail($"No se encontró {publicDir}. Abre el proyecto Unity desde el monorepo elearning-api (carpeta Simulador_ArcoEnC_M01).", exitWhenDone);
+                    return;
+                }
+                outputDir = Path.Combine(publicDir, OutputFolderName);
+            }
 
             string[] scenes = EditorBuildSettings.scenes
                 .Where(s => s.enabled && File.Exists(s.path))
@@ -52,7 +86,8 @@ namespace CArmSimulator.EditorTools
                 return;
             }
 
-            // Limpia el build anterior (solo si parece un build WebGL) para no dejar archivos huérfanos
+            // Limpia el build anterior (solo si parece un build WebGL) para no dejar archivos huérfanos;
+            // con nombres con hash, cada build deja archivos nuevos y los viejos sobrarían
             if (Directory.Exists(outputDir))
             {
                 bool looksLikeWebGlBuild = File.Exists(Path.Combine(outputDir, "index.html")) || Directory.Exists(Path.Combine(outputDir, "Build"));
@@ -69,22 +104,56 @@ namespace CArmSimulator.EditorTools
                 scenes = scenes,
                 locationPathName = outputDir,
                 target = BuildTarget.WebGL,
-                options = BuildOptions.None
+                options = development
+                    ? BuildOptions.Development | BuildOptions.ConnectWithProfiler
+                    : BuildOptions.None
             };
 
-            Debug.Log($"[ArcoCWebGLBuilder] Escenas: {string.Join(", ", scenes)} → {outputDir}");
-            BuildReport report = BuildPipeline.BuildPlayer(options);
-            BuildSummary summary = report.summary;
+            // U4: sin pila en Log y Warning solo en el build de producción; se restaura al terminar
+            var previousStackTraces = QuietLogTypes.ToDictionary(t => t, PlayerSettings.GetStackTraceLogType);
+            if (!development)
+            {
+                foreach (LogType type in QuietLogTypes) PlayerSettings.SetStackTraceLogType(type, StackTraceLogType.None);
+            }
 
+            BuildReport report;
+            try
+            {
+                Debug.Log($"[ArcoCWebGLBuilder] {(development ? "Desarrollo" : "Producción")} · stripping {PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL)} · escenas: {string.Join(", ", scenes)} → {outputDir}");
+                report = BuildPipeline.BuildPlayer(options);
+            }
+            finally
+            {
+                foreach (var entry in previousStackTraces) PlayerSettings.SetStackTraceLogType(entry.Key, entry.Value);
+            }
+
+            BuildSummary summary = report.summary;
             if (summary.result == BuildResult.Succeeded)
             {
-                Debug.Log($"[ArcoCWebGLBuilder] Build OK: {summary.totalSize / (1024f * 1024f):F1} MB en {summary.totalTime.TotalMinutes:F1} min → {outputDir}");
+                // summary.totalSize llega en 0 para WebGL en Unity 6: el total se suma desde Build/
+                long buildBytes = LogBuildFileSizes(outputDir);
+                Debug.Log($"[ArcoCWebGLBuilder] Build OK: {buildBytes / (1024f * 1024f):F1} MB en Build/ ({summary.totalTime.TotalMinutes:F1} min) → {outputDir}");
                 if (exitWhenDone) EditorApplication.Exit(0);
             }
             else
             {
                 Fail($"Build {summary.result} con {summary.totalErrors} error(es). Revisa el log.", exitWhenDone);
             }
+        }
+
+        /// <summary>Tamaño de cada archivo de Build/: lo que descarga el navegador (antes de comprimir).</summary>
+        private static long LogBuildFileSizes(string outputDir)
+        {
+            string buildDir = Path.Combine(outputDir, "Build");
+            if (!Directory.Exists(buildDir)) return 0;
+            long total = 0;
+            foreach (string file in Directory.GetFiles(buildDir).OrderBy(f => f))
+            {
+                long bytes = new FileInfo(file).Length;
+                total += bytes;
+                Debug.Log($"[ArcoCWebGLBuilder]   {Path.GetFileName(file)}: {bytes / 1024f:F0} KB");
+            }
+            return total;
         }
 
         private static void Fail(string message, bool exitWhenDone)
