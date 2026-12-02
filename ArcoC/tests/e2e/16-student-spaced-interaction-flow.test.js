@@ -6,6 +6,7 @@ import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
 import { initDb, all } from '../../server/config/db.js';
 import fs from 'fs';
 import path from 'path';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~10% per session)', () => {
   test.use({ permissions: ['camera'] });
@@ -41,10 +42,10 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
   };
 
   const logoutUser = async (page) => {
-    await page.evaluate(async () => {
-      await fetch('http://localhost:5000/api/logout', { method: 'POST', credentials: 'include' });
+    await page.evaluate(async (apiOrigin) => {
+      await fetch(`${apiOrigin}/api/logout`, { method: 'POST', credentials: 'include' });
       localStorage.removeItem('token');
-    });
+    }, API_ORIGIN);
     await page.goto('/login');
     await page.waitForSelector('.login-card');
   };
@@ -83,9 +84,9 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
 
     // Registro biométrico facial
     await expect(page.locator('h1')).toContainText('Proctoring Biométrico');
-    await page.evaluate(async (legalVersion) => {
+    await page.evaluate(async ({ legalVersion, apiOrigin }) => {
       const dummyDescriptor = Array(128).fill(0.05);
-      const res = await fetch('http://localhost:5000/api/student/onboarding', {
+      const res = await fetch(`${apiOrigin}/api/student/onboarding`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -100,13 +101,13 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
         })
       });
       if (!res.ok) throw new Error('Onboarding failed');
-    }, LEGAL_VERSION);
+    }, { legalVersion: LEGAL_VERSION, apiOrigin: API_ORIGIN });
 
     await page.goto('/course');
     await page.waitForSelector('.course-layout-container');
 
     // ── Sesión 1 (Día 0 - Avance 7%): Video 1 y Minijuego 1 ──────────────────
-    await page.request.post('http://localhost:5000/api/progress/m1_v1');
+    await page.request.post(`${API_ORIGIN}/api/progress/m1_v1`);
     await completeStep(page.request, 'm1_s1');
 
     await page.reload();
@@ -120,9 +121,9 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
     // Verificar persistencia de sesión previa
     await expect(page.locator('.course-progress-container')).toContainText('2 / 30 pasos');
 
-    await page.request.post('http://localhost:5000/api/progress/m1_v2');
+    await page.request.post(`${API_ORIGIN}/api/progress/m1_v2`);
     await completeStep(page.request, 'm1_s2');
-    await page.request.post('http://localhost:5000/api/progress/m1_v3');
+    await page.request.post(`${API_ORIGIN}/api/progress/m1_v3`);
     await completeStep(page.request, 'm1_s3');
 
     await page.reload();
@@ -216,7 +217,7 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
     await page.goto('/course');
     // Falta la práctica presencial en el simulador de VR: el coordinador la registra
     await expect(page.locator('#practical-pending')).toBeVisible({ timeout: 10000 });
-    expect((await page.request.get('http://localhost:5000/api/certificate')).status()).toBe(409);
+    expect((await page.request.get(`${API_ORIGIN}/api/certificate`)).status()).toBe(409);
     await recordApprovedPractical(page);
     await page.reload();
     await page.waitForSelector('.card-course-passed', { timeout: 10000 });
@@ -224,7 +225,7 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
     await saveScreenshot(page, 'spaced-07-day27-graduated.png');
 
     // Descargar y validar Certificado Oficial (PDF)
-    const certResponse = await page.request.get('http://localhost:5000/api/certificate');
+    const certResponse = await page.request.get(`${API_ORIGIN}/api/certificate`);
     expect(certResponse.status()).toBe(200);
     expect(certResponse.headers()['content-type']).toBe('application/pdf');
     const pdfBuffer = await certResponse.body();

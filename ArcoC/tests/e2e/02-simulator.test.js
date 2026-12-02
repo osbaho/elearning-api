@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { performLogin } from '../helpers/loginHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test('Simulator points update correctly', async ({ page }) => {
   await performLogin(page);
   // El minijuego m1_s1 exige haber completado el video previo
-  await page.request.post('http://localhost:5000/api/progress/m1_v1');
+  await page.request.post(`${API_ORIGIN}/api/progress/m1_v1`);
 
   // Aislar la prueba del build WebGL real (si existe): la vista usa el modo sin build
   await page.route('**/webgl/**', route => route.abort());
@@ -30,7 +31,7 @@ test('Simulator points update correctly', async ({ page }) => {
 
 test('Las imágenes del atlas se cargan con la sesión y se amplían', async ({ page }) => {
   await performLogin(page);
-  await page.request.post('http://localhost:5000/api/progress/m1_v1');
+  await page.request.post(`${API_ORIGIN}/api/progress/m1_v1`);
   await page.route('**/webgl/**', route => route.abort());
   await page.goto('/course/practice/m1_s1');
 
@@ -48,7 +49,7 @@ test('Las imágenes del atlas se cargan con la sesión y se amplían', async ({ 
 
 test('El atlas presenta sus imágenes como ilustrativas, no como casos reales de la AO (L-11)', async ({ page }) => {
   await performLogin(page);
-  await page.request.post('http://localhost:5000/api/progress/m1_v1');
+  await page.request.post(`${API_ORIGIN}/api/progress/m1_v1`);
   await page.route('**/webgl/**', route => route.abort());
   await page.goto('/course/practice/m1_s1');
   await expect(page.locator('#atlas-badge')).toHaveText('Imágenes ilustrativas', { timeout: 10000 });

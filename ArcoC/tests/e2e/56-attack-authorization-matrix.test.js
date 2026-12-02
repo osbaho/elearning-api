@@ -7,8 +7,9 @@
 import { test, expect } from '@playwright/test';
 import { listApiRoutes, fillPath, INTENTIONALLY_PUBLIC } from '../helpers/apiRoutes.js';
 import { newApiContext } from '../helpers/adminHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
-const BASE = 'http://localhost:5000';
+const BASE = `${API_ORIGIN}`;
 const ROUTES = listApiRoutes();
 
 async function call(ctx, route, extra = {}) {

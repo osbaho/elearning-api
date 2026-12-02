@@ -1,11 +1,12 @@
 import { adminSession } from './adminHelper.js';
+import { API_ORIGIN } from './urls.js';
 
 /**
  * Registra como coordinador una práctica presencial aprobada en el simulador de VR para el
  * estudiante con sesión en `page` (sin ella no hay certificado).
  */
 export async function recordApprovedPractical(page) {
-  const me = await (await page.request.get('http://localhost:5000/api/student/me')).json();
+  const me = await (await page.request.get(`${API_ORIGIN}/api/student/me`)).json();
   const admin = await adminSession();
   try {
     const res = await admin.post(`/admin/students/${me.id}/practical`, {

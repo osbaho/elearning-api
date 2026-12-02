@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { performLogin } from '../helpers/loginHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
-const API = 'http://localhost:5000/api';
+const API = `${API_ORIGIN}/api`;
 const PROTECTED_CONTENT = [
   '/videos/modulo1/M01_V01_SER.mp4',
   '/webgl/index.html',
@@ -34,7 +35,7 @@ test.describe('Contenido protegido y registro de visualización de videos', () =
   });
 
   test('El backend ya no publica los archivos de ArcoC/public (fuentes de las lecturas)', async ({ request }) => {
-    const res = await request.get('http://localhost:5000/documents/lectura_parte1.md');
+    const res = await request.get(`${API_ORIGIN}/documents/lectura_parte1.md`);
     expect(res.status()).toBe(404);
   });
 

@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
+import { API_ORIGIN } from './urls.js';
 
-const SOCKET_URL = 'http://localhost:5000';
+const SOCKET_URL = `${API_ORIGIN}`;
 
 /**
  * Sesión de supervisión real por Socket.IO para las pruebas que presentan el examen por la API.

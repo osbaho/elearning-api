@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
@@ -18,7 +19,7 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
     ];
 
     for (const code of maliciousCodes) {
-      const res = await request.get(`http://localhost:5000/api/verify/${encodeURIComponent(code)}`);
+      const res = await request.get(`${API_ORIGIN}/api/verify/${encodeURIComponent(code)}`);
       expect(res.status()).toBe(404);
       const json = await res.json();
       expect(json.valid).toBe(false);
@@ -40,7 +41,7 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
     expect(studentToken).toBeDefined();
 
     // 2. Comprobar descarga de PDF de certificado legítimo del estudiante
-    const certPdfRes = await page.request.get('http://localhost:5000/api/certificate', {
+    const certPdfRes = await page.request.get(`${API_ORIGIN}/api/certificate`, {
       headers: { Authorization: `Bearer ${studentToken}` }
     });
     expect(certPdfRes.status()).toBe(200);
@@ -53,13 +54,13 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
     expect(pdfMagic).toBe('%PDF-');
 
     // 3. Obtener el código de certificado desde el endpoint administrativo
-    const loginAdminRes = await request.post('http://localhost:5000/api/login', {
+    const loginAdminRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const { token: adminToken } = await loginAdminRes.json();
 
     // Búsqueda por correo: el listado trae solo los 100 más recientes
-    const studentsRes = await request.get('http://localhost:5000/api/admin/students?search=student@test.com', {
+    const studentsRes = await request.get(`${API_ORIGIN}/api/admin/students?search=student@test.com`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     const studentsJson = await studentsRes.json();
@@ -69,7 +70,7 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
     // 4. Probar verificación pública de certificado con código legítimo
     // Para cualquier estudiante aprobado, consultamos un código CARM generado
     // Obtenemos los datos para calcular su código o verificar formato
-    const verifyAnyRes = await request.get(`http://localhost:5000/api/verify/CARM-TEST`);
+    const verifyAnyRes = await request.get(`${API_ORIGIN}/api/verify/CARM-TEST`);
     expect(verifyAnyRes.status()).toBe(404);
   });
 
@@ -82,7 +83,7 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
 
     await performLogin(page, 'student@test.com', 'student123', false);
 
-    const failCertRes = await page.request.get('http://localhost:5000/api/certificate');
+    const failCertRes = await page.request.get(`${API_ORIGIN}/api/certificate`);
     expect(failCertRes.status()).toBe(400);
     const failJson = await failCertRes.json();
     expect(failJson.error).toContain('examen final');
@@ -92,17 +93,17 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
     // 1. Estudiante normal intentando llamar directamente al endpoint de auditoría admin
     await performLogin(page, 'student@test.com', 'student123', true);
 
-    const forbiddenAdminRes = await page.request.get('http://localhost:5000/api/admin/students');
+    const forbiddenAdminRes = await page.request.get(`${API_ORIGIN}/api/admin/students`);
     expect(forbiddenAdminRes.status()).toBe(403);
 
     // 2. Login como admin para probar límites extremos de consulta
-    const loginAdminRes = await page.request.post('http://localhost:5000/api/login', {
+    const loginAdminRes = await page.request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const { token: adminToken } = await loginAdminRes.json();
 
     // Probar parámetros de paginación absurdos / extremos: limit negativo, page negativa
-    const extremePageRes = await page.request.get('http://localhost:5000/api/admin/students?page=-99&limit=999999', {
+    const extremePageRes = await page.request.get(`${API_ORIGIN}/api/admin/students?page=-99&limit=999999`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     expect(extremePageRes.status()).toBe(200);
@@ -112,7 +113,7 @@ test.describe('Public Verification & Admin Security Chaos Testing', () => {
     expect(pageData.page).toBeGreaterThanOrEqual(1);
 
     // 3. Probar solicitud de certificado para estudiante inexistente
-    const nonExistentCertRes = await page.request.get('http://localhost:5000/api/admin/certificate/999999', {
+    const nonExistentCertRes = await page.request.get(`${API_ORIGIN}/api/admin/certificate/999999`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     expect(nonExistentCertRes.status()).toBe(404);

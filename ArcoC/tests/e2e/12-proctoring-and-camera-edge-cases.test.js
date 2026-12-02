@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { performLogin } from '../helpers/loginHelper.js';
 import { io } from 'socket.io-client';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test.describe('Proctoring, Virtual Camera & WebSocket Security', () => {
 
@@ -42,7 +43,7 @@ test.describe('Proctoring, Virtual Camera & WebSocket Security', () => {
 
   test('Rejects WebSocket connections lacking valid JWT credentials', async () => {
     // Intentar conectar al servidor Socket.IO en :5000 sin token ni cookies
-    const socket = io('http://localhost:5000', {
+    const socket = io(`${API_ORIGIN}`, {
       transports: ['websocket'],
       autoConnect: true,
       reconnection: false

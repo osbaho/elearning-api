@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, sessionTokenFrom } from '../helpers/loginHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
@@ -7,13 +8,13 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
 
   test('Admin downloads official Cohort Acta PDF (Grade Book) with institutional validation', async ({ request }) => {
     // 1. Obtener token de administrador
-    const loginRes = await request.post('http://localhost:5000/api/login', {
+    const loginRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const adminToken = sessionTokenFrom(loginRes);
 
     // 2. Descargar Acta Colectiva de Promoción 1
-    const actaRes = await request.get('http://localhost:5000/api/admin/cohort-acta/Promoción 1', {
+    const actaRes = await request.get(`${API_ORIGIN}/api/admin/cohort-acta/Promoción 1`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
 
@@ -27,7 +28,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
   });
 
   test('Admin closes and seals cohort with immutable cryptographic SHA-256 hash', async ({ request }) => {
-    const loginRes = await request.post('http://localhost:5000/api/login', {
+    const loginRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const adminToken = sessionTokenFrom(loginRes);
@@ -35,7 +36,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const uniqueCohort = `Promoción Sello ${Date.now()}`;
 
     // Registrar estudiante en esta cohorte para tener datos
-    await request.post('http://localhost:5000/api/admin/students', {
+    await request.post(`${API_ORIGIN}/api/admin/students`, {
       headers: { Authorization: `Bearer ${adminToken}` },
       data: {
         name: 'Dra. Elena Navarro',
@@ -47,7 +48,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     });
 
     // Cerrar y sellar la cohorte
-    const closeRes = await request.post(`http://localhost:5000/api/admin/cohorts/${encodeURIComponent(uniqueCohort)}/close`, {
+    const closeRes = await request.post(`${API_ORIGIN}/api/admin/cohorts/${encodeURIComponent(uniqueCohort)}/close`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
 
@@ -59,13 +60,13 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     expect(closeJson.sealHash.length).toBe(64); // SHA-256 en hexadecimal
 
     // Intentar cerrar nuevamente debe responder 409 Conflict
-    const secondCloseRes = await request.post(`http://localhost:5000/api/admin/cohorts/${encodeURIComponent(uniqueCohort)}/close`, {
+    const secondCloseRes = await request.post(`${API_ORIGIN}/api/admin/cohorts/${encodeURIComponent(uniqueCohort)}/close`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     expect(secondCloseRes.status()).toBe(409);
 
     // Consultar cohorts y verificar que esté marcado como cerrado
-    const cohortsRes = await request.get('http://localhost:5000/api/admin/cohorts', {
+    const cohortsRes = await request.get(`${API_ORIGIN}/api/admin/cohorts`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     const cohortsJson = await cohortsRes.json();
@@ -76,13 +77,13 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
   });
 
   test('Admin resends induction email and guide with automatic email_logs tracking', async ({ request }) => {
-    const loginRes = await request.post('http://localhost:5000/api/login', {
+    const loginRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const adminToken = sessionTokenFrom(loginRes);
 
     const studentEmail = `student.resend_${Date.now()}@ies.edu.co`;
-    const createRes = await request.post('http://localhost:5000/api/admin/students', {
+    const createRes = await request.post(`${API_ORIGIN}/api/admin/students`, {
       headers: { Authorization: `Bearer ${adminToken}` },
       data: {
         name: 'Dr. Fernando Castro',
@@ -93,7 +94,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const { student } = await createRes.json();
 
     // Reenviar correo de inducción
-    const resendRes = await request.post(`http://localhost:5000/api/admin/resend-email/${student.id}`, {
+    const resendRes = await request.post(`${API_ORIGIN}/api/admin/resend-email/${student.id}`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     expect(resendRes.status()).toBe(200);
@@ -101,7 +102,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     expect(resendJson.success).toBe(true);
 
     // Verificar en email_logs que existan 2 registros (el de creación y el de reenvío)
-    const logsRes = await request.get(`http://localhost:5000/api/admin/email-logs?studentId=${student.id}`, {
+    const logsRes = await request.get(`${API_ORIGIN}/api/admin/email-logs?studentId=${student.id}`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     const logsJson = await logsRes.json();
@@ -109,13 +110,13 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
   });
 
   test('Admin detects student in academic lag (rezago) and dispatches reminder email', async ({ page, request }) => {
-    const loginRes = await request.post('http://localhost:5000/api/login', {
+    const loginRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const adminToken = sessionTokenFrom(loginRes);
 
     const laggingEmail = `student.lagging_${Date.now()}@clinica.edu.co`;
-    const createRes = await request.post('http://localhost:5000/api/admin/students', {
+    const createRes = await request.post(`${API_ORIGIN}/api/admin/students`, {
       headers: { Authorization: `Bearer ${adminToken}` },
       data: {
         name: 'Dra. Mónica Delgado',
@@ -127,7 +128,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     const { student } = await createRes.json();
 
     // Enviar recordatorio académico anti-rezago
-    const reminderRes = await request.post(`http://localhost:5000/api/admin/send-reminder/${student.id}`, {
+    const reminderRes = await request.post(`${API_ORIGIN}/api/admin/send-reminder/${student.id}`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     expect(reminderRes.status()).toBe(200);
@@ -135,7 +136,7 @@ test.describe('Admin Quality of Life (QoL) & Institutional Audit Tools', () => {
     expect(reminderJson.success).toBe(true);
 
     // Verificar en email_logs que figure el recordatorio
-    const logsRes = await request.get(`http://localhost:5000/api/admin/email-logs?studentId=${student.id}`, {
+    const logsRes = await request.get(`${API_ORIGIN}/api/admin/email-logs?studentId=${student.id}`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
     const logsJson = await logsRes.json();

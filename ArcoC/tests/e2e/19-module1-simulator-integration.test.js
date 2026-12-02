@@ -6,8 +6,9 @@ import { adminSession } from '../helpers/adminHelper.js';
 import { playSimulatorPhase, playPracticePhase, startScoredGameFromPage, completeStep, PERFECT_RESULT } from '../helpers/simulatorHelper.js';
 import { COURSE_STEPS, TOTAL_COURSE_STEPS, VIDEO_DURATION_SECONDS, isVideoStep, isPracticeStep } from '../../server/config/curriculum.js';
 import { getSimulatorEntry } from '../../server/config/simulatorCatalog.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
-const API = 'http://localhost:5000/api';
+const API = `${API_ORIGIN}/api`;
 const MODULE1_VIDEOS = ['M01_V01_SER.mp4', 'M01_V02_Fisica.mp4', 'M01_V03_Geometria.mp4'];
 const PLACEHOLDER_VIDEO = "process.env.NEXT_PUBLIC_DEFAULT_VIDEO_URL || '/videos/placeholder.mp4'";
 

@@ -3,6 +3,7 @@ import { productionConfigProblems } from '../../server/config/productionConfig.j
 import { encryptText, decryptText } from '../../server/utils/crypto.js';
 import { maskEmail } from '../../server/services/logger.js';
 import { isVideoPositionPath } from '../../server/middleware/rateLimiter.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 /**
  * Auditoría 2026-11-30:
@@ -12,7 +13,7 @@ import { isVideoPositionPath } from '../../server/middleware/rateLimiter.js';
  *   A-02 producción exige PostgreSQL
  *   A-03 el guardado de la posición de los videos no consume el límite general
  */
-const BACKEND = 'http://localhost:5000';
+const BACKEND = `${API_ORIGIN}`;
 const KEY = 'k'.repeat(40);
 const JWT = 'j'.repeat(40);
 

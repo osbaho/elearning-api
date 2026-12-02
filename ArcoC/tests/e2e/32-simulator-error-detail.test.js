@@ -3,6 +3,7 @@ import { API, ADMIN_PASSWORD, adminSession, newApiContext, uniqueSuffix } from '
 import { performLogin } from '../helpers/loginHelper.js';
 import { completeStep, startScoredGameFromPage } from '../helpers/simulatorHelper.js';
 import { MAX_ERROR_ENTRIES, parseErrorDetail, readErrorDetail } from '../../server/services/simulatorErrors.js';
+import { WEB_ORIGIN } from '../helpers/urls.js';
 
 const ERRORS = [
   { code: 'PZ_FIRE_INVERTED', message: 'Disparó con el arco invertido (tubo arriba): la dispersión va hacia el operador.', atSeconds: 12.34 },
@@ -112,7 +113,7 @@ test.describe('Detalle de errores de las partidas', () => {
     expect(stored.map((e) => e.code)).toEqual(['PZ_FIRE_INVERTED', 'PZ_PPE_MISSING']);
 
     // En la ficha del admin, «Ver partidas» lista cada error con su segundo, su código y el mensaje
-    const adminContext = await browser.newContext({ baseURL: 'http://localhost:3000' });
+    const adminContext = await browser.newContext({ baseURL: `${WEB_ORIGIN}` });
     try {
       const adminPage = await adminContext.newPage();
       await performLogin(adminPage, 'admin@admin.com', ADMIN_PASSWORD, false);

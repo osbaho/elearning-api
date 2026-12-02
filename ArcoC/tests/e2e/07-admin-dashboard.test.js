@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, resetStudentState } from '../helpers/loginHelper';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
@@ -72,7 +73,7 @@ test.describe('Admin Role & IES Audit Dashboard', () => {
 
   test('Admin can download student certificate PDF for IES endorsement when passed', async ({ page }) => {
     // 1. Preparar estudiante como aprobado (>=90%)
-    const resetRes = await page.request.post('http://localhost:5000/api/test-reset', {
+    const resetRes = await page.request.post(`${API_ORIGIN}/api/test-reset`, {
       data: { email: 'student@test.com' },
       headers: { 'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local' }
     });
@@ -88,7 +89,7 @@ test.describe('Admin Role & IES Audit Dashboard', () => {
     const token = cookies.find(c => c.name === 'token')?.value;
     
     // Primero probar con estudiante que no ha completado el examen (debe responder 400 con error claro)
-    const pendingCertRes = await page.request.get(`http://localhost:5000/api/admin/certificate/${studentId}`, {
+    const pendingCertRes = await page.request.get(`${API_ORIGIN}/api/admin/certificate/${studentId}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
     expect(pendingCertRes.status()).toBe(400);

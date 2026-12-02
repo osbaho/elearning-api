@@ -3,13 +3,14 @@ import { test, expect } from '@playwright/test';
 import { API, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
 import { sessionTokenFrom } from '../helpers/loginHelper.js';
 import { MEDIA_ACCESS_PATH } from '../../server/routes/mediaAccess.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 /**
  * Auditoría 2026-11-30:
  *   S-05 el token no viaja en el cuerpo del login y cerrar sesión lo revoca de verdad
  *   S-10 el acceso a los medios también exige que la sesión siga vigente
  */
-const BACKEND = 'http://localhost:5000';
+const BACKEND = `${API_ORIGIN}`;
 
 /** Clave aleatoria que cumple la política (letras y números), generada en cada corrida. */
 function generatedLoginKey() {

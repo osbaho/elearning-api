@@ -6,6 +6,7 @@ import { API, adminSession } from '../helpers/adminHelper.js';
 import { formatJsonLine, logFormat, resolveRequestId, slowRequestMs } from '../../server/services/logger.js';
 import { SERVER_CONFIG_RULES, serverConfigReadiness } from '../../server/services/launchReadiness.js';
 import { parseArgs, percentile, summarize } from '../../scripts/load-test.mjs';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 const BACKEND = API.replace(/\/api$/, '');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -124,7 +125,7 @@ test.describe('Operación en producción: registro, configuración y carga', () 
 
   test('Prueba de carga: reglas del script y una corrida corta contra /health', async () => {
     // Opciones y protecciones
-    expect(parseArgs([])).toMatchObject({ url: 'http://localhost:5000', paths: ['/health'], duration: 10, concurrency: 10 });
+    expect(parseArgs([])).toMatchObject({ url: `${API_ORIGIN}`, paths: ['/health'], duration: 10, concurrency: 10 });
     expect(parseArgs(['--path', 'api/legal', '--header', 'X-Test: 1']).paths).toEqual(['/api/legal']);
     expect(parseArgs(['--header', 'X-Test: 1']).headers).toEqual({ 'x-test': '1' });
     expect(() => parseArgs(['--url', 'https://cursos.ejemplo.co'])).toThrow(/no es local/);
@@ -136,7 +137,7 @@ test.describe('Operación en producción: registro, configuración y carga', () 
     expect(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 50)).toBe(5);
     expect(percentile([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95)).toBe(10);
     expect(percentile([], 95)).toBeNull();
-    const opts = { url: 'http://localhost:5000', paths: ['/health'], concurrency: 2, maxErrorRate: 1, maxP95: 50 };
+    const opts = { url: `${API_ORIGIN}`, paths: ['/health'], concurrency: 2, maxErrorRate: 1, maxP95: 50 };
     const summary = summarize({ latencies: [10, 20, 30, 40], statuses: { 200: 2, 429: 1, 500: 1 }, failures: 0, elapsedMs: 1000, opts });
     expect(summary).toMatchObject({ requests: 4, rateLimited: 1, errorRatePercent: 33.3, ok: false });
     expect(summary.latencyMs).toMatchObject({ p50: 20, p95: 40, max: 40 });

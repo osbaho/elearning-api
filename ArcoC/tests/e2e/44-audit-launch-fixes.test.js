@@ -8,6 +8,7 @@ import { csvCell, idNumberError } from '../../server/utils/csv.js';
 import { proctoringProblem } from '../../server/services/proctoring.js';
 import { MIGRATIONS } from '../../server/config/migrations.js';
 import initSqlJs from 'sql.js';
+import { API_ORIGIN, WEB_ORIGIN } from '../helpers/urls.js';
 
 /**
  * Correcciones de la auditoría del 2026-11-30 previas al lanzamiento (AUDITORIA.md):
@@ -110,7 +111,7 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
       const { answers } = await startAndGetQuestions(ctx);
       const cookies = (await ctx.storageState()).cookies;
       const { io } = await import('socket.io-client');
-      const socket = io('http://localhost:5000', {
+      const socket = io(`${API_ORIGIN}`, {
         transports: ['websocket'], forceNew: true,
         extraHeaders: { Cookie: `token=${cookies.find((c) => c.name === 'token').value}` },
       });
@@ -215,7 +216,7 @@ test.describe('Auditoría 2026-11-30: correcciones previas al lanzamiento', () =
     expect(unsafeRuntimeConfig({ ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET: 'corto' })).toHaveLength(1);
     expect(unsafeRuntimeConfig({ APP_PUBLIC_URL: 'https://cursos.ejemplo.com' })).toHaveLength(1);
     expect(unsafeRuntimeConfig({ NODE_ENV: 'production', APP_PUBLIC_URL: 'https://cursos.ejemplo.com' })).toEqual([]);
-    expect(unsafeRuntimeConfig({ APP_PUBLIC_URL: 'http://localhost:3000', ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET: secret })).toEqual([]);
+    expect(unsafeRuntimeConfig({ APP_PUBLIC_URL: `${WEB_ORIGIN}`, ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET: secret })).toEqual([]);
   });
 
   test('S-03: el CSV de auditoría neutraliza fórmulas y los formularios las rechazan', async () => {
