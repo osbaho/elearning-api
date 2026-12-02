@@ -3,11 +3,13 @@
  * segundo, para que el admin lo vea en la ficha al revisar un caso. Es opcional (un build anterior
  * solo envía errorCount) y se valida y acota aquí, sin acceso a la base.
  *
- * Formato: [{ code: 'IC_FAILED_SHOT', message: 'Disparo fallido…', atSeconds: 42.5 }, …]
+ * Formato: [{ code: 'IC_FAILED_SHOT', message: 'Disparo fallido…', atSeconds: 42.5, caseId: 'm1s3_c2' }, …]
+ * caseId (opcional, desde los casos clínicos del 2026-12-02): en qué caso de la partida ocurrió.
  */
 export const MAX_ERROR_ENTRIES = 50;
 const CODE_PATTERN = /^[A-Za-z0-9_.-]{1,40}$/;
 const MESSAGE_MAX = 200;
+const CASE_ID_PATTERN = /^[a-z0-9_]{3,40}$/;
 
 /**
  * Valida la lista `errors` del resultado. Devuelve { value } (lista normalizada, o null si no
@@ -32,7 +34,9 @@ export function parseErrorDetail(input) {
     const atSeconds = typeof at === 'number' && Number.isFinite(at) && at >= 0 && at <= 86400
       ? Math.round(at * 10) / 10
       : null;
-    value.push({ code, message, atSeconds });
+    // Un caseId que no tiene el formato se descarta (no invalida la partida)
+    const caseId = typeof entry.caseId === 'string' && CASE_ID_PATTERN.test(entry.caseId) ? entry.caseId : null;
+    value.push(caseId ? { code, message, atSeconds, caseId } : { code, message, atSeconds });
   }
   return { value };
 }

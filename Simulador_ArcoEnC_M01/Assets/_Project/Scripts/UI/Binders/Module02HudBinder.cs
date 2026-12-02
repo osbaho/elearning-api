@@ -67,7 +67,7 @@ namespace CArmSimulator.UI.Binders
         {
             var col = CyanNeonUiFactory.CreateVerticalSection("M2_MG1", root, 8f);
             CyanNeonUiFactory.CreateText("Title", col.transform, "CENTINELA DOSIMÉTRICO (ICRP 118)", 19, CyanNeonUiFactory.CyanNeon);
-            mg1CaseHeader = CyanNeonUiFactory.CreateText("CaseHdr", col.transform, "", 15, CyanNeonUiFactory.GreenSuccess, minHeight: 38f);
+            mg1CaseHeader = CyanNeonUiFactory.CreateText("CaseHdr", col.transform, "", 14, CyanNeonUiFactory.GreenSuccess, minHeight: 60f);
             mg1SemaphoreLabel = CyanNeonUiFactory.CreateText("SemLbl", col.transform, "SEMÁFORO: VERDE | CRISTALINO: 0.0 / 20 mSv", 16, CyanNeonUiFactory.TextLight, minHeight: 34f);
             // Etiqueta nueva: el primer aviso de dosimetría debe pintarla aunque los valores coincidan con los anteriores
             mg1LastSemaphore = -1;
@@ -87,7 +87,7 @@ namespace CArmSimulator.UI.Binders
             });
             CyanNeonUiFactory.ShuffleLastChildren(rowMode.transform, 2);
 
-            mg1DistSlider = CyanNeonUiFactory.CreateLabeledSlider("DistSlider", col.transform, "Distancia Equipo (1/d²)", 0.5f, 3.0f, 0.8f, false,
+            mg1DistSlider = CyanNeonUiFactory.CreateLabeledSlider("DistSlider", col.transform, "Distancia del Ayudante (mínima que cumple el límite)", 0.5f, 3.0f, 0.8f, false,
                 FormatMg1Dist,
                 v => mg1.SetTeamDistance(v));
 
@@ -118,9 +118,9 @@ namespace CArmSimulator.UI.Binders
         private void HandleMg1Scenario(int idx, M02_MG1_DoseSentinel.DoseScenario sc)
         {
             if (mg1CaseHeader != null && sc != null)
-                mg1CaseHeader.text = $"{sc.scenarioName} ({idx + 1}/3) - {sc.clinicalContext}";
+                mg1CaseHeader.text = $"CASO {idx + 1}/{mg1.CaseCount}: {sc.title}\n{sc.context}\nDosímetro activo: {sc.measuredRateUSvH:0.##} µSv/h a {sc.referenceDistanceMeters:0.##} m. Límite del ayudante: {sc.limitRateUSvH:0.##} µSv/h.";
             if (mg1DistSlider != null && sc != null)
-                CyanNeonUiFactory.SyncSliderWithoutNotify(mg1DistSlider, "Distancia Equipo (1/d²)", FormatMg1Dist, sc.initialDistanceMeters);
+                CyanNeonUiFactory.SyncSliderWithoutNotify(mg1DistSlider, "Distancia del Ayudante (mínima que cumple el límite)", FormatMg1Dist, sc.initialDistanceMeters);
             if (mg1BioToggle != null)
                 mg1BioToggle.SetIsOnWithoutNotify(false);
             RefreshMg1ModeButtons();
@@ -168,9 +168,17 @@ namespace CArmSimulator.UI.Binders
             for (int i = mg2StageContainer.childCount - 1; i >= 0; i--)
                 UnityEngine.Object.Destroy(mg2StageContainer.GetChild(i).gameObject);
 
+            var shieldCase = mg2.CurrentCase;
+            if (shieldCase != null)
+            {
+                CyanNeonUiFactory.CreateText("CaseHdr", mg2StageContainer, $"CASO {mg2.CaseIndex + 1}/{mg2.CaseCount}: {shieldCase.title}", 15, CyanNeonUiFactory.AmberTutor);
+                if (!string.IsNullOrEmpty(shieldCase.context))
+                    CyanNeonUiFactory.CreateText("CaseCtx", mg2StageContainer, shieldCase.context, 13, CyanNeonUiFactory.TextLight);
+            }
+
             if (stage == ShieldInspectionStage.Stage1_ApronScanning)
             {
-                CyanNeonUiFactory.CreateText("Sub", mg2StageContainer, "Etapa 1/3: Escanea los 4 delantales y decide qué hacer con cada uno:", 15, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", mg2StageContainer, "Etapa 1/3: Escanea los delantales y decide qué hacer con cada uno:", 15, CyanNeonUiFactory.GreenSuccess);
                 // Un mismo orden de opciones para los 4 delantales (desordenado en cada partida): si cada
                 // fila tuviera el suyo, las columnas cambiarían de significado de una fila a otra
                 int[] optionOrder = { 0, 1, 2 };
@@ -219,7 +227,7 @@ namespace CArmSimulator.UI.Binders
             }
             else if (stage == ShieldInspectionStage.Stage2_SanitationAndGestation)
             {
-                CyanNeonUiFactory.CreateText("Sub", mg2StageContainer, "Etapa 2/3: Collarín compartido y residente gestante (límite 1 mSv):", 15, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", mg2StageContainer, "Etapa 2/3: Collarín compartido y protección del equipo de este caso (gestante: límite 1 mSv):", 15, CyanNeonUiFactory.GreenSuccess);
                 Button sanBtn = null;
                 sanBtn = CyanNeonUiFactory.CreateButton("Sanitize", mg2StageContainer, "1. Desinfectar Collarín Tiroideo Compartido", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
                 {
@@ -284,7 +292,9 @@ namespace CArmSimulator.UI.Binders
             for (int i = mg3Container.childCount - 1; i >= 0; i--)
                 UnityEngine.Object.Destroy(mg3Container.GetChild(i).gameObject);
 
-            CyanNeonUiFactory.CreateText("CaseHdr", mg3Container, $"{c.caseName} ({idx + 1}/3) - {c.clinicalContext}", 15, CyanNeonUiFactory.GreenSuccess, minHeight: 36f);
+            CyanNeonUiFactory.CreateText("CaseHdr", mg3Container, $"CASO {idx + 1}/{mg3.CaseCount}: {c.title}", 15, CyanNeonUiFactory.AmberTutor);
+            if (!string.IsNullOrEmpty(c.context))
+                CyanNeonUiFactory.CreateText("CaseCtx", mg3Container, c.context, 13, CyanNeonUiFactory.TextLight);
 
             var rowPos = CyanNeonUiFactory.CreateHorizontalRow("RowPos", mg3Container, 42f);
             Button sideTubeBtn = null, sideIntBtn = null;

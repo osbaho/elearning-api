@@ -53,6 +53,14 @@ namespace CArmSimulator.UI.Binders
                 Object.Destroy(stageContainer.GetChild(i).gameObject);
         }
 
+        /// <summary>Caso clínico en juego (lo sorteó la plataforma): número, título y datos.</summary>
+        private void CaseHeader(int index, int count, string title, string context)
+        {
+            CyanNeonUiFactory.CreateText("CaseHdr", stageContainer, $"CASO {index + 1}/{count}: {title}", 15, CyanNeonUiFactory.AmberTutor);
+            if (!string.IsNullOrEmpty(context))
+                CyanNeonUiFactory.CreateText("CaseCtx", stageContainer, context, 13, CyanNeonUiFactory.TextLight);
+        }
+
         // ── MG1: HardwareOptics ─────────────────────────────────────────────
         private Text heightLbl;
         private Text lihStatusLbl;
@@ -68,13 +76,17 @@ namespace CArmSimulator.UI.Binders
         private void RenderMg1Phase(OpticsPhase p)
         {
             ClearContainer();
+            var opticsCase = mg1.CurrentCase;
+            if (opticsCase != null) CaseHeader(mg1.CaseIndex, mg1.CaseCount, opticsCase.title, opticsCase.context);
             if (p == OpticsPhase.Phase1_ReceptorDiagnosis)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 1/3: Compara ambos receptores al evaluar un clavo recto:", 15, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateButton("OptA", stageContainer, "Campo circular con bordes curvos: es el FPD",
-                    CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg1.SubmitReceptorComparison(ReceptorType.ImageIntensifier_II), 56f);
-                CyanNeonUiFactory.CreateButton("OptB", stageContainer, "Campo cuadrado con bordes rectos: es el FPD",
-                    CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg1.SubmitReceptorComparison(ReceptorType.FlatPanelDetector_FPD), 56f);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 1/3: ¿Qué receptor tiene este equipo? Mira cómo se ve un clavo recto:", 15, CyanNeonUiFactory.GreenSuccess);
+                if (opticsCase != null)
+                    CyanNeonUiFactory.CreateText("ReceptorImg", stageContainer, $"Monitor: {opticsCase.receptorImage}", 14, CyanNeonUiFactory.CyanHighContrast);
+                CyanNeonUiFactory.CreateButton("OptA", stageContainer, "Intensificador de Imagen (II)",
+                    CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg1.SubmitReceptorComparison(ReceptorType.ImageIntensifier_II), 50f);
+                CyanNeonUiFactory.CreateButton("OptB", stageContainer, "Detector Plano Digital (FPD)",
+                    CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg1.SubmitReceptorComparison(ReceptorType.FlatPanelDetector_FPD), 50f);
                 CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
             }
             else if (p == OpticsPhase.Phase2_CollimationAndLih)
@@ -116,7 +128,7 @@ namespace CArmSimulator.UI.Binders
             else
             {
                 if (host != null) host.SetCollimationVisual(1f);
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 3/3: Compensación vertical tras rotar 90° en arco NO isocéntrico:", 15, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 3/3: Rotaste el arco 90° a lateral. Centra el hueso en altura (±2 cm) antes de disparar:", 15, CyanNeonUiFactory.GreenSuccess);
                 heightLbl = CyanNeonUiFactory.CreateText("HLbl", stageContainer, $"Desviación vertical del hueso: {mg1.TableOrArcHeightOffsetCm:+0.0;-0.0;0.0} cm (Meta ±2 cm)", 16, CyanNeonUiFactory.AmberTutor);
                 var rowH = CyanNeonUiFactory.CreateHorizontalRow("RowH", stageContainer, 46f);
                 CyanNeonUiFactory.CreateButton("HDown", rowH.transform, "Bajar -4 cm", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg1.AdjustVerticalHeightCm(-4f); UpdateHLbl(); });
@@ -156,12 +168,15 @@ namespace CArmSimulator.UI.Binders
         private void RenderMg2Case(ConsoleMasterCase c, CArmBrand brand)
         {
             ClearContainer();
+            var clinical = mg2.CurrentClinicalCase;
+            if (clinical != null) CaseHeader(mg2.CaseIndex, mg2.CaseCount, clinical.title, clinical.context);
             string presetName = ConsoleBrandModel.GetRecommendedLowDosePreset(brand);
-            CyanNeonUiFactory.CreateText("Brand", stageContainer, $"Consola asignada: {brand} | Modo recomendado: {presetName}", 15, CyanNeonUiFactory.CyanHighContrast);
+            string equipment = clinical != null && clinical.miniCArm ? "Mini arco en C" : "Arco en C estándar";
+            CyanNeonUiFactory.CreateText("Brand", stageContainer, $"Consola: {brand} ({equipment}) | Modo de baja dosis: {presetName}", 15, CyanNeonUiFactory.CyanHighContrast);
 
             if (c == ConsoleMasterCase.Case1_MultiBrandAndSsd)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Caso 1/3: Configura modo, SSD y zoom para la menor dosis con imagen diagnóstica:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3: Configura modo, SSD y zoom para la menor dosis con imagen diagnóstica:", 14, CyanNeonUiFactory.GreenSuccess);
                 var rowM = CyanNeonUiFactory.CreateHorizontalRow("RowM", stageContainer, 44f);
                 Button lowBtn = null, cineBtn = null;
                 lowBtn = CyanNeonUiFactory.CreateButton("LowDose", rowM.transform, presetName, CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
@@ -177,20 +192,21 @@ namespace CArmSimulator.UI.Binders
                     CyanNeonUiFactory.SetButtonSelected(lowBtn, false);
                 }, 42f, 13);
                 CyanNeonUiFactory.CreateToggle("Zoom", stageContainer, "Zoom Digital Activo", false, v => mg2.SetDigitalZoom(v));
-                CyanNeonUiFactory.CreateLabeledSlider("SSD", stageContainer, "Distancia Foco-Piel (SSD)", 10f, 50f, mg2.SsdDistanceCm, true, v => $"{v:F0} cm (Mín 30 cm)", v => mg2.SetSsdDistanceCm(v));
+                CyanNeonUiFactory.CreateLabeledSlider("SSD", stageContainer, "Distancia Foco-Piel (SSD)", 10f, 50f, mg2.SsdDistanceCm, true, v => $"{v:F0} cm", v => mg2.SetSsdDistanceCm(v));
             }
             else if (c == ConsoleMasterCase.Case2_MetallicRetractorAbc)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Caso 2/3: Separador de Hohmann entra al centro del ABC llevando la dosis al rojo:", 14, CyanNeonUiFactory.GreenSuccess);
+                string metal = clinical != null && !clinical.metalRemovable ? "Un implante ya fijado queda en el centro del ABC" : "Un separador de Hohmann entra al centro del ABC";
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, $"Paso 2/3: {metal} y la dosis sube al rojo:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("Metal", stageContainer, "Activar Metal Mode / Bloquear ABC", false, v => mg2.SetMetalMode(v));
-                CyanNeonUiFactory.CreateToggle("Retract", stageContainer, "Retirar o Colimar fuera el separador metálico", false, v => mg2.RepositionMetallicRetractor(v));
+                CyanNeonUiFactory.CreateToggle("Retract", stageContainer, "Retirar del centro el metal", false, v => mg2.RepositionMetallicRetractor(v));
             }
             else
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Caso 3/3 (Pediátrico 6 años - Image Gently): Muñeca con Mini/Arco en C:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 3/3: Ajusta rejilla, SSD y tasa pulsada al paciente de este caso:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("Grid", stageContainer, "Desmontar Rejilla Antidifusora del Detector", false, v => mg2.RemoveAntiScatterGrid(v));
-                CyanNeonUiFactory.CreateLabeledSlider("SsdPed", stageContainer, "SSD Pediátrico", 10f, 40f, mg2.SsdDistanceCm, true, v => $"{v:F0} cm (Mín 20 cm)", v => mg2.SetSsdDistanceCm(v));
-                CyanNeonUiFactory.CreateLabeledSlider("Pps", stageContainer, "Tasa Pulsada", 1f, 15f, 8f, true, v => $"{v:F0} pps (Meta 1-4)", v => mg2.SetPediatricPulseRate(Mathf.RoundToInt(v)));
+                CyanNeonUiFactory.CreateLabeledSlider("SsdPed", stageContainer, "Distancia Foco-Piel (SSD)", 10f, 40f, mg2.SsdDistanceCm, true, v => $"{v:F0} cm", v => mg2.SetSsdDistanceCm(v));
+                CyanNeonUiFactory.CreateLabeledSlider("Pps", stageContainer, "Tasa Pulsada", 1f, 15f, 8f, true, v => $"{v:F0} pps", v => mg2.SetPediatricPulseRate(Mathf.RoundToInt(v)));
             }
 
             CyanNeonUiFactory.CreateButton("FireConsole", stageContainer, "EXPONER CON CONSOLA CONFIGURADA", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg2.TriggerConsoleExposure(), 48f);
@@ -210,26 +226,30 @@ namespace CArmSimulator.UI.Binders
         private void RenderMg3Mission(KinematicsMission m)
         {
             ClearContainer();
+            var kinCase = mg3.CurrentCase;
+            if (kinCase != null) CaseHeader(mg3.CaseIndex, mg3.CaseCount, kinCase.title, kinCase.context);
             if (m == KinematicsMission.Mission1_ColorBrakesAndClearance)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Misión 1/3: Libera la palanca de Extensión Horizontal y esquiva la mesa auxiliar:", 14, CyanNeonUiFactory.GreenSuccess);
+                string need = kinCase != null ? kinCase.axisNeed : "Maniobra el arco.";
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, $"Misión 1/3: {need} Libera el freno de ese movimiento y esquiva la mesa auxiliar:", 14, CyanNeonUiFactory.GreenSuccess);
                 var brakeStatus = CyanNeonUiFactory.CreateText("BrStatus", stageContainer, "Freno liberado: Ninguno", 14, CyanNeonUiFactory.AmberTutor);
                 var r1 = CyanNeonUiFactory.CreateHorizontalRow("Br1", stageContainer, 42f);
-                Button bBlue = null, bYellow = null, bOrange = null, bGreen = null;
-                void UpdateBrakeStatus()
+                var brakeButtons = new System.Collections.Generic.Dictionary<BrakeColor, Button>();
+                void Unlock(BrakeColor color)
                 {
+                    mg3.UnlockColorBrake(color);
                     if (mg3.UnlockedBrake.HasValue)
                     {
-                        brakeStatus.text = $"Freno liberado: {mg3.UnlockedBrake.Value} OK:";
+                        brakeStatus.text = $"Freno liberado: {mg3.UnlockedBrake.Value}";
                         brakeStatus.color = CyanNeonUiFactory.GreenSuccess;
                     }
-                    CyanNeonUiFactory.SetButtonSelected(bOrange, mg3.UnlockedBrake == BrakeColor.Orange_Horizontal);
+                    foreach (var kv in brakeButtons) CyanNeonUiFactory.SetButtonSelected(kv.Value, mg3.UnlockedBrake == kv.Key);
                 }
-                bBlue = CyanNeonUiFactory.CreateButton("Blue", r1.transform, "Palanca Azul", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg3.UnlockColorBrake(BrakeColor.Blue_Orbital, KinematicAxis.HorizontalExtension); UpdateBrakeStatus(); });
-                bYellow = CyanNeonUiFactory.CreateButton("Yellow", r1.transform, "Palanca Amarilla", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.AmberTutor, () => { mg3.UnlockColorBrake(BrakeColor.Yellow_WigWag, KinematicAxis.HorizontalExtension); UpdateBrakeStatus(); });
+                brakeButtons[BrakeColor.Blue_Orbital] = CyanNeonUiFactory.CreateButton("Blue", r1.transform, "Palanca Azul", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => Unlock(BrakeColor.Blue_Orbital));
+                brakeButtons[BrakeColor.Yellow_WigWag] = CyanNeonUiFactory.CreateButton("Yellow", r1.transform, "Palanca Amarilla", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.AmberTutor, () => Unlock(BrakeColor.Yellow_WigWag));
                 var r2 = CyanNeonUiFactory.CreateHorizontalRow("Br2", stageContainer, 42f);
-                bOrange = CyanNeonUiFactory.CreateButton("Orange", r2.transform, "Palanca Naranja", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.OrangeWarn, () => { mg3.UnlockColorBrake(BrakeColor.Orange_Horizontal, KinematicAxis.HorizontalExtension); UpdateBrakeStatus(); });
-                bGreen = CyanNeonUiFactory.CreateButton("Green", r2.transform, "Palanca Verde", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.GreenSuccess, () => { mg3.UnlockColorBrake(BrakeColor.Green_Vertical, KinematicAxis.HorizontalExtension); UpdateBrakeStatus(); });
+                brakeButtons[BrakeColor.Orange_Horizontal] = CyanNeonUiFactory.CreateButton("Orange", r2.transform, "Palanca Naranja", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.OrangeWarn, () => Unlock(BrakeColor.Orange_Horizontal));
+                brakeButtons[BrakeColor.Green_Vertical] = CyanNeonUiFactory.CreateButton("Green", r2.transform, "Palanca Verde", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.GreenSuccess, () => Unlock(BrakeColor.Green_Vertical));
 
                 var rMove = CyanNeonUiFactory.CreateHorizontalRow("RMove", stageContainer, 46f);
                 CyanNeonUiFactory.CreateButton("Collide", rMove.transform, "Avanzar en Línea Recta", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.MoveArcAroundAuxTable(false));
@@ -238,17 +258,25 @@ namespace CArmSimulator.UI.Binders
             }
             else if (m == KinematicsMission.Mission2_GeometricHandProtection)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Misión 2/3: Angula >=15° el cono del haz para apartar los dedos del cirujano:", 14, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateLabeledSlider("Ang", stageContainer, "Angulación Redundante", -30f, 30f, 0f, true, v => $"{v:+0;-0;0}° (Meta >=|15°|)", v => mg3.SetBeamAngulationDeg(v));
-                CyanNeonUiFactory.CreateButton("ShootH", stageContainer, "DISPARAR MANTENIENDO FRACTURA CENTRADA", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg3.ShootWithHandsNearField(), 48f);
+                string side = kinCase != null ? kinCase.handsSide : "derecha";
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, $"Misión 2/3: Las manos del cirujano trabajan a la {side} del paciente. Angula el haz >=15° para sacar los dedos del cono primario:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateLabeledSlider("Ang", stageContainer, "Angulación del Haz", -30f, 30f, 0f, true,
+                    v => Mathf.Abs(v) < 0.5f ? "0° (vertical)" : v < 0 ? $"{-v:F0}° hacia la izquierda" : $"{v:F0}° hacia la derecha",
+                    v => mg3.SetBeamAngulationDeg(v));
+                CyanNeonUiFactory.CreateButton("ShootH", stageContainer, "DISPARAR MANTENIENDO FRACTURA CENTRADA", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg3.ShootWithHandsNearField(); }, 48f);
             }
             else
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Misión 3/3: Emite órdenes en bucle cerrado (Movimiento + Dirección + Magnitud) en <=6 disparos:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Misión 3/3: Orden en bucle cerrado (Movimiento + Dirección + Magnitud) en <=6 disparos:", 14, CyanNeonUiFactory.GreenSuccess);
+                if (kinCase != null)
+                    CyanNeonUiFactory.CreateText("Target", stageContainer, $"Imagen: {kinCase.targetOffset}", 14, CyanNeonUiFactory.CyanHighContrast);
                 shotsLbl = CyanNeonUiFactory.CreateText("Shots", stageContainer, $"Disparos usados: {mg3.Mission3ShotsUsed} / 6", 15, CyanNeonUiFactory.CyanHighContrast);
-                CyanNeonUiFactory.CreateButton("TrapCmd", stageContainer, "\"Corre el cabezal un pelo hacia mí\"", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg3.SubmitVerbalOrder(false, false, false); UpdateShots(); }, 46f);
-                CyanNeonUiFactory.CreateButton("HalfCmd", stageContainer, "\"Traslación longitudinal hacia cefálico 2 cm\"", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg3.SubmitVerbalOrder(true, true, false); UpdateShots(); }, 46f);
-                CyanNeonUiFactory.CreateButton("ExactCmd", stageContainer, "\"Traslación longitudinal hacia cefálico 5 cm\"", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg3.SubmitVerbalOrder(true, true, true); UpdateShots(); }, 46f);
+                string trap = kinCase != null ? kinCase.colloquialOrder : "Corre el cabezal un pelo hacia mí";
+                string near = kinCase != null ? kinCase.nearOrder : "Traslación longitudinal hacia cefálico 2 cm";
+                string exact = kinCase != null ? kinCase.exactOrder : "Traslación longitudinal hacia cefálico 5 cm";
+                CyanNeonUiFactory.CreateButton("TrapCmd", stageContainer, $"\"{trap}\"", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg3.SubmitVerbalOrder(false, false, false); UpdateShots(); }, 46f);
+                CyanNeonUiFactory.CreateButton("HalfCmd", stageContainer, $"\"{near}\"", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg3.SubmitVerbalOrder(true, true, false); UpdateShots(); }, 46f);
+                CyanNeonUiFactory.CreateButton("ExactCmd", stageContainer, $"\"{exact}\"", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg3.SubmitVerbalOrder(true, true, true); UpdateShots(); }, 46f);
                 CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 3);
             }
         }

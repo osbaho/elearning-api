@@ -170,6 +170,7 @@ namespace CArmSimulator.UI
         private Action<bool, string> onP0FireAttemptedWithInvertedArc;
         private Action<string> onP0ExposureBlockedByPpe;
         private Action<string> onP0ArcOrientationCorrected;
+        private Action<string> onP0UnneededInversion;
         private Action<string> onP0AllSafetyChecksPassed;
         private Action<float> onP0TimeUpdated;
 
@@ -430,13 +431,10 @@ namespace CArmSimulator.UI
                 {
                     proy = angleZ >= 85f ? "PROY: LAT 90°" : "PROY: AP 0°";
                 }
-                else if (caseIdx == 1)
-                {
-                    proy = "PROY: ANG +15° CEF";
-                }
                 else
                 {
-                    proy = "PROY: OBL 30° JUDET";
+                    // Proyección del caso (la orden exacta que pide), sin armar el texto en cada cuadro
+                    proy = isocenterProjectionLabel;
                 }
 
                 iso = aligned ? "ISO: CENTRADO" : "ISO: DESALINEADO";
@@ -670,6 +668,8 @@ namespace CArmSimulator.UI
                 protocolZeroController.OnFireAttemptedWithInvertedArc += onP0FireAttemptedWithInvertedArc;
                 protocolZeroController.OnExposureBlockedByPpe += onP0ExposureBlockedByPpe;
                 protocolZeroController.OnArcOrientationCorrected += onP0ArcOrientationCorrected;
+                onP0UnneededInversion = (msg) => ShowDraNovaDialog("QUIRÓFANO // ARCO YA ORIENTADO", msg, DraNovaCardTheme.RedDanger);
+                protocolZeroController.OnUnneededInversion += onP0UnneededInversion;
                 protocolZeroController.OnAllSafetyChecksPassed += onP0AllSafetyChecksPassed;
                 protocolZeroController.OnTimeUpdated += onP0TimeUpdated;
             }
@@ -752,19 +752,19 @@ namespace CArmSimulator.UI
                         if (isocenterController.CurrentFractureIndex == 0)
                         {
                             ShowDraNovaDialog("QUIRÓFANO // ORDEN VERIFICADA",
-                                "Dra. Nova: ¡Orden en bucle cerrado verificada! El técnico radiólogo avanzó 5 cm hacia cefálico y el isocentro quedó centrado con la fractura.\n\n" +
+                                $"Dra. Nova: ¡Orden en bucle cerrado verificada! {isocenterController.DescribeRequiredOrder()}: el isocentro quedó centrado con la fractura.\n\n" +
                                 "Ahora pulsa el botón 'ROTAR 90° (AP A LATERAL)' para poner el arco en proyección horizontal/lateral.");
                         }
                         else if (isocenterController.CurrentFractureIndex == 1)
                         {
                             ShowDraNovaDialog("QUIRÓFANO // ORDEN VERIFICADA",
-                                "Dra. Nova: ¡Orden en bucle cerrado verificada! El técnico inclinó el tubo 15° hacia cefálico. La articulación se proyecta despejada.\n\n" +
+                                $"Dra. Nova: ¡Orden en bucle cerrado verificada! {isocenterController.DescribeRequiredOrder()}: la articulación se proyecta despejada.\n\n" +
                                 "Ahora pulsa el botón 'CONFIRMAR DESPEJE ARTICULAR' para registrar el control final.");
                         }
                         else
                         {
                             ShowDraNovaDialog("QUIRÓFANO // ORDEN VERIFICADA",
-                                "Dra. Nova: ¡Orden en bucle cerrado verificada! El técnico rotó el arco 30° a oblicua de Judet manteniendo el isocentro cotiloideo.\n\n" +
+                                $"Dra. Nova: ¡Orden en bucle cerrado verificada! {isocenterController.DescribeRequiredOrder()}: oblicua lograda manteniendo el isocentro cotiloideo.\n\n" +
                                 "Ahora pulsa el botón 'CONFIRMAR PROYECCIÓN OBLICUA' para concluir el procedimiento.");
                         }
                     }
@@ -788,20 +788,20 @@ namespace CArmSimulator.UI
                         if (isocenterController.CurrentFractureIndex == 0)
                         {
                             ShowDraNovaDialog("QUIRÓFANO // CASO 1 SUPERADO",
-                                "Dra. Nova: ¡Rotación 90° AP a Lateral impecable! La fractura diafisaria se mantuvo perfectamente en el isocentro fluoroscópico.\n\n" +
-                                "Iniciando Caso 2: Despeje Articular de Hombro.");
+                                "Dra. Nova: ¡Rotación 90° AP a Lateral impecable! La fractura se mantuvo en el isocentro fluoroscópico.\n\n" +
+                                "Iniciando Caso 2: Despeje Articular.");
                         }
                         else if (isocenterController.CurrentFractureIndex == 1)
                         {
                             ShowDraNovaDialog("QUIRÓFANO // CASO 2 SUPERADO",
-                                "Dra. Nova: ¡Excelente angulación cefálica de 15°! La interlínea articular quedó despejada sin magnificación excesiva.\n\n" +
-                                "Iniciando Caso 3: Proyección Oblicua de Pelvis (Judet).");
+                                "Dra. Nova: ¡Excelente angulación! La interlínea articular quedó despejada sin magnificación excesiva.\n\n" +
+                                "Iniciando Caso 3: Proyección Oblicua de Pelvis.");
                         }
                         else
                         {
                             isPhase3Completed = true;
                             ShowDraNovaDialog("QUIRÓFANO // MÓDULO 1 SUPERADO CON ÉXITO",
-                                "Dra. Nova: ¡Proyección oblicua de Judet perfecta! Has completado con honores las 3 fases del Módulo 1: Protocolo Cero, Maestro del Haz y Comando Isocentro.");
+                                "Dra. Nova: ¡Proyección oblicua perfecta! Completaste los 3 casos de Comando Isocentro.");
                         }
                     }
                     else
@@ -851,6 +851,7 @@ namespace CArmSimulator.UI
                 if (onP0FireAttemptedWithInvertedArc != null) protocolZeroController.OnFireAttemptedWithInvertedArc -= onP0FireAttemptedWithInvertedArc;
                 if (onP0ExposureBlockedByPpe != null) protocolZeroController.OnExposureBlockedByPpe -= onP0ExposureBlockedByPpe;
                 if (onP0ArcOrientationCorrected != null) protocolZeroController.OnArcOrientationCorrected -= onP0ArcOrientationCorrected;
+                if (onP0UnneededInversion != null) protocolZeroController.OnUnneededInversion -= onP0UnneededInversion;
                 if (onP0AllSafetyChecksPassed != null) protocolZeroController.OnAllSafetyChecksPassed -= onP0AllSafetyChecksPassed;
                 if (onP0TimeUpdated != null) protocolZeroController.OnTimeUpdated -= onP0TimeUpdated;
             }
@@ -1290,6 +1291,24 @@ namespace CArmSimulator.UI
                 }
             }
 
+            // Casos clínicos de la partida: sin ellos la fase no empieza (los sortea la plataforma)
+            MinigameBase phaseMinigame = minigameIndex == 1 ? (MinigameBase)protocolZeroController
+                : minigameIndex == 2 ? beamMasterController
+                : isocenterController;
+            if (phaseMinigame != null && !phaseMinigame.HasCases && !phaseMinigame.IsActive)
+            {
+                ShowDraNovaDialog("QUIRÓFANO // PREPARANDO CASOS", "Dra. Nova: Preparando los casos clínicos de esta partida...");
+                CaseSession.Require($"m1_s{minigameIndex}",
+                    json =>
+                    {
+                        if (currentActiveTab != minigameIndex) return;
+                        phaseMinigame.SetCases(json);
+                        ShowSubpanel(minigameIndex);
+                    },
+                    message => ShowDraNovaDialog("SIMULADOR // SIN CASOS CLÍNICOS", message));
+                return;
+            }
+
             // Manage minigame execution: Start active tab, pause/stop others
             if (minigameIndex == 1)
             {
@@ -1314,8 +1333,10 @@ namespace CArmSimulator.UI
                 lastDisplayedAnodeTemp = -1;
                 UpdateTimer(protocolZeroController != null ? protocolZeroController.RemainingTime : 300f);
 
+                var pzCase = protocolZeroController != null ? protocolZeroController.CurrentClinicalCase : null;
                 ShowDraNovaDialog("QUIRÓFANO // PROTOCOLO CERO",
-                    "Dra. Nova: Inicia la preparación del equipo quirúrgico para osteosíntesis de fémur proximal. Verifica la orientación del arco y los elementos de radioprotección antes del primer disparo.");
+                    $"Dra. Nova: {(pzCase != null && !string.IsNullOrEmpty(pzCase.context) ? pzCase.context : "Inicia la preparación del equipo quirúrgico.")} " +
+                    "Identifica los componentes, revisa en la escena la orientación del arco y verifica la radioprotección antes del primer disparo.");
             }
             else if (minigameIndex == 2)
             {
@@ -1340,9 +1361,12 @@ namespace CArmSimulator.UI
                     if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Shoulder);
                 }
 
+                var firstCase = beamMasterController != null ? beamMasterController.CurrentCase : null;
                 ShowDraNovaDialog("QUIRÓFANO // FASE 2: MAESTRO DEL HAZ",
                     "Dra. Nova: Ajusta la consola técnica para obtener imagen diagnóstica con mínima dispersión Compton (ALARA).\n" +
-                    "Caso 1/3: Articulación de Hombro (Meta: 65-75 kVp, 2.0-3.5 mA, Colimación >= 60% y 1 Paso Atrás). Luego pulsa el pedal de disparo.");
+                    (firstCase != null
+                        ? $"Caso 1: {firstCase.caseName}. {firstCase.clinicalContext} Colima >= 60%, da 1 paso atrás y pulsa el pedal."
+                        : "Colima >= 60%, da 1 paso atrás y pulsa el pedal."));
             }
             else if (minigameIndex == 3)
             {
@@ -1367,23 +1391,16 @@ namespace CArmSimulator.UI
             if (c == null) return;
 
             // Switch anatomical 3D silhouette in BoneXRay layer
+            // Anatomía 3D del caso (la plataforma sorteó el caso; solo hay hombro, fémur y pelvis modelados)
             var anatomy = AnatomicalTargetManager.Instance;
             if (anatomy != null)
             {
-                if (index == 0) anatomy.SetAnatomy(AnatomyType.Shoulder);
-                else if (index == 1) anatomy.SetAnatomy(AnatomyType.Femur);
-                else if (index == 2) anatomy.SetAnatomy(AnatomyType.Pelvis);
+                AnatomyType type = System.Enum.TryParse(c.anatomy, out AnatomyType parsed) ? parsed : AnatomyType.Shoulder;
+                anatomy.SetAnatomy(type);
             }
 
-            string header = "";
-            if (index == 0)
-                header = "OBJETIVO: CASO 1/3 - HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimación >= 60%)";
-            else if (index == 1)
-                header = "OBJETIVO: CASO 2/3 - DIÁFISIS DE FÉMUR (Meta: 75-85 kVp | 3.5-5.0 mA | Colimación >= 60%)";
-            else if (index == 2)
-                header = "OBJETIVO: CASO 3/3 - ANILLO PÉLVICO (Meta: 85-100 kVp | 4.5-6.5 mA | Colimación >= 60%)";
-            else
-                header = $"CASO {index + 1}/3: {c.caseName.ToUpper()} (Meta: {c.minKvpForPenetration:F0}-{c.maxKvp:F0} kVp | {c.minmA:F1}-{c.maxSafemA:F1} mA | Colimación >= 60%)";
+            int total = beamMasterController != null ? beamMasterController.CaseCount : 3;
+            string header = $"OBJETIVO: CASO {index + 1}/{total} - {c.caseName.ToUpperInvariant()} (Meta: {c.minKvpForPenetration:F0}-{c.maxKvp:F0} kVp | {c.minmA:F1}-{c.maxSafemA:F1} mA | Colimación >= 60%)";
 
             if (textMG2CaseHeader != null)
             {
@@ -1394,16 +1411,29 @@ namespace CArmSimulator.UI
             UpdateFluoroscopyVisuals(sliderKvp != null ? sliderKvp.value : 70f, sliderCollimation != null ? sliderCollimation.value : 0f);
         }
 
+        // Proyección del caso de Comando Isocentro para la telemetría del monitor
+        private string isocenterProjectionLabel = "PROY: AP 0°";
+
         private void UpdateActiveFractureCaseDisplay(int index, FractureCase fc)
         {
             if (fc == null && isocenterController != null)
                 fc = isocenterController.CurrentFracture;
 
+            var required = fc?.requiredOrders != null && fc.requiredOrders.Length > 0 ? fc.requiredOrders[0] : null;
+            if (required != null)
+            {
+                string dir = required.requiredDirection == DirectionType.Caudal ? "CAUD" : required.requiredDirection == DirectionType.Cephalic ? "CEF" : "LAT";
+                isocenterProjectionLabel = index == 1
+                    ? $"PROY: ANG {required.requiredMagnitude:0}° {dir}"
+                    : $"PROY: OBL {required.requiredMagnitude:0}°";
+            }
+            lastMonitorTelemetryKey = int.MinValue;
+
             // 1. Switch anatomical 3D silhouette in BoneXRay layer
             var anatomy = AnatomicalTargetManager.Instance;
             if (anatomy != null)
             {
-                if (index == 0) anatomy.SetAnatomyWithOffset(AnatomyType.Femur, new Vector3(0f, 0f, -0.05f));
+                if (index == 0) anatomy.SetAnatomyWithOffset(AnatomyType.Femur, isocenterController != null ? isocenterController.CaseArcOffset : new Vector3(0f, 0f, -0.05f));
                 else if (index == 1) anatomy.SetAnatomy(AnatomyType.Shoulder);
                 else anatomy.SetAnatomy(AnatomyType.Pelvis);
             }
@@ -1413,18 +1443,11 @@ namespace CArmSimulator.UI
             if (textMG3CaseHeader != null)
             {
                 textMG3CaseHeader.color = new Color(0.1f, 0.95f, 0.45f, 1f); // Verde neón brillante
-                if (index == 0)
-                {
-                    textMG3CaseHeader.text = "OBJETIVO: CASO 1/3 - DIÁFISIS FEMORAL (Centrar el trazo de fractura en el isocentro)";
-                }
-                else if (index == 1)
-                {
-                    textMG3CaseHeader.text = "OBJETIVO: CASO 2/3 - DESPEJE ARTICULAR (Despejar la interlínea articular superpuesta)";
-                }
-                else
-                {
-                    textMG3CaseHeader.text = "OBJETIVO: CASO 3/3 - PROYECCIÓN OBLICUA (Visualizar reborde cotiloideo y columna anterior)";
-                }
+                string goal = index == 0 ? "Centrar el trazo de fractura en el isocentro"
+                    : index == 1 ? "Despejar la interlínea articular superpuesta"
+                    : "Visualizar el reborde cotiloideo y las columnas";
+                string caseTitle = fc != null && !string.IsNullOrEmpty(fc.fractureName) ? fc.fractureName.ToUpperInvariant() : "";
+                textMG3CaseHeader.text = $"OBJETIVO: CASO {index + 1}/3 - {caseTitle} ({goal})";
             }
 
             // 3. Update Action button text
@@ -1452,7 +1475,7 @@ namespace CArmSimulator.UI
                 {
                     new DraNovaDialogStep(
                         "QUIRÓFANO // CASO 1: INDICACIÓN CLÍNICA (1/3)",
-                        "Dra. Nova: El trazo de fractura se encuentra 5 cm hacia la cabeza del paciente respecto al eje central.\n\nDesplaza linealmente toda la estructura del arco para centrarlo.",
+                        $"Dra. Nova: {(fc != null ? fc.clinicalContext : "")}",
                         "CONTINUAR (1/3)"
                     ),
                     new DraNovaDialogStep(
@@ -1473,7 +1496,7 @@ namespace CArmSimulator.UI
                 {
                     new DraNovaDialogStep(
                         "QUIRÓFANO // CASO 2: DESPEJE ARTICULAR (1/2)",
-                        "Dra. Nova: Hay superposición ósea articular.\n\nInclina el brazo en C sobre su eje de soporte 15 grados hacia la cabeza del paciente sin mover la base.",
+                        $"Dra. Nova: {(fc != null ? fc.clinicalContext : "")}",
                         "CONTINUAR (1/2)"
                     ),
                     new DraNovaDialogStep(
@@ -1489,7 +1512,7 @@ namespace CArmSimulator.UI
                 {
                     new DraNovaDialogStep(
                         "QUIRÓFANO // CASO 3: PROYECCIÓN OBLICUA (1/2)",
-                        "Dra. Nova: Para despejar el acetábulo, desliza el arco sobre su propio riel curvo desde la proyección frontal hacia el perfil unos 30 grados.",
+                        $"Dra. Nova: {(fc != null ? fc.clinicalContext : "")}",
                         "CONTINUAR (1/2)"
                     ),
                     new DraNovaDialogStep(

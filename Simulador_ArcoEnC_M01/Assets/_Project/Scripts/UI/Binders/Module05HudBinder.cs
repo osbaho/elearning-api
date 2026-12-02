@@ -50,6 +50,14 @@ namespace CArmSimulator.UI.Binders
                 Object.Destroy(stageContainer.GetChild(i).gameObject);
         }
 
+        /// <summary>Caso clínico en juego (lo sorteó la plataforma): número, título y datos del paciente.</summary>
+        private void CaseHeader(int index, int count, string title, string context)
+        {
+            CyanNeonUiFactory.CreateText("CaseHdr", stageContainer, $"CASO {index + 1}/{count}: {title}", 15, CyanNeonUiFactory.AmberTutor);
+            if (!string.IsNullOrEmpty(context))
+                CyanNeonUiFactory.CreateText("CaseCtx", stageContainer, context, 13, CyanNeonUiFactory.TextLight);
+        }
+
         // ── MG1: ShoulderElbowViews ─────────────────────────────────────────
         private void BindMG1()
         {
@@ -62,22 +70,24 @@ namespace CArmSimulator.UI.Binders
         private void RenderMg1Case(ShoulderElbowCase c)
         {
             ClearContainer();
+            var clinical = mg1.CurrentClinicalCase;
+            if (clinical != null) CaseHeader(mg1.CaseIndex, mg1.CaseCount, clinical.title, clinical.context);
             if (c == ShoulderElbowCase.Case1_GrasheyTrueAp)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Caso 1/3 (Grashey): Silla de playa; despeja interlínea glenohumeral (30°-45°):", 14, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateLabeledSlider("Grashey", stageContainer, "Angulación del Arco", 0f, 60f, mg1.GrasheyAngleDeg, true, v => $"{v:F0}° (Meta 30°-45°)", v => mg1.SetGrasheyObliquity(v));
-                CyanNeonUiFactory.CreateButton("ConfirmG", stageContainer, "CONFIRMAR PROYECCIÓN GRASHEY", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg1.ConfirmGrasheyView(), 48f);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3 (Grashey): Silla de playa. Angula el arco según la inclinación de la glena de este paciente:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateLabeledSlider("Grashey", stageContainer, "Angulación del Arco", 0f, 60f, mg1.GrasheyAngleDeg, true, v => $"{v:F0}° (rango 30°-45°)", v => mg1.SetGrasheyObliquity(v));
+                CyanNeonUiFactory.CreateButton("ConfirmG", stageContainer, "CONFIRMAR PROYECCIÓN GRASHEY", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.ConfirmGrasheyView(); }, 48f);
             }
             else if (c == ShoulderElbowCase.Case2_CalcarScrewDynamicCheck)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Caso 2/3: Control dinámico de tornillos calcar inferomediales:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 2/3: Control dinámico de los tornillos calcar inferomediales:", 14, CyanNeonUiFactory.GreenSuccess);
+                var findingLbl = CyanNeonUiFactory.CreateText("RotFinding", stageContainer, "Rotación: pendiente", 14, CyanNeonUiFactory.CyanHighContrast);
                 Button rotBtn = null;
                 rotBtn = CyanNeonUiFactory.CreateButton("RotHum", stageContainer, "1. Rotar Húmero Suavemente bajo Fluoroscopia", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
                 {
                     if (host != null) host.TriggerFluoroPulseVisual();
                     mg1.RotateHumerusDynamically();
-                    var rt = rotBtn.GetComponentInChildren<Text>();
-                    if (rt != null) rt.text = "1. OK: Rotación Dinámica Humeral Ejecutada";
+                    if (clinical != null) findingLbl.text = $"Rotación: {clinical.rotationFinding}";
                     CyanNeonUiFactory.SetButtonSelected(rotBtn, true);
                 }, 46f);
                 CyanNeonUiFactory.CreateButton("ApproveCalcar", stageContainer, "2. Aprobar Tornillos", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg1.EvaluateCalcarScrew(false), 46f);
@@ -86,17 +96,21 @@ namespace CArmSimulator.UI.Binders
             }
             else
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Caso 3/3 (Lateral de Codo):", 14, CyanNeonUiFactory.GreenSuccess);
-                Button flexBtn = null;
-                flexBtn = CyanNeonUiFactory.CreateButton("FlexElbow", stageContainer, "1. Flexionar Codo a 90° (Pulgar Arriba, Haz Vertical)", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 3/3 (Lateral de Codo): según el caso, mueve la extremidad o el arco:", 14, CyanNeonUiFactory.GreenSuccess);
+                Button flexBtn = null, tableBtn = null;
+                flexBtn = CyanNeonUiFactory.CreateButton("FlexElbow", stageContainer, "Flexionar Codo a 90° (Pulgar Arriba)", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
                 {
                     mg1.PositionElbow90ThumbUp();
-                    var ft = flexBtn.GetComponentInChildren<Text>();
-                    if (ft != null) ft.text = "1. OK: Codo a 90° (Pulgar Arriba) Posicionado";
                     CyanNeonUiFactory.SetButtonSelected(flexBtn, true);
-                }, 46f);
-                CyanNeonUiFactory.CreateButton("RotGantry", stageContainer, "2. Rotar el Arco 90° y Disparar", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: true), 46f);
-                CyanNeonUiFactory.CreateButton("ShootElbow", stageContainer, "2. Disparar con el Haz Vertical", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: false); }, 48f);
+                }, 44f);
+                tableBtn = CyanNeonUiFactory.CreateButton("ClearTable", stageContainer, "Retirar la Mesa Auxiliar", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
+                {
+                    mg1.ClearAuxiliaryTable();
+                    CyanNeonUiFactory.SetButtonSelected(tableBtn, true);
+                }, 44f);
+                CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
+                CyanNeonUiFactory.CreateButton("RotGantry", stageContainer, "Rotar el Arco 90° y Disparar", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: true); }, 46f);
+                CyanNeonUiFactory.CreateButton("ShootElbow", stageContainer, "Disparar con el Haz Vertical", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: false); }, 46f);
                 CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
             }
         }
@@ -106,7 +120,8 @@ namespace CArmSimulator.UI.Binders
         private bool scaphUlnar = false;
         private float scaphExt = 0f, scaphColl = 1f;
         private bool miniIndepTable = false, miniPpe = false, leadGloveInBeam = false;
-        private float forcepsCm = 10f;
+        private float forcepsCm = 0f;
+        private bool flagDruj = false, flagEpl = false;
 
         private void BindMG2()
         {
@@ -118,7 +133,7 @@ namespace CArmSimulator.UI.Binders
             miniIndepTable = false;
             miniPpe = false;
             leadGloveInBeam = false;
-            forcepsCm = 10f;
+            forcepsCm = 0f;
             PrepareContainer("MUÑECA Y MANOS FUERA DEL HAZ (MINI C-ARM)");
             mg2.OnStepChanged += RenderMg2Step;
             mg2.OnWristEvaluated += HandleEvaluated;
@@ -128,19 +143,33 @@ namespace CArmSimulator.UI.Binders
         private void RenderMg2Step(WristChallengeStep step)
         {
             ClearContainer();
+            var wristCase = mg2.CurrentCase;
+            if (wristCase != null) CaseHeader(mg2.CaseIndex, mg2.CaseCount, wristCase.title, wristCase.context);
             if (step == WristChallengeStep.Challenge1_DistalRadiusDrujEpl)
             {
+                rTilt = 0f;
+                rObl = 0f;
+                flagDruj = false;
+                flagEpl = false;
                 if (host != null) host.SetCollimationVisual(1f);
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 1/3 (Radio Distal): Inclinación tangencial 11°-15° y oblicuas 20°-30°:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 1/3 (Radio Distal): tangencial 11°-15° y oblicuas 20°-30°, luego audita los tornillos:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateLabeledSlider("Tilt", stageContainer, "Inclinación Tangencial", 0f, 30f, 0f, true, v => $"{v:F0}° (Meta 11°-15°)", v => { rTilt = v; mg2.SetDistalRadiusAngles(rTilt, rObl); });
                 CyanNeonUiFactory.CreateLabeledSlider("Obl", stageContainer, "Oblicua Pronosupinación", 0f, 45f, 0f, true, v => $"{v:F0}° (Meta 20°-30°)", v => { rObl = v; mg2.SetDistalRadiusAngles(rTilt, rObl); });
-                var row = CyanNeonUiFactory.CreateHorizontalRow("RowDruj", stageContainer, 48f);
-                CyanNeonUiFactory.CreateButton("NoDruj", row.transform, "Aprobar: Sin Invasión", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg2.ConfirmDrujAndEplAudit(false), 46f, 14);
-                CyanNeonUiFactory.CreateButton("FlagDruj", row.transform, "Señalar Invasión DRUJ + EPL", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg2.ConfirmDrujAndEplAudit(true), 46f, 14);
-                CyanNeonUiFactory.ShuffleLastChildren(row.transform, 2);
+                var findings = CyanNeonUiFactory.CreateText("Findings", stageContainer, "Proyecciones: pendientes", 13, CyanNeonUiFactory.CyanHighContrast);
+                CyanNeonUiFactory.CreateButton("TakeViews", stageContainer, "TOMAR TANGENCIAL Y OBLICUAS", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () =>
+                {
+                    if (host != null) host.TriggerFluoroPulseVisual();
+                    findings.text = mg2.TakeAuditViews();
+                }, 44f);
+                CyanNeonUiFactory.CreateToggle("FlagDruj", stageContainer, "Señalar tornillo dentro de la DRUJ", false, v => flagDruj = v);
+                CyanNeonUiFactory.CreateToggle("FlagEpl", stageContainer, "Señalar tornillo dorsal que amenaza el EPL", false, v => flagEpl = v);
+                CyanNeonUiFactory.CreateButton("ConfirmAudit", stageContainer, "CONFIRMAR AUDITORÍA DE TORNILLOS", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg2.ConfirmDrujAndEplAudit(flagDruj, flagEpl), 46f);
             }
             else if (step == WristChallengeStep.Challenge2_ScaphoidView)
             {
+                scaphUlnar = false;
+                scaphExt = 0f;
+                scaphColl = 1f;
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 2/3 (Escafoides): Desviación cubital máx + 30° extensión + colimación cerrada:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("Ulnar", stageContainer, "Desviación Cubital Máxima", false, v => { scaphUlnar = v; mg2.ConfigureScaphoidPosition(scaphUlnar, scaphExt, scaphColl); });
                 CyanNeonUiFactory.CreateLabeledSlider("Ext", stageContainer, "Extensión Dorsal", 0f, 45f, 0f, true, v => $"{v:F0}° (Meta 30°)", v => { scaphExt = v; mg2.ConfigureScaphoidPosition(scaphUlnar, scaphExt, scaphColl); });
@@ -149,12 +178,31 @@ namespace CArmSimulator.UI.Binders
             }
             else
             {
+                miniIndepTable = false;
+                miniPpe = false;
+                leadGloveInBeam = false;
+                forcepsCm = 0f;
                 if (host != null) host.SetCollimationVisual(1f);
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 3/3 (Mini C-Arm - Vosbikian 2014): Prepara la exposición del paciente y del equipo:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("IndepTbl", stageContainer, "Apoyar la Mano en Mesa Independiente", false, v => { miniIndepTable = v; mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm); });
                 CyanNeonUiFactory.CreateToggle("FullPpe", stageContainer, "EPP Plomado Completo en Todo el Equipo", false, v => { miniPpe = v; mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm); });
                 CyanNeonUiFactory.CreateToggle("GloveTrap", stageContainer, "Sostener la Mano con Guante Plomado en el Haz", false, v => leadGloveInBeam = v);
-                CyanNeonUiFactory.CreateLabeledSlider("Forceps", stageContainer, "Pinza Kocher Larga (Fuera del Haz)", 8f, 25f, 10f, true, v => $"{v:F0} cm (Meta >15 cm)", v => { forcepsCm = v; mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm); });
+                CyanNeonUiFactory.CreateText("ForcepsLbl", stageContainer, "Pinza para sostener la mano fuera del haz (las que hay en la mesa):", 13, CyanNeonUiFactory.TextLight);
+                var forcepsRow = CyanNeonUiFactory.CreateHorizontalRow("ForcepsRow", stageContainer, 42f);
+                var options = wristCase != null && wristCase.forcepsOptionsCm != null ? wristCase.forcepsOptionsCm : new float[0];
+                var buttons = new Button[options.Length];
+                for (int i = 0; i < options.Length; i++)
+                {
+                    int idx = i;
+                    float cm = options[i];
+                    buttons[i] = CyanNeonUiFactory.CreateButton($"Forceps{i}", forcepsRow.transform, $"Pinza de {cm:F0} cm", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () =>
+                    {
+                        forcepsCm = cm;
+                        mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm);
+                        for (int k = 0; k < buttons.Length; k++) CyanNeonUiFactory.SetButtonSelected(buttons[k], k == idx);
+                    }, 40f, 13);
+                }
+                CyanNeonUiFactory.ShuffleLastChildren(forcepsRow.transform, options.Length);
                 CyanNeonUiFactory.CreateButton("ShootMini", stageContainer, "EXPONER CON MINI C-ARM", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.ShootMiniCArm(!miniIndepTable, leadGloveInBeam); }, 48f);
             }
         }
@@ -178,27 +226,36 @@ namespace CArmSimulator.UI.Binders
         private void RenderMg3Step(SpineChallengeStep step)
         {
             ClearContainer();
+            var spineCase = mg3.CurrentCase;
+            if (spineCase != null) CaseHeader(mg3.CaseIndex, mg3.CaseCount, spineCase.title, spineCase.context);
             if (step == SpineChallengeStep.Step1_ParallaxCorrection)
             {
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3 (Paralelaje): Centra la vértebra en el monitor para eliminar doble contorno:", 14, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateLabeledSlider("Parallax", stageContainer, "Desplazamiento en Pantalla", -1f, 1f, 0.45f, false,
+                CyanNeonUiFactory.CreateLabeledSlider("Parallax", stageContainer, "Desplazamiento en Pantalla", -1f, 1f, mg3.VertebraNormalizedOffset, false,
                     v => $"{v:+0.00;-0.00;0.00} (Meta ±0.08)", v => mg3.TranslateLongitudinalToCenterVertebra(v));
-                CyanNeonUiFactory.CreateButton("ShootApSp", stageContainer, "DISPARAR AP VERDADERA ESPINAL", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg3.ShootTrueApVertebra(), 48f);
+                CyanNeonUiFactory.CreateButton("ShootApSp", stageContainer, "DISPARAR AP VERDADERA ESPINAL", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg3.ShootTrueApVertebra(); }, 48f);
             }
             else if (step == SpineChallengeStep.Step2_Lee2012BehavioralSafety)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 2/3 (Lee 2012): Lateral espinal (C7-T1), gafas, manos fuera y giro cefálico 90°:", 14, CyanNeonUiFactory.GreenSuccess);
+                spGlasses = false;
+                spHandsClear = false;
+                spTraction = false;
+                spHeadTurn = 0f;
+                UpdateLatSp();
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 2/3 (Lee 2012): Lateral espinal. Protege al equipo y despeja el nivel del caso:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("GlassesSp", stageContainer, "Gafas Plomadas puestas", false, v => { spGlasses = v; UpdateLatSp(); });
                 CyanNeonUiFactory.CreateToggle("HandsSp", stageContainer, "Manos fuera del haz primario lateral", false, v => { spHandsClear = v; UpdateLatSp(); });
-                CyanNeonUiFactory.CreateToggle("TractSp", stageContainer, "Tracción caudal de hombros (despejar C7-T1)", false, v => { spTraction = v; UpdateLatSp(); });
+                CyanNeonUiFactory.CreateToggle("TractSp", stageContainer, "Tracción caudal de hombros", false, v => { spTraction = v; UpdateLatSp(); });
                 CyanNeonUiFactory.CreateLabeledSlider("HeadTurn", stageContainer, "Giro de Cabeza Opuesto al Paciente", 0f, 90f, 0f, true, v => $"{v:F0}° (Meta 90°)", v => { spHeadTurn = v; UpdateLatSp(); });
-                CyanNeonUiFactory.CreateButton("ShootLatSp", stageContainer, "DISPARAR LATERAL ESPINAL", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg3.ShootLateralSpine(), 48f);
+                CyanNeonUiFactory.CreateButton("ShootLatSp", stageContainer, "DISPARAR LATERAL ESPINAL", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg3.ShootLateralSpine(); }, 48f);
             }
             else
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 3/3 (CBCT / O-Arm 3D): Audita los cortes axiales de tornillos pediculares:", 14, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateButton("ApprovePed", stageContainer, "Aprobar Instrumentación y Cerrar Piel", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitPedicle3DAudit(false), 52f);
-                CyanNeonUiFactory.CreateButton("FlagPed", stageContainer, "Señalar Perforación Medial en el Corte 3D", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitPedicle3DAudit(true), 52f);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 3/3 (CBCT / O-Arm 3D): Audita el corte axial de los tornillos pediculares:", 14, CyanNeonUiFactory.GreenSuccess);
+                if (spineCase != null && !string.IsNullOrEmpty(spineCase.axialFinding))
+                    CyanNeonUiFactory.CreateText("AxialFinding", stageContainer, $"Corte axial: {spineCase.axialFinding}", 14, CyanNeonUiFactory.CyanHighContrast);
+                CyanNeonUiFactory.CreateButton("ApprovePed", stageContainer, "Aprobar Instrumentación y Cerrar Piel", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitPedicle3DAudit(false), 48f);
+                CyanNeonUiFactory.CreateButton("FlagPed", stageContainer, "Revisar el Tornillo antes de Cerrar", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitPedicle3DAudit(true), 48f);
                 CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
             }
         }

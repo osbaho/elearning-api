@@ -1,0 +1,80 @@
+{
+  "stepId": "m2_s2",
+  "minigameId": "M02_MG2_ShieldInspector",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "aprons: 4 delantales con etiquetas neutras; cracked = fisuras internas (se descarta; los íntegros van a percha curva). pregnantStaff: doble mandil (1,0 mm Pb) y dosímetro fetal bajo el delantal; si no hay gestante no se exigen.",
+  "cases": [
+    {
+      "id": "m2s2_c1",
+      "title": "Alistamiento antes de un clavo de fémur",
+      "context": "El equipo incluye a una residente con 14 semanas de gestación.",
+      "pregnantStaff": true,
+      "aprons": [
+        { "label": "Delantal A (0,5 mm Pb, talla M)", "cracked": false },
+        { "label": "Delantal B (0,5 mm Pb, talla L)", "cracked": true },
+        { "label": "Delantal C (0,5 mm Pb, talla S)", "cracked": false },
+        { "label": "Delantal D (0,5 mm Pb, talla M)", "cracked": true }
+      ]
+    },
+    {
+      "id": "m2s2_c2",
+      "title": "Alistamiento antes de una placa de radio",
+      "context": "El equipo de hoy no incluye personal gestante.",
+      "pregnantStaff": false,
+      "aprons": [
+        { "label": "Delantal A (0,5 mm Pb, talla L)", "cracked": true },
+        { "label": "Delantal B (0,5 mm Pb, talla M)", "cracked": false },
+        { "label": "Delantal C (0,5 mm Pb, talla M)", "cracked": false },
+        { "label": "Delantal D (0,5 mm Pb, talla S)", "cracked": false }
+      ]
+    },
+    {
+      "id": "m2s2_c3",
+      "title": "Alistamiento antes de una fijación de pelvis",
+      "context": "La instrumentadora informa un embarazo de 20 semanas.",
+      "pregnantStaff": true,
+      "aprons": [
+        { "label": "Delantal A (0,5 mm Pb, talla S)", "cracked": false },
+        { "label": "Delantal B (0,5 mm Pb, talla M)", "cracked": false },
+        { "label": "Delantal C (0,5 mm Pb, talla L)", "cracked": true },
+        { "label": "Delantal D (0,5 mm Pb, talla M)", "cracked": false }
+      ]
+    },
+    {
+      "id": "m2s2_c4",
+      "title": "Alistamiento antes de un clavo de tibia",
+      "context": "El equipo de hoy no incluye personal gestante.",
+      "pregnantStaff": false,
+      "aprons": [
+        { "label": "Delantal A (0,5 mm Pb, talla M)", "cracked": false },
+        { "label": "Delantal B (0,5 mm Pb, talla M)", "cracked": true },
+        { "label": "Delantal C (0,5 mm Pb, talla L)", "cracked": true },
+        { "label": "Delantal D (0,5 mm Pb, talla S)", "cracked": false }
+      ]
+    },
+    {
+      "id": "m2s2_c5",
+      "title": "Alistamiento antes de una osteosíntesis de húmero",
+      "context": "Una enfermera circulante con 9 semanas de gestación entrará a la sala.",
+      "pregnantStaff": true,
+      "aprons": [
+        { "label": "Delantal A (0,5 mm Pb, talla L)", "cracked": false },
+        { "label": "Delantal B (0,5 mm Pb, talla S)", "cracked": false },
+        { "label": "Delantal C (0,5 mm Pb, talla M)", "cracked": false },
+        { "label": "Delantal D (0,5 mm Pb, talla M)", "cracked": true }
+      ]
+    },
+    {
+      "id": "m2s2_c6",
+      "title": "Alistamiento antes de una columna lumbar",
+      "context": "El equipo de hoy no incluye personal gestante.",
+      "pregnantStaff": false,
+      "aprons": [
+        { "label": "Delantal A (0,5 mm Pb, talla M)", "cracked": true },
+        { "label": "Delantal B (0,5 mm Pb, talla L)", "cracked": false },
+        { "label": "Delantal C (0,5 mm Pb, talla M)", "cracked": true },
+        { "label": "Delantal D (0,5 mm Pb, talla S)", "cracked": false }
+      ]
+    }
+  ]
+}

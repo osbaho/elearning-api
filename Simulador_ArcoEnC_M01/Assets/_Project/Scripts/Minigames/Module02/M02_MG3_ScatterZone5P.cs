@@ -19,40 +19,22 @@ namespace CArmSimulator.Minigames.Module02
         private const int PTS_CASE_PASSED = 30;
         private const int PTS_PERFECT_BONUS = 10;
 
+        /// <summary>Caso clínico (lo sortea la plataforma; banco m2_s3.json).</summary>
         [Serializable]
         public class TacticalCase
         {
-            public string caseName;
+            public string id;
+            public string title;
+            public string context;
             public bool isLateralView;
             public bool isHighTissueVolume;
-            [TextArea(1, 2)] public string clinicalContext;
+            /// <summary>El tubo quedó arriba de la mesa al preparar: hay que bajarlo antes de disparar.</summary>
+            public bool tubeStartsAbove;
         }
 
-        [Header("Module 2 MG3 - Tactical Cases")]
-        [SerializeField] private TacticalCase[] cases = new TacticalCase[]
-        {
-            new TacticalCase
-            {
-                caseName = "Caso 1: AP de Cadera",
-                isLateralView = false,
-                isHighTissueVolume = false,
-                clinicalContext = "Verifica tubo abajo, despeja al circulante fuera de 2 m y completa el Checklist 5-P."
-            },
-            new TacticalCase
-            {
-                caseName = "Caso 2: Lateral de Fémur",
-                isLateralView = true,
-                isHighTissueVolume = false,
-                clinicalContext = "En lateral la dispersión es 25x mayor del lado del tubo. Reubica al equipo en el lado del intensificador (Hug the Intensifier)."
-            },
-            new TacticalCase
-            {
-                caseName = "Caso 3: Paciente con Alto Volumen Tisular",
-                isLateralView = true,
-                isHighTissueVolume = true,
-                clinicalContext = "Mayor espesor = mayor dispersión Compton (80/20/2). Refuerza perímetro de 2 m, posición junto al detector y anuncia ¡DISPARO!"
-            }
-        };
+        [Serializable] private class CaseList { public TacticalCase[] cases; }
+
+        private TacticalCase[] cases = Array.Empty<TacticalCase>();
 
         private int currentCaseIndex = 0;
         private bool teamOnIntensifierSide = false;
@@ -63,6 +45,7 @@ namespace CArmSimulator.Minigames.Module02
         private int totalErrorsInRun = 0;
 
         public int CurrentCaseIndex => currentCaseIndex;
+        public int CaseCount => cases.Length;
         public TacticalCase CurrentCase => cases != null && currentCaseIndex < cases.Length ? cases[currentCaseIndex] : null;
         public bool TeamOnIntensifierSide => teamOnIntensifierSide;
         public bool UnshieldedBeyond2m => unshieldedBeyond2m;
@@ -78,6 +61,11 @@ namespace CArmSimulator.Minigames.Module02
         {
             ResetFailedAttempts();
             totalErrorsInRun = 0;
+            cases = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases ?? Array.Empty<TacticalCase>();
+            if (cases.Length == 0)
+            {
+                cases = new[] { new TacticalCase { id = "sin_caso", title = "Caso de práctica", context = "", isLateralView = true } };
+            }
             StartCase(0);
         }
 
@@ -88,10 +76,10 @@ namespace CArmSimulator.Minigames.Module02
             currentCaseIndex = index;
             ResetFailedAttempts();
             TacticalCase c = cases[index];
-
-            teamOnIntensifierSide = !c.isLateralView;
+            currentCaseId = c.id;
+            teamOnIntensifierSide = false;
             unshieldedBeyond2m = false;
-            tubeUnderTable = true;
+            tubeUnderTable = !c.tubeStartsAbove;
             checklistStepIndex = 0;
             vocalAlertAnnounced = false;
 
@@ -151,7 +139,14 @@ namespace CArmSimulator.Minigames.Module02
         {
             if (!isActive || isCompleted || CurrentCase == null) return;
 
-            if ((CurrentCase.isLateralView && !teamOnIntensifierSide) || !tubeUnderTable)
+            if (!tubeUnderTable)
+            {
+                RegisterFailure("SZ_TUBE_ABOVE_TABLE",
+                    "Disparó con el tubo emisor por encima de la mesa: la dispersión sube a cristalino y tiroides.",
+                    "Dra. Nova: ¡Tubo arriba! Con el tubo sobre la mesa la retrodispersión va directo a la cara del equipo. Pon el tubo debajo de la mesa.");
+                return;
+            }
+            if (CurrentCase.isLateralView && !teamOnIntensifierSide)
             {
                 RegisterFailure("SZ_TUBE_SIDE_EXPOSURE",
                     "Dejó al cirujano o ayudante del lado del tubo en lateral (25x dosis al torso).",
@@ -186,7 +181,7 @@ namespace CArmSimulator.Minigames.Module02
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnShotEvaluated?.Invoke(true, $"OK: {CurrentCase.caseName} ejecutado con Zona Segura 5-P verificada.");
+            OnShotEvaluated?.Invoke(true, $"OK: {CurrentCase.title}: disparo con Zona Segura 5-P verificada.");
 
             int next = currentCaseIndex + 1;
             if (cases != null && next < cases.Length)
@@ -205,6 +200,7 @@ namespace CArmSimulator.Minigames.Module02
             totalErrorsInRun++;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
+            // Modo tutor al tercer error (decisión del 2026-12-02)
             if (failedAttemptsCount >= 2)
             {
                 failedAttemptsCount++;

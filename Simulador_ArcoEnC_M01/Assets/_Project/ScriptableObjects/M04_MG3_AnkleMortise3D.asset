@@ -18,6 +18,6 @@ MonoBehaviour:
   sceneName: Modulo04
   maxScore: 100
   passScorePercent: 70
-  timeLimit: 300
+  timeLimit: 480
   feedbackPass: "\xA1Excelente! Has demostrado dominio cl\xEDnico y dosim\xE9trico en esta fase."
   feedbackFail: "No se alcanz\xF3 el umbral m\xEDnimo del 70%. Repasa la gu\xEDa de la Dra. Nova y vuelve a intentarlo."

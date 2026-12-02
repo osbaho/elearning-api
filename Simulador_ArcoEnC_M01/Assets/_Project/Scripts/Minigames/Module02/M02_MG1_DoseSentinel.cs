@@ -20,48 +20,35 @@ namespace CArmSimulator.Minigames.Module02
         private const int PTS_CASE_RESOLVED = 30;
         private const int PTS_PERFECT_BONUS = 10;
 
+        /// <summary>Caso clínico (lo sortea la plataforma; banco m2_s1.json).</summary>
         [Serializable]
         public class DoseScenario
         {
-            public string scenarioName;
-            [TextArea(1, 2)] public string clinicalContext;
+            public string id;
+            public string title;
+            public string context;
             public float initialProjectedLensMsv;
             public float doseAccumulationRatePerSec;
             public bool startsContinuous;
             public float initialDistanceMeters;
+            /// <summary>Tasa medida por el dosímetro activo a referenceDistanceMeters (µSv/h, modo pulsado).</summary>
+            public float measuredRateUSvH;
+            public float referenceDistanceMeters;
+            /// <summary>Tasa máxima operativa para el ayudante (µSv/h).</summary>
+            public float limitRateUSvH;
+
+            /// <summary>Distancia mínima que cumple el límite por la ley del inverso del cuadrado.</summary>
+            public float RequiredDistanceMeters => limitRateUSvH > 0f
+                ? referenceDistanceMeters * Mathf.Sqrt(measuredRateUSvH / limitRateUSvH)
+                : DosimetryMonitorModel.SAFE_PERIMETER_METERS;
         }
 
-        [Header("Module 2 MG1 - Scenarios")]
-        [SerializeField] private DoseScenario[] scenarios = new DoseScenario[]
-        {
-            new DoseScenario
-            {
-                scenarioName = "Caso 1: Enclavado MIPO Tibial",
-                clinicalContext = "Fluoroscopia activa intermitente. Cambia a ráfagas pulsadas y retrocede a 2 m.",
-                initialProjectedLensMsv = 10.5f,
-                doseAccumulationRatePerSec = 0.18f,
-                startsContinuous = true,
-                initialDistanceMeters = 0.8f
-            },
-            new DoseScenario
-            {
-                scenarioName = "Caso 2: Reducción de Pelvis",
-                clinicalContext = "Tejido denso con alta dispersión Compton. Aplica ley 1/d² y biofeedback activo.",
-                initialProjectedLensMsv = 12.5f,
-                doseAccumulationRatePerSec = 0.16f,
-                startsContinuous = true,
-                initialDistanceMeters = 0.6f
-            },
-            new DoseScenario
-            {
-                scenarioName = "Caso 3: Revisión Prolongada",
-                clinicalContext = "Cirugía de revisión extensa cerca del umbral ICRP 118 (20 mSv/año en cristalino).",
-                initialProjectedLensMsv = 14.5f,
-                doseAccumulationRatePerSec = 0.13f,
-                startsContinuous = true,
-                initialDistanceMeters = 0.5f
-            }
-        };
+        [Serializable] private class CaseList { public DoseScenario[] cases; }
+
+        /// <summary>Margen sobre la distancia mínima: más lejos el ayudante ya no puede asistir.</summary>
+        public const float DISTANCE_TOLERANCE_ABOVE_M = 0.3f;
+
+        private DoseScenario[] scenarios = Array.Empty<DoseScenario>();
 
         private int currentCaseIndex = 0;
         private bool isContinuousMode = true;
@@ -72,6 +59,7 @@ namespace CArmSimulator.Minigames.Module02
         private int totalErrorsInRun = 0;
 
         public int CurrentCaseIndex => currentCaseIndex;
+        public int CaseCount => scenarios.Length;
         public DoseScenario CurrentScenario => scenarios != null && currentCaseIndex < scenarios.Length ? scenarios[currentCaseIndex] : null;
         public bool IsContinuousMode => isContinuousMode;
         public float TeamDistanceMeters => teamDistanceMeters;
@@ -87,6 +75,11 @@ namespace CArmSimulator.Minigames.Module02
         {
             ResetFailedAttempts();
             totalErrorsInRun = 0;
+            scenarios = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases ?? Array.Empty<DoseScenario>();
+            if (scenarios.Length == 0)
+            {
+                scenarios = new[] { new DoseScenario { id = "sin_caso", title = "Caso de práctica", context = "", initialProjectedLensMsv = 10.5f, doseAccumulationRatePerSec = 0.18f, startsContinuous = true, initialDistanceMeters = 0.8f, measuredRateUSvH = 4f, referenceDistanceMeters = 1f, limitRateUSvH = 1f } };
+            }
             StartScenario(0);
         }
 
@@ -97,6 +90,7 @@ namespace CArmSimulator.Minigames.Module02
             currentCaseIndex = index;
             ResetFailedAttempts();
             DoseScenario sc = scenarios[index];
+            currentCaseId = sc.id;
 
             isContinuousMode = sc.startsContinuous;
             teamDistanceMeters = sc.initialDistanceMeters;
@@ -179,11 +173,19 @@ namespace CArmSimulator.Minigames.Module02
                 return;
             }
 
-            if (teamDistanceMeters < DosimetryMonitorModel.SAFE_PERIMETER_METERS)
+            float required = CurrentScenario.RequiredDistanceMeters;
+            if (teamDistanceMeters < required - 0.05f)
             {
                 RegisterFailure("DS_TOO_CLOSE",
-                    "No aplicó la retirada de distancia (1/d²) cuando el semáforo pasó a ámbar/rojo.",
-                    "Dra. Nova: El equipo sigue demasiado cerca del paciente. Aplica la ley del inverso del cuadrado (1/d²) retirando al personal a 2 metros.");
+                    $"Dejó al ayudante a {teamDistanceMeters:F1} m; el límite se cumple desde {required:F1} m (1/d²).",
+                    $"Dra. Nova: A {teamDistanceMeters:F1} m la tasa supera el límite. Calcula con 1/d²: tasa × (distancia medida / distancia nueva)² debe quedar bajo el límite.");
+                return;
+            }
+            if (teamDistanceMeters > required + DISTANCE_TOLERANCE_ABOVE_M)
+            {
+                RegisterFailure("DS_TOO_FAR",
+                    $"Alejó al ayudante a {teamDistanceMeters:F1} m; bastaba con {required:F1} m y desde ahí ya no puede asistir.",
+                    $"Dra. Nova: A {teamDistanceMeters:F1} m el ayudante ya no alcanza el campo. Ubícalo a la distancia mínima que cumple el límite (1/d²).");
                 return;
             }
 
@@ -199,7 +201,7 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_CASE_RESOLVED);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnInterventionEvaluated?.Invoke(true,
-                $"OK: {CurrentScenario.scenarioName} estabilizado en verde. Dosis en cristalino controlada por debajo del límite ICRP 118 (20 mSv/año).");
+                $"OK: {CurrentScenario.title}: ayudante a {teamDistanceMeters:F1} m, en pulsado y con biofeedback. Cristalino bajo el límite ICRP 118 (20 mSv/año).");
 
             AdvanceScenario();
         }
@@ -217,6 +219,7 @@ namespace CArmSimulator.Minigames.Module02
             totalErrorsInRun++;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
+            // Modo tutor al tercer error (decisión del 2026-12-02)
             if (failedAttemptsCount >= 2)
             {
                 failedAttemptsCount++;
@@ -224,7 +227,7 @@ namespace CArmSimulator.Minigames.Module02
                 TriggerTutorRescue(
                     "RESCATE CLÍNICO - CENTINELA DOSIMÉTRICO (ICRP 118 y LEY 1/d²)\n\n" +
                     "1. TIEMPO: Cambia de fluoroscopia continua a ráfagas pulsadas.\n" +
-                    "2. DISTANCIA (1/d²): Retrocede a los ayudantes a 2 metros para reducir la dosis a la cuarta parte.\n" +
+                    "2. DISTANCIA (1/d²): Ubica al ayudante a la distancia mínima donde tasa × (d medida / d nueva)² queda bajo el límite.\n" +
                     "3. BIOFEEDBACK ACTIVO: Activa la lectura inalámbrica en tiempo real para mantener el cristalino bajo 20 mSv/año.");
                 return;
             }

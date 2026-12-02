@@ -16,6 +16,9 @@ import { useToast } from '../context/ToastContext';
  *   2. <iframe src="/webgl/index.html?attempt=…&step=…&scene=…&phase=…">
  *   3. Unity → postMessage { source: 'carm-sim', v: 1, type: 'phase-result', attemptId, stepId, phase,
  *                            score, maxScore, passed, errorCount, doseMsv, timeSeconds }
+ *      La API también sorteó los 3 casos clínicos de la partida: cuando Unity avisa 'ready' (o los pide
+ *      con 'request-cases'), esta página se los envía { type: 'attempt-cases', attemptId, casesJson }.
+ *      El build no trae casos propios: sin un intento de la API no hay nada que jugar.
  *   4. Esta página valida el mensaje y lo envía a POST /api/simulator/attempts/:id/result.
  *      La API decide los puntos y la página se los confirma a Unity
  *      ({ source: 'carm-host', v: 1, type: 'phase-ack' | 'phase-ack-error', … }).
@@ -249,7 +252,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         addToast(data?.error || `No se pudo iniciar la partida (${httpStatus}).`, 'error');
         return null;
       }
-      const next = { attemptId: data.attemptId, scene: data.scene, phase: data.phase };
+      const next = { attemptId: data.attemptId, scene: data.scene, phase: data.phase, cases: data.cases || [] };
       attemptRef.current = next;
       setAttempt(next);
       const willLoadUnity = buildState === 'available' && hasSimulator;
@@ -344,9 +347,17 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
       const current = attemptRef.current;
       if (!current) return;
 
-      if (data.type === 'ready') {
-        setAttemptState((s) => (s === 'loading' ? 'playing' : s));
-        setStatus('Simulador listo');
+      if (data.type === 'ready' || data.type === 'request-cases') {
+        // Los casos clínicos de la partida (los sorteó la API al crear el intento)
+        postToSimulator({
+          type: 'attempt-cases',
+          attemptId: current.attemptId,
+          casesJson: JSON.stringify({ cases: current.cases || [] }),
+        });
+        if (data.type === 'ready') {
+          setAttemptState((s) => (s === 'loading' ? 'playing' : s));
+          setStatus('Simulador listo');
+        }
       } else if (data.type === 'load-error') {
         setAttemptState('error');
         setStatus('Error al cargar el simulador');
@@ -368,7 +379,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [moduleId, submitResult, addToast]);
+  }, [moduleId, submitResult, addToast, postToSimulator]);
 
   // Si el build no avisa que está listo, no dejar el overlay de carga para siempre
   useEffect(() => {

@@ -298,6 +298,29 @@ namespace CArmSimulator.UI
             if (juice != null) juice.ResetScore(activeMinigame.IsActive ? activeMinigame.CurrentScore : 0, activeMinigame.MaxScore);
 
             activeBinder = CreateBinderForModule(moduleNumber);
+
+            // Casos clínicos de la partida: sin ellos la fase no empieza (los sortea la plataforma)
+            if (!activeMinigame.HasCases && !activeMinigame.IsActive)
+            {
+                var waitingFor = activeMinigame;
+                ShowDraNovaDialog("QUIRÓFANO // PREPARANDO CASOS",
+                    "Dra. Nova: Preparando los casos clínicos de esta partida...", NovaCardTone.CyanInfo);
+                CaseSession.Require($"m{moduleNumber}_s{currentPhase}",
+                    json =>
+                    {
+                        if (activeMinigame != waitingFor) return;
+                        waitingFor.SetCases(json);
+                        StartActivePhase();
+                    },
+                    message => ShowDraNovaDialog("SIMULADOR // SIN CASOS CLÍNICOS", message, NovaCardTone.RedDanger));
+                return;
+            }
+            StartActivePhase();
+        }
+
+        /// <summary>Arranca (o reanuda) el minijuego de la fase activa y arma su espacio de trabajo.</summary>
+        private void StartActivePhase()
+        {
             if (!activeMinigame.IsActive) activeMinigame.StartMinigame();
             else activeMinigame.ResumeMinigame();
 

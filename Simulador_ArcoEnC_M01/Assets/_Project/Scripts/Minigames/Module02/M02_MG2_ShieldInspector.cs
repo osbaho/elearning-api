@@ -37,7 +37,7 @@ namespace CArmSimulator.Minigames.Module02
     /// </summary>
     public class M02_MG2_ShieldInspector : MinigameBase
     {
-        private const int PTS_STAGE_COMPLETE = 30;
+        private const int PTS_STAGE_COMPLETE = 10;
         private const int PTS_PERFECT_BONUS  = 10;
 
         [Serializable]
@@ -49,6 +49,34 @@ namespace CArmSimulator.Minigames.Module02
             public bool isScanned;
             public bool isResolved;
         }
+
+        /// <summary>Delantal del caso: etiqueta neutra (no delata nada) y si tiene fisuras internas.</summary>
+        [Serializable]
+        public class ApronSpec
+        {
+            public string label;
+            public bool cracked;
+        }
+
+        /// <summary>Caso clínico (lo sortea la plataforma; banco m2_s2.json).</summary>
+        [Serializable]
+        public class ShieldCase
+        {
+            public string id;
+            public string title;
+            public string context;
+            public ApronSpec[] aprons;
+            /// <summary>Hay una persona gestante en el equipo: doble mandil y dosímetro fetal bajo el delantal.</summary>
+            public bool pregnantStaff;
+        }
+
+        [Serializable] private class CaseList { public ShieldCase[] cases; }
+
+        private ShieldCase[] cases = Array.Empty<ShieldCase>();
+        private int caseIndex;
+        public int CaseIndex => caseIndex;
+        public int CaseCount => cases.Length;
+        public ShieldCase CurrentCase => caseIndex < cases.Length ? cases[caseIndex] : null;
 
         private readonly List<ApronSpecimen> aprons = new List<ApronSpecimen>();
         private bool thyroidSanitized = false;
@@ -74,6 +102,20 @@ namespace CArmSimulator.Minigames.Module02
         {
             ResetFailedAttempts();
             totalErrorsInRun = 0;
+            cases = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases ?? Array.Empty<ShieldCase>();
+            if (cases.Length == 0)
+            {
+                cases = new[] { new ShieldCase { id = "sin_caso", title = "Caso de práctica", context = "", pregnantStaff = true,
+                    aprons = new[] { new ApronSpec { label = "Delantal A" }, new ApronSpec { label = "Delantal B", cracked = true } } } };
+            }
+            StartCase(0);
+        }
+
+        private void StartCase(int index)
+        {
+            caseIndex = index;
+            currentCaseId = CurrentCase.id;
+            ResetFailedAttempts();
             thyroidSanitized = false;
             doubleApronEquipped = false;
             leadedGlassesEquipped = false;
@@ -81,10 +123,11 @@ namespace CArmSimulator.Minigames.Module02
             drfPlacedSafely = false;
 
             aprons.Clear();
-            aprons.Add(new ApronSpecimen { id = "APRON_1", label = "Delantal #1 (0.5 mm Pb)", hasInternalCracks = false });
-            aprons.Add(new ApronSpecimen { id = "APRON_2", label = "Delantal #2 (Doblado en silla)", hasInternalCracks = true });
-            aprons.Add(new ApronSpecimen { id = "APRON_3", label = "Delantal #3 (0.5 mm Pb)", hasInternalCracks = false });
-            aprons.Add(new ApronSpecimen { id = "APRON_4", label = "Delantal #4 (Plegado en estante)", hasInternalCracks = true });
+            var specs = CurrentCase.aprons ?? Array.Empty<ApronSpec>();
+            for (int i = 0; i < specs.Length; i++)
+            {
+                aprons.Add(new ApronSpecimen { id = $"APRON_{i + 1}", label = specs[i].label, hasInternalCracks = specs[i].cracked });
+            }
 
             CurrentStage = ShieldInspectionStage.Stage1_ApronScanning;
             OnStageChanged?.Invoke(CurrentStage);
@@ -138,7 +181,7 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_STAGE_COMPLETE);
             CurrentStage = ShieldInspectionStage.Stage2_SanitationAndGestation;
             OnStageChanged?.Invoke(CurrentStage);
-            OnInspectionEvaluated?.Invoke(true, "OK: Los 4 delantales fueron inspeccionados y almacenados correctamente.");
+            OnInspectionEvaluated?.Invoke(true, "OK: Los delantales fueron inspeccionados y almacenados correctamente.");
         }
 
         // ── Stage 2: Thyroid Sanitation & Gestational PPE ───────────────────
@@ -179,11 +222,17 @@ namespace CArmSimulator.Minigames.Module02
                 return;
             }
 
-            if (!doubleApronEquipped || fetalDosimeter != FetalDosimeterPlacement.UnderApronAbdomen)
+            if (CurrentCase.pregnantStaff && (!doubleApronEquipped || fetalDosimeter != FetalDosimeterPlacement.UnderApronAbdomen))
             {
                 RegisterFailure("SI_GESTATION_DOSIMETER_OUTSIDE",
                     "Colocó el segundo dosímetro fetal por fuera del delantal o omitió el doble blindaje.",
                     "Dra. Nova: Para personal gestante (límite 1 mSv), es obligatorio doble mandil envolvente (1.0 mm Pb eq.) y el segundo dosímetro DEBAJO del mandil a nivel abdominal.");
+                return;
+            }
+
+            if (!CurrentCase.pregnantStaff && fetalDosimeter == FetalDosimeterPlacement.OutsideApron)
+            {
+                OnInspectionEvaluated?.Invoke(false, "Dra. Nova: En este equipo no hay personal gestante: no hace falta un segundo dosímetro fetal.");
                 return;
             }
 
@@ -197,7 +246,9 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_STAGE_COMPLETE);
             CurrentStage = ShieldInspectionStage.Stage3_DrfDrapesPlacement;
             OnStageChanged?.Invoke(CurrentStage);
-            OnInspectionEvaluated?.Invoke(true, "OK: Desinfección tiroidea y blindaje gestacional verificados correctamente.");
+            OnInspectionEvaluated?.Invoke(true, CurrentCase.pregnantStaff
+                ? "OK: Collarín desinfectado y blindaje gestacional completo."
+                : "OK: Collarín desinfectado y protección ocular lista (no hay personal gestante).");
         }
 
         // ── Stage 3: Barium-Sulfate DRF Drapes ──────────────────────────────
@@ -217,10 +268,14 @@ namespace CArmSimulator.Minigames.Module02
             drfPlacedSafely = true;
             ResetFailedAttempts();
             AddScore(PTS_STAGE_COMPLETE);
-            if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
+            OnInspectionEvaluated?.Invoke(true, "OK: Manta DRF posicionada sin ocluir el ROI.");
 
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnInspectionEvaluated?.Invoke(true, "OK: Manta DRF posicionada sin ocluir el ROI. ¡Alistamiento de blindaje completado!");
+            if (caseIndex + 1 < cases.Length)
+            {
+                StartCase(caseIndex + 1);
+                return;
+            }
+            if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -229,6 +284,7 @@ namespace CArmSimulator.Minigames.Module02
             totalErrorsInRun++;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
+            // Modo tutor al tercer error (decisión del 2026-12-02)
             if (failedAttemptsCount >= 2)
             {
                 failedAttemptsCount++;
@@ -236,7 +292,7 @@ namespace CArmSimulator.Minigames.Module02
                 TriggerTutorRescue(
                     "RESCATE CLÍNICO - ESCÁNER DE BLINDAJE\n\n" +
                     "- Etapa 1: Descarta los delantales con fisuras internas y cuelga los íntegros en percha curva.\n" +
-                    "- Etapa 2: Desinfecta el collarín tiroideo, equipa doble mandil (1.0 mm Pb) y ubica el dosímetro fetal DEBAJO del mandil en el abdomen.\n" +
+                    "- Etapa 2: Desinfecta el collarín tiroideo y usa gafas plomadas. Si hay personal gestante: doble mandil (1.0 mm Pb) y dosímetro fetal DEBAJO del mandil.\n" +
                     "- Etapa 3: Coloca la manta DRF bordeando la zona quirúrgica sin tapar el hueso fracturado (ROI).");
                 return;
             }

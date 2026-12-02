@@ -444,6 +444,7 @@ Cada aceptación de los términos de uso, la política de datos y la autorizaci�
 #### Columna agregada por la migración 11
 * `simulator_attempts.practice` (0 por defecto): partida de práctica libre, jugada con la fase ya jugada. No suma puntos y no cuenta para finalizar ni para el seguimiento (sección 6).
 * `simulator_attempts.status`: `started` (en juego), `completed` (terminada) o `abandoned` (quedó sin terminar: se registra con 0 puntos y nivel `failed`). No necesita migración: la columna es texto.
+* `simulator_attempts.case_ids` (migración 24): JSON con los ids de los casos clínicos que sorteó la API para la partida, en el orden en que se juegan.
 
 #### Columnas agregadas por la migración 10
 * `video_views`: `last_position_seconds`, `max_watched_seconds` y `position_updated_at`, para retomar cada video donde quedó el estudiante (sección 5).
@@ -620,7 +621,7 @@ Otros mensajes del simulador: `ready` (Unity cargó) y `load-error`. Endpoints (
 ### Detalle de Errores de la Partida ([`server/services/simulatorErrors.js`](server/services/simulatorErrors.js))
 Además de `errorCount`, Unity envía en `phase-result` la lista `errors`: qué hizo mal el estudiante y en qué segundo de la partida. El admin la ve en la ficha del estudiante («Ver partidas», sección 10.10) al revisar un caso reportado.
 
-* **Formato:** hasta 50 elementos `{ code, message, atSeconds }`. `code` tiene hasta 40 caracteres (letras, números, `_`, `.` y `-`); `message` se recorta a 200 caracteres; `atSeconds` va de 0 a 86 400 y se redondea a una décima (si no es válido, queda vacío).
+* **Formato:** hasta 50 elementos `{ code, message, atSeconds, caseId }` (`caseId`, opcional, es el caso clínico en el que ocurrió; uno mal formado se descarta sin rechazar la partida). `code` tiene hasta 40 caracteres (letras, números, `_`, `.` y `-`); `message` se recorta a 200 caracteres; `atSeconds` va de 0 a 86 400 y se redondea a una décima (si no es válido, queda vacío).
 * **Validación:** `SimulatorView` reenvía la lista (máximo 50) en `POST /api/simulator/attempts/:id/result`. Una lista mal formada responde `400` y la partida no se registra. Se guarda en `simulator_attempts.error_detail` (migración 7).
 * **Compatibilidad:** el campo es opcional. Un build anterior solo envía `errorCount`: sus partidas se registran igual y la ficha no muestra detalle.
 * **En Unity:** `MinigameBase.RecordError(puntos, código, mensaje)` anota cada error con el segundo de la partida (`GetErrorLog()`, hasta 50) y `CArmUIController` lo agrega a `PhaseResultMessage.errors` (`ScormBridge`). Para que llegue a la plataforma hay que regenerar el build WebGL (sección 12.5).
@@ -662,6 +663,47 @@ El 70 % es el mismo `passScorePercent` de las `MinigameConfig` de Unity. "Perfec
    Las partidas **anuladas** al reabrir un minijuego (sección 10.14) no cuentan para finalizarlo, para el tope por minijuego ni para las estadísticas. Un resultado para una partida anulada responde 409.
 8. **`/api/add-points` es solo de desarrollo y pruebas:** en producción responde 404. Exige `source` válido (paso práctico de la malla) y no completado.
 9. **Comunicación WebGL segura:** el build se sirve desde el mismo origen (`client/public/webgl`), Unity publica con `targetOrigin` = su propio origen y `SimulatorView` descarta mensajes que no vengan de su iframe. No hacen falta variables `NEXT_PUBLIC_SIMULATOR_*`.
+
+### Casos Clínicos de los Minijuegos ([`server/services/simulatorCases.js`](server/services/simulatorCases.js))
+Decisión del 2026-12-02: como cada fase se juega una sola vez con puntos, compañeros de una misma promoción podían pasarse las respuestas. Ahora cada fase tiene un **banco de 6 casos** y la API **sortea 3 por partida** (también en práctica libre). En cada caso cambian los datos que deciden la respuesta (lado, contextura, espesor, posición de inicio, qué elemento está dañado, qué muestran las proyecciones); la técnica que se enseña no cambia.
+
+**Flujo:**
+1. `POST /api/simulator/attempts` sortea los casos con `crypto.randomInt`, guarda sus ids en `simulator_attempts.case_ids` (migración 24) y los devuelve en `cases`.
+2. La página de práctica se los entrega a Unity (`{ type: 'attempt-cases', attemptId, casesJson }`) cuando el build avisa `ready`, o cuando Unity los pide con `request-cases` (`ScormBridge.RequestCases`, `WebGL_NotifyHost` en el jslib).
+3. Unity no arranca la fase sin casos (`Web/CaseSession.cs`). Los HUD (`ModuleSceneHudController.ActivatePhase` y `CArmUIController.ShowSubpanel`) muestran «Preparando los casos clínicos…» hasta recibirlos.
+4. Cada minijuego lee los casos en `InitializeMinigame` con su propio tipo (`JsonUtility`) y los recorre en orden. Cada error que registra lleva el id del caso (`ErrorEntry.caseId`). La API lo guarda en el detalle de errores, y la ficha del admin muestra los `caseIds` de cada partida.
+
+**El build no trae casos.** Abierto fuera de la plataforma (`/webgl/index.html?phase=3` a mano) muestra «Abre el simulador desde el curso» y no deja jugar. Así no se pueden ver las fases siguientes por adelantado. En el editor (QA), `CaseSession` lee el mismo banco del monorepo (`ArcoC/server/config/simulatorCases/<paso>.json`) y elige 3 casos al azar.
+
+**Bancos** ([`server/config/simulatorCases/`](server/config/simulatorCases)): un JSON por paso con `stepId`, `reviewStatus` y `cases` (cada caso con `id`, `title`, `context` y sus datos). Un banco inválido detiene el arranque del servidor con el motivo. Opcionales:
+* `casesPerGame`: Protocolo Cero juega **1** caso por partida. Su fase es reconocer el arco y su orientación en la escena 3D, y repetirla tres veces no aporta; el caso decide el contexto y si el arco llega con el tubo arriba o ya bien orientado (invertirlo en ese caso es un error).
+* `group`: Comando Isocentro sortea **uno por grupo, en orden**: 1) centrado con traslación, 2) despeje con angulación, 3) oblicua con rotación orbital. Cada posición de la partida es un tipo de maniobra con su animación 3D.
+
+| Fase | Qué cambia entre casos |
+| :--- | :--- |
+| m1_s1 Protocolo Cero | Contexto; arco con el tubo arriba o ya correcto |
+| m1_s2 Maestro del Haz | Anatomía (hombro, fémur, pelvis) y paciente (adulto, obeso, pediátrico, delgado): rangos de kVp y mA |
+| m1_s3 Comando Isocentro | Dirección y magnitud de la orden (5 cm cefálico u 8 cm caudal; 15° cefálico o 20° caudal; oblicua de 30° o 45°) |
+| m2_s1 Centinela Dosimétrico | Tasa medida, distancia de referencia y límite: el ayudante va a la distancia mínima por 1/d² (±0,3 m; más lejos ya no asiste) |
+| m2_s2 Escáner de Blindaje | Qué delantales están fisurados (etiquetas neutras, ya no delatan) y si hay personal gestante |
+| m2_s3 Zona Segura 5-P | AP o lateral; tubo que llega arriba o abajo |
+| m3_s1 Arquitecto del Haz | Receptor (II o FPD) según la imagen; desviación de altura al rotar (0 si es isocéntrico) |
+| m3_s2 Maestro de Consola | Marca; mini arco o estándar (SSD 20 o 30 cm); metal retirable o implante fijado; pediátrico o pieza gruesa (rejilla) |
+| m3_s3 Navegador 8-DOF | Eje a liberar (color del freno); lado de las manos (dirección de la angulación); orden exacta según la desviación |
+| m4_s1 Estación Cadera | Lado operado (dónde va el equipo); distancia punta-ápex (aceptar si < 25 mm o reposicionar) |
+| m4_s2 Ortogonalidad y Láser | IMC del paciente de cadera; desviación condilar inicial; desplazamiento oculto o no en la lateral |
+| m4_s3 Mortaja y Barrido 3D | Hallazgo de los cortes MPR: tornillo en la subastragalina, en la tibioastragalina o en ninguna |
+| m5_s1 Hombro y Codo | Inclinación de la glena (ángulo de Grashey); tornillo calcar intraarticular o no; codo que flexiona o no |
+| m5_s2 Muñeca y Mini C-Arm | Tornillo en la DRUJ, hacia el EPL, ambos o ninguno; pinzas disponibles (solo una mide más de 15 cm) |
+| m5_s3 Desafío Espinal 3D | Posición inicial de la vértebra; nivel cervicotorácico o lumbar (tracción de hombros); perforación medial, lateral o ninguna |
+
+**Puntaje:** en los minijuegos que antes eran un solo procedimiento (módulos 3 a 5), cada paso vale 10 y la partida recorre 3 casos: 90 + 10 sin errores = 100, como antes. Su tiempo límite pasó de 300 a 480 s (`MinigameConfig` y `Modules2To5SceneBuilder`). Los del módulo 2 y los de Maestro del Haz e Isocentro ya tenían 3 casos y conservan su puntaje.
+
+**Revisión clínica pendiente:** los 90 casos los redactó Claude a partir del contenido del curso y criterios habituales (AO, distancia punta-ápex de Baumgaertner, Grashey, Judet, Shuler 2013, Vosbikian 2014, Lee 2012). Todos los bancos dicen `"reviewStatus": "pendiente_revision_clinica"` y la prueba unitaria lo exige hasta que un clínico los revise. Al aprobarlos se cambia el estado y la prueba.
+
+**Pruebas:**
+* [`tests/unit/casos-clinicos.test.js`](tests/unit/casos-clinicos.test.js) valida el formato de los bancos y el sorteo (distintos, 1 en Protocolo Cero, uno por grupo en Isocentro, sin casos que nunca salgan). También comprueba que la respuesta **cambie entre casos** (si todos tuvieran la misma, copiar volvería a funcionar), que cada valor se alcance con los controles del minijuego y que ninguna etiqueta delate la respuesta.
+* La suite 19 verifica que la API sortea y guarda los casos, que la práctica libre también los recibe y que la página se los entrega al simulador.
 
 ### Catálogo del Simulador ([`server/config/simulatorCatalog.js`](server/config/simulatorCatalog.js))
 Cada uno de los 15 minijuegos de la malla tiene su entrada `{ scene, phase, minSeconds, minigameId, title, ready }`. Cada módulo es una escena del build con nombre estándar **`ModuloNN`** (`Assets/Scenes/Modulo01.unity`, `Modulo02`…) y sus tres minijuegos son las fases 1–3 de esa escena; la suite 26 lo verifica.
@@ -1708,10 +1750,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **236 pruebas E2E automatizadas** organizadas en **59 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **237 pruebas E2E automatizadas** organizadas en **59 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 59 suites E2E (236 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 59 suites E2E (237 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1784,7 +1826,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (236 Tests / 59 Suites)
+### Matriz de Cobertura de Pruebas (237 Tests / 59 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 

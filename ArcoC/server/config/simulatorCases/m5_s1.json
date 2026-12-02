@@ -1,0 +1,62 @@
+{
+  "stepId": "m5_s1",
+  "minigameId": "M05_MG1_ShoulderElbowViews",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "glenoidTiltDeg: inclinación de la glena del paciente; la Grashey se logra angulando el arco igual (±5°, dentro de 30°-45°). calcarBreach + rotationFinding: lo que revela la rotación dinámica. elbowCanFlex: si no, se retira la mesa auxiliar y se rota el arco.",
+  "cases": [
+    {
+      "id": "m5s1_c1",
+      "title": "Fractura de húmero proximal (Neer 3 partes) y codo sin lesión",
+      "context": "Mujer de 71 años en silla de playa, placa bloqueada. Escápula muy protraída: la glena queda inclinada 42° respecto de la camilla. Después, control lateral de codo del mismo lado, sin lesiones.",
+      "glenoidTiltDeg": 42,
+      "calcarBreach": true,
+      "rotationFinding": "En rotación externa, la punta del tornillo calcar inferomedial asoma dentro de la interlínea glenohumeral.",
+      "elbowCanFlex": true
+    },
+    {
+      "id": "m5s1_c2",
+      "title": "Fractura de húmero proximal (Neer 2 partes) y codo con fijador",
+      "context": "Hombre de 58 años en silla de playa, placa bloqueada. La glena queda inclinada 33° respecto de la camilla. Lleva un fijador externo en el codo por una fractura asociada: el codo no puede flexionarse.",
+      "glenoidTiltDeg": 33,
+      "calcarBreach": false,
+      "rotationFinding": "En toda la rotación, la punta del tornillo calcar queda subcondral, sin entrar en la articulación.",
+      "elbowCanFlex": false
+    },
+    {
+      "id": "m5s1_c3",
+      "title": "Fractura-luxación de húmero proximal y codo sin lesión",
+      "context": "Mujer de 64 años en silla de playa, placa bloqueada. La glena queda inclinada 38° respecto de la camilla. Control lateral de codo del mismo lado, sin lesiones.",
+      "glenoidTiltDeg": 38,
+      "calcarBreach": false,
+      "rotationFinding": "En rotación interna y externa, los tornillos calcar quedan 3 mm por debajo del cartílago.",
+      "elbowCanFlex": true
+    },
+    {
+      "id": "m5s1_c4",
+      "title": "Fractura de húmero proximal (Neer 4 partes) y codo luxado reducido",
+      "context": "Hombre de 47 años en silla de playa, placa bloqueada. La glena queda inclinada 31° respecto de la camilla. El codo se redujo de una luxación inestable y se mantiene en extensión: no se puede flexionar.",
+      "glenoidTiltDeg": 31,
+      "calcarBreach": true,
+      "rotationFinding": "En rotación interna, un tornillo calcar perfora el cartílago de la cabeza humeral hacia la glena.",
+      "elbowCanFlex": false
+    },
+    {
+      "id": "m5s1_c5",
+      "title": "Fractura de húmero proximal (Neer 3 partes) y codo sin lesión",
+      "context": "Mujer de 80 años con cifosis, en silla de playa, placa bloqueada. La glena queda inclinada 44° respecto de la camilla. Control lateral de codo del mismo lado, sin lesiones.",
+      "glenoidTiltDeg": 44,
+      "calcarBreach": true,
+      "rotationFinding": "En rotación externa máxima, la punta del tornillo calcar aparece dentro de la articulación glenohumeral.",
+      "elbowCanFlex": true
+    },
+    {
+      "id": "m5s1_c6",
+      "title": "Fractura de troquíter y codo con férula",
+      "context": "Hombre de 39 años en silla de playa, tornillos en el troquíter y placa. La glena queda inclinada 36° respecto de la camilla. El codo lleva una osteosíntesis reciente de olécranon que no debe flexionarse.",
+      "glenoidTiltDeg": 36,
+      "calcarBreach": false,
+      "rotationFinding": "En toda la rotación, ningún tornillo alcanza la superficie articular.",
+      "elbowCanFlex": false
+    }
+  ]
+}

@@ -74,7 +74,7 @@ Desde la neurociencia cognitiva, los videojuegos formativos bien calibrados supe
 
 ### 4.4. Aprendizaje basado en el error e inoculación al estrés (*Modo Tutor*)
 * En la práctica real de quirófano, cometer un error implica irradiar al paciente, sobrecalentar el tubo o chocar con el campo estéril. En **C-Arm Master**, el error ocurre en un entorno seguro, medido en tiempo real y convertido en memoria procedimental.
-* Mediante el **Modo Tutor** integrado en el simulador (`MinigameBase`), cuando un usuario acumula fallos consecutivos, el reloj se congela y se despliega una **asistencia clínica obligatoria de 15 segundos** explicando exactamente la física o anatomía del error, impidiendo avanzar por azar.
+* Mediante el **Modo Tutor** integrado en el simulador (`MinigameBase`), cuando un usuario acumula 3 fallos consecutivos en un mismo caso, el reloj se congela y se despliega una **asistencia clínica obligatoria de 15 segundos** explicando exactamente la física o anatomía del error, impidiendo avanzar por azar.
 
 ### 4.5. Fundamento científico de nuestra ruta WebGL → Examen → VR (Modelo CAMIL y Principio de Pre-Entrenamiento)
 Uno de los mayores aciertos instruccionales del proyecto —y un argumento decisivo frente a soluciones que ofrecen *solo teoría* o *solo VR directa*— se sustenta en el **Principio de Pre-Entrenamiento** (*Richard E. Mayer*) y en el **Modelo Cognitivo y Afectivo del Aprendizaje Inmersivo (CAMIL)** desarrollado por **Guido Makransky** y colaboradores (con validaciones continuas en educación médica entre **2022 y 2025**):

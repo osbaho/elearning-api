@@ -239,7 +239,7 @@ Locución exacta:
 * **Mecánica en Unity:**
   1. En cada escenario, un indicador muestra el modo de disparo actual (continuo vs. pulsos cortos), la distancia del equipo en pasos/metros y el acumulado en cristalino frente al umbral ICRP 118 (20 mSv/año).
   2. El jugador debe intervenir en vivo antes de que la barra llegue al rojo: cambiar de pedal continuo a ráfagas pulsadas (**Tiempo**), activar el retroceso de los ayudantes a 2 metros aplicando la ley $1/d^2$ (**Distancia**), y confirmar la transición de lectura pasiva mensual a biofeedback activo.
-  3. **Modo Tutor:** Tras 2 errores en un mismo caso, Dra. Nova bloquea el pedal y explica paso a paso la ley $1/d^2$ y el umbral de 20 mSv/año para cristalino.
+  3. **Modo Tutor:** Al tercer error en un mismo caso (regla de todos los minijuegos), Dra. Nova bloquea el pedal y explica paso a paso la ley $1/d^2$ y el umbral de 20 mSv/año para cristalino.
 * **Códigos de error (`RecordError`):**
   * `DS_CONTINUOUS_EXPOSURE`: Mantuvo fluoroscopia continua disparando la dosis acumulada.
   * `DS_TOO_CLOSE`: No aplicó la retirada de distancia ($1/d^2$) cuando el semáforo pasó a ámbar/rojo.

@@ -1,0 +1,50 @@
+{
+  "stepId": "m4_s3",
+  "minigameId": "M04_MG3_AnkleMortise3D",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "mprFinding: lo que muestran los cortes MPR del barrido 3D. invadedJoint: articulación invadida por un tornillo (subastragalina, tibioastragalina) o ninguna (se aprueba y se cierra).",
+  "cases": [
+    {
+      "id": "m4s3_c1",
+      "title": "Fractura intraarticular de calcáneo (Sanders II)",
+      "context": "Hombre de 42 años, caída de altura. Osteosíntesis con placa por abordaje de seno del tarso.",
+      "mprFinding": "En el corte coronal, la punta de un tornillo de la placa atraviesa la carilla articular posterior del calcáneo.",
+      "invadedJoint": "subastragalina"
+    },
+    {
+      "id": "m4s3_c2",
+      "title": "Fractura de pilón tibial AO 43-C",
+      "context": "Mujer de 37 años, accidente de esquí. Placa anterolateral de tibia distal.",
+      "mprFinding": "En el corte sagital, un tornillo distal sobresale 2 mm de la superficie articular de la tibia, dentro de la articulación con el astrágalo.",
+      "invadedJoint": "tibioastragalina"
+    },
+    {
+      "id": "m4s3_c3",
+      "title": "Fractura bimaleolar con lesión sindesmótica AO 44-B",
+      "context": "Hombre de 29 años, torsión jugando fútbol. Placa peroné, tornillo maleolar medial y tornillo sindesmótico.",
+      "mprFinding": "Todos los tornillos quedan fuera de las superficies articulares; el tornillo sindesmótico pasa 2 cm por encima de la articulación.",
+      "invadedJoint": "ninguna"
+    },
+    {
+      "id": "m4s3_c4",
+      "title": "Fractura intraarticular de calcáneo (Sanders III)",
+      "context": "Mujer de 55 años, caída de escalera. Placa calcánea por abordaje de seno del tarso.",
+      "mprFinding": "En el axial, un tornillo queda en el seno del tarso sin tocar carillas; en el coronal, la punta de otro tornillo entra en la carilla posterior.",
+      "invadedJoint": "subastragalina"
+    },
+    {
+      "id": "m4s3_c5",
+      "title": "Fractura de pilón tibial AO 43-B",
+      "context": "Hombre de 48 años, caída de altura. Placa anterolateral bloqueada.",
+      "mprFinding": "Los tornillos distales quedan subcondrales, 3 mm por encima de la superficie articular de la tibia, en los cortes sagital y coronal.",
+      "invadedJoint": "ninguna"
+    },
+    {
+      "id": "m4s3_c6",
+      "title": "Fractura de maléolo medial AO 44-A",
+      "context": "Mujer de 61 años, torsión en la calle. Dos tornillos canulados en el maléolo medial.",
+      "mprFinding": "En el corte coronal, la punta de un tornillo maleolar entra en el espacio articular entre la tibia y el astrágalo.",
+      "invadedJoint": "tibioastragalina"
+    }
+  ]
+}
