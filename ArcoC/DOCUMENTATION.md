@@ -77,7 +77,7 @@ graph TB
 
 ```text
 ArcoC/
-├── server.js                      # Punto de entrada del backend, Socket.IO y monitor
+├── server.js                      # Punto de entrada del backend: middleware, rutas, arranque y cierre
 ├── package.json                   # Dependencias raíz y workspaces
 ├── docker-compose.yml             # Contenedores para probar en local (http://localhost:3000)
 ├── docker-compose.prod.yml        # Producción en un solo servidor: Caddy (HTTPS), PostgreSQL, backend y frontend (§12.8)
@@ -775,7 +775,7 @@ sequenceDiagram
 
 ## 8. Sistema de Proctoring Biométrico (WebRTC + WebSockets)
 
-La supervisión remota en tiempo real se orquesta entre [`useProctoring.js`](client/src/hooks/useProctoring.js) y el monitor de latidos en [`server.js`](server.js).
+La supervisión remota en tiempo real se orquesta entre [`useProctoring.js`](client/src/hooks/useProctoring.js) y el monitor de latidos en [`server/services/proctoringSocket.js`](server/services/proctoringSocket.js), que `server.js` conecta con `attachProctoringSocket` (antes vivía en `server.js`; `PLAN_DE_MEJORAS.md` A2).
 
 ### Arquitectura de Supervisión
 1. **Onboarding:** En `/onboarding`, el alumno captura su rostro. face-api genera un descriptor facial (Float32Array de 128 elementos) que se almacena cifrado en base de datos.
@@ -796,6 +796,7 @@ La supervisión remota en tiempo real se orquesta entre [`useProctoring.js`](cli
    * **Límite que queda:** quien suplante al estudiante tendría que fabricar un vector parecido al suyo (por ejemplo, a partir de una foto suya) con un cliente modificado. Ya no basta con declarar «coincide».
 5. **Heartbeat WebSocket:** Con el primer latido real (cámara y modelos ya listos) el cliente emite `'start_exam'`, que abre la sesión de supervisión en el servidor; después envía `'proctoring_heartbeat'` cada 3 segundos con `{ faceDetected, descriptor }`: el vector de 128 valores del cuadro actual, o `null` sin rostro. Tras una reconexión del socket se reabre la sesión.
 6. **Fin de la supervisión:** al enviar el examen o salir de la página, el cliente emite `'end_exam'`; sin ello, el monitor interpretaría el fin de los latidos como pérdida de señal.
+7. **Monitor en vivo** (`createProctoringMonitor`, ciclo cada 10 s): avisa con `proctoring_warning` pasados 15 s sin latido (una vez; se rearma cuando vuelve la señal), suspende pasados 30 s, y suspende tras 3 ciclos seguidos sin rostro o con otra identidad. La suspensión cierra el intento en la base y solo después emite `exam_suspended`. Corrección del 2026-12-01: sin latidos, el último estado seguía «válido» y rearmaba el aviso en cada ciclo, así que se enviaba dos veces entre los 15 y los 30 s. Lo prueba `tests/unit/supervision-socket.test.js` con reloj y socket simulados, junto con la autenticación del socket (token y sesión vigente).
 
 ### Librería de Reconocimiento Facial y Modelos
 * **Librería:** [`@vladmandic/face-api`](https://github.com/vladmandic/face-api) **1.7.15** (MIT). Es un fork de `face-api.js` y sustituyó a `face-api.js` 0.22.2, sin mantenimiento desde 2020 y basada en TensorFlow.js 1.7. Trae TensorFlow.js 4.22 empaquetado y no tiene dependencias en tiempo de ejecución. Su repositorio está **archivado desde febrero de 2025** y 1.7.15 es la versión final. No hay un fork compatible con mantenimiento activo: el sucesor del mismo autor, `@vladmandic/human`, usa otros modelos y sus descriptores no son compatibles con los ya guardados.
@@ -1348,7 +1349,7 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 La solución se despliega en contenedores Docker, en **un solo servidor** (§12.8).
 
 > **El backend debe correr en una sola instancia (auditoría 2026-11-30, A-01).** Tres piezas viven en la memoria del proceso:
-> * el monitor de supervisión del examen (`activeExams` en `server.js`), que asocia cada socket con su estudiante y suspende el examen si se pierden los latidos;
+> * el monitor de supervisión del examen (`activeExams` en `server/services/proctoringSocket.js`), que asocia cada socket con su estudiante y suspende el examen si se pierden los latidos;
 > * los límites de solicitudes (`express-rate-limit` con su almacén en memoria);
 > * la caché de sesiones de los medios (`/internal/media-access`).
 >
@@ -1665,7 +1666,7 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
 El proyecto cuenta con un conjunto integral de **212 pruebas E2E automatizadas** organizadas en **55 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
