@@ -11,6 +11,10 @@ import { retryEmail } from '../services/mailer.js';
 import { accessStateFor, getStudentAccess } from '../services/access.js';
 import { parseStudentsCsv, STUDENTS_CSV_TEMPLATE, idNumberError, formulaTextError } from '../utils/csv.js';
 import { getLaunchReadiness } from '../services/launchReadiness.js';
+import { parseInput } from '../validation/index.js';
+import {
+  newStudentSchema, cleanText as cleanTextSchema, isValidIsoDate, ID_TYPES, DEFAULT_COHORT,
+} from '../validation/schemas.js';
 
 /**
  * Gestión del administrador: promociones, matrícula (individual y por CSV), edición, estado de
@@ -20,19 +24,11 @@ const router = express.Router();
 router.use(authenticateToken, requireAdmin);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const ID_TYPES = ['CC', 'CE', 'Pasaporte'];
 const MAX_IMPORT_ROWS = 500;
-const DEFAULT_COHORT = 'Promoción 1';
 
+/** Misma limpieza de texto que los esquemas (server/validation/schemas.js). */
 function cleanText(value, max = 200) {
-  return typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, max) : '';
-}
-
-export function isValidIsoDate(value) {
-  if (typeof value !== 'string' || !DATE_RE.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return cleanTextSchema(max).parse(value);
 }
 
 /** '' o null → null; fecha válida → la fecha; otra cosa → undefined (inválida). */
@@ -236,7 +232,6 @@ router.patch('/cohorts/:id', async (req, res) => {
 
 // ─── Estudiantes ─────────────────────────────────────────────────────────────
 
-/** Valida los datos de un estudiante nuevo. Devuelve { data } o { error }. */
 /**
  * Campos que van al CSV de auditoría y a las actas: sin fórmulas de hoja de cálculo y con un
  * número de documento bien formado (auditoría 2026-11-30, S-03). Devuelve el error o null.
@@ -248,24 +243,12 @@ function exportedFieldsError({ name, idNumber, institution, cohort }) {
     || formulaTextError(cohort, 'La promoción');
 }
 
+/** Valida los datos de un estudiante nuevo (matrícula individual y CSV). Devuelve { data } o { error }. */
 function validateNewStudent(input) {
-  const name = cleanText(input.name, 120);
-  const email = cleanText(input.email, 254).toLowerCase();
-  if (!name) return { error: 'El nombre completo del estudiante es requerido.' };
-  if (!email || !EMAIL_RE.test(email)) return { error: 'Un correo electrónico válido es requerido.' };
-  const idType = cleanText(input.idType, 20) || 'CC';
-  if (!ID_TYPES.includes(idType)) return { error: `Tipo de documento inválido (${ID_TYPES.join(', ')}).` };
-  const startDate = optionalDate(input.startDate);
-  if (startDate === undefined) return { error: 'La fecha de inicio individual no es válida (AAAA-MM-DD).' };
-  const data = {
-    name, email, idType, startDate,
-    idNumber: cleanText(input.idNumber, 40) || null,
-    institution: cleanText(input.institution, 160) || null,
-    cohort: cleanText(input.cohort, 80) || DEFAULT_COHORT,
-  };
-  const fieldError = exportedFieldsError(data);
-  if (fieldError) return { error: fieldError };
-  return { data };
+  const parsed = parseInput(newStudentSchema, input);
+  if (parsed.error) return parsed;
+  const fieldError = exportedFieldsError(parsed.data);
+  return fieldError ? { error: fieldError } : parsed;
 }
 
 // POST /api/admin/students — matrícula individual. La cuenta queda pendiente de activación y

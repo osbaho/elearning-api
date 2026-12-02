@@ -16,6 +16,8 @@ import {
   TOKEN_PURPOSES, TOKEN_ERROR_MESSAGES, issueToken, findToken, consumeToken
 } from '../services/authTokens.js';
 import { EXAM_MODALITIES, videoCallStatus } from '../services/videoCallExam.js';
+import { parseInput } from '../validation/index.js';
+import { loginSchema, forgotPasswordSchema } from '../validation/schemas.js';
 import { latestPractical, practicalStatus, PRACTICAL_HOURS } from '../services/practicalAssessment.js';
 import { sendWelcomeInductionEmail, sendPasswordResetEmail } from '../services/emailService.js';
 import {
@@ -146,12 +148,9 @@ async function buildStudentDto(student) {
 // POST /api/login
 router.post('/login', loginLimiter, async (req, res) => {
   try {
-    const { email, password } = req.body;
-    if (!email || !password || typeof email !== 'string' || typeof password !== 'string') {
-      return res.status(400).json({ error: 'Correo electrónico y contraseña son requeridos y deben ser cadenas de texto' });
-    }
-
-    const normalizedEmail = email.toLowerCase().trim();
+    const input = parseInput(loginSchema, req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const { email: normalizedEmail, password } = input.data;
     const student = await get(
       `SELECT ${STUDENT_DTO_COLUMNS}, password, is_active, password_set_at, token_version FROM students WHERE LOWER(email) = ?`,
       [normalizedEmail]
@@ -402,8 +401,9 @@ router.post('/auth/reset-password', accountRecoveryLimiter, async (req, res) => 
 router.post('/auth/forgot-password', accountRecoveryLimiter, async (req, res) => {
   const generic = { success: true, message: 'Si el correo está registrado, te enviamos un enlace para crear tu contraseña. Revisa tu bandeja de entrada y el correo no deseado.' };
   try {
-    const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase().trim() : '';
-    if (!email || email.length > 254) return res.status(400).json({ error: 'Escribe tu correo electrónico.' });
+    const input = parseInput(forgotPasswordSchema, req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const { email } = input.data;
 
     const student = await get(
       `SELECT id, name, email, cohort, start_date, role, is_active, password_set_at FROM students WHERE LOWER(email) = ?`,
