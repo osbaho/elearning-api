@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test.describe('Simulator & Reserve Points Chaos Testing', () => {
 
@@ -19,7 +20,7 @@ test.describe('Simulator & Reserve Points Chaos Testing', () => {
     ];
 
     for (const payload of invalidPointsPayloads) {
-      const res = await page.request.post('http://localhost:5000/api/add-points', {
+      const res = await page.request.post(`${API_ORIGIN}/api/add-points`, {
         data: payload
       });
       expect(res.status()).toBe(400);
@@ -45,7 +46,7 @@ test.describe('Simulator & Reserve Points Chaos Testing', () => {
     ];
 
     for (const source of maliciousSources) {
-      const res = await page.request.post('http://localhost:5000/api/add-points', {
+      const res = await page.request.post(`${API_ORIGIN}/api/add-points`, {
         data: { points: 25, source }
       });
       expect(res.status()).toBe(400);
@@ -62,7 +63,7 @@ test.describe('Simulator & Reserve Points Chaos Testing', () => {
     await completeStep(page.request, 'm1_s1');
 
     // 2. Intentar ganar puntos reportando source: 'm1_s1'
-    const res = await page.request.post('http://localhost:5000/api/add-points', {
+    const res = await page.request.post(`${API_ORIGIN}/api/add-points`, {
       data: { points: 50, source: 'm1_s1' }
     });
     expect(res.status()).toBe(400);
@@ -80,7 +81,7 @@ test.describe('Simulator & Reserve Points Chaos Testing', () => {
     await performLogin(page, 'student@test.com', 'student123', false);
 
     // 1. Intentar sumar 50 puntos (480 + 50 = 530 > 500). Debe acotar exactamente a 500
-    const clampRes = await page.request.post('http://localhost:5000/api/add-points', {
+    const clampRes = await page.request.post(`${API_ORIGIN}/api/add-points`, {
       data: { points: 50, source: 'm2_s1' }
     });
     expect(clampRes.status()).toBe(200);
@@ -88,7 +89,7 @@ test.describe('Simulator & Reserve Points Chaos Testing', () => {
     expect(clampJson.reservePoints).toBe(500);
 
     // 2. Intentar sumar más puntos una vez en el techo de 500
-    const overRes = await page.request.post('http://localhost:5000/api/add-points', {
+    const overRes = await page.request.post(`${API_ORIGIN}/api/add-points`, {
       data: { points: 10, source: 'm3_s1' }
     });
     expect(overRes.status()).toBe(400);
@@ -98,7 +99,7 @@ test.describe('Simulator & Reserve Points Chaos Testing', () => {
 
   test('SimulatorView drops postMessage events that do not come from its own simulator iframe', async ({ page }) => {
     await performLogin(page, 'student@test.com', 'student123', true);
-    await page.request.post('http://localhost:5000/api/progress/m1_v1');
+    await page.request.post(`${API_ORIGIN}/api/progress/m1_v1`);
     await page.route('**/webgl/**', route => route.abort());
     await page.goto('/course/practice/m1_s1');
 

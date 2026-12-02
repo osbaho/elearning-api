@@ -3,8 +3,9 @@ import { performLogin, resetStudentState, sessionTokenFrom } from '../helpers/lo
 import { completeStep } from '../helpers/simulatorHelper.js';
 import { EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, MAX_EXAM_ATTEMPTS, WILDCARD_COST, EXAM_TIME_LIMIT_MINUTES } from '../../server/config/examRules.js';
 import { TOTAL_COURSE_STEPS } from '../../server/config/curriculum.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
-const API = 'http://localhost:5000/api';
+const API = `${API_ORIGIN}/api`;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
 /** El tour de bienvenida (driver.js) cubre la página: estas pruebas lo dan por visto. */
@@ -28,7 +29,7 @@ test.describe('Bases de la plataforma: esquema versionado, paridad PostgreSQL y 
 
   test('El healthcheck informa el motor de base de datos y la versión de esquema aplicada', async ({ request }) => {
     // El detalle está en /health (fuera de /api, no lo publica Caddy); /api/health es mínimo
-    const res = await request.get('http://localhost:5000/health');
+    const res = await request.get(`${API_ORIGIN}/health`);
     expect(res.status()).toBe(200);
     const body = await res.json();
     expect(['sqlite', 'postgresql']).toContain(body.database);

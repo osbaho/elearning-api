@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { performLogin, sessionTokenFrom } from '../helpers/loginHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 
@@ -12,7 +13,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
 
     // Las promociones son entidades: «Promoción 2» debe existir para elegirla en el formulario
     // (en una base nueva no existe; si ya existe, la API responde 409 y no pasa nada)
-    const ensureCohort = await page.request.post('http://localhost:5000/api/admin/cohorts', { data: { name: 'Promoción 2' } });
+    const ensureCohort = await page.request.post(`${API_ORIGIN}/api/admin/cohorts`, { data: { name: 'Promoción 2' } });
     expect([201, 409]).toContain(ensureCohort.status());
     await page.reload();
 
@@ -66,7 +67,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     await expect(page.locator(`tr[data-student-email="${uniqueEmail2}"]`)).not.toBeVisible();
 
     // 6. Verificar auditoría de correos automáticos despachados en email_logs
-    const emailLogsRes = await request.get('http://localhost:5000/api/admin/email-logs', {
+    const emailLogsRes = await request.get(`${API_ORIGIN}/api/admin/email-logs`, {
       headers: {
         Cookie: (await page.context().cookies()).map(c => `${c.name}=${c.value}`).join('; ')
       }
@@ -151,12 +152,12 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     const certifiedEmail = `certified.student_${Date.now()}@ies.edu.co`;
 
     // Registrar estudiante vía API admin
-    const loginAdminRes = await request.post('http://localhost:5000/api/login', {
+    const loginAdminRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const adminToken = sessionTokenFrom(loginAdminRes);
 
-    await request.post('http://localhost:5000/api/admin/students', {
+    await request.post(`${API_ORIGIN}/api/admin/students`, {
       headers: { Authorization: `Bearer ${adminToken}` },
       data: {
         name: 'Dra. Andrea Morales',
@@ -169,7 +170,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     });
 
     // Completar biometría (onboarding), 25 módulos curriculares y examen aprobado al 96%
-    await page.request.post('http://localhost:5000/api/test-reset', {
+    await page.request.post(`${API_ORIGIN}/api/test-reset`, {
       headers: {
         'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local'
       },
@@ -221,13 +222,13 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
 
   test('Audit CSV Export contains complete cohort, curriculum, score, proctoring and certification fields', async ({ request }) => {
     // 1. Obtener token de admin
-    const loginAdminRes = await request.post('http://localhost:5000/api/login', {
+    const loginAdminRes = await request.post(`${API_ORIGIN}/api/login`, {
       data: { email: 'admin@admin.com', password: ADMIN_PASSWORD }
     });
     const adminToken = sessionTokenFrom(loginAdminRes);
 
     // 2. Descargar CSV de auditoría
-    const csvRes = await request.get('http://localhost:5000/api/admin/export-audit?cohort=all', {
+    const csvRes = await request.get(`${API_ORIGIN}/api/admin/export-audit?cohort=all`, {
       headers: { Authorization: `Bearer ${adminToken}` }
     });
 

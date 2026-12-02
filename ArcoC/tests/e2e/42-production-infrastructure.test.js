@@ -101,6 +101,11 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
     // (PLAN_DE_MEJORAS.md U7). Sin hash en los nombres, immutable dejaría a los estudiantes con un build viejo.
     expect(caddy).toMatch(/@webglBuild path \/webgl\/Build\/\*\s+header @webglBuild Cache-Control "private, max-age=31536000, immutable"/);
     expect(caddy).toMatch(/@revalidate not path \/webgl\/Build\/\*\s+header @revalidate Cache-Control "private, max-age=0, must-revalidate"/);
+    // Build precomprimido con Brotli: Content-Encoding br y el tipo real (application/wasm permite la
+    // compilación en streaming); sin ellos el navegador descargaría el .unityweb como binario opaco
+    expect(caddy).toMatch(/@webglBrotli path \/webgl\/Build\/\*\.unityweb\s+header @webglBrotli Content-Encoding br/);
+    expect(caddy).toMatch(/@webglWasm path \/webgl\/Build\/\*\.wasm\.unityweb\s+header @webglWasm Content-Type application\/wasm/);
+    expect(caddy).toMatch(/@webglJs path \/webgl\/Build\/\*\.js\.unityweb\s+header @webglJs Content-Type application\/javascript/);
     expect(read('../Simulador_ArcoEnC_M01/ProjectSettings/ProjectSettings.asset')).toMatch(/^\s+webGLNameFilesAsHashes: 1$/m);
     // Los videos publicados del curso están bajo /videos/moduloN (los sirve Caddy); el resto es el placeholder
     const videoSources = [...read('client/src/lib/courseConfig.js').matchAll(/videoSrc: [^,]*?'(\/videos\/[^']+)'/g)].map((m) => m[1]);

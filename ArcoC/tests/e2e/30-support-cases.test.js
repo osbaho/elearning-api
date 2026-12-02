@@ -4,6 +4,7 @@ import { performLogin } from '../helpers/loginHelper.js';
 import {
   MAX_OPEN_CASES_PER_STUDENT, validateNewCase, validateResolution,
 } from '../../server/services/supportCases.js';
+import { WEB_ORIGIN } from '../helpers/urls.js';
 
 /** Estudiante nuevo (sin casos) con sesión propia. */
 async function studentApi(email, password) {
@@ -44,7 +45,7 @@ test.describe('Reportar un problema (casos del estudiante)', () => {
     const admin = await adminSession();
     try {
       const created = await student.ctx.post(`${API}/support-cases`, {
-        data: { category: 'minigame', stepId: 'm1_s1', description: DESCRIPTION, context: { url: 'http://localhost:3000/course/practice/m1_s1' } },
+        data: { category: 'minigame', stepId: 'm1_s1', description: DESCRIPTION, context: { url: `${WEB_ORIGIN}/course/practice/m1_s1` } },
       });
       expect(created.status()).toBe(201);
       const { case: item } = await created.json();

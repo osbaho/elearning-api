@@ -1,3 +1,4 @@
+import { API_ORIGIN } from './urls.js';
 /**
  * Inicia sesión por el formulario. El recorrido guiado de bienvenida del curso queda marcado como visto
  * (su capa bloquea los clics); las pruebas que lo revisan pasan { showTour: true }.
@@ -10,7 +11,7 @@ export async function performLogin(page, email = 'student@test.com', password = 
   }
   if (reset) {
     try {
-      await page.request.post('http://localhost:5000/api/test-reset', {
+      await page.request.post(`${API_ORIGIN}/api/test-reset`, {
         data: { email, password },
         headers: {
           'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local'
@@ -41,7 +42,7 @@ export async function resetStudentState(request, options = {}) {
     pass_exam
   } = options;
 
-  const res = await request.post('http://localhost:5000/api/test-reset', {
+  const res = await request.post(`${API_ORIGIN}/api/test-reset`, {
     data: {
       email,
       password,

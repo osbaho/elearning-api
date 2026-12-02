@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url';
 import { API, ADMIN_PASSWORD, uniqueSuffix } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
 import { WORKER_STALL_MS, frameRoute } from '../../client/src/lib/proctoringFrames.js';
+import { WEB_ORIGIN } from '../helpers/urls.js';
 
 const CLIENT_SRC = fileURLToPath(new URL('../../client/src/', import.meta.url));
 const SECRET = { 'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local' };
@@ -71,7 +72,7 @@ test.describe('Fase 6: correcciones del perfil del estudiante', () => {
     test.setTimeout(60000);
     const suffix = uniqueSuffix();
     for (const [email, password, isAdmin] of [[`fase6_movil_${suffix}@test.com`, 'Fase6Movil!', false], ['admin@admin.com', ADMIN_PASSWORD, true]]) {
-      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: 'http://localhost:3000' });
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: `${WEB_ORIGIN}` });
       const page = await context.newPage();
       try {
         await performLogin(page, email, password, !isAdmin);

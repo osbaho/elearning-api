@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { io } from 'socket.io-client';
 import { performLogin } from '../helpers/loginHelper.js';
 import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test.describe('Auth, Session & Payload Chaos Testing', () => {
 
@@ -14,7 +15,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     ];
 
     for (const payload of maliciousPayloads) {
-      const res = await request.post('http://localhost:5000/api/login', { data: payload });
+      const res = await request.post(`${API_ORIGIN}/api/login`, { data: payload });
       expect(res.status()).toBe(401);
       const json = await res.json();
       expect(json.error).toContain('Credenciales inválidas');
@@ -33,7 +34,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     ];
 
     for (const payload of typeViolationPayloads) {
-      const res = await request.post('http://localhost:5000/api/login', { data: payload });
+      const res = await request.post(`${API_ORIGIN}/api/login`, { data: payload });
       expect(res.status()).toBe(400);
       const json = await res.json();
       expect(json.error).toBeDefined();
@@ -41,7 +42,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
   });
 
   test('Non-existent email executes anti-timing comparison and returns 401', async ({ request }) => {
-    const res = await request.post('http://localhost:5000/api/login', {
+    const res = await request.post(`${API_ORIGIN}/api/login`, {
       data: {
         email: 'ghost_user_999999@doesnotexist.org',
         password: 'any_random_password'
@@ -64,7 +65,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     ];
 
     for (const authHeader of invalidTokens) {
-      const res = await request.get('http://localhost:5000/api/student/me', {
+      const res = await request.get(`${API_ORIGIN}/api/student/me`, {
         headers: { Authorization: authHeader }
       });
       // Sin token o con un token inválido: siempre 401 (403 queda para «sesión válida sin permiso»)
@@ -79,11 +80,11 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     await expect(page).toHaveURL(/.*course/);
 
     // Ejecutar logout
-    const logoutRes = await page.request.post('http://localhost:5000/api/logout');
+    const logoutRes = await page.request.post(`${API_ORIGIN}/api/logout`);
     expect(logoutRes.status()).toBe(200);
 
     // Verificar que una llamada subsiguiente a /api/student/me sin cookie sea rechazada
-    const meRes = await page.request.get('http://localhost:5000/api/student/me');
+    const meRes = await page.request.get(`${API_ORIGIN}/api/student/me`);
     expect(meRes.status()).toBe(401);
   });
 
@@ -92,7 +93,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
 
     // 1. Vector con 127 elementos (falta 1)
     const shortVector = Array(127).fill(0.05);
-    const shortRes = await page.request.post('http://localhost:5000/api/student/onboarding', {
+    const shortRes = await page.request.post(`${API_ORIGIN}/api/student/onboarding`, {
       data: {
         id_number: '12345678',
         institution: 'Hospital Central',
@@ -104,7 +105,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
 
     // 2. Vector con 129 elementos (excede 1)
     const longVector = Array(129).fill(0.05);
-    const longRes = await page.request.post('http://localhost:5000/api/student/onboarding', {
+    const longRes = await page.request.post(`${API_ORIGIN}/api/student/onboarding`, {
       data: {
         id_number: '12345678',
         institution: 'Hospital Central',
@@ -116,7 +117,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     // 3. Vector con valores no numéricos
     const dirtyVector = Array(128).fill(0.05);
     dirtyVector[10] = 'HACK_STRING';
-    const dirtyRes = await page.request.post('http://localhost:5000/api/student/onboarding', {
+    const dirtyRes = await page.request.post(`${API_ORIGIN}/api/student/onboarding`, {
       data: {
         id_number: '12345678',
         institution: 'Hospital Central',
@@ -127,7 +128,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     expect((await dirtyRes.json()).error).toContain('numéricos inválidos');
 
     // 4. Campos de identificación en blanco o solo espacios
-    const emptyIdRes = await page.request.post('http://localhost:5000/api/student/onboarding', {
+    const emptyIdRes = await page.request.post(`${API_ORIGIN}/api/student/onboarding`, {
       data: {
         id_number: '   ',
         institution: 'Hospital Central',
@@ -142,7 +143,7 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     await performLogin(page, 'student@test.com', 'student123', true);
 
     const testVector = Array(128).fill(0).map((_, i) => Math.sin(i));
-    const submitRes = await page.request.post('http://localhost:5000/api/student/onboarding', {
+    const submitRes = await page.request.post(`${API_ORIGIN}/api/student/onboarding`, {
       data: {
         id_number: '987654321',
         id_type: 'CE',
@@ -156,11 +157,11 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
     expect(submitRes.status()).toBe(200);
 
     // El endpoint que entregaba el vector registrado al navegador ya no existe
-    expect((await page.request.get('http://localhost:5000/api/student/descriptor')).status()).toBe(404);
+    expect((await page.request.get(`${API_ORIGIN}/api/student/descriptor`)).status()).toBe(404);
 
     // El servidor descifra el vector guardado (AES-256-GCM) y lo compara con el que envía la cámara
     const token = (await page.context().cookies()).find((c) => c.name === 'token')?.value;
-    const socket = io('http://localhost:5000', { transports: ['websocket'], forceNew: true, extraHeaders: { Cookie: `token=${token}` } });
+    const socket = io(`${API_ORIGIN}`, { transports: ['websocket'], forceNew: true, extraHeaders: { Cookie: `token=${token}` } });
     try {
       await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('connect_error', reject); });
       socket.emit('start_exam');

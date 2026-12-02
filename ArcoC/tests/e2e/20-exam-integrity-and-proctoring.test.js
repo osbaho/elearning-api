@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 import { io } from 'socket.io-client';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
 import { startProctoringSession } from '../helpers/proctoringHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
-const API = 'http://localhost:5000/api';
+const API = `${API_ORIGIN}/api`;
 
 async function answerAll(questions, option = 'a') {
   return questions.map(q => ({ question_id: q.id, answer: option }));
@@ -103,7 +104,7 @@ test.describe('Examen final: integridad del intento, errores visibles y proctori
 
     const token = (await page.context().cookies()).find(c => c.name === 'token')?.value;
     expect(token).toBeTruthy();
-    const connect = () => io('http://localhost:5000', { transports: ['websocket'], extraHeaders: { Cookie: `token=${token}` } });
+    const connect = () => io(`${API_ORIGIN}`, { transports: ['websocket'], extraHeaders: { Cookie: `token=${token}` } });
 
     // A: supervisión activa sin rostro frente a la cámara → suspensión en ≤ 3 ciclos del monitor
     const noFace = connect();

@@ -3,12 +3,23 @@ import { defineConfig, devices } from '@playwright/test';
 // Reutilizar los servidores que ya estén corriendo agiliza el desarrollo, pero esos servidores
 // usan la base de desarrollo (SQLite). En CI y al probar contra PostgreSQL (DATABASE_URL,
 // npm run test:pg) siempre se levantan servidores nuevos con el entorno de la prueba.
-const reuseExistingServer = !process.env.CI && !process.env.DATABASE_URL;
+const reuseExistingServer = !process.env.CI && !process.env.DATABASE_URL && !process.env.E2E_API_PORT && !process.env.E2E_WEB_PORT;
 
 // Endpoints de prueba (/api/test-reset, /api/add-points): la suite los habilita solo en el backend
 // que levanta ella misma, sin tocar el .env (que en producción debe dejarlos apagados). Ver
 // server/config/testEndpoints.js. El secreto es el mismo que envían los helpers de tests/.
 const TEST_RESET_SECRET = process.env.TEST_RESET_SECRET || 'test-reset-secret-local';
+
+// Puertos de la suite: 5000 (backend) y 3000 (frontend) por defecto. Con E2E_API_PORT y E2E_WEB_PORT
+// dos checkouts pueden correr la suite a la vez (cada uno con su backend, su frontend y su base).
+// Los helpers de tests/ leen los orígenes de E2E_API_ORIGIN / E2E_WEB_ORIGIN (tests/helpers/urls.js).
+const API_PORT = Number(process.env.E2E_API_PORT || 5000);
+const WEB_PORT = Number(process.env.E2E_WEB_PORT || 3000);
+const API_ORIGIN = `http://localhost:${API_PORT}`;
+const WEB_ORIGIN = `http://localhost:${WEB_PORT}`;
+process.env.E2E_API_ORIGIN = API_ORIGIN;
+process.env.E2E_WEB_ORIGIN = WEB_ORIGIN;
+const customPorts = API_PORT !== 5000 || WEB_PORT !== 3000;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -22,7 +33,7 @@ export default defineConfig({
   workers: 1,
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:3000',
+    baseURL: WEB_ORIGIN,
     trace: 'on-first-retry',
     launchOptions: {
       args: [
@@ -40,17 +51,23 @@ export default defineConfig({
   webServer: [
     {
       command: 'node server.js',
-      url: 'http://localhost:5000/api/health',
+      url: `${API_ORIGIN}/api/health`,
       // Sin el resumen diario automático: la suite lo dispara con /api/test-digest para días concretos
-      env: { ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET, ADMIN_DIGEST_ENABLED: '0' },
+      env: {
+        ENABLE_TEST_ENDPOINTS: '1', TEST_RESET_SECRET, ADMIN_DIGEST_ENABLED: '0',
+        PORT: String(API_PORT),
+        // Con puertos propios, el backend acepta y enlaza al frontend de esta corrida
+        ...(customPorts ? { ALLOWED_ORIGINS: WEB_ORIGIN, CLIENT_URL: WEB_ORIGIN } : {}),
+      },
       reuseExistingServer,
       stdout: 'pipe',
       stderr: 'pipe',
       timeout: 30000,
     },
     {
-      command: 'npm --workspace=client run dev',
-      url: 'http://localhost:3000',
+      command: `npm --workspace=client run dev -- -p ${WEB_PORT}`,
+      url: WEB_ORIGIN,
+      env: { NEXT_PUBLIC_API_URL: `${API_ORIGIN}/api` },
       reuseExistingServer,
       stdout: 'pipe',
       stderr: 'pipe',

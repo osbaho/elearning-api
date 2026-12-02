@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { performLogin } from '../helpers/loginHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test.describe('Exam camera blocked', () => {
   test.use({ permissions: [] }); // Blocks everything including camera
@@ -39,7 +40,7 @@ test.describe('Exam camera blocked', () => {
     expect(isMainScreenVisible).toBe(false);
 
     // Y en el servidor: sin cámara no se abre ni se gasta un intento
-    const me = await (await page.request.get('http://localhost:5000/api/student/me')).json();
+    const me = await (await page.request.get(`${API_ORIGIN}/api/student/me`)).json();
     expect(me.exam.attemptsUsed).toBe(0);
     expect(me.exam.inProgress).toBe(false);
   });

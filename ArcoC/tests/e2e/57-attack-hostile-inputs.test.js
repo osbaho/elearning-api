@@ -7,8 +7,9 @@
 import { test, expect } from '@playwright/test';
 import { listApiRoutes, fillPath, HOSTILE_BODIES, HOSTILE_PARAMS } from '../helpers/apiRoutes.js';
 import { adminSession, newApiContext } from '../helpers/adminHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
-const BASE = 'http://localhost:5000';
+const BASE = `${API_ORIGIN}`;
 const ROUTES = listApiRoutes();
 // Cerrar sesión revoca la sesión que usan las demás llamadas; se ataca aparte
 const SKIP = new Set(['POST /api/logout']);

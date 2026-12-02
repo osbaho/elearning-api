@@ -5,6 +5,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { ADMIN_PASSWORD, adminSession, enrollStudent, uniqueSuffix } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 // Recorrido automático de la plataforma con axe-core (WCAG 2.2 A/AA), como visitante, estudiante y admin,
 // en escritorio y en móvil (DOCUMENTATION.md, sección 2.1). Cada pantalla y cada modal se analiza abierto.
@@ -128,7 +129,7 @@ test.describe('Accesibilidad automática con axe-core (WCAG 2.2 AA)', () => {
       ['Onboarding', async (p) => {
         const email = `axe_onb_${uniqueSuffix()}@test.com`;
         await p.context().clearCookies();
-        await p.request.post('http://localhost:5000/api/test-reset', {
+        await p.request.post(`${API_ORIGIN}/api/test-reset`, {
           data: { email, password: 'AxeOnboarding2026!', is_onboarded: 0 },
           headers: { 'x-test-secret': process.env.TEST_RESET_SECRET || 'test-reset-secret-local' },
         });

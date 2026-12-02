@@ -1,4 +1,5 @@
-const API = 'http://localhost:5000/api';
+import { API_ORIGIN } from './urls.js';
+const API = `${API_ORIGIN}/api`;
 
 // Minijuegos de la malla (m<módulo>_s<n>). Todos exigen una partida terminada para finalizarse.
 // Fuera de producción la partida se registra por API (lo que hacen los botones de simulación),

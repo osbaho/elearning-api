@@ -6,6 +6,7 @@ import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
 import { initDb, all } from '../../server/config/db.js';
 import fs from 'fs';
 import path from 'path';
+import { API_ORIGIN } from '../helpers/urls.js';
 
 test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
   test.use({ permissions: ['camera'] });
@@ -77,9 +78,9 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
     await saveScreenshot(page, '03-onboarding-step2-biometrics.png');
 
     // Registrar descriptor facial (128 flotantes cifrados AES-256-GCM)
-    await page.evaluate(async (legalVersion) => {
+    await page.evaluate(async ({ legalVersion, apiOrigin }) => {
       const dummyDescriptor = Array(128).fill(0.05);
-      const res = await fetch('http://localhost:5000/api/student/onboarding', {
+      const res = await fetch(`${apiOrigin}/api/student/onboarding`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -96,7 +97,7 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
       if (!res.ok) {
         throw new Error(`Onboarding failed: ${res.status}`);
       }
-    }, LEGAL_VERSION);
+    }, { legalVersion: LEGAL_VERSION, apiOrigin: API_ORIGIN });
 
     // 6. Ingreso al Quirófano Virtual (Dashboard al 0%)
     await page.goto('/course');
@@ -121,12 +122,12 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
 
     // 7. Realizar Módulo 1 Paso 1 y Paso 2 (Práctica con Simulador en Vivo)
     // Paso 1: Video 1
-    await page.request.post('http://localhost:5000/api/progress/m1_v1');
+    await page.request.post(`${API_ORIGIN}/api/progress/m1_v1`);
 
     // Paso 2: Minijuego en Simulador interactivo
     // Saldo inicial de práctica vía endpoint de desarrollo (140 pts) para poder probar luego el comodín 50/50
-    await page.request.post('http://localhost:5000/api/add-points', { data: { points: 100, source: 'm1_s1' } });
-    await page.request.post('http://localhost:5000/api/add-points', { data: { points: 40, source: 'm1_s1' } });
+    await page.request.post(`${API_ORIGIN}/api/add-points`, { data: { points: 100, source: 'm1_s1' } });
+    await page.request.post(`${API_ORIGIN}/api/add-points`, { data: { points: 40, source: 'm1_s1' } });
 
     // Aislar la prueba del build WebGL real (si existe): la vista usa el modo sin build
     await page.route('**/webgl/**', route => route.abort());
@@ -248,7 +249,7 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
     await page.goto('/course');
     // Falta la práctica presencial en el simulador de VR: el coordinador la registra
     await expect(page.locator('#practical-pending')).toBeVisible({ timeout: 10000 });
-    expect((await page.request.get('http://localhost:5000/api/certificate')).status()).toBe(409);
+    expect((await page.request.get(`${API_ORIGIN}/api/certificate`)).status()).toBe(409);
     await recordApprovedPractical(page);
     await page.reload();
     await page.waitForSelector('.card-course-passed', { timeout: 10000 });
@@ -256,7 +257,7 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
     await saveScreenshot(page, '12-course-certified-student-dashboard.png');
 
     // 16. Descargar y validar Certificado Oficial (PDF)
-    const certResponse = await page.request.get('http://localhost:5000/api/certificate');
+    const certResponse = await page.request.get(`${API_ORIGIN}/api/certificate`);
     expect(certResponse.status()).toBe(200);
     expect(certResponse.headers()['content-type']).toBe('application/pdf');
     const pdfBuffer = await certResponse.body();

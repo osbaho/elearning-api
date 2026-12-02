@@ -1,6 +1,7 @@
 import { request as playwrightRequest } from '@playwright/test';
+import { API_ORIGIN } from './urls.js';
 
-export const API = 'http://localhost:5000/api';
+export const API = `${API_ORIGIN}/api`;
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'test-admin-password';
 const TEST_SECRET = process.env.TEST_RESET_SECRET || 'test-reset-secret-local';
 
