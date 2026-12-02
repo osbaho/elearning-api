@@ -1,0 +1,56 @@
+{
+  "stepId": "m3_s1",
+  "minigameId": "M03_MG1_HardwareOptics",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "receptorImage + receptor: II (campo circular, distorsión en corsé o en S) o FPD (campo cuadrado, sin distorsión). heightOffsetCm: desviación vertical al rotar 90° (múltiplo de 4; 0 = equipo isocéntrico).",
+  "cases": [
+    {
+      "id": "m3s1_c1",
+      "title": "Clavo endomedular de tibia en un arco antiguo",
+      "context": "Hospital regional con un arco en C de 2009, no isocéntrico.",
+      "receptorImage": "Campo circular; el clavo recto se ve curvado hacia los bordes, como un corsé.",
+      "receptor": "II",
+      "heightOffsetCm": 12
+    },
+    {
+      "id": "m3s1_c2",
+      "title": "Clavo de fémur en un arco de última generación",
+      "context": "Quirófano nuevo con un arco en C de detector plano, isocéntrico.",
+      "receptorImage": "Campo cuadrado; el clavo se ve recto de borde a borde, sin deformación.",
+      "receptor": "FPD",
+      "heightOffsetCm": 0
+    },
+    {
+      "id": "m3s1_c3",
+      "title": "Placa de húmero en un arco prestado",
+      "context": "Arco en C de otro servicio, no isocéntrico; el hueso queda por debajo del eje al rotar.",
+      "receptorImage": "Campo cuadrado sin distorsión geométrica; las agujas se ven paralelas.",
+      "receptor": "FPD",
+      "heightOffsetCm": -8
+    },
+    {
+      "id": "m3s1_c4",
+      "title": "Osteosíntesis de clavícula en un arco antiguo",
+      "context": "Arco en C de 2011, no isocéntrico.",
+      "receptorImage": "Campo circular; las líneas rectas se ondulan en forma de S cerca del borde por el campo magnético.",
+      "receptor": "II",
+      "heightOffsetCm": -12
+    },
+    {
+      "id": "m3s1_c5",
+      "title": "Clavo de húmero en un arco de detector plano",
+      "context": "Arco en C con detector plano, no isocéntrico.",
+      "receptorImage": "Campo cuadrado; el clavo y la regla radiopaca se ven rectos en toda la imagen.",
+      "receptor": "FPD",
+      "heightOffsetCm": 16
+    },
+    {
+      "id": "m3s1_c6",
+      "title": "Placa de tobillo en un arco con intensificador",
+      "context": "Arco en C con intensificador, isocéntrico.",
+      "receptorImage": "Campo circular con bordes más brillantes y el clavo curvado en la periferia.",
+      "receptor": "II",
+      "heightOffsetCm": 0
+    }
+  ]
+}

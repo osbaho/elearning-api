@@ -30,46 +30,10 @@ namespace CArmSimulator.Minigames.BeamMaster
         public const string FEEDBACK_ANODE_OVERHEAT   = "¡Peligro térmico en el ánodo de tungsteno! Recuerda que el 99% de la energía se transforma en calor puro. Evita pisar el pedal de forma continua y utiliza pulsos cortos.";
 
         // ── Clinical Scenarios ──────────────────────────────────────────────
-        [Header("Clinical Cases")]
-        [SerializeField] private ClinicalCase[] cases = new ClinicalCase[]
-        {
-            new ClinicalCase
-            {
-                caseName = "Caso 1: Articulación de Hombro",
-                clinicalContext = "Requiere penetración media y colimación focalizada.",
-                recommendedKvp = 70f,
-                minKvpForPenetration = 65f,
-                maxKvp = 75f,
-                recommendedmA = 2.8f,
-                minmA = 2.0f,
-                maxSafemA = 3.5f,
-                recommendedCollimation = 0.40f // Apertura 0.40 = 60% colimado
-            },
-            new ClinicalCase
-            {
-                caseName = "Caso 2: Diáfisis de Fémur",
-                clinicalContext = "Tejido óseo denso; exige elevar el kilovoltaje (kVp) sin abusar del miliamperaje (mA).",
-                recommendedKvp = 80f,
-                minKvpForPenetration = 75f,
-                maxKvp = 85f,
-                recommendedmA = 4.2f,
-                minmA = 3.5f,
-                maxSafemA = 5.0f,
-                recommendedCollimation = 0.40f
-            },
-            new ClinicalCase
-            {
-                caseName = "Caso 3: Anillo Pélvico",
-                clinicalContext = "Máxima densidad anatómica; alto riesgo de dispersión Compton y sobrecalentamiento del ánodo si se abusa del pedal continuo.",
-                recommendedKvp = 92f,
-                minKvpForPenetration = 85f,
-                maxKvp = 100f,
-                recommendedmA = 5.5f,
-                minmA = 4.5f,
-                maxSafemA = 6.5f,
-                recommendedCollimation = 0.40f
-            }
-        };
+        // Casos clínicos de la partida (los sortea la plataforma; banco m1_s2.json)
+        [Serializable] private class CaseList { public ClinicalCase[] cases; }
+        private ClinicalCase[] cases = Array.Empty<ClinicalCase>();
+        public int CaseCount => cases.Length;
 
         private int currentCaseIndex = 0;
         public int CurrentCaseIndex => currentCaseIndex;
@@ -134,6 +98,17 @@ namespace CArmSimulator.Minigames.BeamMaster
         protected override void InitializeMinigame()
         {
             ResetFailedAttempts();
+            cases = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases ?? Array.Empty<ClinicalCase>();
+            foreach (var c in cases)
+            {
+                if (string.IsNullOrEmpty(c.caseName)) c.caseName = c.title;
+                if (string.IsNullOrEmpty(c.clinicalContext)) c.clinicalContext = c.context;
+            }
+            if (cases.Length == 0)
+            {
+                cases = new[] { new ClinicalCase { id = "sin_caso", caseName = "Caso de práctica", clinicalContext = "", anatomy = "Shoulder",
+                    recommendedKvp = 70f, minKvpForPenetration = 65f, maxKvp = 75f, recommendedmA = 2.8f, minmA = 2.0f, maxSafemA = 3.5f, recommendedCollimation = 0.40f } };
+            }
             thermalModel = new ThermalAnodeModel(maxAnodeTemp, overheatThreshold, heatRatePerSec, coolRatePerSec);
 
             currentKvp = defaultKvp;
@@ -218,6 +193,7 @@ namespace CArmSimulator.Minigames.BeamMaster
             currentCaseIndex = index;
             ResetFailedAttempts();
             ClinicalCase c = cases[index];
+            currentCaseId = c.id ?? string.Empty;
 
             // Reiniciar banderas de recompensa por caso
             stepBackRewardedForCurrentCase = false;
@@ -518,6 +494,11 @@ namespace CArmSimulator.Minigames.BeamMaster
     [Serializable]
     public class ClinicalCase
     {
+        // Datos de la plataforma (banco m1_s2.json): id, título, contexto y anatomía 3D (Shoulder, Femur o Pelvis)
+        public string id;
+        public string title;
+        public string context;
+        public string anatomy = "Shoulder";
         public string caseName = "Muñeca";
         [TextArea(1, 2)] public string clinicalContext = "Proyección anteroposterior para osteosíntesis de radio distal.";
         public float recommendedKvp = 60f;

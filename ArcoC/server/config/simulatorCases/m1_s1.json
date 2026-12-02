@@ -1,0 +1,45 @@
+{
+  "stepId": "m1_s1",
+  "minigameId": "MG1_ProtocolZero",
+  "reviewStatus": "pendiente_revision_clinica",
+  "casesPerGame": 1,
+  "notes": "Protocolo Cero juega 1 caso por partida (reconocer los componentes del arco tres veces no aporta). arcStartsInverted: el arco llega con el tubo arriba (hay que invertirlo) o ya bien orientado (invertirlo es un error: hay que mirar la escena).",
+  "cases": [
+    {
+      "id": "m1s1_c1",
+      "title": "Urgencia: fémur proximal",
+      "context": "Preparación prequirúrgica de urgencia para osteosíntesis de fémur proximal. El técnico del turno anterior dejó el arco recién trasladado.",
+      "arcStartsInverted": true
+    },
+    {
+      "id": "m1s1_c2",
+      "title": "Programada: clavo de tibia",
+      "context": "Cirugía programada de clavo endomedular de tibia. El arco viene del quirófano vecino, donde se usó para una proyección especial.",
+      "arcStartsInverted": true
+    },
+    {
+      "id": "m1s1_c3",
+      "title": "Programada: placa de radio distal",
+      "context": "Osteosíntesis de radio distal programada. El técnico ya posicionó el arco antes de que entraras al quirófano.",
+      "arcStartsInverted": false
+    },
+    {
+      "id": "m1s1_c4",
+      "title": "Urgencia nocturna: fractura de cadera",
+      "context": "Fractura de cadera en la noche; el equipo de limpieza movió el arco para trapear la sala.",
+      "arcStartsInverted": true
+    },
+    {
+      "id": "m1s1_c5",
+      "title": "Segunda cirugía del día: húmero",
+      "context": "Placa de húmero proximal; el arco quedó en posición desde la cirugía anterior, en la que se verificó la geometría.",
+      "arcStartsInverted": false
+    },
+    {
+      "id": "m1s1_c6",
+      "title": "Docencia: primera vez en el quirófano",
+      "context": "Un grupo de residentes practicó posiciones con el arco antes de la cirugía de tobillo y lo dejó sin revisar.",
+      "arcStartsInverted": true
+    }
+  ]
+}

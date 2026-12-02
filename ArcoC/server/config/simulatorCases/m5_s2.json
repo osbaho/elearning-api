@@ -1,0 +1,68 @@
+{
+  "stepId": "m5_s2",
+  "minigameId": "M05_MG2_WristMiniCArmSafety",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "tangentialFinding / obliqueFinding: lo que muestran las proyecciones de control (11°-15° y 20°-30°). drujBreach / eplProtrusion: los tornillos que hay que señalar. forcepsOptionsCm: pinzas de la mesa; solo las de más de 15 cm dejan la mano fuera del haz.",
+  "cases": [
+    {
+      "id": "m5s2_c1",
+      "title": "Fractura de radio distal AO 23-C2, placa volar",
+      "context": "Mujer de 66 años, caída sobre la mano extendida. Placa volar bloqueada con Mini C-Arm.",
+      "tangentialFinding": "Un tornillo distal protruye 2 mm por dorsal, en el tercer compartimento extensor.",
+      "obliqueFinding": "La articulación radiocubital distal está libre.",
+      "drujBreach": false,
+      "eplProtrusion": true,
+      "forcepsOptionsCm": [12, 14, 18]
+    },
+    {
+      "id": "m5s2_c2",
+      "title": "Fractura de radio distal AO 23-B3, placa volar",
+      "context": "Hombre de 38 años, accidente de bicicleta. Placa volar con Mini C-Arm.",
+      "tangentialFinding": "Todos los tornillos quedan dentro de la cortical dorsal.",
+      "obliqueFinding": "Un tornillo del extremo cubital de la placa entra en la articulación radiocubital distal.",
+      "drujBreach": true,
+      "eplProtrusion": false,
+      "forcepsOptionsCm": [20, 13, 15]
+    },
+    {
+      "id": "m5s2_c3",
+      "title": "Fractura de radio distal AO 23-C3, placa volar",
+      "context": "Mujer de 72 años, osteoporosis. Placa volar bloqueada con Mini C-Arm.",
+      "tangentialFinding": "Un tornillo protruye 3 mm por dorsal junto al tubérculo de Lister.",
+      "obliqueFinding": "Otro tornillo atraviesa la escotadura sigmoidea dentro de la radiocubital distal.",
+      "drujBreach": true,
+      "eplProtrusion": true,
+      "forcepsOptionsCm": [10, 17, 15]
+    },
+    {
+      "id": "m5s2_c4",
+      "title": "Fractura de radio distal AO 23-A3, placa volar",
+      "context": "Hombre de 55 años, caída de escalera. Placa volar con Mini C-Arm.",
+      "tangentialFinding": "Todos los tornillos quedan dentro de la cortical dorsal.",
+      "obliqueFinding": "La articulación radiocubital distal está libre.",
+      "drujBreach": false,
+      "eplProtrusion": false,
+      "forcepsOptionsCm": [14, 19, 11]
+    },
+    {
+      "id": "m5s2_c5",
+      "title": "Fractura de radio distal AO 23-C1, placa volar",
+      "context": "Mujer de 49 años, caída patinando. Placa volar bloqueada con Mini C-Arm.",
+      "tangentialFinding": "Todos los tornillos quedan dentro de la cortical dorsal.",
+      "obliqueFinding": "Un tornillo entra 2 mm en la articulación radiocubital distal.",
+      "drujBreach": true,
+      "eplProtrusion": false,
+      "forcepsOptionsCm": [16, 12, 9]
+    },
+    {
+      "id": "m5s2_c6",
+      "title": "Fractura de radio distal AO 23-C2, placa volar",
+      "context": "Hombre de 61 años, caída de moto a baja velocidad. Placa volar con Mini C-Arm.",
+      "tangentialFinding": "Un tornillo distal protruye 2 mm por dorsal, bajo el tendón extensor largo del pulgar.",
+      "obliqueFinding": "La articulación radiocubital distal está libre.",
+      "drujBreach": false,
+      "eplProtrusion": true,
+      "forcepsOptionsCm": [15, 21, 13]
+    }
+  ]
+}

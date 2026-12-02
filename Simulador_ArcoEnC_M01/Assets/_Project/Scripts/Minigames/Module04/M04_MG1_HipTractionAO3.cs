@@ -10,34 +10,56 @@ namespace CArmSimulator.Minigames.Module04
     {
         Step1_TableAccess45Deg,
         Step2_AxialTranslateralSafety,
-        Step3_CenterCenterScrew
+        Step3_TipApexDistance
+    }
+
+    /// <summary>Caso clínico de la Estación Cadera (lo sortea la plataforma; banco m4_s1.json).</summary>
+    [Serializable]
+    public class HipTractionCase
+    {
+        public string id;
+        public string title;
+        public string context;
+        /// <summary>Cadera operada: "derecha" o "izquierda". El equipo se ubica de ese lado (lado del detector).</summary>
+        public string side;
+        /// <summary>Distancia punta-ápex medida en AP y en lateral (mm). TAD = suma; se acepta si es &lt; 25 mm.</summary>
+        public float tadApMm;
+        public float tadLatMm;
     }
 
     /// <summary>
     /// Module 4 - Minigame 1 (Phase 1): "Estación Cadera (AO 3)" (M04_MG1_HipTractionAO3)
     ///
-    /// Cephalomedullary nailing on orthopedic traction table (AO Trauma Station 3):
-    ///   1. Enter C-arm between legs at 45° with tube under table & detector close to thigh (SSD >= 30cm)
-    ///   2. Transition AP -> Axial Translateral (~15° from floor) moving team to intensifier side
-    ///   3. Center-Center femoral head screw placement (AP center-inferior, Lateral geometric center) avoiding cut-out
+    /// Enclavado cefalomedular en mesa de tracción, 3 casos por partida. En cada caso:
+    ///   1. Ingreso del arco entre las piernas a 45° con el tubo bajo la mesa y SSD &gt;= 30 cm.
+    ///   2. Axial translateral (~15° del suelo): el equipo pasa al lado del detector, que es el lado de
+    ///      la cadera operada (cambia con el caso).
+    ///   3. Distancia punta-ápex (Baumgaertner): con las medidas del caso, aceptar si TAD &lt; 25 mm o
+    ///      reposicionar la guía si no (riesgo de cut-out).
+    /// Puntaje: 10 por paso (3 casos × 3 pasos = 90) + 10 sin errores.
     /// </summary>
     public class M04_MG1_HipTractionAO3 : MinigameBase
     {
-        private const int PTS_STEP_PASSED = 30;
+        private const int PTS_STEP_PASSED = 10;
         private const int PTS_PERFECT_BONUS = 10;
+        public const float TAD_LIMIT_MM = 25f;
 
+        [Serializable] private class CaseList { public HipTractionCase[] cases; }
+
+        private HipTractionCase[] cases = Array.Empty<HipTractionCase>();
+        private int caseIndex;
         private float entryAngleDeg = 0f;
         private bool tubeUnderTable = true;
         private float ssdCm = 32f;
-        private bool teamOnIntensifierSide = false;
-        private Vector2 apScrewOffset = new Vector2(0f, 0.35f); // Starts superior (cut-out risk)
-        private Vector2 latScrewOffset = new Vector2(0.30f, 0f);
+        private string teamSide = string.Empty;
         private int totalErrorsInRun = 0;
 
         public HipTractionStep CurrentStep { get; private set; } = HipTractionStep.Step1_TableAccess45Deg;
         public float EntryAngleDeg => entryAngleDeg;
-        public Vector2 ApScrewOffset => apScrewOffset;
-        public Vector2 LatScrewOffset => latScrewOffset;
+        public int CaseIndex => caseIndex;
+        public int CaseCount => cases.Length;
+        public HipTractionCase CurrentCase => caseIndex < cases.Length ? cases[caseIndex] : null;
+        public float TipApexDistanceMm => CurrentCase != null ? CurrentCase.tadApMm + CurrentCase.tadLatMm : 0f;
 
         public event Action<HipTractionStep> OnStepChanged;
         public event Action<bool, string> OnHipActionEvaluated;
@@ -46,18 +68,29 @@ namespace CArmSimulator.Minigames.Module04
         {
             ResetFailedAttempts();
             totalErrorsInRun = 0;
+            cases = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases ?? Array.Empty<HipTractionCase>();
+            if (cases.Length == 0)
+            {
+                // Sin casos no hay partida (el HUD no arranca la fase sin ellos); esto solo evita nulos
+                cases = new[] { new HipTractionCase { id = "sin_caso", title = "Caso de práctica", context = "", side = "derecha", tadApMm = 10f, tadLatMm = 10f } };
+            }
+            StartCase(0);
+        }
+
+        private void StartCase(int index)
+        {
+            caseIndex = index;
+            currentCaseId = CurrentCase.id;
+            ResetFailedAttempts();
             entryAngleDeg = 0f;
             tubeUnderTable = true;
             ssdCm = 32f;
-            teamOnIntensifierSide = false;
-            apScrewOffset = new Vector2(0f, 0.35f);
-            latScrewOffset = new Vector2(0.30f, 0f);
-
+            teamSide = string.Empty;
             CurrentStep = HipTractionStep.Step1_TableAccess45Deg;
             OnStepChanged?.Invoke(CurrentStep);
         }
 
-        // ── Step 1: 45° Entry Between Traction Posts ────────────────────────
+        // ── Paso 1: ingreso a 45° entre los postes de tracción ──────────────
 
         public void SetTableEntryGeometry(float angleDegrees, bool isTubeUnderTable, float ssdDistanceCm)
         {
@@ -75,7 +108,7 @@ namespace CArmSimulator.Minigames.Module04
             {
                 RegisterFailure("HT_TABLE_POST_COLLISION",
                     "Ingresó el arco con ángulo incorrecto chocando con los postes de tracción.",
-                    "Dra. Nova: ¡Colisión con el poste de tracción! Ingresa el Arco en C exactamente a 45° entre las piernas con el tubo debajo de la mesa.");
+                    "Dra. Nova: ¡Colisión con el poste de tracción! Ingresa el Arco en C a 45° entre las piernas con el tubo debajo de la mesa.");
                 return;
             }
 
@@ -85,19 +118,15 @@ namespace CArmSimulator.Minigames.Module04
                 return;
             }
 
-            ResetFailedAttempts();
-            AddScore(PTS_STEP_PASSED);
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            CurrentStep = HipTractionStep.Step2_AxialTranslateralSafety;
-            OnStepChanged?.Invoke(CurrentStep);
-            OnHipActionEvaluated?.Invoke(true, "OK: Acceso a 45° entre piernas en mesa de tracción sin colisiones.");
+            PassStep(HipTractionStep.Step2_AxialTranslateralSafety, "OK: Acceso a 45° entre piernas en mesa de tracción sin colisiones.");
         }
 
-        // ── Step 2: AP -> Axial Translateral (~15° from floor) ──────────────
+        // ── Paso 2: axial translateral con el equipo del lado del detector ──
 
-        public void SetTeamOnIntensifierSide(bool onIntensifierSide)
+        /// <summary>Lado del paciente donde se ubica el equipo: "derecha" o "izquierda".</summary>
+        public void SetTeamSide(string side)
         {
-            teamOnIntensifierSide = onIntensifierSide;
+            teamSide = side ?? string.Empty;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
@@ -105,11 +134,17 @@ namespace CArmSimulator.Minigames.Module04
         {
             if (CurrentStep != HipTractionStep.Step2_AxialTranslateralSafety) return;
 
-            if (!teamOnIntensifierSide)
+            if (string.IsNullOrEmpty(teamSide))
+            {
+                OnHipActionEvaluated?.Invoke(false, "Dra. Nova: Indica de qué lado del paciente se ubica el equipo antes de disparar.");
+                return;
+            }
+
+            if (!string.Equals(teamSide, CurrentCase.side, StringComparison.OrdinalIgnoreCase))
             {
                 RegisterFailure("HT_TRANSLATERAL_TUBE_SIDE",
-                    "Permaneció del lado del tubo emisor durante la proyección axial de cadera.",
-                    "Dra. Nova: ¡Alerta en axial translateral! Al inclinar a ~15° del suelo, el equipo debe pasar al lado del intensificador ('Hug the Intensifier').");
+                    $"Ubicó al equipo del lado {teamSide}, del lado del tubo, con la cadera {CurrentCase.side} operada.",
+                    "Dra. Nova: ¡Alerta en axial translateral! El detector queda del lado de la cadera operada y el tubo del lado contrario: el equipo va del lado del detector.");
                 return;
             }
 
@@ -119,42 +154,57 @@ namespace CArmSimulator.Minigames.Module04
                 return;
             }
 
-            ResetFailedAttempts();
-            AddScore(PTS_STEP_PASSED);
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            CurrentStep = HipTractionStep.Step3_CenterCenterScrew;
-            OnStepChanged?.Invoke(CurrentStep);
-            OnHipActionEvaluated?.Invoke(true, "OK: Proyección axial translateral segura con equipo en lado del receptor.");
+            PassStep(HipTractionStep.Step3_TipApexDistance, "OK: Proyección axial translateral segura con el equipo del lado del detector.");
         }
 
-        // ── Step 3: Center-Center Screw Trajectory ──────────────────────────
+        // ── Paso 3: distancia punta-ápex (Baumgaertner) ─────────────────────
 
-        public void SetScrewTrajectory(Vector2 apNormalized, Vector2 lateralNormalized)
+        /// <summary>accept = aceptar la posición del tornillo; false = reposicionar la guía.</summary>
+        public void DecideTipApexDistance(bool accept)
         {
-            apScrewOffset = apNormalized;
-            latScrewOffset = lateralNormalized;
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
-        }
+            if (CurrentStep != HipTractionStep.Step3_TipApexDistance) return;
 
-        public void LockCephalicScrew()
-        {
-            if (CurrentStep != HipTractionStep.Step3_CenterCenterScrew) return;
-
-            if (!OrthopedicViewEvaluator.IsCenterCenterScrewSafe(apScrewOffset, latScrewOffset))
+            float tad = TipApexDistanceMm;
+            bool safe = tad < TAD_LIMIT_MM;
+            if (accept && !safe)
             {
                 RegisterFailure("HT_CUTOUT_RISK",
-                    "Ubicó el tornillo cefálico excéntrico o superior con alto riesgo de cut-out.",
-                    "Dra. Nova: ¡Riesgo crítico de cut-out! Posiciona el tornillo cefálico en zona Centro-Centro (centro-inferior en AP y centro geométrico en Lateral).");
+                    $"Aceptó un tornillo cefálico con TAD de {tad:F0} mm (límite 25 mm): alto riesgo de cut-out.",
+                    $"Dra. Nova: ¡Riesgo de cut-out! La TAD es {CurrentCase.tadApMm:F0} + {CurrentCase.tadLatMm:F0} = {tad:F0} mm, por encima de 25 mm. Reposiciona la guía hacia centro-centro.");
+                return;
+            }
+            if (!accept && safe)
+            {
+                RegisterFailure("HT_UNNECESSARY_REPOSITION",
+                    $"Reposicionó una guía con TAD de {tad:F0} mm, dentro del límite: más tiempo de radiación sin beneficio.",
+                    $"Dra. Nova: La TAD es {CurrentCase.tadApMm:F0} + {CurrentCase.tadLatMm:F0} = {tad:F0} mm, menor de 25 mm. La posición es segura: reposicionar solo suma radiación y tiempo.");
                 return;
             }
 
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
+            OnHipActionEvaluated?.Invoke(true, accept
+                ? $"OK: TAD de {tad:F0} mm (< 25 mm). Tornillo cefálico aceptado."
+                : $"OK: TAD de {tad:F0} mm (>= 25 mm). Guía reposicionada hacia centro-centro antes de fijar.");
 
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnHipActionEvaluated?.Invoke(true, "OK: Tornillo cefálico Centro-Centro verificado en AP y Lateral.");
+            if (caseIndex + 1 < cases.Length)
+            {
+                StartCase(caseIndex + 1);
+                return;
+            }
+            if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
+        }
+
+        private void PassStep(HipTractionStep next, string message)
+        {
+            ResetFailedAttempts();
+            AddScore(PTS_STEP_PASSED);
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
+            CurrentStep = next;
+            OnStepChanged?.Invoke(CurrentStep);
+            OnHipActionEvaluated?.Invoke(true, message);
         }
 
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
@@ -162,6 +212,7 @@ namespace CArmSimulator.Minigames.Module04
             totalErrorsInRun++;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
+            // Modo tutor al tercer error (decisión del 2026-12-02)
             if (failedAttemptsCount >= 2)
             {
                 failedAttemptsCount++;
@@ -169,8 +220,8 @@ namespace CArmSimulator.Minigames.Module04
                 TriggerTutorRescue(
                     "RESCATE CLÍNICO - ESTACIÓN CADERA (AO 3)\n\n" +
                     "- Paso 1: Ingresa a 45° entre las piernas, tubo abajo y SSD >=30 cm.\n" +
-                    "- Paso 2: En axial translateral (~15° del suelo), ubica al equipo del lado del intensificador.\n" +
-                    "- Paso 3: Alinea el tornillo cefálico Centro-Centro en AP y Lateral para evitar el cut-out superior.");
+                    "- Paso 2: En axial translateral (~15° del suelo), el equipo va del lado de la cadera operada (lado del detector).\n" +
+                    "- Paso 3: Suma la distancia punta-ápex en AP y lateral. Menos de 25 mm: aceptar. 25 mm o más: reposicionar hacia centro-centro.");
                 return;
             }
 

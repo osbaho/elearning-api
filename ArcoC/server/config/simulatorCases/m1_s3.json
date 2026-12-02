@@ -1,0 +1,68 @@
+{
+  "stepId": "m1_s3",
+  "minigameId": "MG3_IsocenterCommand",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "Cada posición de la partida es un tipo de maniobra (group): 1) centrado en el isocentro con traslación longitudinal, 2) despeje articular con angulación, 3) proyección oblicua con rotación orbital. Se sortea una variante por grupo. requiredMovement/requiredDirection usan los nombres de MovementType y DirectionType de Unity.",
+  "cases": [
+    {
+      "id": "m1s3_iso_a",
+      "group": "isocentro",
+      "title": "Diáfisis femoral",
+      "context": "El trazo de fractura aparece 5 cm hacia la cabeza del paciente respecto del centro de la imagen. Hay que desplazar todo el arco, sin rotarlo, para centrarlo.",
+      "requiredMovement": "LongitudinalTranslation",
+      "requiredDirection": "Cephalic",
+      "requiredMagnitude": 5,
+      "rationale": "Traslación longitudinal de 5 cm hacia cefálico para llevar la fractura al isocentro."
+    },
+    {
+      "id": "m1s3_iso_b",
+      "group": "isocentro",
+      "title": "Diáfisis femoral distal",
+      "context": "El trazo de fractura aparece 8 cm hacia los pies del paciente respecto del centro de la imagen. Hay que desplazar todo el arco, sin rotarlo, para centrarlo.",
+      "requiredMovement": "LongitudinalTranslation",
+      "requiredDirection": "Caudal",
+      "requiredMagnitude": 8,
+      "rationale": "Traslación longitudinal de 8 cm hacia caudal para llevar la fractura al isocentro."
+    },
+    {
+      "id": "m1s3_ang_a",
+      "group": "angulacion",
+      "title": "Despeje glenohumeral",
+      "context": "Los rebordes articulares del hombro se superponen. Se separan inclinando el arco sobre su eje de soporte 15° hacia la cabeza del paciente, sin mover la base.",
+      "requiredMovement": "Angulation",
+      "requiredDirection": "Cephalic",
+      "requiredMagnitude": 15,
+      "rationale": "Angulación de 15° hacia cefálico para despejar la interlínea sin magnificación."
+    },
+    {
+      "id": "m1s3_ang_b",
+      "group": "angulacion",
+      "title": "Despeje coxofemoral",
+      "context": "La ceja acetabular se superpone a la cabeza femoral. Se despeja inclinando el arco sobre su eje de soporte 20° hacia los pies del paciente, sin mover la base.",
+      "requiredMovement": "Angulation",
+      "requiredDirection": "Caudal",
+      "requiredMagnitude": 20,
+      "rationale": "Angulación de 20° hacia caudal para despejar la articulación coxofemoral."
+    },
+    {
+      "id": "m1s3_obl_a",
+      "group": "oblicua",
+      "title": "Oblicua de control del acetábulo",
+      "context": "Para ver el trazo de la columna anterior del acetábulo hay que deslizar el arco sobre su propio riel curvo 30° desde la proyección frontal hacia el perfil.",
+      "requiredMovement": "OrbitalRotation",
+      "requiredDirection": "APToLateral",
+      "requiredMagnitude": 30,
+      "rationale": "Rotación orbital de 30° de AP a lateral para despejar la columna anterior del acetábulo."
+    },
+    {
+      "id": "m1s3_obl_b",
+      "group": "oblicua",
+      "title": "Oblicua de Judet",
+      "context": "Para la oblicua de Judet del acetábulo hay que deslizar el arco sobre su propio riel curvo 45° desde la proyección frontal hacia el perfil.",
+      "requiredMovement": "OrbitalRotation",
+      "requiredDirection": "APToLateral",
+      "requiredMagnitude": 45,
+      "rationale": "Rotación orbital de 45° de AP a lateral: oblicua de Judet con columnas y reborde cotiloideo despejados."
+    }
+  ]
+}

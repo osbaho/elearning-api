@@ -7,6 +7,7 @@ import { isPracticeStep, previousStepOf } from '../config/curriculum.js';
 import { getSimulatorEntry, attemptBlockReason } from '../config/simulatorCatalog.js';
 import { isPreviewUser } from '../services/preview.js';
 import { parseErrorDetail } from '../services/simulatorErrors.js';
+import { drawCases } from '../services/simulatorCases.js';
 import { parseInput } from '../validation/index.js';
 import { simulatorResultSchema } from '../validation/schemas.js';
 import {
@@ -192,6 +193,8 @@ router.post('/attempts', authenticateToken, requireOpenAccess, async (req, res) 
     }
 
     const attemptId = crypto.randomUUID();
+    // Casos clínicos de esta partida: 3 de los 6 del banco, sorteados aquí (también en práctica libre)
+    const cases = drawCases(stepId);
     const lockClause = getPgPool() ? ' FOR UPDATE' : '';
     // En una transacción y con la fila del estudiante bloqueada (PostgreSQL; SQLite ya las pone en
     // fila): dos clics o dos pestañas a la vez no pueden abrir dos partidas con puntos.
@@ -212,16 +215,17 @@ router.post('/attempts', authenticateToken, requireOpenAccess, async (req, res) 
         }
       }
       await tx.run(
-        `INSERT INTO simulator_attempts (id, student_id, step_id, scene, phase, status, started_at, practice)
-         VALUES (?, ?, ?, ?, ?, 'started', ?, ?)`,
-        [attemptId, studentId, stepId, entry.scene, entry.phase, new Date().toISOString(), practice ? 1 : 0]
+        `INSERT INTO simulator_attempts (id, student_id, step_id, scene, phase, status, started_at, practice, case_ids)
+         VALUES (?, ?, ?, ?, ?, 'started', ?, ?, ?)`,
+        [attemptId, studentId, stepId, entry.scene, entry.phase, new Date().toISOString(), practice ? 1 : 0,
+          JSON.stringify(cases.map((c) => c.id))]
       );
       return null;
     });
     if (conflict) return res.status(409).json(conflict);
 
     res.status(201).json({
-      attemptId, stepId, scene: entry.scene, phase: entry.phase,
+      attemptId, stepId, scene: entry.scene, phase: entry.phase, cases,
       ...(preview ? { preview: true } : {}),
       ...(practice ? { practice: true } : {}),
     });

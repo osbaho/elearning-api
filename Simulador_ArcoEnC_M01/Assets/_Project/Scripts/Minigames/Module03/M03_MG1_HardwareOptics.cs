@@ -18,31 +18,54 @@ namespace CArmSimulator.Minigames.Module03
         FlatPanelDetector_FPD
     }
 
+    /// <summary>Caso clínico del Arquitecto del Haz (lo sortea la plataforma; banco m3_s1.json).</summary>
+    [Serializable]
+    public class HardwareOpticsCase
+    {
+        public string id;
+        public string title;
+        public string context;
+        /// <summary>Cómo se ve la imagen del clavo recto en el monitor de este equipo.</summary>
+        public string receptorImage;
+        /// <summary>Receptor del equipo: "II" (intensificador) o "FPD" (detector plano).</summary>
+        public string receptor;
+        /// <summary>Desviación vertical del hueso al rotar 90° (cm, con signo; múltiplo de 4). 0 = equipo isocéntrico.</summary>
+        public float heightOffsetCm;
+    }
+
     /// <summary>
     /// Module 3 - Minigame 1 (Phase 1): "Arquitecto del Haz" (M03_MG1_HardwareOptics)
     ///
-    /// Optical & receptor lab across 3 phases:
-    ///   1. Identify FPD (0% distortion, square FOV) vs legacy II (pincushion / S-distortion)
-    ///   2. Iris collimation over fracture + Last Image Hold (LIH) measurement without re-exposing
-    ///   3. Non-isocentric C-arm height compensation after 90° lateral rotation
+    /// Laboratorio de receptor y óptica, 3 casos por partida. En cada caso:
+    ///   1. Identificar el receptor del equipo por la imagen (II: campo circular, distorsión en corsé o en S;
+    ///      FPD: campo cuadrado, sin distorsión). Cambia con el caso.
+    ///   2. Colimar el iris (&lt;=45%), un pulso corto y medir sobre la última imagen (LIH) sin radiar.
+    ///   3. Al rotar 90°: compensar la altura hasta ±2 cm desde la desviación del caso (0 si el equipo es isocéntrico).
+    /// Puntaje: 10 por fase (3 casos × 3 fases = 90) + 10 sin errores.
     /// </summary>
     public class M03_MG1_HardwareOptics : MinigameBase
     {
-        private const int PTS_PHASE_PASSED = 30;
+        private const int PTS_PHASE_PASSED = 10;
         private const int PTS_PERFECT_BONUS = 10;
 
-        private float irisCollimation = 1.0f; // 1.0 = fully open, <= 0.45 = properly collimated
+        [Serializable] private class CaseList { public HardwareOpticsCase[] cases; }
+
+        private HardwareOpticsCase[] cases = Array.Empty<HardwareOpticsCase>();
+        private int caseIndex;
+        private float irisCollimation = 1.0f; // 1.0 = abierto; <= 0.45 = colimado
         private bool hasFrozenLih = false;
-        private float lihFrozenTimeSeconds = 0f;
         private bool isLiveFluoroHeld = false;
         private float liveFluoroHoldSeconds = 0f;
-        private float tableOrArcHeightOffsetCm = 12f; // Non-isocentric vertical drift after 90° rotation
+        private float tableOrArcHeightOffsetCm = 12f;
         private int totalErrorsInRun = 0;
 
         public OpticsPhase CurrentPhase { get; private set; } = OpticsPhase.Phase1_ReceptorDiagnosis;
         public float IrisCollimation => irisCollimation;
         public bool HasFrozenLih => hasFrozenLih;
         public float TableOrArcHeightOffsetCm => tableOrArcHeightOffsetCm;
+        public int CaseIndex => caseIndex;
+        public int CaseCount => cases.Length;
+        public HardwareOpticsCase CurrentCase => caseIndex < cases.Length ? cases[caseIndex] : null;
 
         public event Action<OpticsPhase> OnPhaseChanged;
         public event Action<bool, string> OnOpticsEvaluated;
@@ -51,13 +74,24 @@ namespace CArmSimulator.Minigames.Module03
         {
             ResetFailedAttempts();
             totalErrorsInRun = 0;
+            cases = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases ?? Array.Empty<HardwareOpticsCase>();
+            if (cases.Length == 0)
+            {
+                cases = new[] { new HardwareOpticsCase { id = "sin_caso", title = "Caso de práctica", context = "", receptorImage = "Campo cuadrado, clavo recto.", receptor = "FPD", heightOffsetCm = 12f } };
+            }
+            StartCase(0);
+        }
+
+        private void StartCase(int index)
+        {
+            caseIndex = index;
+            currentCaseId = CurrentCase.id;
+            ResetFailedAttempts();
             irisCollimation = 1.0f;
             hasFrozenLih = false;
-            lihFrozenTimeSeconds = 0f;
             isLiveFluoroHeld = false;
             liveFluoroHoldSeconds = 0f;
-            tableOrArcHeightOffsetCm = 12f;
-
+            tableOrArcHeightOffsetCm = CurrentCase.heightOffsetCm;
             CurrentPhase = OpticsPhase.Phase1_ReceptorDiagnosis;
             OnPhaseChanged?.Invoke(CurrentPhase);
         }
@@ -81,34 +115,31 @@ namespace CArmSimulator.Minigames.Module03
             }
         }
 
-        // ── Phase 1: II vs FPD Receptor Identification ──────────────────────
+        // ── Fase 1: identificar el receptor del equipo ──────────────────────
 
-        public void SubmitReceptorComparison(ReceptorType chosenForZeroDistortionSquareFov)
+        public void SubmitReceptorComparison(ReceptorType chosen)
         {
             if (CurrentPhase != OpticsPhase.Phase1_ReceptorDiagnosis) return;
-
-            if (chosenForZeroDistortionSquareFov != ReceptorType.FlatPanelDetector_FPD)
+            ReceptorType actual = string.Equals(CurrentCase.receptor, "II", StringComparison.OrdinalIgnoreCase)
+                ? ReceptorType.ImageIntensifier_II
+                : ReceptorType.FlatPanelDetector_FPD;
+            if (chosen != actual)
             {
                 RegisterFailure("HO_RECEPTOR_MISMATCH",
-                    "Confundió las características geométricas o dosimétricas de II y FPD.",
-                    "Dra. Nova: La imagen con distorsión en corsé (pincushion) o en S pertenece al Intensificador de Imagen (II) antiguo. El Detector Plano Digital (FPD) ofrece campo cuadrado y 0% distorsión.");
+                    $"Identificó mal el receptor del equipo (era {(actual == ReceptorType.ImageIntensifier_II ? "II" : "FPD")}).",
+                    "Dra. Nova: Campo circular con distorsión en corsé (pincushion) o en S: Intensificador de Imagen (II). Campo cuadrado sin distorsión: Detector Plano Digital (FPD).");
                 return;
             }
-
-            ResetFailedAttempts();
-            AddScore(PTS_PHASE_PASSED);
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            CurrentPhase = OpticsPhase.Phase2_CollimationAndLih;
-            OnPhaseChanged?.Invoke(CurrentPhase);
-            OnOpticsEvaluated?.Invoke(true, "OK: Receptor FPD identificado correctamente (0% distorsión, campo cuadrado).");
+            PassPhase(OpticsPhase.Phase2_CollimationAndLih, actual == ReceptorType.ImageIntensifier_II
+                ? "OK: Intensificador de imagen identificado: corrige mentalmente la distorsión de los bordes."
+                : "OK: Detector plano identificado: campo cuadrado sin distorsión geométrica.");
         }
 
-        // ── Phase 2: Collimation + Last Image Hold (LIH) ────────────────────
+        // ── Fase 2: colimación y LIH ────────────────────────────────────────
 
         public void SetIrisCollimation(float opennessNormalized)
         {
             irisCollimation = Mathf.Clamp(opennessNormalized, 0.15f, 1.0f);
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetLiveFluoroPedal(bool held)
@@ -124,7 +155,6 @@ namespace CArmSimulator.Minigames.Module03
                         "Dra. Nova: Cierra primero el colimador iris sobre la fractura (<=45% de apertura) para eliminar dispersión y ganar nitidez.");
                     return;
                 }
-
                 isLiveFluoroHeld = true;
                 liveFluoroHoldSeconds = 0f;
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
@@ -133,7 +163,6 @@ namespace CArmSimulator.Minigames.Module03
             {
                 isLiveFluoroHeld = false;
                 hasFrozenLih = true;
-                lihFrozenTimeSeconds = elapsedTime;
             }
         }
 
@@ -156,14 +185,10 @@ namespace CArmSimulator.Minigames.Module03
                 return;
             }
 
-            ResetFailedAttempts();
-            AddScore(PTS_PHASE_PASSED);
-            CurrentPhase = OpticsPhase.Phase3_NonIsocentricCompensation;
-            OnPhaseChanged?.Invoke(CurrentPhase);
-            OnOpticsEvaluated?.Invoke(true, "OK: Colimación y medición sobre LIH completadas sin radiación innecesaria.");
+            PassPhase(OpticsPhase.Phase3_NonIsocentricCompensation, "OK: Colimación y medición sobre LIH completadas sin radiación innecesaria.");
         }
 
-        // ── Phase 3: Non-Isocentric Height Compensation ─────────────────────
+        // ── Fase 3: compensación de altura al rotar 90° ────────────────────
 
         public void AdjustVerticalHeightCm(float deltaCm)
         {
@@ -175,22 +200,38 @@ namespace CArmSimulator.Minigames.Module03
         public void ShootLateralAfter90Rotation()
         {
             if (CurrentPhase != OpticsPhase.Phase3_NonIsocentricCompensation) return;
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
 
             if (Mathf.Abs(tableOrArcHeightOffsetCm) > 2.0f)
             {
                 RegisterFailure("HO_ISOCENTER_HEIGHT_LOST",
-                    "Rotó a lateral en equipo no isocéntrico sin compensar altura.",
-                    "Dra. Nova: En un arco no isocéntrico, al pasar a lateral la estructura cae del eje vertical. Compensa la altura hasta centrar el hueso (±2 cm) antes de disparar.");
+                    $"Disparó la lateral con el hueso {tableOrArcHeightOffsetCm:+0;-0} cm fuera del centro.",
+                    "Dra. Nova: Al pasar a lateral la estructura quedó fuera del eje vertical. Compensa la altura hasta centrar el hueso (±2 cm) antes de disparar.");
                 return;
             }
 
             ResetFailedAttempts();
             AddScore(PTS_PHASE_PASSED);
-            if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
+            OnOpticsEvaluated?.Invoke(true, Mathf.Approximately(CurrentCase.heightOffsetCm, 0f)
+                ? "OK: Equipo isocéntrico: el hueso siguió centrado al rotar."
+                : "OK: Altura compensada en arco no isocéntrico.");
 
-            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnOpticsEvaluated?.Invoke(true, "OK: Altura compensada en arco no isocéntrico. ¡Arquitecto del Haz completado!");
+            if (caseIndex + 1 < cases.Length)
+            {
+                StartCase(caseIndex + 1);
+                return;
+            }
+            if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
+        }
+
+        private void PassPhase(OpticsPhase next, string message)
+        {
+            ResetFailedAttempts();
+            AddScore(PTS_PHASE_PASSED);
+            CurrentPhase = next;
+            OnPhaseChanged?.Invoke(CurrentPhase);
+            OnOpticsEvaluated?.Invoke(true, message);
         }
 
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
@@ -198,15 +239,16 @@ namespace CArmSimulator.Minigames.Module03
             totalErrorsInRun++;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
+            // Modo tutor al tercer error (decisión del 2026-12-02)
             if (failedAttemptsCount >= 2)
             {
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
                     "RESCATE CLÍNICO - ARQUITECTO DEL HAZ\n\n" +
-                    "- Fase 1: El FPD tiene campo cuadrado y 0% distorsión geométrica (sin corsé/S).\n" +
+                    "- Fase 1: II = campo circular con distorsión en corsé o en S. FPD = campo cuadrado sin distorsión.\n" +
                     "- Fase 2: Colima (<=45% apertura), da un pulso corto y mide sobre la pantalla LIH con el pedal suelto.\n" +
-                    "- Fase 3: En arco no isocéntrico, compensa la altura vertical hasta ±2 cm antes de disparar en lateral.");
+                    "- Fase 3: Al rotar 90°, compensa la altura hasta ±2 cm antes de disparar en lateral.");
                 return;
             }
 

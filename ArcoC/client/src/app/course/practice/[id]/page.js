@@ -19,7 +19,7 @@ export default async function PracticePage({ params }) {
       key={id}
       moduleId={id}
       title={`${item.title} · Módulo ${moduleData.id}`}
-      subtitle="Pon en práctica lo aprendido posicionando el equipo virtualmente. Cada partida te otorga Puntos de Reserva que podrás usar en el examen final."
+      subtitle="Pon en práctica lo aprendido posicionando el equipo virtualmente. Tu primera partida de cada fase te otorga Puntos de Reserva para el examen final; después puedes practicar sin límite."
     />
   );
 }

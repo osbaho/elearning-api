@@ -44,6 +44,8 @@ namespace CArmSimulator.Scorm
         public int pointsAwarded;
         public int reservePoints;
         public string error;
+        // attempt-cases: { "cases": [ … ] } de la partida (Web/CaseSession.cs)
+        public string casesJson;
     }
 
     /// <summary>
@@ -73,6 +75,7 @@ namespace CArmSimulator.Scorm
             string id, string type, string result, float latency, string description);
         [DllImport("__Internal")] private static extern void SCORM_Commit();
         [DllImport("__Internal")] private static extern void WebGL_NotifyPhaseResult(string json);
+        [DllImport("__Internal")] private static extern void WebGL_NotifyHost(string json);
 #else
         // Mock stubs for in-editor playmode testing
         private static void SCORM_Initialize() => Debug.Log("[SCORM] Initialize LMS connection.");
@@ -84,6 +87,7 @@ namespace CArmSimulator.Scorm
             => Debug.Log($"[SCORM] Interaction: id={id} | type={type} | result={result} | latency={latency:F1}s | desc={description}");
         private static void SCORM_Commit() => Debug.Log("[SCORM] Commit data persistence.");
         private static void WebGL_NotifyPhaseResult(string json) => Debug.Log($"[WebBridge] (Editor) phase-result: {json}");
+        private static void WebGL_NotifyHost(string json) => Debug.Log($"[WebBridge] (Editor) host: {json}");
 #endif
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -173,6 +177,12 @@ namespace CArmSimulator.Scorm
             WebGL_NotifyPhaseResult(json);
         }
 
+        /// <summary>Pide a la plataforma los casos clínicos de la partida (responde con attempt-cases).</summary>
+        public void RequestCases()
+        {
+            WebGL_NotifyHost("{\"type\":\"request-cases\"}");
+        }
+
         /// <summary>
         /// Punto de entrada de los mensajes de la plataforma. Lo invoca la plantilla WebGL con
         /// unityInstance.SendMessage("ScormBridge", "OnHostMessage", json).
@@ -190,6 +200,12 @@ namespace CArmSimulator.Scorm
                 return;
             }
             if (message == null || message.source != "carm-host" || message.v != 1) return;
+
+            if (message.type == "attempt-cases")
+            {
+                CArmSimulator.Web.CaseSession.Receive(message.attemptId, message.casesJson);
+                return;
+            }
 
             if (message.type == "phase-ack" || message.type == "phase-ack-error")
             {

@@ -1,0 +1,56 @@
+{
+  "stepId": "m2_s3",
+  "minigameId": "M02_MG3_ScatterZone5P",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "isLateralView: en lateral el equipo va del lado del intensificador (la dispersión es 25x mayor del lado del tubo). tubeStartsAbove: el tubo quedó sobre la mesa y hay que bajarlo. En todos: perímetro de 2 m, Checklist 5-P en orden y ¡DISPARO! antes del pedal.",
+  "cases": [
+    {
+      "id": "m2s3_c1",
+      "title": "AP de cadera",
+      "context": "Clavo cefalomedular; primera proyección AP. El circulante está a 1 m de la mesa sin delantal.",
+      "isLateralView": false,
+      "isHighTissueVolume": false,
+      "tubeStartsAbove": false
+    },
+    {
+      "id": "m2s3_c2",
+      "title": "Lateral de fémur",
+      "context": "Control lateral del clavo; el cirujano quedó del lado donde está el tubo.",
+      "isLateralView": true,
+      "isHighTissueVolume": false,
+      "tubeStartsAbove": false
+    },
+    {
+      "id": "m2s3_c3",
+      "title": "Lateral de pelvis en paciente con IMC 40",
+      "context": "Mucho espesor: más dispersión Compton. El equipo está repartido a ambos lados de la mesa.",
+      "isLateralView": true,
+      "isHighTissueVolume": true,
+      "tubeStartsAbove": false
+    },
+    {
+      "id": "m2s3_c4",
+      "title": "AP de rodilla",
+      "context": "Al reposicionar el arco, el técnico lo dejó con el tubo sobre la mesa.",
+      "isLateralView": false,
+      "isHighTissueVolume": false,
+      "tubeStartsAbove": true
+    },
+    {
+      "id": "m2s3_c5",
+      "title": "Lateral de columna lumbar",
+      "context": "Tornillos pediculares; el arco quedó con el tubo arriba tras la proyección anterior.",
+      "isLateralView": true,
+      "isHighTissueVolume": true,
+      "tubeStartsAbove": true
+    },
+    {
+      "id": "m2s3_c6",
+      "title": "AP de pelvis en paciente con IMC 36",
+      "context": "Fijación de anillo pélvico; un estudiante observa a 1,5 m sin protección.",
+      "isLateralView": false,
+      "isHighTissueVolume": true,
+      "tubeStartsAbove": false
+    }
+  ]
+}

@@ -40,6 +40,20 @@ namespace CArmSimulator.Core
         protected bool isPaused = true;
         private int lastReportedSecond = -1;
 
+        // ── Casos clínicos de la partida (decisión del 2026-12-02) ───────────
+        // La plataforma sortea 3 casos del banco de la fase y los entrega antes de empezar
+        // (Web/CaseSession.cs). Cada minijuego los lee en InitializeMinigame con su propio tipo.
+        protected string casesJson;
+        /// <summary>Id del caso en juego: se anota en cada error para el análisis por caso.</summary>
+        protected string currentCaseId = string.Empty;
+        public bool HasCases => !string.IsNullOrEmpty(casesJson);
+        public string CurrentCaseId => currentCaseId;
+        /// <summary>Entrega los casos de la partida. Debe llamarse antes de StartMinigame.</summary>
+        public void SetCases(string json)
+        {
+            casesJson = json;
+        }
+
         // IMinigame Properties
         public string MinigameId => config != null ? config.minigameId : GetType().Name;
         /// <summary>Nombre para el estudiante (el id interno, como M02_MG1_DoseSentinel, no se muestra).</summary>
@@ -260,7 +274,8 @@ namespace CArmSimulator.Core
                 {
                     code = string.IsNullOrEmpty(code) ? "ERROR" : code,
                     message = message ?? string.Empty,
-                    atSeconds = elapsedTime
+                    atSeconds = elapsedTime,
+                    caseId = currentCaseId ?? string.Empty
                 });
             }
             if (pointsPenalty != 0)

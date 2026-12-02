@@ -1,0 +1,62 @@
+{
+  "stepId": "m3_s2",
+  "minigameId": "M03_MG2_ConsoleMaster",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "brand: marca de la consola. miniCArm: SSD mínima 20 cm (30 cm estándar). metalRemovable: separador (retirar o Metal Mode) o implante fijado (solo Metal Mode). pediatric: sin rejilla y 1-4 pps; si no, pieza gruesa de adulto con rejilla.",
+  "cases": [
+    {
+      "id": "m3s2_c1",
+      "title": "Muñeca de niña de 6 años, mini arco",
+      "context": "Fractura de radio distal en una niña de 6 años. Mini arco en C Ziehm. Un separador metálico entra al campo durante la reducción.",
+      "brand": "Ziehm",
+      "miniCArm": true,
+      "metalRemovable": true,
+      "pediatric": true
+    },
+    {
+      "id": "m3s2_c2",
+      "title": "Pelvis de adulto con IMC alto",
+      "context": "Fijación de anillo pélvico en un hombre de 45 años con IMC 35. Arco estándar GE OEC. La placa ya atornillada queda en el centro del campo.",
+      "brand": "GE_OEC",
+      "miniCArm": false,
+      "metalRemovable": false,
+      "pediatric": false
+    },
+    {
+      "id": "m3s2_c3",
+      "title": "Codo de niño de 9 años",
+      "context": "Fractura supracondílea en un niño de 9 años. Arco estándar Philips. Agujas de Kirschner ya colocadas en el centro del campo.",
+      "brand": "Philips",
+      "miniCArm": false,
+      "metalRemovable": false,
+      "pediatric": true
+    },
+    {
+      "id": "m3s2_c4",
+      "title": "Fémur proximal de adulto",
+      "context": "Clavo cefalomedular en una mujer de 70 años. Arco estándar Siemens. Un separador de Hohmann entra al centro del campo.",
+      "brand": "Siemens",
+      "miniCArm": false,
+      "metalRemovable": true,
+      "pediatric": false
+    },
+    {
+      "id": "m3s2_c5",
+      "title": "Dedo de adulto, extremidad delgada",
+      "context": "Fractura de falange en un hombre de 30 años. Mini arco en C GE OEC. El tornillo ya fijado queda en el centro del campo.",
+      "brand": "GE_OEC",
+      "miniCArm": true,
+      "metalRemovable": false,
+      "pediatric": true
+    },
+    {
+      "id": "m3s2_c6",
+      "title": "Columna lumbar de adulto",
+      "context": "Tornillos pediculares en un hombre de 52 años. Arco estándar Ziehm. Un separador autoestático entra al centro del campo.",
+      "brand": "Ziehm",
+      "miniCArm": false,
+      "metalRemovable": true,
+      "pediatric": false
+    }
+  ]
+}

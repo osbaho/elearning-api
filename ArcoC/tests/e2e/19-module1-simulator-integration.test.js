@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
+import { adminSession } from '../helpers/adminHelper.js';
 import { playSimulatorPhase, playPracticePhase, startScoredGameFromPage, completeStep, PERFECT_RESULT } from '../helpers/simulatorHelper.js';
 import { COURSE_STEPS, TOTAL_COURSE_STEPS, VIDEO_DURATION_SECONDS, isVideoStep, isPracticeStep } from '../../server/config/curriculum.js';
 import { getSimulatorEntry } from '../../server/config/simulatorCatalog.js';
@@ -220,6 +221,47 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     expect((await req.post(`${API}/simulator/attempts/00000000-0000-4000-8000-000000000000/abandon`)).status()).toBe(404);
   });
 
+  test('Casos clínicos: la API sortea del banco, los guarda en la partida y la página se los entrega a Unity', async ({ page }) => {
+    await performLogin(page, 'student@test.com', 'student123', true);
+    await resetStudentState(page.request, { reserve_points: 0 });
+    const req = page.request;
+    await req.post(`${API}/progress/m1_v1`);
+
+    // Protocolo Cero: 1 caso por partida
+    const pz = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).json();
+    expect(pz.cases).toHaveLength(1);
+    expect(pz.cases[0].id).toMatch(/^m1s1_c[1-6]$/);
+    await req.post(`${API}/simulator/attempts/${pz.attemptId}/result`, { data: { ...PERFECT_RESULT, phase: 1 } });
+
+    // Maestro del Haz: 3 casos distintos del banco, con los datos del minijuego
+    await completeStep(req, 'm1_v2');
+    const bm = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s2' } })).json();
+    expect(bm.cases).toHaveLength(3);
+    expect(new Set(bm.cases.map((c) => c.id)).size).toBe(3);
+    for (const c of bm.cases) expect(c).toMatchObject({ id: expect.stringMatching(/^m1s2_c[1-6]$/), anatomy: expect.any(String), minKvpForPenetration: expect.any(Number) });
+
+    // La práctica libre también recibe casos (otra vez sorteados)
+    await req.post(`${API}/simulator/attempts/${bm.attemptId}/result`, { data: { ...PERFECT_RESULT, phase: 2 } });
+    const practice = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s2', practice: true } })).json();
+    expect(practice.cases).toHaveLength(3);
+
+    // Comando Isocentro: uno por tipo de maniobra, en orden
+    await completeStep(req, 'm1_v3');
+    const ic = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s3' } })).json();
+    expect(ic.cases.map((c) => c.group)).toEqual(['isocentro', 'angulacion', 'oblicua']);
+
+    // Los ids quedan en la partida (la ficha del admin los muestra; el análisis por caso los usa)
+    const me = await (await req.get(`${API}/student/me`)).json();
+    const admin = await adminSession();
+    try {
+      const detail = await (await admin.get(`/admin/students/${me.id}/detail`)).json();
+      const s2 = detail.steps.find((s) => s.stepId === 'm1_s2');
+      expect(s2.attempts[0].caseIds).toEqual(bm.cases.map((c) => c.id));
+    } finally {
+      await admin.dispose();
+    }
+  });
+
   test('Cinco clics a la vez en «Comenzar» abren una sola partida con puntos', async ({ page }) => {
     await performLogin(page, 'student@test.com', 'student123', true);
     await resetStudentState(page.request, { reserve_points: 0 });
@@ -298,7 +340,11 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     ]);
     expect(await response.json()).toMatchObject({ tier: 'perfect', pointsAwarded: 10 });
     await expect(page.locator('#session-points')).toHaveText('+10');
-    await expect.poll(() => frame.evaluate(() => window.__acks)).toEqual([
+    // La página le entregó al simulador los casos clínicos de la partida (Protocolo Cero juega 1)
+    const delivered = await frame.evaluate(() => window.__acks.filter((m) => m.type === 'attempt-cases'));
+    expect(delivered.length).toBeGreaterThanOrEqual(1);
+    expect(JSON.parse(delivered[0].casesJson).cases).toHaveLength(1);
+    await expect.poll(() => frame.evaluate(() => window.__acks.filter((m) => m.type !== 'attempt-cases'))).toEqual([
       expect.objectContaining({ source: 'carm-host', v: 1, type: 'phase-ack', tier: 'perfect', pointsAwarded: 10 })
     ]);
 

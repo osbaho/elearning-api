@@ -1,0 +1,56 @@
+{
+  "stepId": "m4_s1",
+  "minigameId": "M04_MG1_HipTractionAO3",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "side = cadera operada (el equipo se ubica de ese lado, lado del detector). TAD = tadApMm + tadLatMm; se acepta si es < 25 mm (Baumgaertner).",
+  "cases": [
+    {
+      "id": "m4s1_c1",
+      "title": "Fractura trocantérica AO 31-A1, cadera derecha",
+      "context": "Mujer de 84 años, caída de su propia altura. Clavo cefalomedular en mesa de tracción, cadera derecha.",
+      "side": "derecha",
+      "tadApMm": 9,
+      "tadLatMm": 11
+    },
+    {
+      "id": "m4s1_c2",
+      "title": "Fractura trocantérica AO 31-A2, cadera izquierda",
+      "context": "Hombre de 77 años con osteoporosis marcada. Clavo cefalomedular en mesa de tracción, cadera izquierda.",
+      "side": "izquierda",
+      "tadApMm": 14,
+      "tadLatMm": 15
+    },
+    {
+      "id": "m4s1_c3",
+      "title": "Fractura intertrocantérica AO 31-A2, cadera derecha",
+      "context": "Mujer de 69 años tras un accidente de tránsito. Clavo cefalomedular en mesa de tracción, cadera derecha.",
+      "side": "derecha",
+      "tadApMm": 12,
+      "tadLatMm": 16
+    },
+    {
+      "id": "m4s1_c4",
+      "title": "Fractura trocantérica AO 31-A1, cadera izquierda",
+      "context": "Mujer de 91 años con demencia, institucionalizada. Clavo cefalomedular en mesa de tracción, cadera izquierda.",
+      "side": "izquierda",
+      "tadApMm": 8,
+      "tadLatMm": 10
+    },
+    {
+      "id": "m4s1_c5",
+      "title": "Fractura oblicua invertida AO 31-A3, cadera izquierda",
+      "context": "Hombre de 73 años, trazo oblicuo invertido. Clavo cefalomedular largo en mesa de tracción, cadera izquierda.",
+      "side": "izquierda",
+      "tadApMm": 11,
+      "tadLatMm": 12
+    },
+    {
+      "id": "m4s1_c6",
+      "title": "Fractura trocantérica AO 31-A2, cadera derecha",
+      "context": "Hombre de 81 años, IMC 32. Clavo cefalomedular en mesa de tracción, cadera derecha.",
+      "side": "derecha",
+      "tadApMm": 13,
+      "tadLatMm": 13
+    }
+  ]
+}

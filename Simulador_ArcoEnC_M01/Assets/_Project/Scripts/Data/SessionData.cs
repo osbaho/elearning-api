@@ -74,6 +74,8 @@ namespace CArmSimulator.Data
         public string code;
         public string message;
         public float atSeconds;
+        // Caso clínico de la partida en el que ocurrió (vacío si el minijuego no usa casos)
+        public string caseId;
     }
 
     [Serializable]

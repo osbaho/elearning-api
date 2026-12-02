@@ -1,0 +1,86 @@
+{
+  "stepId": "m1_s2",
+  "minigameId": "MG2_BeamMaster",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "anatomy: modelo 3D (Shoulder, Femur o Pelvis; no hay otros modelados). Rangos de kVp y mA según el espesor del paciente; colimación >= 60% y paso atrás en todos.",
+  "cases": [
+    {
+      "id": "m1s2_c1",
+      "title": "Hombro de adulto",
+      "context": "Articulación de hombro en un adulto de contextura media: penetración media y colimación focalizada.",
+      "anatomy": "Shoulder",
+      "recommendedKvp": 70,
+      "minKvpForPenetration": 65,
+      "maxKvp": 75,
+      "recommendedmA": 2.8,
+      "minmA": 2.0,
+      "maxSafemA": 3.5,
+      "recommendedCollimation": 0.4
+    },
+    {
+      "id": "m1s2_c2",
+      "title": "Hombro de paciente obeso",
+      "context": "Hombro en un paciente con IMC 39: más tejido blando que atravesar.",
+      "anatomy": "Shoulder",
+      "recommendedKvp": 77,
+      "minKvpForPenetration": 72,
+      "maxKvp": 82,
+      "recommendedmA": 3.2,
+      "minmA": 2.5,
+      "maxSafemA": 4.0,
+      "recommendedCollimation": 0.4
+    },
+    {
+      "id": "m1s2_c3",
+      "title": "Diáfisis de fémur de adulto",
+      "context": "Tejido óseo denso; exige elevar el kilovoltaje sin abusar del miliamperaje.",
+      "anatomy": "Femur",
+      "recommendedKvp": 80,
+      "minKvpForPenetration": 75,
+      "maxKvp": 85,
+      "recommendedmA": 4.2,
+      "minmA": 3.5,
+      "maxSafemA": 5.0,
+      "recommendedCollimation": 0.4
+    },
+    {
+      "id": "m1s2_c4",
+      "title": "Diáfisis de fémur de un niño de 10 años",
+      "context": "Paciente pediátrico: hueso y partes blandas delgados; la dosis debe ser la mínima posible.",
+      "anatomy": "Femur",
+      "recommendedKvp": 65,
+      "minKvpForPenetration": 60,
+      "maxKvp": 70,
+      "recommendedmA": 2.0,
+      "minmA": 1.5,
+      "maxSafemA": 2.5,
+      "recommendedCollimation": 0.4
+    },
+    {
+      "id": "m1s2_c5",
+      "title": "Anillo pélvico de adulto",
+      "context": "Máxima densidad anatómica; alto riesgo de dispersión Compton y de sobrecalentar el ánodo si se abusa del pedal continuo.",
+      "anatomy": "Pelvis",
+      "recommendedKvp": 92,
+      "minKvpForPenetration": 85,
+      "maxKvp": 100,
+      "recommendedmA": 5.5,
+      "minmA": 4.5,
+      "maxSafemA": 6.5,
+      "recommendedCollimation": 0.4
+    },
+    {
+      "id": "m1s2_c6",
+      "title": "Pelvis de paciente joven y delgada",
+      "context": "Mujer de 22 años con IMC 19: pelvis menos densa que la de un adulto promedio.",
+      "anatomy": "Pelvis",
+      "recommendedKvp": 85,
+      "minKvpForPenetration": 80,
+      "maxKvp": 90,
+      "recommendedmA": 4.2,
+      "minmA": 3.5,
+      "maxSafemA": 5.0,
+      "recommendedCollimation": 0.4
+    }
+  ]
+}

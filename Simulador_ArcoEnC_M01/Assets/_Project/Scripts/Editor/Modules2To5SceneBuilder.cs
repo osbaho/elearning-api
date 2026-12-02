@@ -270,7 +270,9 @@ namespace CArmSimulator.EditorTools
             cfg.sceneName = spec.sceneName;
             cfg.maxScore = 100;
             cfg.passScorePercent = 70f;
-            cfg.timeLimit = 300f;
+            // Módulos 3-5: cada partida recorre el procedimiento con 3 casos clínicos (2026-12-02): 8 minutos.
+            // El módulo 2 ya tenía 3 casos por fase y conserva sus 5 minutos.
+            cfg.timeLimit = spec.sceneName == "Modulo02" ? 300f : 480f;
             cfg.feedbackPass = "¡Excelente! Has demostrado dominio clínico y dosimétrico en esta fase.";
             cfg.feedbackFail = "No se alcanzó el umbral mínimo del 70%. Repasa la guía de la Dra. Nova y vuelve a intentarlo.";
 

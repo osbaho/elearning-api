@@ -1,0 +1,62 @@
+{
+  "stepId": "m5_s3",
+  "minigameId": "M05_MG3_SpineParallax3D",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "initialVertebraOffset: posición inicial en el monitor (se centra a ±0,08). cervicothoracic: la lateral necesita tracción de hombros solo en C7-T1. breach: medial (revisar), lateral menor de 2 mm o ninguna (aprobar).",
+  "cases": [
+    {
+      "id": "m5s3_c1",
+      "title": "Fractura de C7 con inestabilidad, fijación posterior C6-T1",
+      "context": "Hombre de 44 años, accidente de tránsito. Tornillos de masa lateral y pediculares en la unión cervicotorácica.",
+      "initialVertebraOffset": 0.45,
+      "cervicothoracic": true,
+      "axialFinding": "El tornillo pedicular izquierdo de T1 rompe la cortical medial e invade 3 mm el canal medular.",
+      "breach": "medial"
+    },
+    {
+      "id": "m5s3_c2",
+      "title": "Fractura por estallido de L1, fijación T12-L2",
+      "context": "Mujer de 36 años, caída de altura. Tornillos pediculares percutáneos.",
+      "initialVertebraOffset": -0.38,
+      "cervicothoracic": false,
+      "axialFinding": "El tornillo derecho de L2 rompe la cortical lateral del pedículo 1 mm; ninguno invade el canal.",
+      "breach": "lateral"
+    },
+    {
+      "id": "m5s3_c3",
+      "title": "Espondilolistesis L4-L5, artrodesis instrumentada",
+      "context": "Hombre de 62 años. Tornillos pediculares L4-L5.",
+      "initialVertebraOffset": 0.30,
+      "cervicothoracic": false,
+      "axialFinding": "El tornillo izquierdo de L5 rompe la cortical medial y ocupa el receso lateral del canal.",
+      "breach": "medial"
+    },
+    {
+      "id": "m5s3_c4",
+      "title": "Metástasis en T1, estabilización C7-T2",
+      "context": "Mujer de 67 años. Fijación posterior en la unión cervicotorácica.",
+      "initialVertebraOffset": -0.52,
+      "cervicothoracic": true,
+      "axialFinding": "Todos los tornillos quedan dentro de los pedículos, sin perforaciones.",
+      "breach": "ninguna"
+    },
+    {
+      "id": "m5s3_c5",
+      "title": "Fractura de L3 tipo Chance, fijación L2-L4",
+      "context": "Hombre de 28 años, cinturón abdominal en accidente. Tornillos pediculares.",
+      "initialVertebraOffset": 0.60,
+      "cervicothoracic": false,
+      "axialFinding": "Todos los tornillos quedan dentro de los pedículos, sin perforaciones.",
+      "breach": "ninguna"
+    },
+    {
+      "id": "m5s3_c6",
+      "title": "Luxación facetaria C6-C7, fijación C5-T1",
+      "context": "Hombre de 51 años, zambullida en aguas poco profundas. Fijación posterior.",
+      "initialVertebraOffset": -0.27,
+      "cervicothoracic": true,
+      "axialFinding": "El tornillo pedicular derecho de T1 rompe la cortical lateral 1 mm; ninguno invade el canal.",
+      "breach": "lateral"
+    }
+  ]
+}

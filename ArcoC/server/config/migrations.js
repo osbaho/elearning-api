@@ -624,4 +624,14 @@ export const MIGRATIONS = [
       await db.run('CREATE INDEX IF NOT EXISTS idx_students_email_lower ON students (LOWER(email))');
     },
   },
+  {
+    version: 24,
+    name: 'casos_clinicos_por_partida',
+    // Casos clínicos que el servidor sorteó para cada partida (services/simulatorCases.js): JSON con
+    // los ids en el orden en que se juegan. Sirve para entregarlos a Unity y para el análisis de
+    // errores por caso.
+    async up(db) {
+      await db.addColumnIfMissing('simulator_attempts', 'case_ids', 'TEXT');
+    },
+  },
 ];

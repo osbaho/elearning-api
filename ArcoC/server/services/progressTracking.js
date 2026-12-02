@@ -4,6 +4,7 @@ import { MAX_EXAM_ATTEMPTS, isExamPassingScore, maxAttemptsFor } from '../config
 import { accessStateFor, todayIso } from './access.js';
 import { caseDto } from './supportCases.js';
 import { readErrorDetail } from './simulatorErrors.js';
+import { readCaseIds } from './simulatorCases.js';
 import { consentStatus } from './consent.js';
 import { practicalHistory, practicalStatus } from './practicalAssessment.js';
 import { videoCallDeadline, videoCallStatus } from './videoCallExam.js';
@@ -373,6 +374,8 @@ function mapAttempt(a) {
     voidReason: a.void_reason || null,
     // Qué hizo mal y en qué segundo (lo envía Unity; [] en partidas de builds anteriores)
     errors: readErrorDetail(a.error_detail),
+    // Casos clínicos que sorteó la API para esta partida, en el orden en que se jugaron
+    caseIds: readCaseIds(a.case_ids),
     // Práctica libre (Fase 6): con el minijuego ya finalizado, sin puntos; no cuenta en el resumen
     practice: Boolean(Number(a.practice)),
   };
@@ -406,7 +409,7 @@ export async function loadStudentDetail(
   const videoCall = await videoCallStatus({ ...student, id: studentId }, db);
   const attempts = await db.all(
     `SELECT id, step_id, status, started_at, completed_at, score, max_score, passed, error_count, dose_msv,
-            time_seconds, tier, points_awarded, voided_at, void_reason, error_detail, practice
+            time_seconds, tier, points_awarded, voided_at, void_reason, error_detail, practice, case_ids
        FROM simulator_attempts WHERE student_id = ? ORDER BY started_at`,
     [studentId]
   );

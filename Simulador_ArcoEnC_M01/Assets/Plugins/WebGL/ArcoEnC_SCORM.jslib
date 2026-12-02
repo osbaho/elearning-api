@@ -150,6 +150,20 @@ var CArmBridgeLibrary = {
         } catch (e) {
             console.error("[WebBridge] Error en WebGL_NotifyPhaseResult:", e);
         }
+    },
+
+    // ── Mensaje genérico a la plataforma (p. ej. { type: "request-cases" }) ────
+    WebGL_NotifyHost: function (jsonPtr) {
+        try {
+            var payload = JSON.parse(UTF8ToString(jsonPtr));
+            payload.source = "carm-sim";
+            payload.v = 1;
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage(payload, window.location.origin);
+            }
+        } catch (e) {
+            console.error("[WebBridge] Error en WebGL_NotifyHost:", e);
+        }
     }
 };
 

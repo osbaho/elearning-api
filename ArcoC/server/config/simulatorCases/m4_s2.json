@@ -1,0 +1,56 @@
+{
+  "stepId": "m4_s2",
+  "minigameId": "M04_MG2_KneeLaserAlignment",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "hipPatientObese: con IMC alto la cadera se centra con reparos óseos (Shuler 2013); en paciente delgado el láser es fiable. initialCondylarErrorDeg: desviación inicial (múltiplo de 4; se rota la extremidad en pasos de 4° hasta ±3°). hiddenDisplacementMm: lo que revela la lateral a 90° (0 = sin desplazamiento: no se corrige).",
+  "cases": [
+    {
+      "id": "m4s2_c1",
+      "title": "Fractura supracondílea de fémur AO 33-A",
+      "context": "Hombre de 58 años, clavo retrógrado. En la misma lista, una cadera en paciente con IMC 41.",
+      "hipPatientObese": true,
+      "initialCondylarErrorDeg": 12,
+      "hiddenDisplacementMm": 4
+    },
+    {
+      "id": "m4s2_c2",
+      "title": "Fractura de meseta tibial AO 41-B",
+      "context": "Mujer de 46 años, placa lateral. En la misma lista, una cadera en paciente delgada (IMC 21).",
+      "hipPatientObese": false,
+      "initialCondylarErrorDeg": -8,
+      "hiddenDisplacementMm": 0
+    },
+    {
+      "id": "m4s2_c3",
+      "title": "Fractura diafisaria de fémur AO 32-B",
+      "context": "Hombre de 34 años, motociclista, clavo endomedular. En la misma lista, una cadera en paciente con IMC 38.",
+      "hipPatientObese": true,
+      "initialCondylarErrorDeg": 16,
+      "hiddenDisplacementMm": 3
+    },
+    {
+      "id": "m4s2_c4",
+      "title": "Fractura de rótula AO 34-C",
+      "context": "Mujer de 62 años, banda de tensión. En la misma lista, una cadera en paciente delgada (IMC 20).",
+      "hipPatientObese": false,
+      "initialCondylarErrorDeg": 8,
+      "hiddenDisplacementMm": 5
+    },
+    {
+      "id": "m4s2_c5",
+      "title": "Fractura distal de fémur periprotésica",
+      "context": "Mujer de 79 años con prótesis de rodilla, placa bloqueada. En la misma lista, una cadera en paciente con IMC 44.",
+      "hipPatientObese": true,
+      "initialCondylarErrorDeg": -12,
+      "hiddenDisplacementMm": 0
+    },
+    {
+      "id": "m4s2_c6",
+      "title": "Fractura de meseta tibial AO 41-C",
+      "context": "Hombre de 51 años, doble placa. En la misma lista, una cadera en paciente de contextura normal (IMC 24).",
+      "hipPatientObese": false,
+      "initialCondylarErrorDeg": -16,
+      "hiddenDisplacementMm": 4
+    }
+  ]
+}

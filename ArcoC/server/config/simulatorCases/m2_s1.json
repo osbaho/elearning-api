@@ -1,0 +1,80 @@
+{
+  "stepId": "m2_s1",
+  "minigameId": "M02_MG1_DoseSentinel",
+  "reviewStatus": "pendiente_revision_clinica",
+  "notes": "Distancia mínima = referenceDistanceMeters × √(measuredRateUSvH / limitRateUSvH) (ley del inverso del cuadrado). El ayudante debe quedar entre esa distancia y 0,3 m más. Además: modo pulsado y biofeedback activo.",
+  "cases": [
+    {
+      "id": "m2s1_c1",
+      "title": "Enclavado MIPO tibial",
+      "context": "Fluoroscopia intermitente en un clavo de tibia. El ayudante sostiene la pierna cerca del haz.",
+      "initialProjectedLensMsv": 10.5,
+      "doseAccumulationRatePerSec": 0.18,
+      "startsContinuous": true,
+      "initialDistanceMeters": 0.8,
+      "measuredRateUSvH": 100,
+      "referenceDistanceMeters": 1.0,
+      "limitRateUSvH": 25
+    },
+    {
+      "id": "m2s1_c2",
+      "title": "Reducción de pelvis",
+      "context": "Tejido denso con alta dispersión Compton. El ayudante tracciona desde el pie de la mesa.",
+      "initialProjectedLensMsv": 12.5,
+      "doseAccumulationRatePerSec": 0.16,
+      "startsContinuous": true,
+      "initialDistanceMeters": 0.6,
+      "measuredRateUSvH": 500,
+      "referenceDistanceMeters": 0.5,
+      "limitRateUSvH": 20
+    },
+    {
+      "id": "m2s1_c3",
+      "title": "Revisión prolongada de cadera",
+      "context": "Cirugía de revisión extensa; el cirujano ya acumula dosis en cristalino cerca del umbral ICRP 118.",
+      "initialProjectedLensMsv": 14.5,
+      "doseAccumulationRatePerSec": 0.13,
+      "startsContinuous": true,
+      "initialDistanceMeters": 0.5,
+      "measuredRateUSvH": 45,
+      "referenceDistanceMeters": 1.0,
+      "limitRateUSvH": 20
+    },
+    {
+      "id": "m2s1_c4",
+      "title": "Clavo de fémur en paciente obeso",
+      "context": "Paciente con IMC 38: mucha dispersión. El ayudante sostiene la tracción manual.",
+      "initialProjectedLensMsv": 11.5,
+      "doseAccumulationRatePerSec": 0.17,
+      "startsContinuous": true,
+      "initialDistanceMeters": 0.6,
+      "measuredRateUSvH": 320,
+      "referenceDistanceMeters": 0.5,
+      "limitRateUSvH": 20
+    },
+    {
+      "id": "m2s1_c5",
+      "title": "Placa de húmero proximal",
+      "context": "Silla de playa; el ayudante sujeta el brazo durante las proyecciones.",
+      "initialProjectedLensMsv": 9.5,
+      "doseAccumulationRatePerSec": 0.2,
+      "startsContinuous": false,
+      "initialDistanceMeters": 0.7,
+      "measuredRateUSvH": 125,
+      "referenceDistanceMeters": 1.0,
+      "limitRateUSvH": 20
+    },
+    {
+      "id": "m2s1_c6",
+      "title": "Fijación de tobillo",
+      "context": "Osteosíntesis bimaleolar; el ayudante mantiene el pie en posición neutra.",
+      "initialProjectedLensMsv": 8.5,
+      "doseAccumulationRatePerSec": 0.22,
+      "startsContinuous": true,
+      "initialDistanceMeters": 0.5,
+      "measuredRateUSvH": 180,
+      "referenceDistanceMeters": 0.5,
+      "limitRateUSvH": 20
+    }
+  ]
+}

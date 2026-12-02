@@ -114,6 +114,101 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             };
         }
 
+        // ── Casos clínicos de la plataforma (decisión del 2026-12-02) ───────
+        // El banco m1_s3.json tiene 2 variantes de cada tipo y la API sortea una por tipo, en orden:
+        // índice 0 = centrado en el isocentro (traslación), 1 = despeje articular (angulación),
+        // 2 = proyección oblicua (rotación orbital). Cambian la dirección y la magnitud de la orden.
+        [Serializable]
+        private class IsocenterCaseDto
+        {
+            public string id;
+            public string title;
+            public string context;
+            public string group;
+            public string requiredMovement;
+            public string requiredDirection;
+            public float requiredMagnitude;
+            public string rationale;
+        }
+
+        [Serializable] private class CaseList { public IsocenterCaseDto[] cases; }
+
+        private string[] caseIds = Array.Empty<string>();
+
+        private void LoadPlatformCases()
+        {
+            if (!HasCases) return;
+            var dtos = JsonUtility.FromJson<CaseList>(casesJson)?.cases;
+            if (dtos == null || dtos.Length == 0) return;
+            var mapped = new FractureCase[dtos.Length];
+            caseIds = new string[dtos.Length];
+            for (int i = 0; i < dtos.Length; i++)
+            {
+                var d = dtos[i];
+                caseIds[i] = d.id;
+                Enum.TryParse(d.requiredMovement, out MovementType movement);
+                Enum.TryParse(d.requiredDirection, out DirectionType direction);
+                mapped[i] = new FractureCase
+                {
+                    fractureName = d.title,
+                    clinicalContext = d.context,
+                    requiredOrders = new[]
+                    {
+                        new RequiredOrderStep { requiredMovement = movement, requiredDirection = direction, requiredMagnitude = d.requiredMagnitude, rationale = d.rationale },
+                    },
+                };
+            }
+            fractureCases = mapped;
+        }
+
+        public static string MovementLabel(MovementType m)
+        {
+            switch (m)
+            {
+                case MovementType.LongitudinalTranslation: return "Traslación Long.";
+                case MovementType.OrbitalRotation: return "Rotación Orbital";
+                case MovementType.Angulation: return "Angulación";
+                case MovementType.VerticalElevation: return "Elevación Vert.";
+                default: return m.ToString();
+            }
+        }
+
+        public static string DirectionLabel(DirectionType d)
+        {
+            switch (d)
+            {
+                case DirectionType.Cephalic: return "Hacia Cefálico";
+                case DirectionType.Caudal: return "Hacia Caudal";
+                case DirectionType.APToLateral: return "AP a Lateral";
+                case DirectionType.Upward: return "Hacia Arriba";
+                default: return d.ToString();
+            }
+        }
+
+        private static bool IsAngular(MovementType m) => m == MovementType.OrbitalRotation || m == MovementType.Angulation;
+
+        public static string MagnitudeLabel(float value, bool angle) => angle ? $"{value:0}°" : $"{value:0} cm";
+
+        /// <summary>Orden exacta del caso en curso: «[Movimiento] + [Dirección] + [Magnitud]».</summary>
+        public string DescribeRequiredOrder()
+        {
+            var t = CurrentFracture?.requiredOrders != null && CurrentFracture.requiredOrders.Length > 0 ? CurrentFracture.requiredOrders[0] : null;
+            if (t == null) return string.Empty;
+            return $"[{MovementLabel(t.requiredMovement)}] + [{DirectionLabel(t.requiredDirection)}] + [{MagnitudeLabel(t.requiredMagnitude, IsAngular(t.requiredMovement))}]";
+        }
+
+        /// <summary>Desplazamiento inicial del arco respecto del hueso en el caso de centrado (la orden exacta lo anula).</summary>
+        public Vector3 CaseArcOffset
+        {
+            get
+            {
+                var t = CurrentFracture?.requiredOrders != null && CurrentFracture.requiredOrders.Length > 0 ? CurrentFracture.requiredOrders[0] : null;
+                if (t == null || t.requiredMovement != MovementType.LongitudinalTranslation) return Vector3.zero;
+                float sign = t.requiredDirection == DirectionType.Caudal ? -1f : 1f;
+                return new Vector3(0f, 0f, -sign * t.requiredMagnitude / 100f);
+            }
+        }
+
         public void EnsureThreeCases()
         {
             if (fractureCases == null || fractureCases.Length < 3)
@@ -178,6 +273,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
         protected override void InitializeMinigame()
         {
+            LoadPlatformCases();
             EnsureThreeCases();
             currentFractureIndex = 0;
             precisionStars = 3;
@@ -201,6 +297,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             if (fractureCases == null || index < 0 || index >= fractureCases.Length) return;
 
             currentFractureIndex = index;
+            currentCaseId = index < caseIds.Length ? caseIds[index] : string.Empty;
             CurrentStage = GameStage.OrderBuilding;
             ResetFailedAttempts();
             isIsocenterAligned = false;
@@ -212,7 +309,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
             if (index == 0)
             {
-                if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomyWithOffset(AnatomyType.Femur, new Vector3(0f, 0f, -0.05f), animate: false);
+                if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomyWithOffset(AnatomyType.Femur, CaseArcOffset, animate: false);
             }
             else if (index == 1)
             {
@@ -232,8 +329,8 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             {
                 if (index == 0)
                 {
-                    // Desplazamiento inicial de -5cm (-0.05m caudal) para que +5cm cefálico alinee a 0.0m de desviación
-                    arcTransform.position = fractureTarget.position + new Vector3(0f, 0f, -0.05f);
+                    // Desplazamiento inicial del caso: la orden exacta (dirección y magnitud) lo deja en 0
+                    arcTransform.position = fractureTarget.position + CaseArcOffset;
                     arcTransform.localRotation = Quaternion.identity;
                 }
                 else
@@ -310,27 +407,20 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                 pedagogicalFeedback = "«Al ojo / Al tope» viola la radioprotección (ALARA) y genera riesgo crítico de colisión con la mesa quirúrgica o el paciente. Debes cuantificar la magnitud en cm o grados precisos."
             });
 
-            if (caseIndex == 0)
-            {
-                activeCol3Options.Add(new OrderCatalogItem { label = "5 cm", magnitudeValue = 5f, isAngle = false, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "10 cm", magnitudeValue = 10f, isAngle = false, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "15°", magnitudeValue = 15f, isAngle = true, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "30°", magnitudeValue = 30f, isAngle = true, isTrap = false });
-            }
-            else if (caseIndex == 1)
-            {
-                activeCol3Options.Add(new OrderCatalogItem { label = "5 cm", magnitudeValue = 5f, isAngle = false, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "15°", magnitudeValue = 15f, isAngle = true, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "30°", magnitudeValue = 30f, isAngle = true, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "90°", magnitudeValue = 90f, isAngle = true, isTrap = false });
-            }
-            else
-            {
-                activeCol3Options.Add(new OrderCatalogItem { label = "10 cm", magnitudeValue = 10f, isAngle = false, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "15°", magnitudeValue = 15f, isAngle = true, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "30°", magnitudeValue = 30f, isAngle = true, isTrap = false });
-                activeCol3Options.Add(new OrderCatalogItem { label = "90°", magnitudeValue = 90f, isAngle = true, isTrap = false });
-            }
+            // La magnitud del caso más 3 distractores: 2 de la misma unidad y 1 de la otra
+            var target = CurrentFracture?.requiredOrders != null && CurrentFracture.requiredOrders.Length > 0 ? CurrentFracture.requiredOrders[0] : null;
+            bool angular = target != null && IsAngular(target.requiredMovement);
+            float required = target != null ? target.requiredMagnitude : 5f;
+            float[] sameUnit = angular ? new[] { 10f, 15f, 20f, 25f, 30f, 45f, 90f } : new[] { 3f, 5f, 8f, 10f, 12f, 15f };
+            float[] otherUnit = angular ? new[] { 5f, 10f } : new[] { 15f, 30f };
+            var pool = new List<float>();
+            foreach (var v in sameUnit) if (!Mathf.Approximately(v, required)) pool.Add(v);
+            ShuffleList(pool);
+            activeCol3Options.Add(new OrderCatalogItem { label = MagnitudeLabel(required, angular), magnitudeValue = required, isAngle = angular, isTrap = false });
+            for (int i = 0; i < 2 && i < pool.Count; i++)
+                activeCol3Options.Add(new OrderCatalogItem { label = MagnitudeLabel(pool[i], angular), magnitudeValue = pool[i], isAngle = angular, isTrap = false });
+            float other = otherUnit[UnityEngine.Random.Range(0, otherUnit.Length)];
+            activeCol3Options.Add(new OrderCatalogItem { label = MagnitudeLabel(other, !angular), magnitudeValue = other, isAngle = !angular, isTrap = false });
 
             // Shuffle each list with Fisher-Yates
             ShuffleList(activeCol1Options);
@@ -690,7 +780,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             {
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnOrbitalRotationEvaluated?.Invoke(false,
-                    "Dra. Nova: Primero debes emitir la orden verbal en bucle cerrado [Angulación] + [Hacia Cefálico] + [15°] para despejar la articulación antes de registrar el control final.");
+                    $"Dra. Nova: Primero emite la orden verbal en bucle cerrado {DescribeRequiredOrder()} para despejar la articulación antes de registrar el control final.");
                 return;
             }
 
@@ -707,14 +797,14 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             {
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnOrbitalRotationEvaluated?.Invoke(false,
-                    "Dra. Nova: Primero debes emitir la orden verbal en bucle cerrado [Rotación Orbital] + [AP a Lateral] + [30°] para posicionar la proyección oblicua.");
+                    $"Dra. Nova: Primero emite la orden verbal en bucle cerrado {DescribeRequiredOrder()} para posicionar la proyección oblicua.");
                 return;
             }
 
             AddScore(PTS_OBLIQUE_PROJECTION_C3);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnOrbitalRotationEvaluated?.Invoke(true,
-                "OK: Proyección oblicua de Judet verificada: Reborde cotiloideo y columna anterior visualizados con mínima dispersión Compton.");
+                "OK: Proyección oblicua verificada: reborde cotiloideo y columnas visualizados con mínima dispersión Compton.");
             AdvanceToNextFractureCase();
         }
 
@@ -735,7 +825,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             {
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnOrbitalRotationEvaluated?.Invoke(false,
-                    "Dra. Nova: Primero debes emitir la orden verbal en bucle cerrado [Traslación Long.] + [Hacia Cefálico] + [5 cm] para centrar la fractura antes de rotar a lateral.");
+                    $"Dra. Nova: Primero emite la orden verbal en bucle cerrado {DescribeRequiredOrder()} para centrar la fractura antes de rotar a lateral.");
                 return;
             }
 
@@ -770,37 +860,13 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
         public string GetTutorRescueText(int caseIdx)
         {
-            switch (caseIdx)
-            {
-                case 0:
-                    return "RESCATE CLÍNICO - CASO 1: FÉMUR (CENTRADO EN ISOCENTRO)\n\n" +
-                           "- Diagnóstico Quirúrgico: El trazo de fractura está desplazado 5 cm hacia craneal/cefálico.\n" +
-                           "- Maniobra Requerida: Desplazamiento lineal de la base sin rotar ni angular el arco.\n" +
-                           "- Orden en Bucle Cerrado Exacta:\n" +
-                           "  1. Movimiento: [Traslación Long.]\n" +
-                           "  2. Dirección: [Hacia Cefálico]\n" +
-                           "  3. Magnitud: [5 cm]\n\n" +
-                           "Selecciona las 3 opciones iluminadas en verde parpadeante y pulsa EMITIR ORDEN.";
-                case 1:
-                    return "RESCATE CLÍNICO - CASO 2: DESPEJE ARTICULAR (CADERA/HOMBRO)\n\n" +
-                           "- Diagnóstico Quirúrgico: Hay superposición ósea entre los rebordes articulares.\n" +
-                           "- Maniobra Requerida: Inclinar el arco sobre su eje de soporte longitudinal 15° hacia cefálico.\n" +
-                           "- Orden en Bucle Cerrado Exacta:\n" +
-                           "  1. Movimiento: [Angulación]\n" +
-                           "  2. Dirección: [Hacia Cefálico]\n" +
-                           "  3. Magnitud: [15°]\n\n" +
-                           "Selecciona las 3 opciones iluminadas en verde parpadeante y pulsa EMITIR ORDEN.";
-                case 2:
-                default:
-                    return "RESCATE CLÍNICO - CASO 3: PROYECCIÓN OBLICUA DE JUDET (PELVIS)\n\n" +
-                           "- Diagnóstico Quirúrgico: Se necesita despejar el reborde cotiloideo y la columna anterior del acetábulo.\n" +
-                           "- Maniobra Requerida: Deslizar el arco sobre su propio riel circular curvo 30 grados desde la proyección AP hacia el perfil.\n" +
-                           "- Orden en Bucle Cerrado Exacta:\n" +
-                           "  1. Movimiento: [Rotación Orbital]\n" +
-                           "  2. Dirección: [AP a Lateral]\n" +
-                           "  3. Magnitud: [30°]\n\n" +
-                           "Selecciona las 3 opciones iluminadas en verde parpadeante y pulsa EMITIR ORDEN.";
-            }
+            string kind = caseIdx == 0 ? "CENTRADO EN EL ISOCENTRO" : caseIdx == 1 ? "DESPEJE ARTICULAR" : "PROYECCIÓN OBLICUA";
+            string context = CurrentFracture != null ? CurrentFracture.clinicalContext : string.Empty;
+            return $"RESCATE CLÍNICO - CASO {caseIdx + 1}: {kind}\n\n" +
+                   $"- Indicación: {context}\n" +
+                   "- Traduce la indicación a una orden técnica en bucle cerrado:\n" +
+                   $"  {DescribeRequiredOrder()}\n\n" +
+                   "Selecciona las 3 opciones iluminadas en verde parpadeante y pulsa EMITIR ORDEN.";
         }
 
         private System.Collections.IEnumerator RotateOrbitalRoutine(float targetAngle, float duration, bool autoAdvance)

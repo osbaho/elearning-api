@@ -82,6 +82,22 @@ namespace CArmSimulator.Minigames.ProtocolZero
             "4. Dosímetro personal (registro acumulativo de dosis)\n" +
             "5. Gafas plomadas (protección del cristalino contra radiocataratas).";
 
+        // ── Caso clínico (banco m1_s1.json; esta fase juega 1 caso por partida) ──
+        [Serializable]
+        public class ProtocolZeroCase
+        {
+            public string id;
+            public string title;
+            public string context;
+            /// <summary>El arco llega con el tubo arriba (hay que invertirlo) o ya bien orientado (no se toca).</summary>
+            public bool arcStartsInverted = true;
+        }
+
+        [Serializable] private class CaseList { public ProtocolZeroCase[] cases; }
+
+        private ProtocolZeroCase currentCase;
+        public ProtocolZeroCase CurrentClinicalCase => currentCase;
+
         // ── Phase Management ────────────────────────────────────────────────
         public MinigamePhase CurrentPhase { get; private set; } = MinigamePhase.Phase1_ComponentRecognition;
 
@@ -230,14 +246,19 @@ namespace CArmSimulator.Minigames.ProtocolZero
         private void StartPhase1()
         {
             CurrentPhase = MinigamePhase.Phase1_ComponentRecognition;
-            isArcInverted = true;
+            var loaded = JsonUtility.FromJson<CaseList>(casesJson ?? "{}")?.cases;
+            currentCase = loaded != null && loaded.Length > 0
+                ? loaded[0]
+                : new ProtocolZeroCase { id = "sin_caso", title = "Caso de práctica", context = CLINICAL_CASE_CONTEXT, arcStartsInverted = true };
+            currentCaseId = currentCase.id ?? string.Empty;
+            isArcInverted = currentCase.arcStartsInverted;
             if (arcTransform != null)
             {
                 if (hasCapturedInitialArcPos)
                 {
                     arcTransform.localPosition = initialArcLocalPosition;
                 }
-                arcTransform.localEulerAngles = new Vector3(180f, 0f, 0f);
+                arcTransform.localEulerAngles = new Vector3(isArcInverted ? 180f : 0f, 0f, 0f);
             }
             OnPhaseChanged?.Invoke(CurrentPhase, 3);
             Debug.Log("[ProtocolZero] Phase 1 active: Critical Node Recognition. Arc positioned initially at 180° (tube up).");
@@ -458,11 +479,17 @@ namespace CArmSimulator.Minigames.ProtocolZero
         /// 2. Rotation: Flips the arc 180° around X axis (tube goes down, detector goes up) with zero table collision.
         /// 3. Re-entry: Advances the arc laterally back to the surgical isocenter over/under the table.
         /// </summary>
+        public event Action<string> OnUnneededInversion;
+
         public void CorrectArcOrientation()
         {
             if (!isArcInverted)
             {
-                Debug.Log("[ProtocolZero] Arc is already in safe orientation (tube under table).");
+                // El tubo ya está abajo: invertir lo dejaría arriba. Hay que mirar la escena antes de tocar el arco.
+                phase2Errors++;
+                RecordError(10, "PZ_UNNEEDED_INVERSION", "Intentó invertir un arco que ya tenía el tubo debajo de la mesa.");
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
+                OnUnneededInversion?.Invoke("Dra. Nova: Mira la escena: el tubo emisor ya está debajo de la mesa. Invertirlo lo dejaría arriba y la dispersión iría hacia tu rostro. No lo toques.");
                 return;
             }
 
