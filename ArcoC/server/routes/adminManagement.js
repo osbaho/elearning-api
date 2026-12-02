@@ -15,6 +15,8 @@ import {
   newStudentSchema, cleanTextValue as cleanText, optionalDateValue as optionalDate, ID_TYPES, DEFAULT_COHORT,
 } from '../validation/schemas.js';
 import { getSealedCohorts } from '../services/cohorts.js';
+import { idParam } from '../utils/ids.js';
+import { isUniqueViolation } from '../utils/dbErrors.js';
 
 /**
  * Gestión del administrador: matrícula (individual y por CSV), edición, estado de la cuenta y
@@ -102,7 +104,7 @@ router.post('/students', async (req, res) => {
     const { created, activation, cohortCreated } = await withTransaction(async (tx) => {
       let cohortCreated = false;
       if (!(await tx.get('SELECT id FROM cohorts WHERE name = ?', [student.cohort]))) {
-        await tx.run('INSERT INTO cohorts (name, created_by_admin_id) VALUES (?, ?)', [student.cohort, req.user.id]);
+        await tx.run('INSERT INTO cohorts (name, created_by_admin_id) VALUES (?, ?) ON CONFLICT (name) DO NOTHING', [student.cohort, req.user.id]);
         const cohortRow = await tx.get('SELECT id FROM cohorts WHERE name = ?', [student.cohort]);
         await logAdminAction({
           adminId: req.user.id, action: 'cohort.create', targetType: 'cohort', targetId: cohortRow.id,
@@ -139,6 +141,11 @@ router.post('/students', async (req, res) => {
       emailDispatched: true,
     });
   } catch (err) {
+    // Dos matrículas simultáneas del mismo correo pasan la comprobación previa: la segunda choca
+    // con la clave única y debe recibir el mismo 409 que una matrícula repetida (suite 58)
+    if (isUniqueViolation(err)) {
+      return res.status(409).json({ error: 'Ya existe un estudiante registrado con este correo electrónico.' });
+    }
     console.error('Error creating student in admin:', err);
     res.status(500).json({ error: 'Error del servidor al registrar estudiante.' });
   }
@@ -231,7 +238,7 @@ router.post('/students/import', async (req, res) => {
 });
 
 async function getStudentOr404(req, res) {
-  const studentId = parseInt(req.params.id, 10);
+  const studentId = idParam(req.params.id);
   const student = Number.isInteger(studentId) && studentId > 0
     ? await get(
       `SELECT id, name, username, email, role, cohort, start_date, id_type, id_number, institution,
@@ -490,7 +497,7 @@ router.get('/launch-readiness', async (req, res) => {
 // POST /api/admin/email-logs/:id/retry — vuelve a encolar un correo fallido
 router.post('/email-logs/:id/retry', async (req, res) => {
   try {
-    const emailId = parseInt(req.params.id, 10);
+    const emailId = idParam(req.params.id);
     if (!Number.isInteger(emailId) || !(await retryEmail(emailId))) {
       return res.status(409).json({ error: 'Solo se pueden reintentar correos fallidos que conservan su contenido.' });
     }

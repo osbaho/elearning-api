@@ -8,6 +8,7 @@ import { archivedLegalVersion, listLegalVersions } from '../services/legalArchiv
 import {
   CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent, revokeConsents,
 } from '../services/consent.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Documentos legales y autorización del tratamiento de datos (Fase 7):
@@ -77,7 +78,7 @@ router.post('/student/consent', authenticateToken, async (req, res) => {
 
 router.post('/admin/students/:id/biometric-revocation', authenticateToken, requireAdmin, async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = idParam(req.params.id);
     const student = Number.isInteger(id) && id > 0
       ? await get('SELECT id, name, role, face_descriptor, exam_in_progress FROM students WHERE id = ?', [id])
       : null;

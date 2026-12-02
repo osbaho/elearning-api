@@ -267,25 +267,7 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
     }
   });
 
-  test('La práctica de un minijuego pendiente se muestra en desarrollo y solo se finaliza tras una partida', async ({ page }) => {
-    const pendingStep = 'm2_s1';
-    test.skip(getSimulatorEntry(pendingStep).ready, 'El minijuego ya está publicado en el simulador');
-
-    await performLogin(page, 'malla_30_pasos@test.com', 'Malla2026!', true);
-    for (const step of ['m1_v1', 'm1_s1', 'm1_v2', 'm1_s2', 'm1_v3', 'm1_s3', 'm2_v1']) {
-      await completeStep(page.request, step);
-    }
-
-    await page.goto(`/course/practice/${pendingStep}`);
-    await expect(page.locator('.sim-placeholder-title')).toHaveText('Práctica en desarrollo', { timeout: 15000 });
-    const finish = page.locator('button:has-text("🏁 Finalizar Práctica")');
-    await expect(finish).toBeDisabled();
-
-    // En desarrollo, los botones de simulación registran una partida y habilitan la finalización
-    await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/simulator/attempts/') && r.url().endsWith('/result') && r.status() === 200),
-      page.click('button:has-text("Simular partida perfecta")'),
-    ]);
-    await expect(finish).toBeEnabled();
-  });
+  // La práctica «en desarrollo» (minijuego con ready: false) ya no tiene ningún paso real: los 15
+  // minijuegos están publicados. La regla se prueba con un catálogo inyectado (attemptBlockReason con
+  // `entry`, más arriba en esta suite); una prueba que siempre se omite no prueba nada y se retiró.
 });

@@ -67,8 +67,8 @@ test.describe('Auth, Session & Payload Chaos Testing', () => {
       const res = await request.get('http://localhost:5000/api/student/me', {
         headers: { Authorization: authHeader }
       });
-      // 401 cuando no hay token, 403 cuando el token tiene firma inválida o corrupta
-      expect([401, 403]).toContain(res.status());
+      // Sin token o con un token inválido: siempre 401 (403 queda para «sesión válida sin permiso»)
+      expect(res.status(), authHeader || '(vacío)').toBe(401);
       const json = await res.json();
       expect(json.error).toBeDefined();
     }

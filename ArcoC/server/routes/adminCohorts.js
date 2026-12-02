@@ -6,6 +6,8 @@ import { logAdminAction } from '../services/adminActions.js';
 import { formulaTextError } from '../utils/csv.js';
 import { cleanTextValue as cleanText, optionalDateValue as optionalDate } from '../validation/schemas.js';
 import { getSealedCohorts, cohortDto, validateCohortDates } from '../services/cohorts.js';
+import { idParam } from '../utils/ids.js';
+import { isUniqueViolation } from '../utils/dbErrors.js';
 
 /**
  * Promociones del administrador: listado con métricas, creación y edición (fechas de acceso y
@@ -92,6 +94,10 @@ router.post('/cohorts', async (req, res) => {
     });
     res.status(201).json({ success: true, cohort: cohortDto(cohort) });
   } catch (err) {
+    // Creación simultánea del mismo nombre: la que llega segunda es un duplicado, no un fallo
+    if (isUniqueViolation(err)) {
+      return res.status(409).json({ error: `Ya existe la promoción "${req.body?.name}".` });
+    }
     console.error('Error creating cohort:', err);
     res.status(500).json({ error: 'Error al crear la promoción.' });
   }
@@ -100,7 +106,7 @@ router.post('/cohorts', async (req, res) => {
 // PATCH /api/admin/cohorts/:id — { name?, startsOn?, endsOn?, description? } (null borra una fecha)
 router.patch('/cohorts/:id', async (req, res) => {
   try {
-    const cohortId = parseInt(req.params.id, 10);
+    const cohortId = idParam(req.params.id);
     const cohort = Number.isInteger(cohortId) ? await get('SELECT * FROM cohorts WHERE id = ?', [cohortId]) : null;
     if (!cohort) return res.status(404).json({ error: 'Promoción no encontrada.' });
     if ((await getSealedCohorts()).has(cohort.name)) {

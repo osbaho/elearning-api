@@ -37,7 +37,8 @@ export async function authenticateToken(req, res, next) {
   try {
     payload = jwt.verify(token, JWT_SECRET);
   } catch {
-    return res.status(403).json({ error: 'Invalid or expired token' });
+    // 401 y no 403: el cliente debe volver a iniciar sesión; 403 es «autenticado pero sin permiso»
+    return res.status(401).json({ error: 'Tu sesión no es válida o venció. Inicia sesión de nuevo.', code: 'INVALID_TOKEN' });
   }
 
   try {

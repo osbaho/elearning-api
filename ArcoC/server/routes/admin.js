@@ -13,6 +13,7 @@ import { logAdminAction } from '../services/adminActions.js';
 import { cohortSealPayload, sealOf } from '../utils/integrity.js';
 import { csvCell } from '../utils/csv.js';
 import { listStudents } from '../services/adminStudentList.js';
+import { idParam } from '../utils/ids.js';
 
 // Promociones (crear/editar/listar), matrícula, edición y estado de las cuentas viven en
 // adminManagement.js; aquí quedan el listado, la auditoría IES, los PDF y los correos.
@@ -33,7 +34,7 @@ router.get('/students', authenticateToken, checkAdmin, async (req, res) => {
 // GET /api/admin/compliance/:studentId — Verificación estricta del Estándar Institucional IES / MinEducación
 router.get('/compliance/:studentId', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    const studentId = parseInt(req.params.studentId, 10);
+    const studentId = idParam(req.params.studentId);
     if (isNaN(studentId) || studentId <= 0) {
       return res.status(400).json({ error: 'studentId debe ser un entero positivo.' });
     }
@@ -196,7 +197,9 @@ router.get('/email-logs', authenticateToken, checkAdmin, async (req, res) => {
 // GET /api/admin/export-audit — Exportación formal en CSV para auditoría IES / Ministerio de Educación
 router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    const cohortFilter = req.query.cohort && req.query.cohort !== 'all' ? req.query.cohort.trim() : null;
+    // Solo texto: ?cohort[$ne]=x llega como objeto y antes rompía con un 500
+    const cohortParam = typeof req.query.cohort === 'string' ? req.query.cohort.trim() : '';
+    const cohortFilter = cohortParam && cohortParam !== 'all' ? cohortParam : null;
 
     let query = `
       SELECT s.id, s.name, s.email, s.id_type, s.id_number, s.institution, s.cohort, s.start_date,
@@ -309,7 +312,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
 // GET /api/admin/certificate/:studentId — Descarga de PDF con firma digital
 router.get('/certificate/:studentId', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    const targetStudentId = parseInt(req.params.studentId, 10);
+    const targetStudentId = idParam(req.params.studentId);
     if (isNaN(targetStudentId) || targetStudentId <= 0) {
       return res.status(400).json({ error: 'studentId debe ser un entero positivo.' });
     }
@@ -399,11 +402,11 @@ router.get('/cohorts/:cohort/seal/verify', authenticateToken, checkAdmin, async 
 // no se activó, incluye un enlace de activación nuevo (el anterior deja de servir).
 router.post('/resend-email/:studentId', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    const studentId = parseInt(req.params.studentId, 10);
-    const student = await get(
+    const studentId = idParam(req.params.studentId);
+    const student = Number.isInteger(studentId) ? await get(
       'SELECT id, name, email, cohort, start_date, role, is_active, password_set_at FROM students WHERE id = ?',
       [studentId]
-    );
+    ) : null;
     if (!student || student.role !== 'student') return res.status(404).json({ error: 'Estudiante no encontrado.' });
     if (!Number(student.is_active ?? 1)) {
       return res.status(409).json({ error: 'La cuenta está desactivada: reactívala antes de reenviar la guía.' });
@@ -436,8 +439,10 @@ router.post('/resend-email/:studentId', authenticateToken, checkAdmin, async (re
 // POST /api/admin/send-reminder/:studentId — Envío de recordatorio académico anti-rezago
 router.post('/send-reminder/:studentId', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    const studentId = parseInt(req.params.studentId, 10);
-    const student = await get('SELECT id, name, email, cohort, role, is_active FROM students WHERE id = ?', [studentId]);
+    const studentId = idParam(req.params.studentId);
+    const student = Number.isInteger(studentId)
+      ? await get('SELECT id, name, email, cohort, role, is_active FROM students WHERE id = ?', [studentId])
+      : null;
     if (!student || student.role !== 'student') return res.status(404).json({ error: 'Estudiante no encontrado.' });
     if (!Number(student.is_active ?? 1)) {
       return res.status(409).json({ error: 'La cuenta está desactivada: no se envían recordatorios.' });

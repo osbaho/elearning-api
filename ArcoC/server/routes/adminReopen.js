@@ -5,6 +5,7 @@ import { logAdminAction } from '../services/adminActions.js';
 import { sendStepReopenedEmail } from '../services/emailService.js';
 import { ReopenError, reopenStep } from '../services/reopen.js';
 import { notifyStudent } from '../services/studentNotifications.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Reintentos auditados (Fase 4).
@@ -19,7 +20,7 @@ const text = (value, max = 500) => (typeof value === 'string' ? value.trim().sli
 
 router.post('/students/:id/reopen', async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = idParam(req.params.id);
     const student = Number.isInteger(id) && id > 0
       ? await get('SELECT id, name, email, role FROM students WHERE id = ?', [id])
       : null;

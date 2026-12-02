@@ -5,6 +5,7 @@ import { logAdminAction } from '../services/adminActions.js';
 import { sendCaseAnsweredEmail } from '../services/emailService.js';
 import { CASE_STATUSES, caseDto, validateResolution } from '../services/supportCases.js';
 import { notifyStudent } from '../services/studentNotifications.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Bandeja de casos reportados (Fase 4).
@@ -53,7 +54,7 @@ router.get('/support-cases', async (req, res) => {
 
 router.post('/support-cases/:id/resolve', async (req, res) => {
   try {
-    const caseId = parseInt(req.params.id, 10);
+    const caseId = idParam(req.params.id);
     const row = Number.isInteger(caseId) && caseId > 0 ? await get(`${CASE_SELECT} WHERE c.id = ?`, [caseId]) : null;
     if (!row) return res.status(404).json({ error: 'Caso no encontrado.' });
     if (row.status !== 'open') return res.status(409).json({ error: 'El caso ya fue cerrado.' });
