@@ -1,0 +1,112 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using ArcoC.Simulador.Logica;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ArcoC.Simulador.Kit
+{
+    /// <summary>
+    /// Cierre de la partida (kit K6): resultado, cada caso comparado con la referencia del experto
+    /// (disparos y dosis) y los conceptos a repasar, agrupados por código de error. Abajo, el estado del
+    /// registro en la plataforma, que llega después (phase-ack).
+    /// </summary>
+    public class Cierre : MonoBehaviour
+    {
+        private GameObject raiz;
+        private TMP_Text titulo, puntaje, tabla, repasar, plataforma;
+        private Image franja;
+        private Button volver;
+        private Action alVolver;
+
+        public static Cierre Crear(RectTransform padre)
+        {
+            var go = new GameObject("Cierre", typeof(RectTransform));
+            go.transform.SetParent(padre, false);
+            Ui.Anclar((RectTransform)go.transform, Vector2.zero, Vector2.one);
+            var c = go.AddComponent<Cierre>();
+            c.Construir();
+            return c;
+        }
+
+        private void Construir()
+        {
+            raiz = gameObject;
+            Ui.Velo("Velo", transform, 0.86f);
+            var caja = Ui.Caja("Caja", transform, new Color(0.03f, 0.10f, 0.14f, 0.99f), new Vector2(0.12f, 0.08f), new Vector2(0.88f, 0.92f), recibeToques: true);
+            franja = Ui.Caja("Franja", caja.transform, Ui.Verde, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), Vector2.zero);
+            titulo = Ui.Texto("Titulo", caja.transform, "", 40, Ui.Verde, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(40f, -84f), new Vector2(0f, -24f), negrita: true);
+            puntaje = Ui.Texto("Puntaje", caja.transform, "", 40, Ui.Claro, TextAlignmentOptions.TopRight,
+                new Vector2(0.7f, 1f), new Vector2(1f, 1f), new Vector2(0f, -84f), new Vector2(-40f, -24f), negrita: true);
+            tabla = Ui.Texto("Casos", caja.transform, "", 22, Ui.Claro, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 0.38f), new Vector2(1f, 1f), new Vector2(40f, 0f), new Vector2(-40f, -100f));
+            tabla.richText = true;
+            repasar = Ui.Texto("Repasar", caja.transform, "", 21, Ui.Ambar, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 0.14f), new Vector2(1f, 0.38f), new Vector2(40f, 0f), new Vector2(-40f, -8f));
+            plataforma = Ui.Texto("Plataforma", caja.transform, "", 20, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 0f), new Vector2(0.62f, 0.14f), new Vector2(40f, 14f), new Vector2(0f, -6f));
+            volver = Ui.BotonAnclado("Volver", caja.transform, "VOLVER AL MENÚ", Ui.Accion, () => alVolver?.Invoke(),
+                new Vector2(0.64f, 0f), new Vector2(1f, 0.14f), new Vector2(0f, 20f), new Vector2(-40f, -14f), 22);
+            raiz.SetActive(false);
+        }
+
+        public void Mostrar(SesionDeJuego s, string nombreJuego, Func<string, string> concepto, Action alVolverAlMenu)
+        {
+            bool aprobo = s.Aprobada;
+            Color c = aprobo ? Ui.Verde : Ui.Ambar;
+            franja.color = c;
+            titulo.color = c;
+            titulo.text = (aprobo ? "PARTIDA SUPERADA" : "PARTIDA NO SUPERADA") + "\n<size=60%><color=#B8D0DC>" + nombreJuego + "</color></size>";
+            titulo.richText = true;
+            puntaje.text = $"{s.Puntaje}/{ReglasDePuntaje.PuntajeMaximo} pts\n<size=55%><color=#B8D0DC>aprueba con {ReglasDePuntaje.PuntajeAprobacion} · {Ui.Tiempo(s.Segundos)}</color></size>";
+            puntaje.richText = true;
+
+            var sb = new StringBuilder();
+            sb.Append("<b>CASO</b><pos=48%><b>DISPAROS</b><pos=64%><b>TU DOSIS</b><pos=82%><b>INTENTOS FALLIDOS</b>\n");
+            foreach (var r in s.Resultados)
+            {
+                string marca = r.Resuelto ? "<color=#19E15A>●</color>" : "<color=#FF3B30>■</color>";
+                string disparos = r.Referencia.Disparos > 0 ? $"{r.Disparos} <color=#B8D0DC>(ref. {r.Referencia.Disparos})</color>" : $"{r.Disparos}";
+                string dosis = r.Referencia.DosisMsv > 0 ? $"{Msv(r.DosisOperadorMsv)} <color=#B8D0DC>(ref. {Msv(r.Referencia.DosisMsv)})</color>" : Msv(r.DosisOperadorMsv);
+                string tutor = r.UsoTutor ? " <color=#FFB800>· tutor</color>" : "";
+                sb.Append($"{marca} {Recortar(r.Titulo, 34)}<pos=48%>{disparos}<pos=64%>{dosis}<pos=82%>{r.IntentosFallidos}{tutor}\n");
+            }
+            tabla.text = sb.ToString();
+
+            var conceptos = new List<string>();
+            foreach (var e in s.Errores)
+            {
+                string k = concepto != null ? concepto(e.Codigo) : e.Codigo;
+                if (!conceptos.Contains(k)) conceptos.Add(k);
+            }
+            repasar.text = conceptos.Count == 0
+                ? "<color=#19E15A>Sin errores: ningún concepto pendiente.</color>"
+                : "PARA REPASAR\n• " + string.Join("\n• ", conceptos);
+            repasar.richText = true;
+
+            alVolver = alVolverAlMenu;
+            volver.gameObject.SetActive(alVolverAlMenu != null);
+            raiz.SetActive(true);
+            transform.SetAsLastSibling();
+        }
+
+        public void EstadoPlataforma(string texto, Tono tono)
+        {
+            plataforma.text = texto;
+            plataforma.color = tono == Tono.Info ? Ui.TextoTenue : TarjetaNova.ColorDe(tono);
+        }
+
+        public void Ocultar() => raiz.SetActive(false);
+
+        private static string Msv(double v)
+        {
+            double usv = v * 1000d;
+            return usv < 1000d ? $"{usv:0.#} µSv" : $"{v:0.00} mSv";
+        }
+
+        private static string Recortar(string s, int max) => string.IsNullOrEmpty(s) || s.Length <= max ? s : s.Substring(0, max - 1) + "…";
+    }
+}

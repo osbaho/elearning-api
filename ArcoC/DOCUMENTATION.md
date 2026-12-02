@@ -2053,6 +2053,33 @@ El directorio `docs/guiones/` contiene los libretos de producción técnica:
 * **[`docs/auditoria_game_feel_minijuegos.md`](docs/auditoria_game_feel_minijuegos.md):** auditoría de game feel y juice de los 15 minijuegos frente a los guiones y videos. Hallazgos principales: 12 de 15 son formularios, el monitor no responde a las decisiones, las metas están impresas en los controles y hay errores concretos (textos del tutor de Beam Master fijos por posición, anatomía equivocada en el monitor, 5-P distinto al del video).
 * **[`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md):** rediseño desde cero en una sola escena 2D, con 8 pilares, un kit común (monitor fluoroscópico procedimental, dosis como recurso, sala vista desde arriba, dictado de órdenes, tutor y cierre), una ficha por minijuego y un plan por etapas (F0–F5). **Sección 2: datos del material verificados en internet**; varias cifras de los guiones y lecturas están mal (mini arco "10x" en manos, ángulos de radio distal, colores de palancas "universales", porcentajes de rejilla y de pulsado, ubicación de la tela DRF). Conviene corregirlas también en los PDF y en los guiones de los videos pendientes. Estado: **propuesta pendiente de validación clínica**; los minijuegos actuales siguen en producción hasta que cada paso tenga su versión nueva.
 
+### 15.3.2 Simulador nuevo: núcleo (etapa F0)
+Código en [`Simulador_ArcoEnC_M01/Assets/Simulador/`](../Simulador_ArcoEnC_M01/Assets/Simulador/). Convive con los minijuegos antiguos: **el contrato con la plataforma no cambia** (parámetros `attempt`/`step`/`scene`/`phase`, mensajes `ready`, `request-cases`, `phase-result`, `attempt-cases`, `phase-ack`).
+
+* **Escena única `Simulador`** (`Assets/Simulador/Simulador.unity`), primera en Build Settings. Su `Cascaron` decide al arrancar:
+  * lanzado por la plataforma y el paso (`m1_s2`…) está en `RegistroDeJuegos` → juega el minijuego nuevo aquí;
+  * lanzado por la plataforma y el paso no está migrado → abre la escena antigua `ModuloNN` (respaldo hasta F5);
+  * abierto sin plataforma → menú de desarrollo (juegos registrados + botones a Modulo01–05) en el editor o en builds de desarrollo; aviso en producción.
+  * `WebSceneRouter` no actúa cuando la escena activa es `Simulador`.
+* **Carpetas:**
+  * `Logica/` — ensamblado `ArcoC.Simulador.Logica`, C# puro sin referencias a Unity: `SesionDeJuego` (casos, intentos, errores, tutor, tiempo, dosis), `ReglasDePuntaje`, `FisicaDeDosis` (inverso del cuadrado, ritmo de clics del dosímetro).
+  * `Pruebas/` — ensamblado de pruebas EditMode (14 pruebas de la lógica).
+  * `Kit/` — piezas comunes: `Ui` (UI anclada y paleta), `AudioSimulador` (sonidos sintetizados), `PedalDeExposicion` (mantener para disparar, puntero o barra espaciadora), `Dosimetro` (K2: barras por persona, estados ● BAJO / ▲ ALERTA / ■ ALTO y clics tipo Geiger), `TarjetaNova` (K5: tarjeta de consecuencia no modal, modal y tutor con cuenta atrás), `Cierre` (K6: tabla por caso frente a la referencia experta y conceptos «para repasar»).
+  * `Nucleo/` — `JuegoBase` (clase base de cada minijuego), `Cascaron` (barra superior, flujo misión → caso → juego → cierre, informe a la plataforma), `RegistroDeJuegos` (paso → juego), `ReportePlataforma`.
+  * `Juegos/Dev/JuegoPruebaNucleo` — juego técnico «Prueba del núcleo»; solo en el editor y builds de desarrollo, **no es contenido del curso**.
+  * `Editor/ConstructorEscenaSimulador` — menú **ArcoC → Simulador → Construir escena única** (o batch `-executeMethod ArcoC.Simulador.EditorTools.ConstructorEscenaSimulador.Construir`): crea la escena y la pone primera en Build Settings.
+* **Reglas de puntaje** (`ReglasDePuntaje`, iguales para todos los minijuegos nuevos):
+  * 25 puntos por caso resuelto + bono de eficiencia de 0 a 8 frente a la referencia experta del caso (lineal hasta 0 al doble de la referencia; se toma la peor medida entre disparos y dosis).
+  * −10 por intento fallido. Un intento puede tener varios errores: todos se anotan, el descuento es uno solo.
+  * Tutor una vez por caso, al tercer intento fallido; el tiempo se congela mientras se lee.
+  * +1 si se resuelven todos los casos sin errores (3 casos perfectos = 100).
+  * Aprueba con 70 o más **y** todos los casos resueltos. El puntaje mostrado e informado se acota a 0–100, pero los descuentos se acumulan como deuda: un error al principio, con 0 puntos, sí cuesta. Máximo 50 errores anotados por fase.
+  * `doseMsv` del `phase-result` es la dosis del operador.
+* **Cómo agregar un minijuego nuevo:** heredar de `JuegoBase` (casos en JSON con `id`, `title`, `context` y `referencia {disparos, dosisMsv}`), llamar `Sesion.IniciarCaso` en `EmpezarCaso` y `Ctx.ResolverCaso()` al acertar, y registrarlo en `RegistroDeJuegos` con su paso. Desde ese momento la plataforma abre ese paso en el simulador nuevo.
+* **Probar sin Unity:** la lógica y sus pruebas compilan con el Roslyn incluido en el editor (`Editor/Data/DotNetSdk/.../csc.dll`) y las pruebas corren sobre su `NetCoreRuntime`. En Unity: Window → General → Test Runner → EditMode.
+* **Probar con el editor abierto (Unity CLI, `unity` en `%LOCALAPPDATA%\Unity\bin`):** el paquete `com.unity.pipeline` deja manejar el editor abierto: `unity command run_tests --mode editor --filter ArcoC.Simulador.Pruebas --filter_type assembly` (pruebas), `unity command editor_play` / `capture_game_view` / `console` (jugar y revisar), `unity command menu --path "CArm/Build WebGL de desarrollo (Profiler)" --timeout 2400` (build). Con el editor abierto no se puede usar `-batchmode` sobre el mismo proyecto. En el editor, la entrada simulada (`simulate_key`) no llega si la vista Game no tiene el foco.
+* **Tarjeta de consecuencia (K5):** abajo a la derecha, para no tapar el pedal (abajo a la izquierda) ni el dosímetro (arriba a la derecha). El dosímetro muestra en µSv las dosis del operador menores de 0,1 mSv.
+
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
 ```bash
