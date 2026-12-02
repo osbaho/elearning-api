@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using UnityEngine.Events;
 
 namespace CArmSimulator.UI
@@ -33,13 +34,48 @@ namespace CArmSimulator.UI
 
         private static int Scaled(int fontSize) => Mathf.RoundToInt(fontSize * WorkspaceTextScale);
 
-        public static Font DefaultFont
+        // El texto del HUD es TextMeshPro (fuente SDF: nítida a cualquier escala y sin regenerar el atlas
+        // de la fuente dinámica al cambiar de tamaño). La fuente es la predeterminada de TMP Settings,
+        // LiberationSans SDF (métricas de Arial, igual que la fuente heredada), con su respaldo dinámico.
+
+        /// <summary>Alineación de uGUI (TextAnchor) a su equivalente de TextMeshPro.</summary>
+        public static TextAlignmentOptions ToTmp(TextAnchor anchor)
+        {
+            switch (anchor)
+            {
+                case TextAnchor.UpperLeft:    return TextAlignmentOptions.TopLeft;
+                case TextAnchor.UpperCenter:  return TextAlignmentOptions.Top;
+                case TextAnchor.UpperRight:   return TextAlignmentOptions.TopRight;
+                case TextAnchor.MiddleLeft:   return TextAlignmentOptions.Left;
+                case TextAnchor.MiddleCenter: return TextAlignmentOptions.Center;
+                case TextAnchor.MiddleRight:  return TextAlignmentOptions.Right;
+                case TextAnchor.LowerLeft:    return TextAlignmentOptions.BottomLeft;
+                case TextAnchor.LowerCenter:  return TextAlignmentOptions.Bottom;
+                default:                      return TextAlignmentOptions.BottomRight;
+            }
+        }
+
+        /// <summary>
+        /// Interlineado: el Text heredado usaba un factor (1 = normal) y TMP suma un espaciado extra en
+        /// centésimas de em (0 = normal). 1,25 → +25.
+        /// </summary>
+        public static float ToTmpLineSpacing(float legacyFactor) => (legacyFactor - 1f) * 100f;
+
+        private static Material outlineMaterial;
+
+        /// <summary>
+        /// Material con contorno de la fuente predeterminada (preset de TMP Essentials). El efecto Outline
+        /// de uGUI no actúa sobre TMP; el contorno va en el material, compartido por todos los textos que lo usan.
+        /// </summary>
+        public static Material OutlineMaterial
         {
             get
             {
-                // Comparación de Unity (no ??): cubre también un objeto destruido
-                Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                return font != null ? font : Resources.GetBuiltinResource<Font>("Arial.ttf");
+                if (outlineMaterial == null)
+                {
+                    outlineMaterial = Resources.Load<Material>("Fonts & Materials/LiberationSans SDF - Outline");
+                }
+                return outlineMaterial;
             }
         }
 
@@ -96,7 +132,7 @@ namespace CArmSimulator.UI
             return go;
         }
 
-        public static Text CreateText(
+        public static TMP_Text CreateText(
             string name,
             Transform parent,
             string content,
@@ -106,28 +142,27 @@ namespace CArmSimulator.UI
             bool bold = true,
             float minHeight = 28f)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
-            var txt = go.GetComponent<Text>();
-            txt.font = DefaultFont;
+            var txt = go.GetComponent<TMP_Text>();
             txt.text = content;
             txt.fontSize = Scaled(fontSize);
-            txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            txt.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             txt.color = color;
-            txt.alignment = alignment;
-            txt.lineSpacing = 1.1f;
+            txt.alignment = CyanNeonUiFactory.ToTmp(alignment);
+            txt.lineSpacing = CyanNeonUiFactory.ToTmpLineSpacing(1.1f);
             // Se envuelve en las líneas que haga falta (altura preferida del propio Text) en vez de
             // achicarse con Best Fit hasta quedar ilegible
-            txt.resizeTextForBestFit = false;
-            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
-            txt.verticalOverflow = VerticalWrapMode.Overflow;
+            txt.enableAutoSizing = false;
+            txt.textWrappingMode = TextWrappingModes.Normal;
+            txt.overflowMode = TextOverflowModes.Overflow;
 
             var le = go.AddComponent<LayoutElement>();
             le.minHeight = minHeight;
             return txt;
         }
 
-        public static Text CreateAnchoredText(
+        public static TMP_Text CreateAnchoredText(
             string name,
             Transform parent,
             string content,
@@ -140,7 +175,7 @@ namespace CArmSimulator.UI
             Vector2 offsetMax,
             bool bold = true)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = anchorMin;
@@ -148,16 +183,15 @@ namespace CArmSimulator.UI
             rt.offsetMin = offsetMin;
             rt.offsetMax = offsetMax;
 
-            var txt = go.GetComponent<Text>();
-            txt.font = DefaultFont;
+            var txt = go.GetComponent<TMP_Text>();
             txt.text = content;
             txt.fontSize = fontSize;
-            txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            txt.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             txt.color = color;
-            txt.alignment = alignment;
-            txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = Mathf.Min(fontSize, Mathf.Max(MinReadableFontSize, fontSize - 6));
-            txt.resizeTextMaxSize = fontSize;
+            txt.alignment = CyanNeonUiFactory.ToTmp(alignment);
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = Mathf.Min(fontSize, Mathf.Max(MinReadableFontSize, fontSize - 6));
+            txt.fontSizeMax = fontSize;
             return txt;
         }
 
@@ -441,7 +475,7 @@ namespace CArmSimulator.UI
                 {
                     if (sibling.name.EndsWith("_Label"))
                     {
-                        var txt = sibling.GetComponent<Text>();
+                        var txt = sibling.GetComponent<TMP_Text>();
                         if (txt != null && formatValue != null)
                         {
                             txt.text = $"{title}: {formatValue(value)}";

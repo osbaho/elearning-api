@@ -1082,8 +1082,10 @@ namespace CArmSimulator.Editor
             var leftPanel = CreateUIPanel("Panel_Izquierdo", canvasGO.transform, HUD_BG_DARK,
                 new Vector2(0.01f, 0.02f), new Vector2(0.27f, 0.90f), Vector2.zero, Vector2.zero);
 
-            CreateUIText("MonitorTitle", leftPanel.transform, "MONITOR FLUOROSCÓPICO // SEÑAL RT", 18, HUD_CYAN_NEON, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.93f), new Vector2(0.96f, 0.99f), Vector2.zero, Vector2.zero, bold: true);
+            var monitorTitle = CreateUIText("MonitorTitle", leftPanel.transform, "MONITOR FLUOROSCÓPICO // SEÑAL RT", 18, HUD_CYAN_NEON, TextAnchor.UpperLeft,
+                new Vector2(0.04f, 0.93f), new Vector2(0.96f, 0.99f), Vector2.zero, Vector2.zero, bold: true, autoSize: true, minSize: 11, maxSize: 18);
+            // Una sola línea: con el ajuste automático se achica al ancho en vez de bajar sobre el monitor
+            monitorTitle.textWrappingMode = TextWrappingModes.NoWrap;
 
             var monitorGO = new GameObject("Monitor_Fluoroscopia", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
             monitorGO.transform.SetParent(leftPanel.transform, false);
@@ -1130,8 +1132,14 @@ namespace CArmSimulator.Editor
             reticleImg.color = new Color(0f, 240f / 255f, 1f, 0.45f); // Blanco/cyan tenue 0.45
             reticleImg.raycastTarget = false;
 
+            // Franja oscura bajo la telemetría: el cian sobre el hueso blanco de la imagen no se leía
+            var telemetryBg = CreateUIPanel("Telemetry_Bg", monitorGO.transform, new Color(0f, 0f, 0f, 0.72f),
+                new Vector2(0f, 0f), new Vector2(1f, 0.18f), Vector2.zero, Vector2.zero);
+            telemetryBg.GetComponent<Image>().raycastTarget = false;
+
             var txtTelemetry = CreateUIText("Txt_Monitor_Telemetry", monitorGO.transform, "PROY: AP 0° | ISO: CENTRADO", 15, HUD_CYAN_NEON, TextAnchor.LowerLeft,
-                new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.16f), Vector2.zero, Vector2.zero, bold: true);
+                new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.16f), Vector2.zero, Vector2.zero, bold: true, autoSize: true, minSize: 10, maxSize: 15);
+            txtTelemetry.textWrappingMode = TextWrappingModes.NoWrap;
             txtTelemetry.raycastTarget = false;
 
             // Tarjeta Dra. Nova con borde Cyan Neón
@@ -1148,8 +1156,10 @@ namespace CArmSimulator.Editor
             var novaBody = CreateUIText("NovaBody", draNovaCard.transform,
                 "Dra. Nova: Inicia la preparación del equipo quirúrgico para osteosíntesis de fémur proximal. Verifica la orientación del arco y los elementos de radioprotección antes del primer disparo.",
                 24, Color.white, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.20f), new Vector2(0.96f, 0.85f), Vector2.zero, Vector2.zero,
-                bold: true, autoSize: true, minSize: 18, maxSize: 26, lineSpacing: 1.25f);
+                // Desde el borde superior del botón CONTINUAR (56 de alto + 6 de aire), no desde un 20 % de la
+                // tarjeta: en pantallas bajas la tarjeta mide ~250 y el botón invadía las últimas líneas
+                new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.85f), new Vector2(0f, 62f), Vector2.zero,
+                bold: true, autoSize: true, minSize: CyanNeonUiFactory.MinReadableFontSize, maxSize: 26, lineSpacing: 1.25f);
 
             var novaBtn = CreateUIButton("BtnContinuar", draNovaCard.transform, "CONTINUAR",
                 HUD_CYAN_NEON, Color.black,
@@ -1180,8 +1190,10 @@ namespace CArmSimulator.Editor
             var panelMG1 = CreateUIPanel("Panel_MG1_ProtocolZero", rightContainer.transform, Color.clear,
                 Vector2.zero, new Vector2(1f, 0.93f), Vector2.zero, Vector2.zero);
 
-            CreateUIText("MG1_Title", panelMG1.transform, "FASE 1: PROTOCOLO CERO Y RADIOPROTECCIÓN", 20, HUD_CYAN_NEON, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.92f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, bold: true);
+            // Hasta 0,74 del ancho: a esa altura, a la derecha, está la insignia de INTENTOS del contenedor
+            var mg1title = CreateUIText("MG1_Title", panelMG1.transform, "FASE 1: PROTOCOLO CERO Y RADIOPROTECCIÓN", 20, HUD_CYAN_NEON, TextAnchor.UpperLeft,
+                new Vector2(0.04f, 0.92f), new Vector2(0.74f, 0.98f), Vector2.zero, Vector2.zero, bold: true, autoSize: true, minSize: 12, maxSize: 20);
+            mg1title.textWrappingMode = TextWrappingModes.NoWrap;
 
             var btnInvert = CreateUIButton("BtnInvertirOrientacion", panelMG1.transform, "INVERTIR ARCO (TUBO ABAJO / DETECTOR ARRIBA)",
                 new Color(0f, 0.45f, 0.55f, 0.95f), HUD_TEXT_LIGHT,
@@ -1216,8 +1228,10 @@ namespace CArmSimulator.Editor
             var panelMG2 = CreateUIPanel("Panel_MG2_BeamMaster", rightContainer.transform, Color.clear,
                 Vector2.zero, new Vector2(1f, 0.93f), Vector2.zero, Vector2.zero);
 
-            CreateUIText("MG2_Title", panelMG2.transform, "FASE 2: MAESTRO DEL HAZ Y DISPERSIÓN COMPTON", 20, HUD_CYAN_NEON, TextAnchor.UpperLeft,
-                new Vector2(0.04f, 0.93f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, bold: true);
+            // Hasta 0,74 del ancho: a esa altura, a la derecha, está la insignia de INTENTOS del contenedor
+            var mg2title = CreateUIText("MG2_Title", panelMG2.transform, "FASE 2: MAESTRO DEL HAZ Y DISPERSIÓN COMPTON", 20, HUD_CYAN_NEON, TextAnchor.UpperLeft,
+                new Vector2(0.04f, 0.93f), new Vector2(0.74f, 0.98f), Vector2.zero, Vector2.zero, bold: true, autoSize: true, minSize: 12, maxSize: 20);
+            mg2title.textWrappingMode = TextWrappingModes.NoWrap;
 
             var txtMG2CaseHeader = CreateUIText("MG2_CaseHeader", panelMG2.transform,
                 "OBJETIVO: CASO 1/3 - HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimación >= 60%)", 17, HUD_ACCENT_GREEN, TextAnchor.MiddleLeft,
@@ -1575,32 +1589,31 @@ namespace CArmSimulator.Editor
             return go;
         }
 
-        private static Text CreateUIText(
+        private static TMP_Text CreateUIText(
             string name, Transform parent, string text, int fontSize, Color color, TextAnchor alignment,
             Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax,
             bool bold = true, bool autoSize = false, int minSize = 10, int maxSize = 40, float lineSpacing = 1.0f)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
             go.transform.SetParent(parent, false);
             var rt = go.GetComponent<RectTransform>();
             rt.anchorMin = anchorMin;
             rt.anchorMax = anchorMax;
             rt.offsetMin = offsetMin;
             rt.offsetMax = offsetMax;
-            var t = go.GetComponent<Text>();
+            var t = go.GetComponent<TMP_Text>();
             t.text = text;
             t.fontSize = fontSize;
-            t.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
+            t.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
             t.color = color;
-            t.alignment = alignment;
-            t.lineSpacing = lineSpacing;
+            t.alignment = CyanNeonUiFactory.ToTmp(alignment);
+            t.lineSpacing = CyanNeonUiFactory.ToTmpLineSpacing(lineSpacing);
             if (autoSize)
             {
-                t.resizeTextForBestFit = true;
-                t.resizeTextMinSize = minSize;
-                t.resizeTextMaxSize = maxSize;
+                t.enableAutoSizing = true;
+                t.fontSizeMin = minSize;
+                t.fontSizeMax = maxSize;
             }
-            t.font = CyanNeonUiFactory.DefaultFont;
             return t;
         }
 
