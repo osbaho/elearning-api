@@ -19,11 +19,14 @@ import { CONSENT_ERRORS, hasCurrentConsent } from '../services/consent.js';
 import { proctoringProblem } from '../services/proctoring.js';
 import { isVideoCall, useOpenVideoCall, VIDEO_CALL_ERRORS } from '../services/videoCallExam.js';
 import { testEndpointsEnabled } from '../config/testEndpoints.js';
+import { parseInput } from '../validation/index.js';
+import {
+  submitExamSchema, useWildcardSchema, logIncidentSchema, addPointsSchema, VALID_ANSWERS,
+} from '../validation/schemas.js';
 
 const router = express.Router();
 
 // ─── Constantes de negocio ────────────────────────────────────────────────────
-const VALID_ANSWERS = ['a', 'b', 'c', 'd'];
 const NO_OPEN_ATTEMPT = 'No tienes un intento de examen en curso. Inicia el examen desde la plataforma.';
 
 let cachedQuestions = null;
@@ -171,12 +174,10 @@ router.post('/add-points', authenticateToken, async (req, res) => {
     return res.status(404).json({ error: 'Endpoint not found' });
   }
   try {
-    const { points, source } = req.body;
+    const input = parseInput(addPointsSchema, req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const { points: pts, source } = input.data;
     const { id: studentId } = req.user;
-    const pts = parseInt(points, 10);
-    if (!studentId || isNaN(pts) || pts <= 0 || pts > 100) {
-      return res.status(400).json({ error: 'Parámetros inválidos (máximo 100 puntos por evento)' });
-    }
 
     // D-2: `source` es obligatorio, debe ser un minijuego de la malla y no estar completado
     if (!isPracticeStep(source)) {
@@ -228,12 +229,11 @@ router.post('/add-points', authenticateToken, async (req, res) => {
 // POST /api/use-wildcard
 router.post('/use-wildcard', authenticateToken, rejectPreviewUser, requireOpenAccess, async (req, res) => {
   try {
-    const { question_id } = req.body; // E-4: `cost` ignorado — siempre se usa WILDCARD_COST
+    // E-4: `cost` ignorado — siempre se usa WILDCARD_COST
+    const input = parseInput(useWildcardSchema, req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const qId = input.data.question_id;
     const { id: studentId } = req.user;
-    const qId = parseInt(question_id, 10);
-    if (!Number.isInteger(qId) || qId <= 0) {
-      return res.status(400).json({ error: 'question_id debe ser un entero positivo.' });
-    }
 
     const lockClause = getPgPool() ? ' FOR UPDATE' : '';
     const result = await withTransaction(async (tx) => {
@@ -319,7 +319,6 @@ router.post('/use-wildcard', authenticateToken, rejectPreviewUser, requireOpenAc
 // POST /api/submit-exam
 router.post('/submit-exam', authenticateToken, rejectPreviewUser, requireOpenAccess, async (req, res) => {
   try {
-    const { answers } = req.body;
     const { id: studentId } = req.user;
 
     // E-5: Bloquear si el estudiante ya aprobó el examen
@@ -330,27 +329,11 @@ router.post('/submit-exam', authenticateToken, rejectPreviewUser, requireOpenAcc
     if (examRecord) {
       return res.status(409).json({ error: 'Ya has completado y aprobado el examen. No es posible volver a enviarlo.' });
     }
-    if (!studentId || !Array.isArray(answers) || answers.length === 0) {
-      return res.status(400).json({ error: 'El cuerpo de la solicitud debe contener un array válido de respuestas.' });
-    }
-
-    // Validación contra fraude: no permitir preguntas duplicadas
-    const seenQuestionIds = new Set();
-    for (const item of answers) {
-      if (!Number.isInteger(item.question_id) || item.question_id <= 0) {
-        return res.status(400).json({ error: 'question_id debe ser un entero positivo.' });
-      }
-      if (!item.answer || typeof item.answer !== 'string') {
-        return res.status(400).json({ error: 'Cada respuesta debe contener question_id (entero) y answer (string).' });
-      }
-      if (!VALID_ANSWERS.includes(item.answer)) {
-        return res.status(400).json({ error: 'Cada respuesta debe ser una de las opciones a, b, c o d.' });
-      }
-      if (seenQuestionIds.has(item.question_id)) {
-        return res.status(400).json({ error: 'Se detectaron preguntas duplicadas en el envío del examen.' });
-      }
-      seenQuestionIds.add(item.question_id);
-    }
+    // Respuestas: enteros positivos, opción a–d y sin preguntas repetidas (submitExamSchema). Va
+    // después del 409: quien ya aprobó recibe ese aviso aunque envíe un cuerpo vacío.
+    const input = parseInput(submitExamSchema, req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const { answers } = input.data;
 
     // Validación de cantidad mínima de preguntas
     const qCountRow = await get('SELECT COUNT(*) as c FROM questions');
@@ -609,10 +592,10 @@ router.post('/start-exam', authenticateToken, rejectPreviewUser, requireOpenAcce
 // POST /api/log-incident
 router.post('/log-incident', authenticateToken, async (req, res) => {
   try {
-    const { type, detail } = req.body;
+    const input = parseInput(logIncidentSchema, req.body);
+    if (input.error) return res.status(400).json({ error: input.error });
+    const { type, detail } = input.data;
     const { id: studentId } = req.user;
-    const validTypes = ['FOCUS_LOSS', 'PROCTORING_GRACE', 'PROCTORING_EXPIRED', 'AI_TRAP'];
-    if (!validTypes.includes(type)) return res.status(400).json({ error: 'Tipo inválido' });
 
     if (type === 'FOCUS_LOSS') {
       await run('UPDATE students SET focus_violations = focus_violations + 1 WHERE id = ?', [studentId]);
