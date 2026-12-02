@@ -97,6 +97,8 @@ ArcoC/
 │
 ├── docs/
 │   ├── justificacion_comercial_y_cientifica.md # Justificación científica, técnica y de población para Marketing (B2B/B2C)
+│   ├── auditoria_game_feel_minijuegos.md # Auditoría de game feel y juice de los 15 minijuegos (2026-12-02)
+│   ├── rediseno_minijuegos.md     # Rediseño de los 15 minijuegos: pilares, datos verificados, kit común, fichas y plan
 │   └── guiones/                   # Guiones técnicos audiovisuales para generación IA (Módulos 1-5)
 │
 ├── public/
@@ -2046,6 +2048,10 @@ Las lecturas académicas residen en formato Markdown estructurado en `public/doc
 El directorio `docs/guiones/` contiene los libretos de producción técnica:
 * **Módulo 1 (`guion_modulo_1.md`):** Guion histórico de referencia (el módulo 1 ya cuenta con sus 3 videos definitivos publicados en `client/public/videos/modulo1/`).
 * **Módulos 2–5 (`guion_modulo_2.md`–`guion_modulo_5.md`):** Rebalanceados en **3 videos por módulo** (~3:05 a 3:25 min cada uno, sin video recopilatorio) y redactados como **prompts maestros listos para copiar y pegar en HeyGen Video Agent** (`16:9`, presentadora única *Custom Avatar* **Dra. Nova**, recursos de archivo sin copyright y *motion graphics* limpios, dirigidos a todo el equipo de quirófano y explicando cada sigla en inglés primero en inglés y luego en español), junto con la especificación mecánica y de códigos de error de los 12 minijuegos (`m2_s1`–`m5_s3`).
+
+### 15.3.1 Auditoría y rediseño de los minijuegos (2026-12-02)
+* **[`docs/auditoria_game_feel_minijuegos.md`](docs/auditoria_game_feel_minijuegos.md):** auditoría de game feel y juice de los 15 minijuegos frente a los guiones y videos. Hallazgos principales: 12 de 15 son formularios, el monitor no responde a las decisiones, las metas están impresas en los controles y hay errores concretos (textos del tutor de Beam Master fijos por posición, anatomía equivocada en el monitor, 5-P distinto al del video).
+* **[`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md):** rediseño desde cero en una sola escena 2D, con 8 pilares, un kit común (monitor fluoroscópico procedimental, dosis como recurso, sala vista desde arriba, dictado de órdenes, tutor y cierre), una ficha por minijuego y un plan por etapas (F0–F5). **Sección 2: datos del material verificados en internet**; varias cifras de los guiones y lecturas están mal (mini arco "10x" en manos, ángulos de radio distal, colores de palancas "universales", porcentajes de rejilla y de pulsado, ubicación de la tela DRF). Conviene corregirlas también en los PDF y en los guiones de los videos pendientes. Estado: **propuesta pendiente de validación clínica**; los minijuegos actuales siguen en producción hasta que cada paso tenga su versión nueva.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
