@@ -16,7 +16,13 @@
 		forward_auth backend:5000 {
 			uri /internal/media-access
 		}
-		header Cache-Control "private, max-age=0, must-revalidate"
+		# Build/ de WebGL: Unity nombra cada archivo con el hash de su contenido (webGLNameFilesAsHashes),
+		# así que un archivo nunca cambia sin cambiar de nombre y el navegador no tiene que revalidarlo
+		# (PLAN_DE_MEJORAS.md U7). index.html y los videos se revalidan en cada carga.
+		@webglBuild path /webgl/Build/*
+		header @webglBuild Cache-Control "private, max-age=31536000, immutable"
+		@revalidate not path /webgl/Build/*
+		header @revalidate Cache-Control "private, max-age=0, must-revalidate"
 		root * /srv/media
 		file_server
 	}
