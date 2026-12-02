@@ -3,6 +3,7 @@ import { get, withTransaction } from '../config/db.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
 import { isVideoCall, openVideoCall, parseSchedule, scheduleVideoCall, videoCallStatus } from '../services/videoCallExam.js';
 import { notifyStudent } from '../services/studentNotifications.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Examen por videollamada, la modalidad sin dato biométrico (services/videoCallExam.js).
@@ -14,7 +15,7 @@ const router = express.Router();
 router.use(authenticateToken, requireAdmin);
 
 async function findVideoCallStudent(rawId) {
-  const id = parseInt(rawId, 10);
+  const id = idParam(rawId);
   if (!Number.isInteger(id) || id <= 0) return { status: 404 };
   const student = await get(
     'SELECT id, name, role, exam_modality, video_call_requested_at FROM students WHERE id = ?', [id]

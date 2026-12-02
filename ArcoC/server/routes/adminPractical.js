@@ -6,6 +6,7 @@ import {
   latestPractical, parsePracticalInput, practicalHistory, practicalStatus, recordPractical,
 } from '../services/practicalAssessment.js';
 import { notifyStudent } from '../services/studentNotifications.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Práctica presencial en el simulador de realidad virtual (services/practicalAssessment.js).
@@ -16,7 +17,7 @@ const router = express.Router();
 router.use(authenticateToken, requireAdmin);
 
 async function findStudent(rawId) {
-  const id = parseInt(rawId, 10);
+  const id = idParam(rawId);
   if (!Number.isInteger(id) || id <= 0) return null;
   const student = await get('SELECT id, name, role, exam_score FROM students WHERE id = ?', [id]);
   return student && student.role === 'student' ? student : null;

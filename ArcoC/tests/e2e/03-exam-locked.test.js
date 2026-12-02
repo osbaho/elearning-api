@@ -37,5 +37,10 @@ test.describe('Exam camera blocked', () => {
     // Check that the exam did not start
     const isMainScreenVisible = await page.locator('#exam-main-screen').isVisible();
     expect(isMainScreenVisible).toBe(false);
+
+    // Y en el servidor: sin cámara no se abre ni se gasta un intento
+    const me = await (await page.request.get('http://localhost:5000/api/student/me')).json();
+    expect(me.exam.attemptsUsed).toBe(0);
+    expect(me.exam.inProgress).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { get, withTransaction } from '../config/db.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
 import { logAdminAction } from '../services/adminActions.js';
 import { copyStudentState, isJumpTarget, jumpToStep, resetProgress } from '../services/testStudents.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Herramientas para estudiantes de prueba (Fase 3). Solo se aplican a cuentas con is_test = 1
@@ -18,7 +19,7 @@ router.use(authenticateToken, requireAdmin);
 const text = (value, max = 500) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 async function testStudentOr4xx(req, res) {
-  const id = parseInt(req.params.id, 10);
+  const id = idParam(req.params.id);
   const student = Number.isInteger(id) && id > 0
     ? await get('SELECT id, name, email, role, is_test FROM students WHERE id = ?', [id])
     : null;

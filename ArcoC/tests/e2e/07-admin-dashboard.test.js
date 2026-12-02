@@ -78,11 +78,6 @@ test.describe('Admin Role & IES Audit Dashboard', () => {
     });
     const { studentId } = await resetRes.json();
 
-    // Simular estudiante con examen completado en la BD
-    await page.request.post('http://localhost:5000/api/progress/m1_v1', {
-      headers: { 'Authorization': `Bearer temp` }
-    }).catch(() => {});
-
     // Iniciar sesión como admin
     await performLogin(page, 'admin@admin.com', ADMIN_PASSWORD, false);
     await expect(page).toHaveURL(/\/admin/);

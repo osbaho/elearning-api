@@ -4,6 +4,7 @@ import { PRACTICE_STEPS } from '../config/curriculum.js';
 import { getSimulatorEntry } from '../config/simulatorCatalog.js';
 import { listAdminActions } from '../services/adminActions.js';
 import { loadProgressRows, summarizeRows, loadStudentDetail } from '../services/progressTracking.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Seguimiento del avance (Fase 2):
@@ -57,7 +58,7 @@ router.get('/progress', async (req, res) => {
 // GET /api/admin/students/:id/detail
 router.get('/students/:id/detail', async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = idParam(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       return res.status(400).json({ error: 'Identificador de estudiante inválido.' });
     }

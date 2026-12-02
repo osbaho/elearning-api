@@ -10,6 +10,7 @@ import {
   REINFORCEMENT_RULES, loadTemplates, previewReinforcement, previewTemplateText, restoreTemplate, saveTemplate,
   sendReinforcements,
 } from '../services/reinforcement.js';
+import { idParam } from '../utils/ids.js';
 
 /**
  * Bandeja de alertas y correos de refuerzo (Fase 5):
@@ -72,7 +73,7 @@ router.get('/alerts/summary', async (req, res) => {
 
 router.get('/alerts/:id/preview', async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
+    const id = idParam(req.params.id);
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Identificador de alerta inválido.' });
     const preview = await previewReinforcement(id);
     if (!preview) return res.status(404).json({ error: 'La alerta no existe.' });
