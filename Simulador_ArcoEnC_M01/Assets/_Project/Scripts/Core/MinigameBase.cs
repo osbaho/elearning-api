@@ -215,7 +215,7 @@ namespace CArmSimulator.Core
             };
 
             OnMinigameEnded?.Invoke(result);
-            GameManager.Instance?.RegisterMinigameResult(result);
+            if (GameManager.Instance != null) GameManager.Instance.RegisterMinigameResult(result);
 
             Debug.Log($"[{GetType().Name}] Completed | Passed: {passed} | Score: {currentScore}/{MaxScore}");
         }

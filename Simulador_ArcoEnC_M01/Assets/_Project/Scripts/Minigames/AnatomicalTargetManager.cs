@@ -290,7 +290,9 @@ namespace CArmSimulator.Minigames
 
             if (boneMaterial == null)
             {
-                Shader urpUnlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? Shader.Find("Standard");
+                Shader urpUnlit = Shader.Find("Universal Render Pipeline/Unlit");
+                if (urpUnlit == null) urpUnlit = Shader.Find("Unlit/Color");
+                if (urpUnlit == null) urpUnlit = Shader.Find("Standard");
                 boneMaterial = new Material(urpUnlit) { name = "Mat_BoneXRay_Runtime", color = new Color(0.92f, 0.94f, 0.90f, 1f) };
             }
 

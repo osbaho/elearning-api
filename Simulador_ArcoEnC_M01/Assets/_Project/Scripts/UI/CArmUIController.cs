@@ -590,12 +590,12 @@ namespace CArmSimulator.UI
                 onP0TutorRescue = (title, explanation) => ShowTutorRescueDialog(title, explanation);
                 onP0FireAttemptedWithInvertedArc = (blocked, msg) =>
                 {
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     ShowDraNovaDialog("QUIRÓFANO // ALERTA RADIOLÓGICA", msg);
                 };
                 onP0ExposureBlockedByPpe = (msg) =>
                 {
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     ShowDraNovaDialog("QUIRÓFANO // RADIOPROTECCIÓN INCOMPLETA", msg);
                 };
                 onP0ArcOrientationCorrected = (msg) =>
@@ -642,14 +642,14 @@ namespace CArmSimulator.UI
                 };
                 onBmAnodeThermalWarning = msg =>
                 {
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     ShowDraNovaDialog("QUIRÓFANO // ALERTA TÉRMICA DEL ÁNODO", msg);
                 };
                 onBmAnodeOverheatStateChanged = (blocked, msg) =>
                 {
                     if (blocked)
                     {
-                        AudioSFXManager.Instance?.PlayWarningScatter();
+                        if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                         ShowDraNovaDialog("QUIRÓFANO // BLOQUEO TÉRMICO (HU CRÍTICO)", msg);
                     }
                 };
@@ -689,7 +689,7 @@ namespace CArmSimulator.UI
                 onIsoTutorRescue = (title, explanation) => ShowTutorRescueDialog(title, explanation);
                 onIsoAmbiguousOrder = (orderText, feedback) =>
                 {
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     ShowDraNovaDialog("QUIRÓFANO // ORDEN RECHAZADA", feedback);
                 };
                 onIsoCatalogShuffled = (c1, c2, c3) => UpdateShuffledCatalogButtons(c1, c2, c3);
@@ -724,7 +724,7 @@ namespace CArmSimulator.UI
                     }
                     else
                     {
-                        AudioSFXManager.Instance?.PlayWarningScatter();
+                        if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                         string targetHint = isocenterController.CurrentFracture != null &&
                                             isocenterController.CurrentFracture.requiredOrders != null &&
                                             isocenterController.CurrentFracture.requiredOrders.Length > 0
@@ -760,7 +760,7 @@ namespace CArmSimulator.UI
                     }
                     else
                     {
-                        AudioSFXManager.Instance?.PlayWarningScatter();
+                        if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                         ShowDraNovaDialog("QUIRÓFANO // PÉRDIDA DE ISOCENTRO", msg);
                     }
                 };
@@ -861,7 +861,7 @@ namespace CArmSimulator.UI
                 {
                     if (isTutorCountdownActive) return;
 
-                    AudioSFXManager.Instance?.PlayUIClick();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
 
                     if (activeDialogSequence != null && activeDialogSequence.Count > 0)
                     {
@@ -887,9 +887,9 @@ namespace CArmSimulator.UI
             }
 
             // Minigame Tabs
-            if (btnTabMG1) btnTabMG1.onClick.AddListener(() => { AudioSFXManager.Instance?.PlayUIClick(); ShowSubpanel(1); });
-            if (btnTabMG2) btnTabMG2.onClick.AddListener(() => { AudioSFXManager.Instance?.PlayUIClick(); ShowSubpanel(2); });
-            if (btnTabMG3) btnTabMG3.onClick.AddListener(() => { AudioSFXManager.Instance?.PlayUIClick(); ShowSubpanel(3); });
+            if (btnTabMG1) btnTabMG1.onClick.AddListener(() => { if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick(); ShowSubpanel(1); });
+            if (btnTabMG2) btnTabMG2.onClick.AddListener(() => { if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick(); ShowSubpanel(2); });
+            if (btnTabMG3) btnTabMG3.onClick.AddListener(() => { if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick(); ShowSubpanel(3); });
 
             // ── MG1 Controls ────────────────────────────────────────────────
             if (btnInvertArc && protocolZeroController)
@@ -897,7 +897,7 @@ namespace CArmSimulator.UI
                 btnInvertArc.onClick.AddListener(() =>
                 {
                     if (protocolZeroController.IsArcInverting || !protocolZeroController.IsArcInverted) return;
-                    AudioSFXManager.Instance?.PlayUIClick();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
                     protocolZeroController.CorrectArcOrientation();
                 });
             }
@@ -906,7 +906,7 @@ namespace CArmSimulator.UI
             {
                 btnVerifySafety.onClick.AddListener(() =>
                 {
-                    AudioSFXManager.Instance?.PlayUIClick();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
                     protocolZeroController.AttemptExposure();
                 });
             }
@@ -952,7 +952,7 @@ namespace CArmSimulator.UI
             {
                 toggleStepBack.onValueChanged.AddListener(isOn =>
                 {
-                    AudioSFXManager.Instance?.PlayUIClick();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
                     beamMasterController.SetStepBackDistance(isOn);
                 });
             }
@@ -992,7 +992,7 @@ namespace CArmSimulator.UI
                 btnSubmitOrder.onClick.RemoveAllListeners();
                 btnSubmitOrder.onClick.AddListener(() =>
                 {
-                    AudioSFXManager.Instance?.PlayUIClick();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
                     isocenterController.SubmitBuiltOrder();
                 });
             }
@@ -1009,24 +1009,24 @@ namespace CArmSimulator.UI
 
         private void OnColButtonClicked(int col, int slotIdx)
         {
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
             if (col == 1)
             {
-                isocenterController?.SelectCol1Slot(slotIdx);
+                if (isocenterController != null) isocenterController.SelectCol1Slot(slotIdx);
                 if (isocenterController != null && slotIdx < isocenterController.ActiveCol1Options.Count)
                     currentMov = isocenterController.ActiveCol1Options[slotIdx].label;
                 HighlightColumnButton(col1Buttons, col1Buttons[slotIdx]);
             }
             else if (col == 2)
             {
-                isocenterController?.SelectCol2Slot(slotIdx);
+                if (isocenterController != null) isocenterController.SelectCol2Slot(slotIdx);
                 if (isocenterController != null && slotIdx < isocenterController.ActiveCol2Options.Count)
                     currentDir = isocenterController.ActiveCol2Options[slotIdx].label;
                 HighlightColumnButton(col2Buttons, col2Buttons[slotIdx]);
             }
             else if (col == 3)
             {
-                isocenterController?.SelectCol3Slot(slotIdx);
+                if (isocenterController != null) isocenterController.SelectCol3Slot(slotIdx);
                 if (isocenterController != null && slotIdx < isocenterController.ActiveCol3Options.Count)
                     currentMag = isocenterController.ActiveCol3Options[slotIdx].label;
                 HighlightColumnButton(col3Buttons, col3Buttons[slotIdx]);
@@ -1118,7 +1118,7 @@ namespace CArmSimulator.UI
             if (btn == null || protocolZeroController == null) return;
             btn.onClick.AddListener(() =>
             {
-                AudioSFXManager.Instance?.PlayUIClick();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
                 protocolZeroController.VerifyPpe(ppeType);
                 SetButtonActiveState(btn, true);
                 int count = protocolZeroController.VerifiedPpeCount;
@@ -1199,7 +1199,7 @@ namespace CArmSimulator.UI
         {
             if (isPedalRunning) yield break;
             isPedalRunning = true;
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             beamMasterController.StartFluoroscopy();
             // Reveal penetration and image quality results on the fluoroscopy monitor exclusively during exposure pulse
             UpdateFluoroscopyVisuals(sliderKvp != null ? sliderKvp.value : 70f, sliderCollimation != null ? sliderCollimation.value : 0f);
@@ -1242,7 +1242,7 @@ namespace CArmSimulator.UI
             // Manage minigame execution: Start active tab, pause/stop others
             if (minigameIndex == 1)
             {
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Femur);
+                if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Femur);
 
                 if (beamMasterController) beamMasterController.StopMinigame();
                 if (isocenterController) isocenterController.StopMinigame();
@@ -1281,12 +1281,12 @@ namespace CArmSimulator.UI
                     }
                     else
                     {
-                        AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Shoulder);
+                        if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Shoulder);
                     }
                 }
                 else
                 {
-                    AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Shoulder);
+                    if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Shoulder);
                 }
 
                 ShowDraNovaDialog("QUIRÓFANO // FASE 2: MAESTRO DEL HAZ",
@@ -1306,7 +1306,7 @@ namespace CArmSimulator.UI
                 }
                 else
                 {
-                    AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Femur);
+                    if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Femur);
                 }
             }
         }
@@ -1316,12 +1316,13 @@ namespace CArmSimulator.UI
             if (c == null) return;
 
             // Switch anatomical 3D silhouette in BoneXRay layer
-            if (index == 0)
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Shoulder);
-            else if (index == 1)
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Femur);
-            else if (index == 2)
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Pelvis);
+            var anatomy = AnatomicalTargetManager.Instance;
+            if (anatomy != null)
+            {
+                if (index == 0) anatomy.SetAnatomy(AnatomyType.Shoulder);
+                else if (index == 1) anatomy.SetAnatomy(AnatomyType.Femur);
+                else if (index == 2) anatomy.SetAnatomy(AnatomyType.Pelvis);
+            }
 
             string header = "";
             if (index == 0)
@@ -1348,12 +1349,13 @@ namespace CArmSimulator.UI
                 fc = isocenterController.CurrentFracture;
 
             // 1. Switch anatomical 3D silhouette in BoneXRay layer
-            if (index == 0)
-                AnatomicalTargetManager.Instance?.SetAnatomyWithOffset(AnatomyType.Femur, new Vector3(0f, 0f, -0.05f));
-            else if (index == 1)
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Shoulder);
-            else
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Pelvis);
+            var anatomy = AnatomicalTargetManager.Instance;
+            if (anatomy != null)
+            {
+                if (index == 0) anatomy.SetAnatomyWithOffset(AnatomyType.Femur, new Vector3(0f, 0f, -0.05f));
+                else if (index == 1) anatomy.SetAnatomy(AnatomyType.Shoulder);
+                else anatomy.SetAnatomy(AnatomyType.Pelvis);
+            }
 
             // 2. Update Case Header Text in HUD (without literal spoilers)
             EnsureMG3CaseHeader();
@@ -1702,7 +1704,8 @@ namespace CArmSimulator.UI
             tutorCountdownCoroutine = null;
 
             // Reanudar el reloj quirúrgico automáticamente al habilitar el botón CONTINUAR
-            GetActiveMinigameController()?.UnfreezeTimerAfterTutor();
+            var tutorMinigame = GetActiveMinigameController();
+            if (tutorMinigame != null) tutorMinigame.UnfreezeTimerAfterTutor();
 
             // Activar iluminación en verde parpadeante (#19E15A) sobre las opciones/botones correctos
             StartTutorHighlights();

@@ -68,7 +68,7 @@ namespace CArmSimulator.Minigames.Module05
         {
             tangentialTiltDeg = Mathf.Clamp(tiltDeg, 0f, 30f);
             obliquePronosupinationDeg = Mathf.Clamp(obliqueDeg, 0f, 45f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ConfirmDrujAndEplAudit(bool flaggedDrujAndEplScrews)
@@ -93,7 +93,7 @@ namespace CArmSimulator.Minigames.Module05
 
             ResetFailedAttempts();
             AddScore(PTS_CHALLENGE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = WristChallengeStep.Challenge2_ScaphoidView;
             OnStepChanged?.Invoke(CurrentStep);
             OnWristEvaluated?.Invoke(true, "✓ Tornillos en DRUJ y dorsal (EPL) identificados antes del cierre.");
@@ -106,7 +106,7 @@ namespace CArmSimulator.Minigames.Module05
             ulnarDeviationMax = maximalUlnarDeviation;
             dorsalExtensionDeg = extensionDeg;
             wristCollimation = Mathf.Clamp(collimationOpenness, 0.15f, 1.0f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ShootScaphoidView()
@@ -122,7 +122,7 @@ namespace CArmSimulator.Minigames.Module05
 
             ResetFailedAttempts();
             AddScore(PTS_CHALLENGE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = WristChallengeStep.Challenge3_MiniCArmAndGloveTrap;
             OnStepChanged?.Invoke(CurrentStep);
             OnWristEvaluated?.Invoke(true, "✓ Cintura del escafoides elongada y colimada sin superposición.");
@@ -135,7 +135,7 @@ namespace CArmSimulator.Minigames.Module05
             independentHandTableUsed = useIndependentTable;
             teamFullPpeEquipped = fullPpe;
             forcepsLengthCm = forcepsCm;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ShootMiniCArm(bool handRestedOnDetector, bool leadGloveInsideBeam)
@@ -168,7 +168,7 @@ namespace CArmSimulator.Minigames.Module05
             AddScore(PTS_CHALLENGE_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnWristEvaluated?.Invoke(true, "✓ Bioseguridad en cirugía de mano y Mini C-Arm dominada al 100%.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -176,7 +176,7 @@ namespace CArmSimulator.Minigames.Module05
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

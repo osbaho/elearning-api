@@ -87,49 +87,49 @@ namespace CArmSimulator.Minigames.Module03
         {
             lowDosePulsedSelected = selected;
             if (selected) cineModeSelected = false;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SelectCineMode(bool selected)
         {
             cineModeSelected = selected;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetDigitalZoom(bool enabled)
         {
             digitalZoomEnabled = enabled;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetSsdDistanceCm(float cm)
         {
             ssdDistanceCm = Mathf.Clamp(cm, 10f, 50f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetMetalMode(bool active)
         {
             metalModeActive = active;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void RepositionMetallicRetractor(bool outOfCenter)
         {
             retractorMovedOutOfCenter = outOfCenter;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void RemoveAntiScatterGrid(bool removed)
         {
             antiScatterGridInstalled = !removed;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetPediatricPulseRate(int pps)
         {
             pediatricPulseRatePps = Mathf.Clamp(pps, 1, 15);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         // ── Exposure Evaluation ─────────────────────────────────────────────
@@ -180,7 +180,7 @@ namespace CArmSimulator.Minigames.Module03
 
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnConsoleEvaluated?.Invoke(true, $"✓ Consola {assignedBrand} y SSD ≥30 cm configuradas correctamente.");
             StartCase(ConsoleMasterCase.Case2_MetallicRetractorAbc);
         }
@@ -197,7 +197,7 @@ namespace CArmSimulator.Minigames.Module03
 
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnConsoleEvaluated?.Invoke(true, "✓ Sobreimpulso del ABC evitado correctamente ante metal quirúrgico.");
             StartCase(ConsoleMasterCase.Case3_PediatricImageGently);
         }
@@ -230,7 +230,7 @@ namespace CArmSimulator.Minigames.Module03
             AddScore(PTS_CASE_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnConsoleEvaluated?.Invoke(true, "✓ Caso pediátrico Image Gently completado con mínima dosis.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -238,7 +238,7 @@ namespace CArmSimulator.Minigames.Module03
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

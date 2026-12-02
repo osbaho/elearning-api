@@ -212,15 +212,15 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
             if (index == 0)
             {
-                AnatomicalTargetManager.Instance?.SetAnatomyWithOffset(AnatomyType.Femur, new Vector3(0f, 0f, -0.05f), animate: false);
+                if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomyWithOffset(AnatomyType.Femur, new Vector3(0f, 0f, -0.05f), animate: false);
             }
             else if (index == 1)
             {
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Shoulder, animate: false);
+                if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Shoulder, animate: false);
             }
             else
             {
-                AnatomicalTargetManager.Instance?.SetAnatomy(AnatomyType.Pelvis, animate: false);
+                if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.SetAnatomy(AnatomyType.Pelvis, animate: false);
             }
 
             if (AnatomicalTargetManager.Instance != null && AnatomicalTargetManager.Instance.CurrentTargetTransform != null)
@@ -405,7 +405,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             if (!slotCol1Index.HasValue || !slotCol2Index.HasValue || !slotCol3Index.HasValue)
             {
                 Debug.LogWarning("[IsocenterCommand] All 3 slots (Movement, Direction, Magnitude) must be populated.");
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnIncompleteOrderSubmitted?.Invoke("Dra. Nova: La orden verbal está incompleta. Debes seleccionar una opción en cada una de las 3 columnas: [1. Movimiento] + [2. Dirección] + [3. Magnitud].");
                 return;
             }
@@ -432,14 +432,14 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                 {
                     failedAttemptsCount++;
                     TriggerTutorRescue(GetTutorRescueText(currentFractureIndex));
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     return;
                 }
 
                 failedAttemptsCount++;
                 RecordError(Mathf.Abs(PENALTY_AMBIGUOUS_ORDER), "IC_AMBIGUOUS_ORDER",
                     $"Orden verbal ambigua: {string.Join(" + ", trapNames)}.");
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 DeductStar($"Opción ambigua: {string.Join(" + ", trapNames)}");
 
                 string combinedFeedback = $"Dra. Nova: Orden rechazada por infringir el protocolo de bucle cerrado.\n\n" +
@@ -485,7 +485,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                 int pts = (currentFractureIndex == 0) ? PTS_CORRECT_ORDER_C1 :
                           (currentFractureIndex == 1) ? PTS_CORRECT_ORDER_C2 : PTS_CORRECT_ORDER_C3;
                 AddScore(pts);
-                AudioSFXManager.Instance?.PlayBeepXRay();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                 Debug.Log($"[IsocenterCommand] Order verified: {built} ✓");
 
                 if (built.movement.movementType == MovementType.LongitudinalTranslation)
@@ -518,14 +518,14 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                 {
                     failedAttemptsCount++;
                     TriggerTutorRescue(GetTutorRescueText(currentFractureIndex));
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 }
                 else
                 {
                     failedAttemptsCount++;
                     RecordError(Mathf.Abs(PENALTY_FAILED_SHOT), "IC_FAILED_SHOT",
                         "Disparo fallido por una orden verbal inexacta.");
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     DeductStar("Disparo fallido por orden verbal inexacta.");
                     OnOrderEvaluated?.Invoke(built, false, feedback);
                 }
@@ -607,9 +607,9 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
         private System.Collections.IEnumerator TranslateArcRoutine(Vector3 delta, float duration)
         {
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
 
-            AnatomicalTargetManager.Instance?.TranslateRigAndCam(delta, duration);
+            if (AnatomicalTargetManager.Instance != null) AnatomicalTargetManager.Instance.TranslateRigAndCam(delta, duration);
 
             if (arcTransform != null)
             {
@@ -637,7 +637,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
         private System.Collections.IEnumerator AngulateArcRoutine(float targetAngle, float duration)
         {
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
 
             if (arcTransform != null)
             {
@@ -688,14 +688,14 @@ namespace CArmSimulator.Minigames.IsocenterCommand
         {
             if (CurrentStage != GameStage.IsocenterAlignment)
             {
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnOrbitalRotationEvaluated?.Invoke(false,
                     "Dra. Nova: Primero debes emitir la orden verbal en bucle cerrado [Angulación] + [Hacia Cefálico] + [15°] para despejar la articulación antes de registrar el control final.");
                 return;
             }
 
             AddScore(PTS_JOINT_CLEARANCE_C2);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnOrbitalRotationEvaluated?.Invoke(true,
                 "✓ Despeje articular verificado con éxito: Interlínea visible sin magnificación ni superposición.");
             AdvanceToNextFractureCase();
@@ -705,14 +705,14 @@ namespace CArmSimulator.Minigames.IsocenterCommand
         {
             if (CurrentStage != GameStage.IsocenterAlignment)
             {
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnOrbitalRotationEvaluated?.Invoke(false,
                     "Dra. Nova: Primero debes emitir la orden verbal en bucle cerrado [Rotación Orbital] + [AP a Lateral] + [30°] para posicionar la proyección oblicua.");
                 return;
             }
 
             AddScore(PTS_OBLIQUE_PROJECTION_C3);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnOrbitalRotationEvaluated?.Invoke(true,
                 "✓ Proyección oblicua de Judet verificada: Reborde cotiloideo y columna anterior visualizados con mínima dispersión Compton.");
             AdvanceToNextFractureCase();
@@ -733,7 +733,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
             if (CurrentStage != GameStage.IsocenterAlignment)
             {
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnOrbitalRotationEvaluated?.Invoke(false,
                     "Dra. Nova: Primero debes emitir la orden verbal en bucle cerrado [Traslación Long.] + [Hacia Cefálico] + [5 cm] para centrar la fractura antes de rotar a lateral.");
                 return;
@@ -754,14 +754,14 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                 {
                     failedAttemptsCount++;
                     TriggerTutorRescue(GetTutorRescueText(currentFractureIndex));
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 }
                 else
                 {
                     failedAttemptsCount++;
                     RecordError(Mathf.Abs(PENALTY_BAD_ROTATION), "IC_BAD_ROTATION",
                         "Rotación de 90° fuera del isocentro: el hueso salió de la imagen.");
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     DeductStar("Rotación de 90° fuera del isocentro (el hueso salió de la pantalla).");
                     OnOrbitalRotationEvaluated?.Invoke(false, ISOCENTER_FAILED_FEEDBACK);
                 }
@@ -805,7 +805,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
 
         private System.Collections.IEnumerator RotateOrbitalRoutine(float targetAngle, float duration, bool autoAdvance)
         {
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
 
             if (arcTransform != null)
             {
@@ -829,7 +829,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             if (autoAdvance)
             {
                 AddScore(PTS_PERFECT_ROTATION_C1);
-                AudioSFXManager.Instance?.PlayBeepXRay();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                 OnOrbitalRotationEvaluated?.Invoke(true, 
                     "✓ Rotación AP a Lateral perfecta: La fractura permanece centrada en el isocentro fluoroscópico.");
                 AdvanceToNextFractureCase();

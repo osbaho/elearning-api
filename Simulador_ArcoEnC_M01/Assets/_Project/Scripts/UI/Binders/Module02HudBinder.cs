@@ -48,7 +48,7 @@ namespace CArmSimulator.UI.Binders
 
         private void HandleEvaluated(bool ok, string msg)
         {
-            host?.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA CLÍNICA", msg,
+            if (host != null) host.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA CLÍNICA", msg,
                 ok ? NovaCardTone.GreenSuccess : NovaCardTone.RedDanger);
         }
 
@@ -96,7 +96,7 @@ namespace CArmSimulator.UI.Binders
             CyanNeonUiFactory.CreateButton("BtnConfirm", col.transform, "CONFIRMAR INTERVENCIÓN ALARA",
                 new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () =>
                 {
-                    host?.TriggerFluoroPulseVisual();
+                    if (host != null) host.TriggerFluoroPulseVisual();
                     mg1.ConfirmAlaraIntervention();
                 }, height: 50f);
 
@@ -194,7 +194,7 @@ namespace CArmSimulator.UI.Binders
                     scanBtn.onClick.AddListener(() =>
                     {
                         mg2.ScanApron(idx);
-                        host?.TriggerFluoroPulseVisual();
+                        if (host != null) host.TriggerFluoroPulseVisual();
                         scanTxt.text = a.hasInternalCracks ? "GRIETAS EN PLOMO" : "Íntegro 0.5mm Pb";
                         scanTxt.color = a.hasInternalCracks ? CyanNeonUiFactory.RedDanger : CyanNeonUiFactory.GreenSuccess;
                     });
@@ -317,7 +317,7 @@ namespace CArmSimulator.UI.Binders
             }, 46f, 15);
             CyanNeonUiFactory.CreateButton("Pedal", rowFire.transform, "PISAR PEDAL DE EXPOSICIÓN", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () =>
             {
-                host?.TriggerFluoroPulseVisual();
+                if (host != null) host.TriggerFluoroPulseVisual();
                 mg3.AttemptPedalExposure();
             }, 46f, 15);
         }

@@ -130,7 +130,7 @@ namespace CArmSimulator.Minigames.Module02
             {
                 if (currentSemaphore == DosimetrySemaphore.Red)
                 {
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 }
             }
 
@@ -146,7 +146,7 @@ namespace CArmSimulator.Minigames.Module02
         public void SetPulsedMode(bool pulsed)
         {
             isContinuousMode = !pulsed;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
             OnDosimetryUpdated?.Invoke(currentSemaphore, projectedLensDoseMsv, teamDistanceMeters);
         }
 
@@ -154,7 +154,7 @@ namespace CArmSimulator.Minigames.Module02
         public void SetTeamDistance(float meters)
         {
             teamDistanceMeters = Mathf.Clamp(meters, 0.5f, 3.0f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
             OnDosimetryUpdated?.Invoke(currentSemaphore, projectedLensDoseMsv, teamDistanceMeters);
         }
 
@@ -162,7 +162,7 @@ namespace CArmSimulator.Minigames.Module02
         public void EnableActiveBiofeedback()
         {
             activeBiofeedbackEnabled = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
             OnDosimetryUpdated?.Invoke(currentSemaphore, projectedLensDoseMsv, teamDistanceMeters);
         }
 
@@ -197,7 +197,7 @@ namespace CArmSimulator.Minigames.Module02
 
             ResetFailedAttempts();
             AddScore(PTS_CASE_RESOLVED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnInterventionEvaluated?.Invoke(true,
                 $"✓ {CurrentScenario.scenarioName} estabilizado en verde. Dosis en cristalino controlada por debajo del límite ICRP 118 (20 mSv/año).");
 
@@ -215,7 +215,7 @@ namespace CArmSimulator.Minigames.Module02
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

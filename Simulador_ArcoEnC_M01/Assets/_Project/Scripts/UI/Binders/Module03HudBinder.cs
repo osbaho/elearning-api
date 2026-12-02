@@ -36,7 +36,7 @@ namespace CArmSimulator.UI.Binders
 
         private void HandleEvaluated(bool ok, string msg)
         {
-            host?.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA TÉCNICA", msg,
+            if (host != null) host.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA TÉCNICA", msg,
                 ok ? NovaCardTone.GreenSuccess : NovaCardTone.RedDanger);
         }
 
@@ -85,9 +85,9 @@ namespace CArmSimulator.UI.Binders
                     v => $"{v * 100f:F0}% (Meta ≤45%)", v =>
                     {
                         mg1.SetIrisCollimation(v);
-                        host?.SetCollimationVisual(v);
+                        if (host != null) host.SetCollimationVisual(v);
                     });
-                host?.SetCollimationVisual(mg1.IrisCollimation);
+                if (host != null) host.SetCollimationVisual(mg1.IrisCollimation);
 
                 lihStatusLbl = CyanNeonUiFactory.CreateText("LihLbl", stageContainer,
                     mg1.HasFrozenLih ? "Monitor derecho (LIH): ✓ Imagen congelada lista" : "Monitor derecho (LIH): Pendiente de pulso corto",
@@ -102,7 +102,7 @@ namespace CArmSimulator.UI.Binders
                 var downEntry = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
                 downEntry.callback.AddListener(_ =>
                 {
-                    host?.TriggerFluoroPulseVisual();
+                    if (host != null) host.TriggerFluoroPulseVisual();
                     mg1.SetLiveFluoroPedal(true);
                 });
                 trigger.triggers.Add(downEntry);
@@ -115,13 +115,13 @@ namespace CArmSimulator.UI.Binders
             }
             else
             {
-                host?.SetCollimationVisual(1f);
+                if (host != null) host.SetCollimationVisual(1f);
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 3/3: Compensación vertical tras rotar 90° en arco NO isocéntrico:", 15, CyanNeonUiFactory.GreenSuccess);
                 heightLbl = CyanNeonUiFactory.CreateText("HLbl", stageContainer, $"Desviación vertical del hueso: {mg1.TableOrArcHeightOffsetCm:+0.0;-0.0;0.0} cm (Meta ±2 cm)", 16, CyanNeonUiFactory.AmberTutor);
                 var rowH = CyanNeonUiFactory.CreateHorizontalRow("RowH", stageContainer, 46f);
                 CyanNeonUiFactory.CreateButton("HDown", rowH.transform, "Bajar -4 cm", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg1.AdjustVerticalHeightCm(-4f); UpdateHLbl(); });
                 CyanNeonUiFactory.CreateButton("HUp", rowH.transform, "Subir +4 cm", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg1.AdjustVerticalHeightCm(4f); UpdateHLbl(); });
-                CyanNeonUiFactory.CreateButton("ShootLat", stageContainer, "DISPARAR EN LATERAL 90°", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg1.ShootLateralAfter90Rotation(); }, 48f);
+                CyanNeonUiFactory.CreateButton("ShootLat", stageContainer, "DISPARAR EN LATERAL 90°", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.ShootLateralAfter90Rotation(); }, 48f);
             }
         }
 
@@ -133,7 +133,7 @@ namespace CArmSimulator.UI.Binders
 
         private IEnumerator ShortFluoroPulse()
         {
-            host?.TriggerFluoroPulseVisual();
+            if (host != null) host.TriggerFluoroPulseVisual();
             mg1.SetLiveFluoroPedal(true);
             yield return new WaitForSeconds(0.5f);
             mg1.SetLiveFluoroPedal(false);

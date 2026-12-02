@@ -69,7 +69,7 @@ namespace CArmSimulator.Minigames.Module03
             }
 
             unlockedBrake = color;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void MoveArcAroundAuxTable(bool avoidsSterileField)
@@ -95,7 +95,7 @@ namespace CArmSimulator.Minigames.Module03
             sterileFieldCleared = true;
             ResetFailedAttempts();
             AddScore(PTS_MISSION_PASSED);
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
             CurrentMission = KinematicsMission.Mission2_GeometricHandProtection;
             OnMissionStarted?.Invoke(CurrentMission);
             OnKinematicsEvaluated?.Invoke(true, "✓ Maniobra libre de colisiones con palancas cromáticas correctas.");
@@ -106,7 +106,7 @@ namespace CArmSimulator.Minigames.Module03
         public void SetBeamAngulationDeg(float deg)
         {
             beamAngulationDeg = Mathf.Clamp(deg, -30f, 30f);
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
         }
 
         public void ShootWithHandsNearField()
@@ -123,7 +123,7 @@ namespace CArmSimulator.Minigames.Module03
 
             ResetFailedAttempts();
             AddScore(PTS_MISSION_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentMission = KinematicsMission.Mission3_ClosedLoop6Shots;
             OnMissionStarted?.Invoke(CurrentMission);
             OnKinematicsEvaluated?.Invoke(true, "✓ Protección geométrica de manos lograda sin perder el centro de la fractura.");
@@ -147,7 +147,7 @@ namespace CArmSimulator.Minigames.Module03
 
             if (!alignsTargetProjection)
             {
-                AudioSFXManager.Instance?.PlayBeepXRay();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                 if (mission3ShotsUsed >= MAX_MISSION3_SHOTS)
                 {
                     RegisterFailure("KN_AMBIGUOUS_COMMAND",
@@ -166,7 +166,7 @@ namespace CArmSimulator.Minigames.Module03
             AddScore(PTS_MISSION_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnKinematicsEvaluated?.Invoke(true, $"✓ Proyección alineada en {mission3ShotsUsed}/{MAX_MISSION3_SHOTS} disparos con bucle cerrado.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -174,7 +174,7 @@ namespace CArmSimulator.Minigames.Module03
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {
