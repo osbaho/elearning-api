@@ -61,7 +61,7 @@ namespace ArcoC.Simulador.Kit
             t.alignment = alineacion;
             t.fontStyle = negrita ? FontStyles.Bold : FontStyles.Normal;
             t.textWrappingMode = TextWrappingModes.Normal;
-            t.overflowMode = TextOverflowModes.Ellipsis;
+            t.overflowMode = TextOverflowModes.Truncate; // LiberationSans no trae «…»
             t.enableAutoSizing = true;
             t.fontSizeMax = tamano;
             t.fontSizeMin = Mathf.Max(14, tamano - 8);

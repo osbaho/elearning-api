@@ -2077,6 +2077,8 @@ Código en [`Simulador_ArcoEnC_M01/Assets/Simulador/`](../Simulador_ArcoEnC_M01/
   * `doseMsv` del `phase-result` es la dosis del operador.
 * **Cómo agregar un minijuego nuevo:** heredar de `JuegoBase` (casos en JSON con `id`, `title`, `context` y `referencia {disparos, dosisMsv}`), llamar `Sesion.IniciarCaso` en `EmpezarCaso` y `Ctx.ResolverCaso()` al acertar, y registrarlo en `RegistroDeJuegos` con su paso. Desde ese momento la plataforma abre ese paso en el simulador nuevo.
 * **Probar sin Unity:** la lógica y sus pruebas compilan con el Roslyn incluido en el editor (`Editor/Data/DotNetSdk/.../csc.dll`) y las pruebas corren sobre su `NetCoreRuntime`. En Unity: Window → General → Test Runner → EditMode.
+* **Probar con el editor abierto (Unity CLI, `unity` en `%LOCALAPPDATA%\Unity\bin`):** el paquete `com.unity.pipeline` deja manejar el editor abierto: `unity command run_tests --mode editor --filter ArcoC.Simulador.Pruebas --filter_type assembly` (pruebas), `unity command editor_play` / `capture_game_view` / `console` (jugar y revisar), `unity command menu --path "CArm/Build WebGL de desarrollo (Profiler)" --timeout 2400` (build). Con el editor abierto no se puede usar `-batchmode` sobre el mismo proyecto. En el editor, la entrada simulada (`simulate_key`) no llega si la vista Game no tiene el foco.
+* **Tarjeta de consecuencia (K5):** abajo a la derecha, para no tapar el pedal (abajo a la izquierda) ni el dosímetro (arriba a la derecha). El dosímetro muestra en µSv las dosis del operador menores de 0,1 mSv.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:

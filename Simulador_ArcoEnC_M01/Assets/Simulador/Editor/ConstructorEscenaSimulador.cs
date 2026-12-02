@@ -26,7 +26,7 @@ namespace ArcoC.Simulador.EditorTools
         {
             var escena = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
-            var camara = new GameObject("Camara", typeof(Camera));
+            var camara = new GameObject("Camara", typeof(Camera), typeof(AudioListener));
             var cam = camara.GetComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.02f, 0.06f, 0.09f, 1f);

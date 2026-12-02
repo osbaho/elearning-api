@@ -12,7 +12,7 @@ namespace ArcoC.Simulador.Kit
     /// <summary>
     /// La voz de la Dra. Nova en pantalla (kit K5).
     ///
-    /// - <see cref="Consecuencia"/>: tarjeta abajo, sin bloquear el juego. Llega <b>después</b> de que el
+    /// - <see cref="Consecuencia"/>: tarjeta abajo a la derecha, sin tapar el pedal ni el dosímetro y sin bloquear el juego. Llega <b>después</b> de que el
     ///   error se vio en la escena y dice el porqué; si el intento tuvo varios errores van todos juntos.
     /// - <see cref="Modal"/>: presentación de la partida, caso resuelto y avisos que esperan un clic.
     /// - <see cref="Tutor"/>: al tercer intento fallido del caso. Detiene el reloj y exige una lectura
@@ -53,7 +53,7 @@ namespace ArcoC.Simulador.Kit
 
             // Tarjeta de consecuencia: franja inferior central, por encima del pedal
             tarjetaFondo = Ui.Caja("Consecuencia", capaTarjeta, new Color(0.03f, 0.10f, 0.14f, 0.97f),
-                new Vector2(0.18f, 0f), new Vector2(0.82f, 0f), new Vector2(0f, 24f), new Vector2(0f, 214f), recibeToques: true);
+                new Vector2(0.53f, 0f), new Vector2(0.98f, 0f), new Vector2(0f, 24f), new Vector2(0f, 214f), recibeToques: true);
             tarjetaFranja = Ui.Caja("Franja", tarjetaFondo.transform, Ui.Cian, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(8f, 0f));
             tarjetaTitulo = Ui.Texto("Titulo", tarjetaFondo.transform, "", 22, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(26f, -44f), new Vector2(-70f, -12f), negrita: true);

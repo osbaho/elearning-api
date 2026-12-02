@@ -68,7 +68,7 @@ namespace ArcoC.Simulador.Kit
             sb.Append("<b>CASO</b><pos=48%><b>DISPAROS</b><pos=64%><b>TU DOSIS</b><pos=82%><b>INTENTOS FALLIDOS</b>\n");
             foreach (var r in s.Resultados)
             {
-                string marca = r.Resuelto ? "<color=#19E15A>✔</color>" : "<color=#FF3B30>✘</color>";
+                string marca = r.Resuelto ? "<color=#19E15A>●</color>" : "<color=#FF3B30>■</color>";
                 string disparos = r.Referencia.Disparos > 0 ? $"{r.Disparos} <color=#B8D0DC>(ref. {r.Referencia.Disparos})</color>" : $"{r.Disparos}";
                 string dosis = r.Referencia.DosisMsv > 0 ? $"{Msv(r.DosisOperadorMsv)} <color=#B8D0DC>(ref. {Msv(r.Referencia.DosisMsv)})</color>" : Msv(r.DosisOperadorMsv);
                 string tutor = r.UsoTutor ? " <color=#FFB800>· tutor</color>" : "";

@@ -122,7 +122,8 @@ namespace ArcoC.Simulador.Kit
             f.rellenoImg.color = c;
             f.estado.color = c;
             f.estado.text = estado;
-            f.valor.text = $"{Formato(f.dosis)} {f.unidad}";
+            // Dosis pequeñas en mSv se leen mejor en µSv (0,0033 mSv → 3,3 µSv)
+            f.valor.text = f.unidad == "mSv" && f.dosis < 0.1 ? $"{Formato(f.dosis * 1000d)} µSv" : $"{Formato(f.dosis)} {f.unidad}";
         }
 
         private static string Formato(double v) => v >= 10 ? v.ToString("0") : v >= 1 ? v.ToString("0.0") : v.ToString("0.00");

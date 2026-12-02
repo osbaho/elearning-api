@@ -4,14 +4,48 @@
     {
       "name": "arcoc-api",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "ArcoC", "run", "dev:server"],
+      "runtimeArgs": [
+        "--prefix",
+        "ArcoC",
+        "run",
+        "dev:server"
+      ],
       "port": 5000
     },
     {
       "name": "arcoc-web",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "ArcoC", "run", "dev:client"],
+      "runtimeArgs": [
+        "--prefix",
+        "ArcoC",
+        "run",
+        "dev:client"
+      ],
       "port": 3000
+    },
+    {
+      "name": "simulador-webgl-dev",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8090",
+        "--directory",
+        "Simulador_ArcoEnC_M01/Builds/WebGL-Dev"
+      ],
+      "port": 8090
+    },
+    {
+      "name": "simulador-webgl-prod",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8091",
+        "--directory",
+        "ArcoC/client/public/webgl"
+      ],
+      "port": 8091
     }
   ]
 }
