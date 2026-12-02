@@ -123,13 +123,17 @@ ArcoC/
 │   ├── middleware/
 │   │   ├── auth.js                # Sesión: JWT + cuenta activa + versión de sesión; requireAdmin
 │   │   └── rateLimiter.js         # Rate limiting global y login limiter
+│   ├── validation/
+│   │   ├── schemas.js             # Esquemas zod de los cuerpos (login, matrícula, examen, simulador) con sus mensajes
+│   │   └── index.js               # parseInput (→ { data } o { error }) y el middleware validateBody
 │   ├── routes/
 │   │   ├── auth.js                # Login, logout, me, onboarding; activación y recuperación de contraseña
 │   │   ├── exam.js                # Preguntas, inicio, comodines, calificación, verificación
 │   │   ├── progress.js            # Marcado de pasos con validación secuencial
 │   │   ├── simulator.js           # Partidas del simulador Unity y resultados por fase
 │   │   ├── admin.js               # Listado, auditoría IES, CSV, PDF, sellado, reenvío y recordatorios
-│   │   ├── adminManagement.js     # Promociones, matrícula (individual y CSV), edición, estado de cuentas, bitácora
+│   │   ├── adminCohorts.js        # Promociones: listado con métricas, creación y edición de fechas y nombre
+│   │   ├── adminManagement.js     # Matrícula (individual y CSV), edición, estado de cuentas, bitácora
 │   │   ├── adminProgress.js       # Seguimiento del avance por promoción y ficha del estudiante
 │   │   ├── adminTestStudents.js   # Herramientas para estudiantes de prueba (reiniciar, llevar a un paso, copiar)
 │   │   ├── adminSupportCases.js   # Bandeja de casos reportados y respuesta al estudiante
@@ -152,6 +156,10 @@ ArcoC/
 │   │   ├── adminActions.js        # Bitácora de acciones del administrador (admin_actions)
 │   │   ├── access.js              # Ventana de acceso según las fechas de la promoción
 │   │   ├── examQuestions.js       # Preguntas de cada intento sin repetir las ya vistas
+│   │   ├── examAttempts.js        # Intento abierto, hora límite, comodines usados, calificación y cierre del intento
+│   │   ├── adminStudentList.js    # Listado del panel: filtros, paginación, forma de cada fila y avance sin N+1
+│   │   ├── cohorts.js             # Promociones selladas, forma de respuesta y reglas de fechas
+│   │   ├── proctoringSocket.js    # Supervisión en vivo por Socket.io: autenticación del socket y monitor de latidos
 │   │   ├── preview.js             # Modo revisión del administrador (recorre el curso sin registrar nada)
 │   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos, banco de preguntas, documentos legales y configuración del servidor
 │   │   ├── logger.js              # Registro en JSON en producción, X-Request-Id y aviso de respuestas 5xx y lentas
@@ -1277,6 +1285,7 @@ Cierra con la actividad de las últimas 24 horas (exámenes aprobados y práctic
 | **Datos Personales en los Registros** | Los registros de login fallido y de correo simulado guardan el correo enmascarado (`maskEmail` en [`logger.js`](server/services/logger.js)). |
 | **Uso del Dato Biométrico sin Autorización** | `POST /api/start-exam` responde `403 CONSENT_REQUIRED` si el estudiante no aceptó la versión vigente de la autorización. Al revocarla, el admin elimina el vector facial (ver «Documentos legales y autorización del tratamiento de datos»). |
 | **Ejecución de Reset en Ambientes No-Test** | `/api/test-reset` y `/api/add-points` solo existen con `ENABLE_TEST_ENDPOINTS=1`, `NODE_ENV` distinto de `production` y un `TEST_RESET_SECRET` de 16+ caracteres; cada solicitud a test-reset debe traer ese secreto en `x-test-secret` (comparación de tiempo constante) y solo con él se saltan los límites de solicitudes ([`server/config/testEndpoints.js`](server/config/testEndpoints.js)). El servidor **no arranca** con `ENABLE_TEST_ENDPOINTS=1` en producción, sin secreto suficiente, ni con un `APP_PUBLIC_URL` `https://` sin `NODE_ENV=production` (despliegue real en modo desarrollo). |
+| **Entradas Malformadas** | Los cuerpos de login, recuperación de acceso, matrícula, examen (respuestas, comodín, incidentes) y resultado del simulador se validan con esquemas de `zod` ([`server/validation/schemas.js`](server/validation/schemas.js), `PLAN_DE_MEJORAS.md` A4). Cada regla trae su mensaje en español y la ruta responde `400 { error }` con el de la primera que falla, igual que las validaciones a mano de antes; los valores salen ya limpios (texto recortado, correo en minúsculas, valores por defecto). Lo prueban `tests/unit/validacion-esquemas.test.js` y las suites E2E 09, 20 y 23. Las demás rutas siguen con validación a mano y se pasan a esquemas cuando se tocan. |
 | **Examen sin Supervisión** | `/api/submit-exam` solo califica intentos con latidos de la cámara registrados en el servidor desde el inicio hasta el envío (sección 7). |
 | **Inyección de Fórmulas en el CSV** | El CSV de auditoría pasa cada celda por `csvCell` ([`server/utils/csv.js`](server/utils/csv.js)): entre comillas y con un apóstrofo delante de lo que empiece por `=`, `+`, `-`, `@` o tabulador. El onboarding, la matrícula, la edición del estudiante y las promociones rechazan esos textos, y el número de documento solo admite letras, números, espacios, puntos y guiones. |
 
@@ -1666,7 +1675,7 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
 El proyecto cuenta con un conjunto integral de **212 pruebas E2E automatizadas** organizadas en **55 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 

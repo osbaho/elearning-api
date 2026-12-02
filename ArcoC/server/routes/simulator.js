@@ -7,6 +7,8 @@ import { isPracticeStep, previousStepOf } from '../config/curriculum.js';
 import { getSimulatorEntry, attemptBlockReason } from '../config/simulatorCatalog.js';
 import { isPreviewUser } from '../services/preview.js';
 import { parseErrorDetail } from '../services/simulatorErrors.js';
+import { parseInput } from '../validation/index.js';
+import { simulatorResultSchema } from '../validation/schemas.js';
 import {
   classifyPhaseResult, clampToReserveCap, clampToStepCap, POINTS_BY_TIER, MAX_POINTS_PER_PRACTICE_STEP,
 } from '../config/reservePoints.js';
@@ -44,35 +46,13 @@ async function isStepCompleted(studentId, stepId, db = { get }) {
   return Boolean(row);
 }
 
+/** Resultado de una partida: simulatorResultSchema y, aparte, el detalle de cada error (Fase 4). */
 function parseResultBody(body) {
-  const b = body || {};
-  const isInt = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
-  const isNum = (v, min, max) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
-
-  if (!isInt(b.phase, 1, 99)) return { error: 'phase debe ser un entero entre 1 y 99.' };
-  if (!isInt(b.maxScore, 1, 100000)) return { error: 'maxScore debe ser un entero positivo.' };
-  if (!isInt(b.score, 0, b.maxScore)) return { error: 'score debe ser un entero entre 0 y maxScore.' };
-  if (typeof b.passed !== 'boolean') return { error: 'passed debe ser booleano.' };
-  if (!isInt(b.errorCount, 0, 100000)) return { error: 'errorCount debe ser un entero mayor o igual a 0.' };
-  if (!isNum(b.timeSeconds, 0, 86400)) return { error: 'timeSeconds debe ser un número entre 0 y 86400.' };
-  const doseMsv = b.doseMsv === undefined || b.doseMsv === null ? null : b.doseMsv;
-  if (doseMsv !== null && !isNum(doseMsv, 0, 1e6)) return { error: 'doseMsv debe ser un número mayor o igual a 0.' };
-  // Detalle opcional de cada error (qué y cuándo), Fase 4
-  const errors = parseErrorDetail(b.errors);
+  const parsed = parseInput(simulatorResultSchema, body);
+  if (parsed.error) return parsed;
+  const errors = parseErrorDetail(parsed.data.errors);
   if (errors.error) return { error: errors.error };
-
-  return {
-    value: {
-      phase: b.phase,
-      score: b.score,
-      maxScore: b.maxScore,
-      passed: b.passed,
-      errorCount: b.errorCount,
-      timeSeconds: b.timeSeconds,
-      doseMsv,
-      errors: errors.value,
-    },
-  };
+  return { value: { ...parsed.data, errors: errors.value } };
 }
 
 // GET /api/simulator/steps/:stepId
