@@ -344,6 +344,57 @@ namespace CArmSimulator.UI
         }
 
         /// <summary>
+        /// Convierte <paramref name="panel"/> en una zona con desplazamiento vertical y devuelve el
+        /// contenedor donde va el contenido: crece con lo que tenga (ContentSizeFitter) y, si no cabe,
+        /// se desplaza con la rueda, arrastrando o con la barra delgada de la derecha.
+        /// </summary>
+        public static Transform MakeVerticalScroll(GameObject panel)
+        {
+            panel.AddComponent<RectMask2D>();
+            var scroll = panel.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 28f;
+            scroll.inertia = true;
+
+            var content = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            content.transform.SetParent(panel.transform, false);
+            var crt = content.GetComponent<RectTransform>();
+            crt.anchorMin = new Vector2(0f, 1f);
+            crt.anchorMax = new Vector2(1f, 1f);
+            crt.pivot = new Vector2(0.5f, 1f);
+            crt.offsetMin = new Vector2(0f, 0f);
+            crt.offsetMax = new Vector2(-10f, 0f);
+            var vlg = content.GetComponent<VerticalLayoutGroup>();
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+            content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.content = crt;
+            scroll.viewport = panel.GetComponent<RectTransform>();
+
+            var barGO = new GameObject("Scrollbar", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Scrollbar));
+            barGO.transform.SetParent(panel.transform, false);
+            var brt = barGO.GetComponent<RectTransform>();
+            brt.anchorMin = new Vector2(1f, 0f);
+            brt.anchorMax = new Vector2(1f, 1f);
+            brt.pivot = new Vector2(1f, 0.5f);
+            brt.sizeDelta = new Vector2(6f, 0f);
+            barGO.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.05f);
+            var handle = CreatePanel("Handle", barGO.transform, new Color(CyanNeon.r, CyanNeon.g, CyanNeon.b, 0.55f),
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var bar = barGO.GetComponent<Scrollbar>();
+            bar.direction = Scrollbar.Direction.BottomToTop;
+            bar.handleRect = handle.GetComponent<RectTransform>();
+            bar.targetGraphic = handle.GetComponent<Image>();
+            scroll.verticalScrollbar = bar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            return content.transform;
+        }
+
+        /// <summary>
         /// Desordena los últimos <paramref name="count"/> hijos de <paramref name="parent"/> (las opciones
         /// recién creadas), para que la respuesta correcta no esté siempre en el mismo lugar.
         /// </summary>
