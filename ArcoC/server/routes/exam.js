@@ -2,15 +2,15 @@ import express from 'express';
 import { get, run, all, getPgPool, withTransaction } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requireOpenAccess } from '../services/access.js';
-import { generateCertificatePDF, verifyCertificateCode, calculateVerificationCode } from '../utils/certificate.js';
-import { TOTAL_COURSE_STEPS, countCompletedCourseSteps, isPracticeStep } from '../config/curriculum.js';
+import { generateCertificatePDF, verifyCertificateCode } from '../utils/certificate.js';
+import { isPracticeStep } from '../config/curriculum.js';
 import { MAX_RESERVE_POINTS, clampToReserveCap } from '../config/reservePoints.js';
 // (E-3) intentos, (E-4) costo del comodín fijado en el servidor — nunca del cliente
 import {
-  WILDCARD_COST, EXAM_QUESTION_COUNT, EXAM_TIME_LIMIT_MINUTES, isExamPassingScore, maxAttemptsFor,
-  examDeadlineFor, isExamDeadlinePassed,
+  WILDCARD_COST, EXAM_QUESTION_COUNT, EXAM_TIME_LIMIT_MINUTES, maxAttemptsFor,
+  examDeadlineFor,
 } from '../config/examRules.js';
-import { pickExamQuestionIds, parseQuestionIds } from '../services/examQuestions.js';
+import { pickExamQuestionIds } from '../services/examQuestions.js';
 // Modo revisión: el admin recorre el curso, pero no presenta el examen
 import { rejectPreviewUser } from '../services/preview.js';
 // Fase 7: el examen supervisado usa el dato biométrico, que necesita la autorización vigente
@@ -19,125 +19,18 @@ import { CONSENT_ERRORS, hasCurrentConsent } from '../services/consent.js';
 import { proctoringProblem } from '../services/proctoring.js';
 import { isVideoCall, useOpenVideoCall, VIDEO_CALL_ERRORS } from '../services/videoCallExam.js';
 import { testEndpointsEnabled } from '../config/testEndpoints.js';
+import {
+  NO_OPEN_ATTEMPT, EXAM_EXPIRED_MESSAGE, getQuestionBank, previousAttemptQuestionIds, courseIncompleteMessage,
+  getOpenAttempt, parseWildcardEliminates, parseWildcardsUsed, isAttemptExpired, closeOpenAttempt, expireIfPastDeadline,
+  answersMatchAttempt, scoreAnswers, recordGradedAttempt,
+} from '../services/examAttempts.js';
 import { parseInput } from '../validation/index.js';
 import {
-  submitExamSchema, useWildcardSchema, logIncidentSchema, addPointsSchema, VALID_ANSWERS,
+  submitExamSchema, useWildcardSchema, logIncidentSchema, addPointsSchema,
 } from '../validation/schemas.js';
 
 const router = express.Router();
 
-// ─── Constantes de negocio ────────────────────────────────────────────────────
-const NO_OPEN_ATTEMPT = 'No tienes un intento de examen en curso. Inicia el examen desde la plataforma.';
-
-let cachedQuestions = null;
-let lastCacheTime = 0;
-const CACHE_TTL = 60 * 1000; // 1 minuto
-
-async function getQuestionBank() {
-  const now = Date.now();
-  if (!cachedQuestions || now - lastCacheTime > CACHE_TTL) {
-    cachedQuestions = await all(
-      'SELECT id, category, text, poison_text, option_a, option_b, option_c, option_d FROM questions'
-    );
-    lastCacheTime = now;
-  }
-  return cachedQuestions;
-}
-
-/** Preguntas que el estudiante vio en sus intentos anteriores, del más antiguo al más reciente. */
-async function previousAttemptQuestionIds(studentId, db = { all }) {
-  const rows = await db.all(
-    'SELECT question_ids FROM exam_attempts WHERE student_id = ? ORDER BY attempt_number',
-    [studentId]
-  );
-  return rows.map(r => parseQuestionIds(r.question_ids)).filter(Boolean);
-}
-
-/** C-3: en producción el examen exige la malla completa. Devuelve el mensaje de bloqueo o null. */
-async function courseIncompleteMessage(studentId) {
-  if (process.env.NODE_ENV !== 'production') return null;
-  const rows = await all(
-    `SELECT module_id FROM course_progress WHERE student_id = ? AND status = 'completed'`,
-    [studentId]
-  );
-  const completed = countCompletedCourseSteps(rows.map(r => r.module_id));
-  return completed < TOTAL_COURSE_STEPS
-    ? `Debes completar todos los módulos del curso antes de acceder al examen. Completados: ${completed}/${TOTAL_COURSE_STEPS}.`
-    : null;
-}
-
-const EXAM_EXPIRED_MESSAGE = `Se acabó el tiempo del intento (${EXAM_TIME_LIMIT_MINUTES} minutos). El intento quedó cerrado sin calificar.`;
-
-/**
- * Intento abierto del estudiante (set de preguntas fijado por /start-exam), o null.
- * `row` es su fila de exam_attempts (hora límite y supervisión), si existe.
- */
-async function getOpenAttempt(studentId, db = { get }) {
-  const student = await db.get('SELECT exam_in_progress, exam_question_ids FROM students WHERE id = ?', [studentId]);
-  if (!student || !Number(student.exam_in_progress)) return null;
-  const questionIds = parseQuestionIds(student.exam_question_ids);
-  if (!questionIds) return null;
-  const row = await db.get(
-    `SELECT id, started_at, deadline_at, proctoring_first_ms, proctoring_last_ms, proctoring_max_gap_ms, proctoring_required, wildcards_used,
-            supervision, video_call_exam_id
-       FROM exam_attempts WHERE student_id = ? AND status = 'in_progress' ORDER BY id DESC LIMIT 1`,
-    [studentId]
-  );
-  return { questionIds, row: row || null };
-}
-
-/** Opciones que elimina el comodín de una pregunta ('ac', 'a,c' o '["a","c"]' → ['a', 'c']). */
-function parseWildcardEliminates(value) {
-  let options = [];
-  if (typeof value === 'string' && value.startsWith('[')) {
-    try { options = JSON.parse(value); } catch { options = []; }
-  } else if (typeof value === 'string' && value.includes(',')) {
-    options = value.split(',').map((s) => s.trim().toLowerCase());
-  } else if (typeof value === 'string') {
-    options = value.toLowerCase().replace(/[^a-d]/g, '').split('');
-  }
-  return [...new Set((Array.isArray(options) ? options : []).filter((opt) => VALID_ANSWERS.includes(opt)))];
-}
-
-/** Comodines ya usados en el intento: { idPregunta: ['a', 'c'] } (exam_attempts.wildcards_used). */
-function parseWildcardsUsed(value) {
-  try {
-    const parsed = typeof value === 'string' ? JSON.parse(value) : value;
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    return {};
-  }
-}
-
-/** true si el intento abierto ya pasó su hora límite (más el margen de red). */
-function isAttemptExpired(attempt) {
-  return isExamDeadlinePassed(attempt?.row?.deadline_at);
-}
-
-/**
- * Cierra el intento abierto sin calificarlo: 'expired' (se acabó el tiempo) o 'unsupervised'
- * (sin supervisión continua). Deja el registro en exam_logs.
- */
-async function closeOpenAttempt(db, studentId, { status, eventType, detail, incident = false }) {
-  await db.run(
-    `UPDATE students SET exam_in_progress = 0, exam_question_ids = NULL${incident ? ', proctoring_incidents = proctoring_incidents + 1' : ''} WHERE id = ?`,
-    [studentId]
-  );
-  await db.run(
-    `UPDATE exam_attempts SET status = ?, finished_at = ? WHERE student_id = ? AND status = 'in_progress'`,
-    [status, new Date().toISOString(), studentId]
-  );
-  await db.run('INSERT INTO exam_logs (student_id, event_type, detail) VALUES (?, ?, ?)', [studentId, eventType, detail]);
-}
-
-/** Si el intento abierto venció, lo cierra y devuelve true (para responder 409 EXAM_EXPIRED). */
-async function expireIfPastDeadline(studentId, attempt) {
-  if (!isAttemptExpired(attempt)) return false;
-  await withTransaction((tx) => closeOpenAttempt(tx, studentId, {
-    status: 'expired', eventType: 'EXAM_EXPIRED', detail: `Tiempo agotado (${EXAM_TIME_LIMIT_MINUTES} min)`,
-  }));
-  return true;
-}
 
 // GET /api/questions — preguntas del intento en curso. El set lo fija /start-exam, así que
 // no se pueden ver preguntas sin consumir un intento y recargar la página no las cambia.
@@ -346,7 +239,6 @@ router.post('/submit-exam', authenticateToken, rejectPreviewUser, requireOpenAcc
       });
     }
 
-    let correct = 0;
     const questionIds = answers.map(a => a.question_id);
     const placeholders = questionIds.map(() => '?').join(',');
     const dbQuestions = await all(`SELECT id, correct_answer FROM questions WHERE id IN (${placeholders})`, questionIds);
@@ -367,19 +259,13 @@ router.post('/submit-exam', authenticateToken, rejectPreviewUser, requireOpenAcc
     const attempt = await getOpenAttempt(studentId);
     if (!attempt) return res.status(409).json({ error: NO_OPEN_ATTEMPT });
     const bankIds = new Set((await getQuestionBank()).map(q => q.id));
-    const expectedIds = attempt.questionIds.filter(id => bankIds.has(id));
-    const submittedIds = new Set(questionIds);
-    if (expectedIds.length !== submittedIds.size || !expectedIds.every(id => submittedIds.has(id))) {
+    if (!answersMatchAttempt(attempt.questionIds, bankIds, questionIds)) {
       return res.status(400).json({
         error: 'Las respuestas no corresponden a las preguntas de tu intento. Recarga el examen e inténtalo de nuevo.'
       });
     }
 
-    for (const { question_id, answer } of answers) {
-      if (questionMap[question_id].correct_answer === answer) correct++;
-    }
-
-    const score = Math.round((correct / answers.length) * 10000) / 100;
+    const { correct, score } = scoreAnswers(answers, questionMap);
 
     const lockClause = getPgPool() ? ' FOR UPDATE' : '';
     const outcome = await withTransaction(async (tx) => {
@@ -410,39 +296,9 @@ router.post('/submit-exam', authenticateToken, rejectPreviewUser, requireOpenAcc
         return { status: 409, body: { error: problem.error, code: problem.code } };
       }
 
-      const prevScore = student && student.exam_score !== null ? student.exam_score : 0;
-      const finalScore = Math.max(score, prevScore);
-
-      // Califica y cierra el intento (el siguiente /start-exam asigna un set nuevo)
-      await tx.run(
-        'UPDATE students SET exam_score = ?, exam_in_progress = 0, exam_question_ids = NULL WHERE id = ?',
-        [finalScore, studentId]
-      );
-      await tx.run(
-        `UPDATE exam_attempts SET status = 'submitted', score = ?, correct_count = ?, finished_at = ?
-          WHERE student_id = ? AND status = 'in_progress'`,
-        [score, correct, new Date().toISOString(), studentId]
-      );
-
-      // Registrar módulo 'exam' y certificate_code indexado ÚNICAMENTE si aprueba
-      if (isExamPassingScore(finalScore)) {
-        const studentRow = await tx.get('SELECT email FROM students WHERE id = ?', [studentId]);
-        const email = studentRow?.email || '';
-        const nowIso = new Date().toISOString();
-        const certCode = calculateVerificationCode(studentId, email, finalScore, nowIso);
-
-        await tx.run(`
-          INSERT INTO course_progress (student_id, module_id, status, completed_at, certificate_code)
-          VALUES (?, 'exam', 'completed', ?, ?)
-          ON CONFLICT (student_id, module_id)
-          DO UPDATE SET status = 'completed', completed_at = ?, certificate_code = ?
-        `, [studentId, nowIso, certCode, nowIso, certCode]);
-      }
-
-      await tx.run(
-        'INSERT INTO exam_logs (student_id, event_type, detail) VALUES (?, ?, ?)',
-        [studentId, 'EXAM_SUBMITTED', `Score: ${score}% (${correct}/${answers.length})`]
-      );
+      await recordGradedAttempt(tx, {
+        studentId, score, correct, total: answers.length, previousScore: student.exam_score,
+      });
       return null;
     });
     if (outcome) return res.status(outcome.status).json(outcome.body);
