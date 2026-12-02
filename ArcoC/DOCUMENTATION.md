@@ -1865,6 +1865,7 @@ En cada push a `main` y en cada pull request:
 * El token del workflow solo tiene permiso de lectura (`permissions: contents: read`).
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
+* **Rojo desde el 2026-12-01 hasta el 2026-12-02 (corregido):** no era la cuenta (el bloqueo por facturación del 2026-11-24 ya estaba resuelto). La suite 55 (axe) trataba como error de la página el 404 del video del módulo 1, que en el runner no existe porque los videos no se versionan; ahora ignora solo los 404 de `/videos/*.mp4` y, en cualquier otro «Failed to load resource», muestra la URL del recurso. La suite 14 recargaba la página tras una pausa fija de 300 ms, que en el runner a veces no alcanzaba para guardar la respuesta; ahora espera a que esté guardada. Para reproducir el CI en local: apartar `client/public/videos` y `client/public/webgl` y correr la suite.
 
 ### Matriz de Cobertura de Pruebas (239 Tests / 59 Suites)
 

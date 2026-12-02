@@ -43,8 +43,12 @@ test.describe('Frontend Resilience, Anti-Scrubbing & Session Recovery', () => {
     const secondOption = firstQuestionCard.locator('.option-btn').nth(1);
     await secondOption.click();
 
-    // Guardar el estado en sessionStorage se ejecuta reactivamente
-    await page.waitForTimeout(300);
+    // El guardado en sessionStorage es reactivo: se espera a que esté (con una pausa fija de 300 ms la
+    // prueba fallaba a veces en el runner de CI, más lento, porque recargaba antes de guardar)
+    await expect.poll(async () => {
+      const raw = await page.evaluate(() => sessionStorage.getItem('exam_answers'));
+      return raw ? Object.keys(JSON.parse(raw)).length : 0;
+    }, { timeout: 5000 }).toBeGreaterThan(0);
 
     // Simular recarga accidental de la página (F5)
     await page.reload();

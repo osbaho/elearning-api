@@ -67,8 +67,13 @@ async function walk(browser, label, setup, steps) {
       // de inicialización que Playwright inyecta en cada marco. Es la protección funcionando, no un error de la página.
       if (/Blocked script execution in 'about:srcdoc'/.test(text)) return;
       if (/status of 404/.test(text) && /\/no-existe$/.test(page.url())) return;
+      // Los videos no se versionan (DOCUMENTATION.md: «Sin Git LFS»): en CI no existen y el reproductor
+      // recibe 404. Es la falta del archivo en el entorno, no un error de la página
+      if (/status of 404/.test(text) && /\/videos\/.+\.mp4$/.test(msg.location()?.url || '')) return;
       if (/net::ERR_FAILED/.test(text) && /\/course\/practice\//.test(page.url())) return;
-      consoleErrors.push(`${viewport} ${page.url()}: ${text}`);
+      // «Failed to load resource» no dice cuál: se agrega la URL del recurso
+      const resource = msg.location()?.url;
+      consoleErrors.push(`${viewport} ${page.url()}: ${text}${resource && resource !== page.url() ? ` [${resource}]` : ''}`);
     });
     page.on('pageerror', (err) => consoleErrors.push(`${viewport} ${page.url()}: ${err.message}`));
     await setup(page);
