@@ -927,10 +927,10 @@ namespace CArmSimulator.Editor
             var mgrGO = GameObject.Find("Managers_And_Controllers");
             if (mgrGO == null) mgrGO = new GameObject("Managers_And_Controllers");
 
-            gm = mgrGO.GetComponent<GameManager>() ?? mgrGO.AddComponent<GameManager>();
-            pz = mgrGO.GetComponent<ProtocolZeroController>() ?? mgrGO.AddComponent<ProtocolZeroController>();
-            bm = mgrGO.GetComponent<BeamMasterController>() ?? mgrGO.AddComponent<BeamMasterController>();
-            ic = mgrGO.GetComponent<IsocenterCommandController>() ?? mgrGO.AddComponent<IsocenterCommandController>();
+            gm = mgrGO.TryGetComponent(out GameManager existingGameManager) ? existingGameManager : mgrGO.AddComponent<GameManager>();
+            pz = mgrGO.TryGetComponent(out ProtocolZeroController existingProtocolZeroController) ? existingProtocolZeroController : mgrGO.AddComponent<ProtocolZeroController>();
+            bm = mgrGO.TryGetComponent(out BeamMasterController existingBeamMasterController) ? existingBeamMasterController : mgrGO.AddComponent<BeamMasterController>();
+            ic = mgrGO.TryGetComponent(out IsocenterCommandController existingIsocenterCommandController) ? existingIsocenterCommandController : mgrGO.AddComponent<IsocenterCommandController>();
             ic.EnsureThreeCases();
 
             // Audio SFX Manager (Procedural Surgical Sound Synthesizer)
@@ -1424,7 +1424,7 @@ namespace CArmSimulator.Editor
             soUi.ApplyModifiedProperties();
 
             // ── Responsive HUD Layout Manager (WCAG >= 64px, Multiplatform Adaptive) ──
-            var responsive = canvasGO.GetComponent<ResponsiveHUDLayout>() ?? canvasGO.AddComponent<ResponsiveHUDLayout>();
+            var responsive = canvasGO.TryGetComponent(out ResponsiveHUDLayout existingResponsiveHUDLayout) ? existingResponsiveHUDLayout : canvasGO.AddComponent<ResponsiveHUDLayout>();
             var soResp = new SerializedObject(responsive);
             soResp.FindProperty("topBar").objectReferenceValue = topBar.GetComponent<RectTransform>();
             soResp.FindProperty("panelLeft").objectReferenceValue = leftPanel.GetComponent<RectTransform>();
