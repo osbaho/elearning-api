@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CArmSimulator.Core;
 
 namespace CArmSimulator.Minigames.ProtocolZero
 {
@@ -59,7 +60,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
             }
 
             OnItemActivated?.Invoke(ppeType);
-            Debug.Log($"[PpeItem] Verified safety item: '{displayName}' ({ppeType}) OK");
+            Log.Info($"[PpeItem] Verified safety item: '{displayName}' ({ppeType}) OK");
         }
 
         private void SetVisual(bool activated)

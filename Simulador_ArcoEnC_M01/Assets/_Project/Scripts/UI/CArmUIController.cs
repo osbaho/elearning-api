@@ -237,12 +237,12 @@ namespace CArmSimulator.UI
                 if (detected >= 1 && detected <= 3)
                 {
                     targetPhase = detected;
-                    Debug.Log($"[CArmUIController] Target phase detected from URL ({Application.absoluteURL}): Phase {targetPhase}");
+                    Log.Info($"[CArmUIController] Target phase detected from URL ({Application.absoluteURL}): Phase {targetPhase}");
                 }
             }
             else
             {
-                Debug.Log($"[CArmUIController] Standalone/Editor mode: Starting in Phase {targetPhase} (singlePhaseWebMode={singlePhaseWebMode})");
+                Log.Info($"[CArmUIController] Standalone/Editor mode: Starting in Phase {targetPhase} (singlePhaseWebMode={singlePhaseWebMode})");
             }
 
             // Launch target subpanel directly
@@ -2116,7 +2116,7 @@ namespace CArmSimulator.UI
             }
             catch (System.Exception ex)
             {
-                Debug.LogWarning($"[CArmUIController] Error detecting phase from URL: {ex.Message}");
+                Log.Warn($"[CArmUIController] Error detecting phase from URL: {ex.Message}");
             }
             return -1;
         }
@@ -2128,11 +2128,11 @@ namespace CArmSimulator.UI
         {
             if (phaseIndex < 1 || phaseIndex > 3)
             {
-                Debug.LogWarning($"[CArmUIController] LaunchSinglePhaseFromWeb: Invalid phase index {phaseIndex}. Must be 1, 2, or 3.");
+                Log.Warn($"[CArmUIController] LaunchSinglePhaseFromWeb: Invalid phase index {phaseIndex}. Must be 1, 2, or 3.");
                 return;
             }
 
-            Debug.Log($"[CArmUIController] LaunchSinglePhaseFromWeb received: Phase {phaseIndex}");
+            Log.Info($"[CArmUIController] LaunchSinglePhaseFromWeb received: Phase {phaseIndex}");
             singlePhaseWebMode = true;
             ShowSubpanel(phaseIndex);
             ConfigureTabLocksForSinglePhase(phaseIndex);
@@ -2149,7 +2149,7 @@ namespace CArmSimulator.UI
             }
             else
             {
-                Debug.LogWarning($"[CArmUIController] LaunchSinglePhaseFromWeb: Could not parse '{phaseStr}' to integer.");
+                Log.Warn($"[CArmUIController] LaunchSinglePhaseFromWeb: Could not parse '{phaseStr}' to integer.");
             }
         }
 

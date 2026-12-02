@@ -23,6 +23,18 @@
 		header @webglBuild Cache-Control "private, max-age=31536000, immutable"
 		@revalidate not path /webgl/Build/*
 		header @revalidate Cache-Control "private, max-age=0, must-revalidate"
+		# El build viene precomprimido con Brotli (.unityweb, ArcoCWebGLBuilder): Caddy lo entrega tal cual
+		# con Content-Encoding: br y el navegador lo descomprime de forma nativa (8 MB en lugar de 40 MB).
+		# encode no lo vuelve a comprimir porque la respuesta ya trae Content-Encoding. Sin esta cabecera el
+		# build igual funciona (descompresión de respaldo en JavaScript), pero carga más lento.
+		@webglBrotli path /webgl/Build/*.unityweb
+		header @webglBrotli Content-Encoding br
+		@webglWasm path /webgl/Build/*.wasm.unityweb
+		header @webglWasm Content-Type application/wasm
+		@webglJs path /webgl/Build/*.js.unityweb
+		header @webglJs Content-Type application/javascript
+		@webglData path /webgl/Build/*.data.unityweb
+		header @webglData Content-Type application/octet-stream
 		root * /srv/media
 		file_server
 	}

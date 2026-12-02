@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using CArmSimulator.Core;
 
 namespace CArmSimulator.Minigames.ProtocolZero
 {
@@ -63,7 +64,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
             SetIndicator(isCorrect ? LabelVisualState.Labeled : LabelVisualState.Error);
             OnLabelAttempt?.Invoke(nodeType, isCorrect);
 
-            Debug.Log($"[ArcNodeLabel] '{displayName}' labeled as '{selectedType}' -> {(isCorrect ? "CORRECT OK:" : "INCORRECT ✗")}");
+            Log.Info($"[ArcNodeLabel] '{displayName}' labeled as '{selectedType}' -> {(isCorrect ? "CORRECT OK:" : "INCORRECT ✗")}");
             return isCorrect;
         }
 

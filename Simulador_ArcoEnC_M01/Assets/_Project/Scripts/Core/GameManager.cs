@@ -68,7 +68,7 @@ namespace CArmSimulator.Core
 
             CurrentMinigameIndex = index;
             MinigameConfig config = minigameConfigs[index];
-            Debug.Log($"[GameManager] Starting Minigame {index + 1}: {config.displayName}");
+            Log.Info($"[GameManager] Starting Minigame {index + 1}: {config.displayName}");
 
             OnMinigameStarted?.Invoke(index);
             if (!string.IsNullOrEmpty(config.sceneName))
@@ -83,7 +83,7 @@ namespace CArmSimulator.Core
             result.minigameIndex = CurrentMinigameIndex;
             CurrentSession.AddResult(result);
 
-            Debug.Log($"[GameManager] Minigame {CurrentMinigameIndex + 1} completed. " +
+            Log.Info($"[GameManager] Minigame {CurrentMinigameIndex + 1} completed. " +
                       $"Score: {result.score}/{result.maxScore} | Passed: {result.passed}");
 
             scormService ??= ScormBridge.Instance;
@@ -101,7 +101,7 @@ namespace CArmSimulator.Core
         private void CompleteSession()
         {
             CurrentSession.CalculateFinalScore();
-            Debug.Log($"[GameManager] Training session completed. Final Score: {CurrentSession.finalScore:F1}% | Passed: {CurrentSession.passed}");
+            Log.Info($"[GameManager] Training session completed. Final Score: {CurrentSession.finalScore:F1}% | Passed: {CurrentSession.passed}");
 
             scormService ??= ScormBridge.Instance;
             scormService?.ReportCompletion(CurrentSession);
