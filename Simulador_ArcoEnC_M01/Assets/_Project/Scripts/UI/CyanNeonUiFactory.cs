@@ -25,6 +25,14 @@ namespace CArmSimulator.UI
         public static readonly Color TextDark          = new Color(10f / 255f, 21f / 255f, 30f / 255f, 1f);
         public static readonly Color TrapRedBg         = new Color(75f / 255f, 18f / 255f, 24f / 255f, 1f);
 
+        /// <summary>
+        /// Escala del texto del panel de trabajo (textos, botones, casillas y deslizadores). Los tamaños
+        /// de los binders están pensados para 1920×1080; a 1366×768 quedaban en ~10 px reales.
+        /// </summary>
+        public const float WorkspaceTextScale = 1.2f;
+
+        private static int Scaled(int fontSize) => Mathf.RoundToInt(fontSize * WorkspaceTextScale);
+
         public static Font DefaultFont
         {
             get
@@ -103,18 +111,19 @@ namespace CArmSimulator.UI
             var txt = go.GetComponent<Text>();
             txt.font = DefaultFont;
             txt.text = content;
-            txt.fontSize = fontSize;
+            txt.fontSize = Scaled(fontSize);
             txt.fontStyle = bold ? FontStyle.Bold : FontStyle.Normal;
             txt.color = color;
             txt.alignment = alignment;
-            txt.lineSpacing = 1.15f;
-            txt.resizeTextForBestFit = true;
-            txt.resizeTextMinSize = Mathf.Min(fontSize, Mathf.Max(MinReadableFontSize, fontSize - 6));
-            txt.resizeTextMaxSize = fontSize;
+            txt.lineSpacing = 1.1f;
+            // Se envuelve en las líneas que haga falta (altura preferida del propio Text) en vez de
+            // achicarse con Best Fit hasta quedar ilegible
+            txt.resizeTextForBestFit = false;
+            txt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            txt.verticalOverflow = VerticalWrapMode.Overflow;
 
             var le = go.AddComponent<LayoutElement>();
             le.minHeight = minHeight;
-            le.preferredHeight = minHeight;
             return txt;
         }
 
@@ -173,12 +182,14 @@ namespace CArmSimulator.UI
             outline.effectDistance = new Vector2(1.5f, -1.5f);
 
             var le = go.AddComponent<LayoutElement>();
-            le.minHeight = height;
-            le.preferredHeight = height;
+            le.minHeight = height * 1.1f;
+            le.preferredHeight = height * 1.1f;
             le.flexibleWidth = 1f;
 
+            go.AddComponent<ButtonPunch>();
+
             var txt = CreateAnchoredText(
-                "Text", go.transform, label, fontSize, txtColor, TextAnchor.MiddleCenter,
+                "Text", go.transform, label, Scaled(fontSize), txtColor, TextAnchor.MiddleCenter,
                 Vector2.zero, Vector2.one, new Vector2(8f, 2f), new Vector2(-8f, -2f), bold: true);
             txt.raycastTarget = false;
 
@@ -207,12 +218,12 @@ namespace CArmSimulator.UI
             vlg.childForceExpandHeight = false;
 
             var le = container.AddComponent<LayoutElement>();
-            le.minHeight = 62f;
-            le.preferredHeight = 62f;
+            le.minHeight = 72f;
+            le.preferredHeight = 72f;
 
             var valueLabel = CreateText(
                 name + "_Label", container.transform, $"{title}: {formatValue(defaultVal)}",
-                15, CyanHighContrast, TextAnchor.MiddleLeft, bold: true, minHeight: 24f);
+                15, CyanHighContrast, TextAnchor.MiddleLeft, bold: true, minHeight: 30f);
 
             var sliderGO = CreatePanel(name + "_Slider", container.transform, new Color(0.08f, 0.14f, 0.18f, 1f),
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -270,8 +281,8 @@ namespace CArmSimulator.UI
             go.GetComponent<Image>().color = new Color(0.07f, 0.14f, 0.19f, 0.9f);
 
             var le = go.AddComponent<LayoutElement>();
-            le.minHeight = 40f;
-            le.preferredHeight = 40f;
+            le.minHeight = 48f;
+            le.preferredHeight = 48f;
 
             var toggle = go.GetComponent<Toggle>();
             toggle.isOn = defaultVal;
@@ -284,7 +295,7 @@ namespace CArmSimulator.UI
             toggle.graphic = checkmark.GetComponent<Image>();
             toggle.targetGraphic = checkBg.GetComponent<Image>();
 
-            var txt = CreateAnchoredText("Label", go.transform, label, 15, TextLight, TextAnchor.MiddleLeft,
+            var txt = CreateAnchoredText("Label", go.transform, label, Scaled(15), TextLight, TextAnchor.MiddleLeft,
                 new Vector2(0.11f, 0f), new Vector2(0.98f, 1f), Vector2.zero, Vector2.zero, bold: true);
             txt.raycastTarget = false;
 
@@ -324,9 +335,31 @@ namespace CArmSimulator.UI
             hlg.childForceExpandHeight = true;
 
             var le = go.AddComponent<LayoutElement>();
-            le.minHeight = height;
-            le.preferredHeight = height;
+            le.minHeight = height * 1.1f;
+            le.preferredHeight = height * 1.1f;
+            // childForceExpandHeight hace que la fila informe flexibleHeight = 1 a su padre, que le daba
+            // toda la altura sobrante del panel: los botones de opción ocupaban media pantalla
+            le.flexibleHeight = 0f;
             return go;
+        }
+
+        /// <summary>
+        /// Desordena los últimos <paramref name="count"/> hijos de <paramref name="parent"/> (las opciones
+        /// recién creadas), para que la respuesta correcta no esté siempre en el mismo lugar.
+        /// </summary>
+        public static void ShuffleLastChildren(Transform parent, int count)
+        {
+            if (parent == null) return;
+            int n = Mathf.Min(count, parent.childCount);
+            int first = parent.childCount - n;
+            var items = new Transform[n];
+            for (int i = 0; i < n; i++) items[i] = parent.GetChild(first + i);
+            for (int i = n - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (items[i], items[j]) = (items[j], items[i]);
+            }
+            for (int i = 0; i < n; i++) items[i].SetSiblingIndex(first + i);
         }
 
         public static void SetButtonSelected(Button btn, bool selected, Color? activeBg = null, Color? idleBg = null)

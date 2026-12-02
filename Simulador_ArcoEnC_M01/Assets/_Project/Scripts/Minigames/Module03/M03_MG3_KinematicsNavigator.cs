@@ -98,7 +98,7 @@ namespace CArmSimulator.Minigames.Module03
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
             CurrentMission = KinematicsMission.Mission2_GeometricHandProtection;
             OnMissionStarted?.Invoke(CurrentMission);
-            OnKinematicsEvaluated?.Invoke(true, "✓ Maniobra libre de colisiones con palancas cromáticas correctas.");
+            OnKinematicsEvaluated?.Invoke(true, "OK: Maniobra libre de colisiones con palancas cromáticas correctas.");
         }
 
         // ── Mission 2: Geometric Hand Protection ────────────────────────────
@@ -117,7 +117,7 @@ namespace CArmSimulator.Minigames.Module03
             {
                 RegisterFailure("KN_HANDS_IN_PRIMARY_BEAM",
                     "No optimizó la angulación del haz exponiendo los dedos al cono primario.",
-                    "Dra. Nova: Los dedos del cirujano siguen dentro del cono primario. Aplica angulación redundante (≥15°) para apartar el haz manteniendo centrada la fractura.");
+                    "Dra. Nova: Los dedos del cirujano siguen dentro del cono primario. Aplica angulación redundante (>=15°) para apartar el haz manteniendo centrada la fractura.");
                 return;
             }
 
@@ -126,7 +126,7 @@ namespace CArmSimulator.Minigames.Module03
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentMission = KinematicsMission.Mission3_ClosedLoop6Shots;
             OnMissionStarted?.Invoke(CurrentMission);
-            OnKinematicsEvaluated?.Invoke(true, "✓ Protección geométrica de manos lograda sin perder el centro de la fractura.");
+            OnKinematicsEvaluated?.Invoke(true, "OK: Protección geométrica de manos lograda sin perder el centro de la fractura.");
         }
 
         // ── Mission 3: Closed-Loop Verbal Orders (<= 6 shots) ───────────────
@@ -167,7 +167,7 @@ namespace CArmSimulator.Minigames.Module03
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnKinematicsEvaluated?.Invoke(true, $"✓ Proyección alineada en {mission3ShotsUsed}/{MAX_MISSION3_SHOTS} disparos con bucle cerrado.");
+            OnKinematicsEvaluated?.Invoke(true, $"OK: Proyección alineada en {mission3ShotsUsed}/{MAX_MISSION3_SHOTS} disparos con bucle cerrado.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -181,10 +181,10 @@ namespace CArmSimulator.Minigames.Module03
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — NAVEGADOR 8-DOF\n\n" +
-                    "• Misión 1: Libera el freno del color exacto (Azul=Orbital, Amarillo=Wig-Wag, Naranja=Horizontal, Verde=Vertical) y evita el campo estéril.\n" +
-                    "• Misión 2: Angula ≥15° para sacar los dedos del cono primario.\n" +
-                    "• Misión 3: Emite órdenes con dirección anatómica + magnitud exacta en ≤6 disparos.");
+                    "RESCATE CLÍNICO - NAVEGADOR 8-DOF\n\n" +
+                    "- Misión 1: Libera el freno del color exacto (Azul=Orbital, Amarillo=Wig-Wag, Naranja=Horizontal, Verde=Vertical) y evita el campo estéril.\n" +
+                    "- Misión 2: Angula >=15° para sacar los dedos del cono primario.\n" +
+                    "- Misión 3: Emite órdenes con dirección anatómica + magnitud exacta en <=6 disparos.");
                 return;
             }
 

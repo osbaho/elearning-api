@@ -75,7 +75,7 @@ namespace CArmSimulator.UI.Binders
             ClearContainer();
             if (step == HipTractionStep.Step1_TableAccess45Deg)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3: Ingresa entre las piernas a 45° con tubo abajo y SSD ≥30 cm:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3: Ingresa entre las piernas a 45° con tubo abajo y SSD >=30 cm:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateLabeledSlider("EntryAng", stageContainer, "Ángulo Entrada Entre Piernas", 0f, 90f, 0f, true, v => $"{v:F0}° (Meta 45°)", v => { hipAngle = v; mg1.SetTableEntryGeometry(hipAngle, hipTubeUnder, hipSsd); });
                 CyanNeonUiFactory.CreateToggle("TubeUnder", stageContainer, "Tubo emisor debajo de la mesa", true, v => { hipTubeUnder = v; mg1.SetTableEntryGeometry(hipAngle, hipTubeUnder, hipSsd); });
                 CyanNeonUiFactory.CreateLabeledSlider("HipSsd", stageContainer, "Distancia Foco-Piel (SSD)", 20f, 45f, 32f, true, v => $"{v:F0} cm (Mín 30 cm)", v => { hipSsd = v; mg1.SetTableEntryGeometry(hipAngle, hipTubeUnder, hipSsd); });
@@ -93,22 +93,23 @@ namespace CArmSimulator.UI.Binders
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 3/3: Posicionamiento final de tornillo/clavija cefálica:", 14, CyanNeonUiFactory.GreenSuccess);
                 var trajLbl = CyanNeonUiFactory.CreateText("TrajLbl", stageContainer, "Trayectoria actual: Superior Excéntrica (Inicial)", 14, CyanNeonUiFactory.AmberTutor);
                 Button trapBtn = null, safeBtn = null;
-                trapBtn = CyanNeonUiFactory.CreateButton("TrapCutOut", stageContainer, "Trayectoria Superior Excéntrica (Riesgo Cut-Out)", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () =>
+                trapBtn = CyanNeonUiFactory.CreateButton("TrapCutOut", stageContainer, "Trayectoria Superior Excéntrica", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () =>
                 {
                     mg1.SetScrewTrajectory(new Vector2(0f, 0.35f), new Vector2(0.30f, 0.25f));
                     trajLbl.text = "Trayectoria seleccionada: Superior Excéntrica";
                     trajLbl.color = CyanNeonUiFactory.RedDanger;
-                    CyanNeonUiFactory.SetButtonSelected(trapBtn, true, CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TrapRedBg * 0.7f);
+                    CyanNeonUiFactory.SetButtonSelected(trapBtn, true);
                     CyanNeonUiFactory.SetButtonSelected(safeBtn, false);
                 }, 46f);
-                safeBtn = CyanNeonUiFactory.CreateButton("SafeCC", stageContainer, "Trayectoria Centro-Centro (AP Centro-Inf + Lateral Centro)", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
+                safeBtn = CyanNeonUiFactory.CreateButton("SafeCC", stageContainer, "Trayectoria Centro-Centro", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () =>
                 {
                     mg1.SetScrewTrajectory(new Vector2(0f, -0.05f), new Vector2(0.02f, 0.02f));
-                    trajLbl.text = "Trayectoria seleccionada: Centro-Centro ✓";
+                    trajLbl.text = "Trayectoria seleccionada: Centro-Centro OK:";
                     trajLbl.color = CyanNeonUiFactory.GreenSuccess;
                     CyanNeonUiFactory.SetButtonSelected(safeBtn, true);
-                    CyanNeonUiFactory.SetButtonSelected(trapBtn, false, CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TrapRedBg * 0.7f);
+                    CyanNeonUiFactory.SetButtonSelected(trapBtn, false);
                 }, 46f);
+                CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
                 CyanNeonUiFactory.CreateButton("LockScrew", stageContainer, "FIJAR TORNILLO CEFÁLICO", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.LockCephalicScrew(); }, 48f);
             }
         }
@@ -130,23 +131,25 @@ namespace CArmSimulator.UI.Binders
             if (p == KneeLaserPhase.Phase1_SelectiveLaserDecision)
             {
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 1/3 (Shuler 2013): Criterio selectivo de puntería láser:", 14, CyanNeonUiFactory.GreenSuccess);
-                var laserStatus = CyanNeonUiFactory.CreateText("LaserSt", stageContainer, mg2.KneeLaserCentered ? "1. Rodilla láser: ✓ Centrada" : "1. Rodilla láser: Pendiente", 14,
+                var laserStatus = CyanNeonUiFactory.CreateText("LaserSt", stageContainer, mg2.KneeLaserCentered ? "1. Rodilla láser: OK: Centrada" : "1. Rodilla láser: Pendiente", 14,
                     mg2.KneeLaserCentered ? CyanNeonUiFactory.GreenSuccess : CyanNeonUiFactory.AmberTutor);
                 var rKnee = CyanNeonUiFactory.CreateHorizontalRow("RKnee", stageContainer, 44f);
-                CyanNeonUiFactory.CreateButton("BlindKnee", rKnee.transform, "Rodilla: Disparar Sin Láser", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg2.AimKneeWithLaser(false), 42f, 13);
-                CyanNeonUiFactory.CreateButton("LaserKnee", rKnee.transform, "Rodilla: Centrar con Cruz Láser", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
+                CyanNeonUiFactory.CreateButton("BlindKnee", rKnee.transform, "Rodilla: Centrar a Ojo", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg2.AimKneeWithLaser(false), 42f, 13);
+                CyanNeonUiFactory.CreateButton("LaserKnee", rKnee.transform, "Rodilla: Centrar con Cruz Láser", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () =>
                 {
                     mg2.AimKneeWithLaser(true);
                     if (mg2.KneeLaserCentered)
                     {
-                        laserStatus.text = "1. Rodilla láser: ✓ Centrada";
+                        laserStatus.text = "1. Rodilla láser: OK: Centrada";
                         laserStatus.color = CyanNeonUiFactory.GreenSuccess;
                     }
                 }, 42f, 13);
+                CyanNeonUiFactory.ShuffleLastChildren(rKnee.transform, 2);
 
                 CyanNeonUiFactory.CreateText("Sub2", stageContainer, "Ahora llega paciente obeso (alto IMC) para cirugía de cadera:", 14, CyanNeonUiFactory.AmberTutor);
-                CyanNeonUiFactory.CreateButton("TrustLaserHip", stageContainer, "Cadera Obesa: Confiar Solo en Puntero Láser Externo", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg2.EvaluateObeseHipCase(true), 46f);
-                CyanNeonUiFactory.CreateButton("LandmarksHip", stageContainer, "Cadera Obesa: Desconfiar del Láser y Usar Reparos Óseos", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg2.EvaluateObeseHipCase(false), 46f);
+                CyanNeonUiFactory.CreateButton("TrustLaserHip", stageContainer, "Cadera Obesa: Centrar con el Puntero Láser", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg2.EvaluateObeseHipCase(true), 46f);
+                CyanNeonUiFactory.CreateButton("LandmarksHip", stageContainer, "Cadera Obesa: Centrar con Reparos Óseos", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg2.EvaluateObeseHipCase(false), 46f);
+                CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
             }
             else if (p == KneeLaserPhase.Phase2_CondylarSuperposition)
             {
@@ -161,18 +164,18 @@ namespace CArmSimulator.UI.Binders
                 var rLimb = CyanNeonUiFactory.CreateHorizontalRow("RLimb", stageContainer, 44f);
                 CyanNeonUiFactory.CreateButton("RotMinus", rLimb.transform, "Rotar Extremidad -4°", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg2.RotatePatientLimbDeg(-4f); RefreshCond(); });
                 CyanNeonUiFactory.CreateButton("RotPlus", rLimb.transform, "Rotar Extremidad +4°", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg2.RotatePatientLimbDeg(4f); RefreshCond(); });
-                CyanNeonUiFactory.CreateButton("MoveArc", stageContainer, "Mover Todo el Arco en C", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg2.AttemptMoveWholeCArmForCondyles(), 44f);
+                CyanNeonUiFactory.CreateButton("MoveArc", stageContainer, "Mover Todo el Arco en C", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg2.AttemptMoveWholeCArmForCondyles(), 44f);
                 CyanNeonUiFactory.CreateButton("ShootCond", stageContainer, "DISPARAR LATERAL CONDILAR", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.ShootCondylarLateral(); }, 48f);
             }
             else
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 3/3: Valida ortogonalidad en ≤4 disparos (descubre desplazamiento en lateral):", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Fase 3/3: Valida ortogonalidad en <=4 disparos (descubre desplazamiento en lateral):", 14, CyanNeonUiFactory.GreenSuccess);
                 kneeShotsLbl = CyanNeonUiFactory.CreateText("KShots", stageContainer, $"Disparos: {mg2.OrthogonalShotsUsed} / 4 | Lat 90°: Pendiente", 15, CyanNeonUiFactory.CyanHighContrast);
                 void RefreshOrthoStatus()
                 {
                     if (kneeShotsLbl == null) return;
-                    string lat = mg2.LateralViewChecked ? "✓" : "Pendiente";
-                    string red = mg2.ReductionCorrected ? " | Reducción ✓" : "";
+                    string lat = mg2.LateralViewChecked ? "OK:" : "Pendiente";
+                    string red = mg2.ReductionCorrected ? " | Reducción OK:" : "";
                     kneeShotsLbl.text = $"Disparos: {mg2.OrthogonalShotsUsed} / 4 | Lat 90°: {lat}{red}";
                 }
                 var rPlanes = CyanNeonUiFactory.CreateHorizontalRow("RPlanes", stageContainer, 44f);
@@ -197,24 +200,26 @@ namespace CArmSimulator.UI.Binders
             ClearContainer();
             if (step == AnkleMortiseStep.Step1_MortiseRotation)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3: Centra láser entre maléolos y rota internamente 15°–20° (Mortaja):", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 1/3: Centra láser entre maléolos y rota internamente 15°-20° (Mortaja):", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("LaserMal", stageContainer, "Centrar cruz láser entre maléolos medial y lateral", false, v => { if (v) mg3.CenterLaserBetweenMalleoli(); });
                 CyanNeonUiFactory.CreateLabeledSlider("MortAng", stageContainer, "Rotación Interna del Tobillo", 0f, 40f, mg3.AnkleInternalRotationDeg, true,
-                    v => $"{v:F0}° (Meta 15°–20°)", v => mg3.SetAnkleInternalRotation(v));
+                    v => $"{v:F0}° (Meta 15°-20°)", v => mg3.SetAnkleInternalRotation(v));
                 CyanNeonUiFactory.CreateButton("EvalMort", stageContainer, "EVALUAR PROYECCIÓN DE MORTAJA", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg3.EvaluateSyndesmosisMortise(), 48f);
             }
             else if (step == AnkleMortiseStep.Step2_Cbct3DSweep)
             {
-                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 2/3: Calcáneo/pilón tibial luce aceptable en 2D. Ejecuta barrido CBCT 3D:", 14, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateToggle("Clear3D", stageContainer, "Verificar despeje completo de obstáculos para giro 180°–200°", false, v => mg3.Verify3DObstacleClearance(v));
-                CyanNeonUiFactory.CreateButton("Trust2D", stageContainer, "Confiar solo en 2D sin hacer barrido 3D", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg3.RunCbct3DSweep(trust2DOnlyInstead: true), 46f);
-                CyanNeonUiFactory.CreateButton("Run3D", stageContainer, "INICIAR BARRIDO ROTACIONAL CBCT 3D", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg3.RunCbct3DSweep(trust2DOnlyInstead: false), 48f);
+                CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 2/3: Calcáneo/pilón tibial luce aceptable en 2D. Decide cómo validar la reducción:", 14, CyanNeonUiFactory.GreenSuccess);
+                CyanNeonUiFactory.CreateToggle("Clear3D", stageContainer, "Verificar despeje completo de obstáculos para giro 180°-200°", false, v => mg3.Verify3DObstacleClearance(v));
+                CyanNeonUiFactory.CreateButton("Trust2D", stageContainer, "Validar con Control 2D (AP y Lateral)", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.RunCbct3DSweep(trust2DOnlyInstead: true), 46f);
+                CyanNeonUiFactory.CreateButton("Run3D", stageContainer, "Validar con Barrido Rotacional CBCT 3D", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.RunCbct3DSweep(trust2DOnlyInstead: false), 48f);
+                CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
             }
             else
             {
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Paso 3/3: Inspecciona los cortes axiales/coronales MPR antes de cerrar piel:", 14, CyanNeonUiFactory.GreenSuccess);
-                CyanNeonUiFactory.CreateButton("CloseClean", stageContainer, "Cerrar piel sin retirar tornillos (aparenta limpio)", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitMprScrewAudit(false), 52f);
-                CyanNeonUiFactory.CreateButton("FlagSubtalar", stageContainer, "Señalar y Retirar Tornillo en Articulación Subastragalina", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => mg3.SubmitMprScrewAudit(true), 52f);
+                CyanNeonUiFactory.CreateButton("CloseClean", stageContainer, "Aprobar Tornillos y Cerrar Piel", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitMprScrewAudit(false), 52f);
+                CyanNeonUiFactory.CreateButton("FlagSubtalar", stageContainer, "Señalar Tornillo en la Articulación Subastragalina", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => mg3.SubmitMprScrewAudit(true), 52f);
+                CyanNeonUiFactory.ShuffleLastChildren(stageContainer, 2);
             }
         }
     }

@@ -5621,7 +5621,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "INTENTOS: \u25CF \u25CF \u25CF"
+  m_Text: "INTENTOS: 3/3"
 --- !u!222 &210224634
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -12992,7 +12992,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "OBJETIVO: CASO 1/3 \u2014 HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimaci\xF3n >= 60%)"
+  m_Text: "OBJETIVO: CASO 1/3 - HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimaci\xF3n >= 60%)"
 --- !u!222 &787561998
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -26436,7 +26436,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "OBJETIVO: CASO 1/3 \u2014 DI\xC1FISIS FEMORAL (Centrar el trazo de fractura en el isocentro)"
+  m_Text: "OBJETIVO: CASO 1/3 - DI\xC1FISIS FEMORAL (Centrar el trazo de fractura en el isocentro)"
 --- !u!222 &1841553378
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -27466,7 +27466,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "2. Delantal Plomado (\u2265 0.35 mm Pb)"
+  m_Text: "2. Delantal Plomado (>= 0.35 mm Pb)"
 --- !u!222 &1920956578
 CanvasRenderer:
   m_ObjectHideFlags: 0

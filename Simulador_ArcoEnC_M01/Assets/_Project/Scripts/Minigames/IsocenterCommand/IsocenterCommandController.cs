@@ -486,7 +486,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                           (currentFractureIndex == 1) ? PTS_CORRECT_ORDER_C2 : PTS_CORRECT_ORDER_C3;
                 AddScore(pts);
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-                Debug.Log($"[IsocenterCommand] Order verified: {built} ✓");
+                Debug.Log($"[IsocenterCommand] Order verified: {built} OK");
 
                 if (built.movement.movementType == MovementType.LongitudinalTranslation)
                 {
@@ -697,7 +697,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             AddScore(PTS_JOINT_CLEARANCE_C2);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnOrbitalRotationEvaluated?.Invoke(true,
-                "✓ Despeje articular verificado con éxito: Interlínea visible sin magnificación ni superposición.");
+                "OK: Despeje articular verificado con éxito: Interlínea visible sin magnificación ni superposición.");
             AdvanceToNextFractureCase();
         }
 
@@ -714,7 +714,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             AddScore(PTS_OBLIQUE_PROJECTION_C3);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnOrbitalRotationEvaluated?.Invoke(true,
-                "✓ Proyección oblicua de Judet verificada: Reborde cotiloideo y columna anterior visualizados con mínima dispersión Compton.");
+                "OK: Proyección oblicua de Judet verificada: Reborde cotiloideo y columna anterior visualizados con mínima dispersión Compton.");
             AdvanceToNextFractureCase();
         }
 
@@ -773,29 +773,29 @@ namespace CArmSimulator.Minigames.IsocenterCommand
             switch (caseIdx)
             {
                 case 0:
-                    return "RESCATE CLÍNICO — CASO 1: FÉMUR (CENTRADO EN ISOCENTRO)\n\n" +
-                           "• Diagnóstico Quirúrgico: El trazo de fractura está desplazado 5 cm hacia craneal/cefálico.\n" +
-                           "• Maniobra Requerida: Desplazamiento lineal de la base sin rotar ni angular el arco.\n" +
-                           "• Orden en Bucle Cerrado Exacta:\n" +
+                    return "RESCATE CLÍNICO - CASO 1: FÉMUR (CENTRADO EN ISOCENTRO)\n\n" +
+                           "- Diagnóstico Quirúrgico: El trazo de fractura está desplazado 5 cm hacia craneal/cefálico.\n" +
+                           "- Maniobra Requerida: Desplazamiento lineal de la base sin rotar ni angular el arco.\n" +
+                           "- Orden en Bucle Cerrado Exacta:\n" +
                            "  1. Movimiento: [Traslación Long.]\n" +
                            "  2. Dirección: [Hacia Cefálico]\n" +
                            "  3. Magnitud: [5 cm]\n\n" +
                            "Selecciona las 3 opciones iluminadas en verde parpadeante y pulsa EMITIR ORDEN.";
                 case 1:
-                    return "RESCATE CLÍNICO — CASO 2: DESPEJE ARTICULAR (CADERA/HOMBRO)\n\n" +
-                           "• Diagnóstico Quirúrgico: Hay superposición ósea entre los rebordes articulares.\n" +
-                           "• Maniobra Requerida: Inclinar el arco sobre su eje de soporte longitudinal 15° hacia cefálico.\n" +
-                           "• Orden en Bucle Cerrado Exacta:\n" +
+                    return "RESCATE CLÍNICO - CASO 2: DESPEJE ARTICULAR (CADERA/HOMBRO)\n\n" +
+                           "- Diagnóstico Quirúrgico: Hay superposición ósea entre los rebordes articulares.\n" +
+                           "- Maniobra Requerida: Inclinar el arco sobre su eje de soporte longitudinal 15° hacia cefálico.\n" +
+                           "- Orden en Bucle Cerrado Exacta:\n" +
                            "  1. Movimiento: [Angulación]\n" +
                            "  2. Dirección: [Hacia Cefálico]\n" +
                            "  3. Magnitud: [15°]\n\n" +
                            "Selecciona las 3 opciones iluminadas en verde parpadeante y pulsa EMITIR ORDEN.";
                 case 2:
                 default:
-                    return "RESCATE CLÍNICO — CASO 3: PROYECCIÓN OBLICUA DE JUDET (PELVIS)\n\n" +
-                           "• Diagnóstico Quirúrgico: Se necesita despejar el reborde cotiloideo y la columna anterior del acetábulo.\n" +
-                           "• Maniobra Requerida: Deslizar el arco sobre su propio riel circular curvo 30 grados desde la proyección AP hacia el perfil.\n" +
-                           "• Orden en Bucle Cerrado Exacta:\n" +
+                    return "RESCATE CLÍNICO - CASO 3: PROYECCIÓN OBLICUA DE JUDET (PELVIS)\n\n" +
+                           "- Diagnóstico Quirúrgico: Se necesita despejar el reborde cotiloideo y la columna anterior del acetábulo.\n" +
+                           "- Maniobra Requerida: Deslizar el arco sobre su propio riel circular curvo 30 grados desde la proyección AP hacia el perfil.\n" +
+                           "- Orden en Bucle Cerrado Exacta:\n" +
                            "  1. Movimiento: [Rotación Orbital]\n" +
                            "  2. Dirección: [AP a Lateral]\n" +
                            "  3. Magnitud: [30°]\n\n" +
@@ -831,7 +831,7 @@ namespace CArmSimulator.Minigames.IsocenterCommand
                 AddScore(PTS_PERFECT_ROTATION_C1);
                 if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                 OnOrbitalRotationEvaluated?.Invoke(true, 
-                    "✓ Rotación AP a Lateral perfecta: La fractura permanece centrada en el isocentro fluoroscópico.");
+                    "OK: Rotación AP a Lateral perfecta: La fractura permanece centrada en el isocentro fluoroscópico.");
                 AdvanceToNextFractureCase();
             }
             rotationCoroutine = null;

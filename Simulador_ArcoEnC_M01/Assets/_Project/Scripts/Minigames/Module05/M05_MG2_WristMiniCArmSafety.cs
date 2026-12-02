@@ -87,7 +87,7 @@ namespace CArmSimulator.Minigames.Module05
             {
                 RegisterFailure("WM_DRUJ_EPL_MISSED",
                     "No identificó la invasión de la DRUJ o el tornillo dorsal amenazando al tendón EPL.",
-                    "Dra. Nova: Aplica inclinación tangencial de 11°–15° y oblicuas de pronosupinación a 20°–30° para detectar el tornillo en DRUJ y el que protruye hacia el tendón EPL.");
+                    "Dra. Nova: Aplica inclinación tangencial de 11°-15° y oblicuas de pronosupinación a 20°-30° para detectar el tornillo en DRUJ y el que protruye hacia el tendón EPL.");
                 return;
             }
 
@@ -96,7 +96,7 @@ namespace CArmSimulator.Minigames.Module05
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = WristChallengeStep.Challenge2_ScaphoidView;
             OnStepChanged?.Invoke(CurrentStep);
-            OnWristEvaluated?.Invoke(true, "✓ Tornillos en DRUJ y dorsal (EPL) identificados antes del cierre.");
+            OnWristEvaluated?.Invoke(true, "OK: Tornillos en DRUJ y dorsal (EPL) identificados antes del cierre.");
         }
 
         // ── Challenge 2: Scaphoid Positioning ───────────────────────────────
@@ -116,7 +116,7 @@ namespace CArmSimulator.Minigames.Module05
             if (!ulnarDeviationMax || Mathf.Abs(dorsalExtensionDeg - 30f) > 5f || wristCollimation > 0.45f)
             {
                 OnWristEvaluated?.Invoke(false,
-                    "Dra. Nova: El escafoides requiere desviación cubital máxima, extensión dorsal de 30° y colimación cerrada (≤45% apertura).");
+                    "Dra. Nova: El escafoides requiere desviación cubital máxima, extensión dorsal de 30° y colimación cerrada (<=45% apertura).");
                 return;
             }
 
@@ -125,7 +125,7 @@ namespace CArmSimulator.Minigames.Module05
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = WristChallengeStep.Challenge3_MiniCArmAndGloveTrap;
             OnStepChanged?.Invoke(CurrentStep);
-            OnWristEvaluated?.Invoke(true, "✓ Cintura del escafoides elongada y colimada sin superposición.");
+            OnWristEvaluated?.Invoke(true, "OK: Cintura del escafoides elongada y colimada sin superposición.");
         }
 
         // ── Challenge 3: Mini C-Arm Table Effect & Lead Glove Trap ──────────
@@ -169,7 +169,7 @@ namespace CArmSimulator.Minigames.Module05
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnWristEvaluated?.Invoke(true, "✓ Bioseguridad en cirugía de mano y Mini C-Arm dominada al 100%.");
+            OnWristEvaluated?.Invoke(true, "OK: Bioseguridad en cirugía de mano y Mini C-Arm dominada al 100%.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -183,10 +183,10 @@ namespace CArmSimulator.Minigames.Module05
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — MUÑECA Y MANOS FUERA DEL HAZ\n\n" +
-                    "• Reto 1: Inclinación tangencial 11°–15° y oblicuas 20°–30° para detectar tornillos en DRUJ y EPL.\n" +
-                    "• Reto 2: Escafoides en desviación cubital máxima + 30° extensión dorsal + colimación cerrada.\n" +
-                    "• Reto 3: Mesa independiente (sin Table Effect), EPP completo y pinza Kocher >15 cm (sin guante plomado dentro del haz).");
+                    "RESCATE CLÍNICO - MUÑECA Y MANOS FUERA DEL HAZ\n\n" +
+                    "- Reto 1: Inclinación tangencial 11°-15° y oblicuas 20°-30° para detectar tornillos en DRUJ y EPL.\n" +
+                    "- Reto 2: Escafoides en desviación cubital máxima + 30° extensión dorsal + colimación cerrada.\n" +
+                    "- Reto 3: Mesa independiente (sin Table Effect), EPP completo y pinza Kocher >15 cm (sin guante plomado dentro del haz).");
                 return;
             }
 

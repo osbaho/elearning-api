@@ -59,7 +59,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
             }
 
             OnItemActivated?.Invoke(ppeType);
-            Debug.Log($"[PpeItem] Verified safety item: '{displayName}' ({ppeType}) ✓");
+            Debug.Log($"[PpeItem] Verified safety item: '{displayName}' ({ppeType}) OK");
         }
 
         private void SetVisual(bool activated)

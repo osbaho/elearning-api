@@ -109,6 +109,11 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
 
   test('Un minijuego pendiente no admite partidas en producción; fuera de producción sí', () => {
     expect(attemptBlockReason('m1_s1', { production: true })).toBeNull();
+    // Los 15 están publicados; el caso pendiente se prueba con una entrada sin publicar
+    const unpublished = { ...getSimulatorEntry('m2_s1'), ready: false };
+    expect(attemptBlockReason('m2_s1', { production: true, entry: unpublished })).toContain('todavía no está disponible');
+    expect(attemptBlockReason('m2_s1', { production: false, entry: unpublished })).toBeNull();
+    expect(attemptBlockReason('m2_s1', { production: true })).toBeNull();
     expect(attemptBlockReason('m9_s9', { production: false })).toContain('no tiene contenido');
     expect(attemptBlockReason('m1_v1', { production: false })).toContain('no tiene contenido');
 
@@ -136,7 +141,6 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
       for (const step of ['m1_v1', 'm1_s1', 'm1_v2', 'm1_s2', 'm1_v3', 'm1_s3', 'm2_v1']) {
         await completeStep(ctx, step);
       }
-      expect(getSimulatorEntry('m2_s1').ready).toBe(false);
 
       // Sin partida no se puede finalizar (antes, los minijuegos sin simulador se saltaban)
       const unplayed = await ctx.post(`${API}/progress/m2_s1`);

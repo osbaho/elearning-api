@@ -199,7 +199,7 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_CASE_RESOLVED);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnInterventionEvaluated?.Invoke(true,
-                $"✓ {CurrentScenario.scenarioName} estabilizado en verde. Dosis en cristalino controlada por debajo del límite ICRP 118 (20 mSv/año).");
+                $"OK: {CurrentScenario.scenarioName} estabilizado en verde. Dosis en cristalino controlada por debajo del límite ICRP 118 (20 mSv/año).");
 
             AdvanceScenario();
         }
@@ -222,7 +222,7 @@ namespace CArmSimulator.Minigames.Module02
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — CENTINELA DOSIMÉTRICO (ICRP 118 y LEY 1/d²)\n\n" +
+                    "RESCATE CLÍNICO - CENTINELA DOSIMÉTRICO (ICRP 118 y LEY 1/d²)\n\n" +
                     "1. TIEMPO: Cambia de fluoroscopia continua a ráfagas pulsadas.\n" +
                     "2. DISTANCIA (1/d²): Retrocede a los ayudantes a 2 metros para reducir la dosis a la cuarta parte.\n" +
                     "3. BIOFEEDBACK ACTIVO: Activa la lectura inalámbrica en tiempo real para mantener el cristalino bajo 20 mSv/año.");

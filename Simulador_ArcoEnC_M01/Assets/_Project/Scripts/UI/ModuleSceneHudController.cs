@@ -85,6 +85,15 @@ namespace CArmSimulator.UI
         private int lastAttemptsFails = -1;
         private bool lastTutorActive = false;
 
+        // Respuesta visible y audible a cada acción (HudJuice.cs)
+        private HudJuice juice;
+
+        /// <summary>
+        /// Corrimiento horizontal de la imagen 3D (lens shift): el arco y la mesa quedaban detrás del
+        /// panel izquierdo; así se centran en la columna libre entre los dos paneles.
+        /// </summary>
+        public float sceneLensShiftX = -0.065f;
+
         public void ConfigureModule(int modNumber, string title, RenderTexture rt,
             MinigameBase p1, MinigameBase p2, MinigameBase p3)
         {
@@ -98,9 +107,10 @@ namespace CArmSimulator.UI
 
         private void Start()
         {
-            AudioSFXManager.EnsureInstance();
+            AudioSFXManager.EnsureInstance().StartAmbient();
             ResolveControllersIfUnassigned();
             BuildHudCanvas();
+            FrameSceneCamera();
 
             if (ScormBridge.Instance != null)
             {
@@ -233,6 +243,10 @@ namespace CArmSimulator.UI
             HookActiveMinigame();
             ClearWorkspace();
 
+            // El marcador arranca en el puntaje de esta fase sin animar: si no, al cambiar de fase
+            // contaría hacia abajo como si fuera un error
+            if (juice != null) juice.ResetScore(activeMinigame.IsActive ? activeMinigame.CurrentScore : 0, activeMinigame.MaxScore);
+
             activeBinder = CreateBinderForModule(moduleNumber);
             if (!activeMinigame.IsActive) activeMinigame.StartMinigame();
             else activeMinigame.ResumeMinigame();
@@ -240,12 +254,11 @@ namespace CArmSimulator.UI
             SyncSceneAnatomy();
             activeBinder.BuildPhaseWorkspace(this, workspaceRoot, currentPhase, activeMinigame);
 
-            UpdateScore(activeMinigame.NormalizedScore);
             UpdateTimer(activeMinigame.RemainingTime);
             UpdateTelemetryBanner($"MOD 0{moduleNumber} | FASE {currentPhase}/3");
 
             ShowDraNovaDialog(
-                $"QUIRÓFANO // {activeMinigame.MinigameId}",
+                $"QUIRÓFANO // {activeMinigame.DisplayName.ToUpperInvariant()}",
                 $"Dra. Nova: Fase {currentPhase} activa. Completa los objetivos clínicos aplicando criterios ALARA y técnica ortopédica segura.",
                 NovaCardTone.CyanInfo);
         }
@@ -277,6 +290,7 @@ namespace CArmSimulator.UI
         {
             if (activeMinigame == null) return;
             activeMinigame.OnScoreChanged += UpdateScore;
+            activeMinigame.OnErrorRecorded += HandleErrorRecorded;
             activeMinigame.OnTimeUpdated += UpdateTimer;
             activeMinigame.OnTutorRescueTriggered += ShowTutorRescueDialog;
             activeMinigame.OnMinigameEnded += HandleMinigameEnded;
@@ -286,6 +300,7 @@ namespace CArmSimulator.UI
         {
             if (activeMinigame == null) return;
             activeMinigame.OnScoreChanged -= UpdateScore;
+            activeMinigame.OnErrorRecorded -= HandleErrorRecorded;
             activeMinigame.OnTimeUpdated -= UpdateTimer;
             activeMinigame.OnTutorRescueTriggered -= ShowTutorRescueDialog;
             activeMinigame.OnMinigameEnded -= HandleMinigameEnded;
@@ -294,6 +309,7 @@ namespace CArmSimulator.UI
         private void HandleMinigameEnded(MinigameResult result)
         {
             if (isPhaseReported) return;
+            if (juice != null) juice.PhaseCompleted(result.passed, result.score, result.maxScore);
             string title = result.passed ? "QUIRÓFANO // FASE SUPERADA" : "QUIRÓFANO // FASE NO SUPERADA";
             NovaCardTone tone = result.passed ? NovaCardTone.GreenSuccess : NovaCardTone.RedDanger;
             ShowDraNovaDialog(title,
@@ -327,7 +343,7 @@ namespace CArmSimulator.UI
         public void ShowTutorRescueDialog(string title, string explanation)
         {
             string finalTitle = string.IsNullOrEmpty(title)
-                ? "ASISTENCIA DEL TUTOR — LECTURA OBLIGATORIA (15s)"
+                ? "ASISTENCIA DEL TUTOR - LECTURA OBLIGATORIA (15s)"
                 : title;
 
             ShowDraNovaDialog(finalTitle, explanation, NovaCardTone.AmberTutor);
@@ -412,7 +428,7 @@ namespace CArmSimulator.UI
 
             ShowDraNovaDialog("QUIRÓFANO // FASE FINALIZADA", body, NovaCardTone.GreenSuccess);
             if (draNovaContinueButton != null) draNovaContinueButton.interactable = false;
-            if (draNovaContinueButtonText != null) draNovaContinueButtonText.text = "✓ FASE COMPLETADA";
+            if (draNovaContinueButtonText != null) draNovaContinueButtonText.text = "OK: FASE COMPLETADA";
         }
 
         private void OnPlatformPhaseAcknowledged(HostMessage ack)
@@ -420,7 +436,7 @@ namespace CArmSimulator.UI
             if (ack == null || ack.attemptId != WebLaunchContext.AttemptId) return;
 
             NovaCardTone ackTone = NovaCardTone.GreenSuccess;
-            string btnLabel = "✓ FASE COMPLETADA";
+            string btnLabel = "OK: FASE COMPLETADA";
             string body;
             if (ack.type == "phase-ack")
             {
@@ -455,7 +471,13 @@ namespace CArmSimulator.UI
         private void UpdateScore(float normalizedScore)
         {
             if (scoreValueText == null || activeMinigame == null) return;
-            scoreValueText.text = $"{activeMinigame.CurrentScore}/{activeMinigame.MaxScore} pts";
+            if (juice != null) juice.ScoreChanged(activeMinigame.CurrentScore, activeMinigame.MaxScore);
+            else scoreValueText.text = $"{activeMinigame.CurrentScore}/{activeMinigame.MaxScore} pts";
+        }
+
+        private void HandleErrorRecorded(int penalty)
+        {
+            if (juice != null) juice.ErrorRecorded(penalty);
         }
 
         private void UpdateTimer(float remainingSeconds)
@@ -478,22 +500,22 @@ namespace CArmSimulator.UI
 
             if (tutor || fails >= 3)
             {
-                attemptsBadgeText.text = "⚡ MODO TUTOR ACTIVO";
+                attemptsBadgeText.text = "MODO TUTOR ACTIVO";
                 attemptsBadgeText.color = CyanNeonUiFactory.AmberTutor;
             }
             else if (fails == 2)
             {
-                attemptsBadgeText.text = "INTENTOS: ● ○ ○";
+                attemptsBadgeText.text = "INTENTOS: 1/3";
                 attemptsBadgeText.color = CyanNeonUiFactory.OrangeWarn;
             }
             else if (fails == 1)
             {
-                attemptsBadgeText.text = "INTENTOS: ● ● ○";
+                attemptsBadgeText.text = "INTENTOS: 2/3";
                 attemptsBadgeText.color = CyanNeonUiFactory.YellowWarn;
             }
             else
             {
-                attemptsBadgeText.text = "INTENTOS: ● ● ●";
+                attemptsBadgeText.text = "INTENTOS: 3/3";
                 attemptsBadgeText.color = CyanNeonUiFactory.CyanNeon;
             }
         }
@@ -517,6 +539,7 @@ namespace CArmSimulator.UI
         public void TriggerFluoroPulseVisual()
         {
             if (xrayFlashOverlay == null || !gameObject.activeInHierarchy) return;
+            if (juice != null) juice.XRayShot();
             if (flashCoroutine != null) StopCoroutine(flashCoroutine);
             flashCoroutine = StartCoroutine(FlashMonitorRoutine());
         }
@@ -615,7 +638,7 @@ namespace CArmSimulator.UI
             timerValueText = CyanNeonUiFactory.CreateAnchoredText("ValTime", topBar.transform, "05:00", 24, CyanNeonUiFactory.TextLight, TextAnchor.LowerCenter,
                 new Vector2(0.59f, 0.08f), new Vector2(0.69f, 0.62f), Vector2.zero, Vector2.zero);
 
-            attemptsBadgeText = CyanNeonUiFactory.CreateAnchoredText("AttemptsBadge", topBar.transform, "INTENTOS: ● ● ●", 18, CyanNeonUiFactory.CyanNeon, TextAnchor.MiddleRight,
+            attemptsBadgeText = CyanNeonUiFactory.CreateAnchoredText("AttemptsBadge", topBar.transform, "INTENTOS: 3/3", 18, CyanNeonUiFactory.CyanNeon, TextAnchor.MiddleRight,
                 new Vector2(0.70f, 0.1f), new Vector2(0.985f, 0.9f), Vector2.zero, Vector2.zero);
 
             // ── Left Panel (Fluoroscopy + Dra. Nova Card) ───────────────────
@@ -705,6 +728,24 @@ namespace CArmSimulator.UI
             var workspacePanel = CyanNeonUiFactory.CreatePanel("Workspace_Root", rightPanel.transform, new Color(0.03f, 0.08f, 0.11f, 0.85f),
                 new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.89f), Vector2.zero, Vector2.zero);
             workspaceRoot = workspacePanel.transform;
+
+            juice = canvasGO.AddComponent<HudJuice>();
+            juice.Setup(canvasGO.GetComponent<RectTransform>(), scoreValueText,
+                rightPanel.GetComponent<RectTransform>(), fluoroFrame.GetComponent<RectTransform>());
+        }
+
+        /// <summary>Centra la escena 3D en la columna libre entre los paneles (ver sceneLensShiftX).</summary>
+        private void FrameSceneCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null || Mathf.Approximately(sceneLensShiftX, 0f)) return;
+            // El lens shift exige cámara física, que recalcula el campo visual desde un lente de 50 mm:
+            // la escena salía muy acercada. Se conserva el campo visual vertical que tenía.
+            float verticalFov = cam.fieldOfView;
+            cam.usePhysicalProperties = true;
+            cam.gateFit = Camera.GateFitMode.Vertical;
+            cam.fieldOfView = verticalFov;
+            cam.lensShift = new Vector2(sceneLensShiftX, cam.lensShift.y);
         }
     }
 }

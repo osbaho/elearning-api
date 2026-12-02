@@ -32,14 +32,14 @@ namespace CArmSimulator.Minigames.ProtocolZero
         private const int PTS_PERFECT_PHASE_BONUS   = 15;
 
         // ── Phase 1: Component Recognition ──────────────────────────────────
-        [Header("Phase 1 – Machine Components")]
+        [Header("Phase 1 - Machine Components")]
         [SerializeField] private ArcNodeLabel[] arcNodes;
 
         private readonly HashSet<ArcNodeType> labeledNodes = new HashSet<ArcNodeType>();
         private int phase1Errors = 0;
 
         // ── Phase 2: Surgical Orientation & Radiation Visuals ───────────────
-        [Header("Phase 2 – C-Arm Geometry & Radiation Visuals")]
+        [Header("Phase 2 - C-Arm Geometry & Radiation Visuals")]
         [SerializeField] private Transform arcTransform;
         [SerializeField] private ParticleSystem heatmapParticles;
         [SerializeField] private ParticleSystem patientScatterParticles;
@@ -57,7 +57,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
         private bool hasCapturedInitialArcPos = false;
 
         // ── Phase 3: Radiation Protection ───────────────────────────────────
-        [Header("Phase 3 – PPE & Brake Verification")]
+        [Header("Phase 3 - PPE & Brake Verification")]
         [SerializeField] private PpeItem[] ppeItems;
 
         private readonly HashSet<PpeType> activatedPpe = new HashSet<PpeType>();
@@ -348,7 +348,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
 
                     if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                     OnAllSafetyChecksPassed?.Invoke(PHASE_SUCCESS_FEEDBACK);
-                    Debug.Log("[ProtocolZero] All safety checks passed. Test exposure authorized! ✓");
+                    Debug.Log("[ProtocolZero] All safety checks passed. Test exposure authorized! OK");
 
                     CompleteMinigame(true);
                 }
@@ -579,7 +579,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
             if (phase2Errors == 0) AddScore(PTS_PERFECT_PHASE_BONUS);
 
             OnArcOrientationCorrected?.Invoke(PHASE_SUCCESS_FEEDBACK);
-            Debug.Log("[ProtocolZero] C-Arm inverted safely: Arc retracted laterally, flipped 180°, and re-entered table without collision. ✓");
+            Debug.Log("[ProtocolZero] C-Arm inverted safely: Arc retracted laterally, flipped 180°, and re-entered table without collision. OK");
 
             StartPhase3();
         }
@@ -608,7 +608,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     if (phase3Errors == 0) AddScore(PTS_PERFECT_PHASE_BONUS);
 
                     OnAllSafetyChecksPassed?.Invoke(PHASE_SUCCESS_FEEDBACK);
-                    Debug.Log("[ProtocolZero] All safety checks passed. Exposure pedal unlocked. ✓");
+                    Debug.Log("[ProtocolZero] All safety checks passed. Exposure pedal unlocked. OK");
 
                     CompleteMinigame(true);
                 }

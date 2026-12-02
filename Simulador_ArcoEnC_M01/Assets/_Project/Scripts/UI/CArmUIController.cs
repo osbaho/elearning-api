@@ -40,7 +40,7 @@ namespace CArmSimulator.UI
         [SerializeField] private Image anodeFillImage;
         [SerializeField] private Text anodeText;
 
-        [Header("Left Panel – Fluoroscopy & Dra. Nova Card")]
+        [Header("Left Panel - Fluoroscopy & Dra. Nova Card")]
         [SerializeField] private RawImage fluoroscopeDisplay;
         [SerializeField] private RectTransform collimatorMask;
         [SerializeField] private RectTransform shutterTop;
@@ -225,6 +225,8 @@ namespace CArmSimulator.UI
 
             HookEvents();
             SetupButtonListeners();
+            SetupJuice();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.StartAmbient();
 
             // Determine initial phase: inspect absoluteURL (?phase=1|2|3 or &phase=X) or fallback to defaultStartPhase
             int targetPhase = defaultStartPhase;
@@ -262,6 +264,50 @@ namespace CArmSimulator.UI
             UpdateMonitorTelemetry();
             UpdateReticleCrosshair();
             UpdateAttemptsBadge();
+        }
+
+        // ─── Respuesta visible y audible (HudJuice.cs) ──────────────────────
+        private HudJuice juice;
+        private readonly System.Collections.Generic.List<(MinigameBase mg, System.Action<float> onScore, System.Action<MinigameResult> onEnded, System.Action<int> onError)> juiceHooks
+            = new System.Collections.Generic.List<(MinigameBase, System.Action<float>, System.Action<MinigameResult>, System.Action<int>)>();
+
+        /// <summary>
+        /// Módulo 1: misma capa de respuesta que los módulos 2–5. No hay marcador de puntaje en este
+        /// HUD, así que el «+30»/«-10» sale arriba al centro. Cada suscripción tiene su baja en OnDestroy.
+        /// </summary>
+        private void SetupJuice()
+        {
+            var canvas = panelMG1 != null ? panelMG1.GetComponentInParent<Canvas>() : null;
+            if (canvas == null) return;
+            canvas = canvas.rootCanvas;
+            juice = canvas.gameObject.AddComponent<HudJuice>();
+            var shake = panelMG1.transform.parent as RectTransform;
+            juice.Setup(canvas.GetComponent<RectTransform>(), null, shake, fluoroscopeDisplay != null ? fluoroscopeDisplay.rectTransform : null);
+
+            foreach (MinigameBase mg in new MinigameBase[] { protocolZeroController, beamMasterController, isocenterController })
+            {
+                if (mg == null) continue;
+                MinigameBase captured = mg;
+                System.Action<float> onScore = _ => { if (juice != null && captured == GetActiveMinigameController()) juice.ScoreChanged(captured.CurrentScore, captured.MaxScore); };
+                System.Action<MinigameResult> onEnded = r => { if (juice != null) juice.PhaseCompleted(r.passed, r.score, r.maxScore); };
+                System.Action<int> onError = penalty => { if (juice != null && captured == GetActiveMinigameController()) juice.ErrorRecorded(penalty); };
+                captured.OnScoreChanged += onScore;
+                captured.OnMinigameEnded += onEnded;
+                captured.OnErrorRecorded += onError;
+                juiceHooks.Add((captured, onScore, onEnded, onError));
+            }
+        }
+
+        private void TeardownJuice()
+        {
+            foreach (var hook in juiceHooks)
+            {
+                if (hook.mg == null) continue;
+                hook.mg.OnScoreChanged -= hook.onScore;
+                hook.mg.OnMinigameEnded -= hook.onEnded;
+                hook.mg.OnErrorRecorded -= hook.onError;
+            }
+            juiceHooks.Clear();
         }
 
         public MinigameBase GetActiveMinigameController()
@@ -329,22 +375,22 @@ namespace CArmSimulator.UI
 
             if (tutorActive || fails >= 3)
             {
-                txtAttemptsBadge.text = "⚡ MODO TUTOR ACTIVO";
+                txtAttemptsBadge.text = "MODO TUTOR ACTIVO";
                 txtAttemptsBadge.color = colorAmberTutor; // #FFB800
             }
             else if (fails == 2)
             {
-                txtAttemptsBadge.text = "INTENTOS: ● ○ ○";
+                txtAttemptsBadge.text = "INTENTOS: 1/3";
                 txtAttemptsBadge.color = colorOrangeWarn; // #FF9F0A
             }
             else if (fails == 1)
             {
-                txtAttemptsBadge.text = "INTENTOS: ● ● ○";
+                txtAttemptsBadge.text = "INTENTOS: 2/3";
                 txtAttemptsBadge.color = colorYellowWarn; // #FFD60A
             }
             else
             {
-                txtAttemptsBadge.text = "INTENTOS: ● ● ●";
+                txtAttemptsBadge.text = "INTENTOS: 3/3";
                 txtAttemptsBadge.color = colorCyanNeon; // #00F0FF
             }
         }
@@ -495,7 +541,7 @@ namespace CArmSimulator.UI
             bool showTutorHint = beamMasterController != null && beamMasterController.IsTutorRescueActive && !isTutorCountdownActive;
             if (showTutorHint)
             {
-                textCollimationValue.text = $"{val * 100f:F0}% <color=#19E15A>[META: ≥60%]</color>";
+                textCollimationValue.text = $"{val * 100f:F0}% <color=#19E15A>[META: >=60%]</color>";
             }
             else
             {
@@ -605,7 +651,7 @@ namespace CArmSimulator.UI
                     if (btnInvertArc != null)
                     {
                         var t = btnInvertArc.GetComponentInChildren<Text>();
-                        if (t != null) t.text = "ARCO EN ORIENTACIÓN SEGURA (TUBO ABAJO ✓)";
+                        if (t != null) t.text = "ARCO EN ORIENTACIÓN SEGURA (TUBO ABAJO OK:)";
                         var img = btnInvertArc.GetComponent<Image>();
                         if (img != null) img.color = new Color(0.12f, 0.45f, 0.28f, 1f);
                     }
@@ -838,6 +884,7 @@ namespace CArmSimulator.UI
         private void OnDestroy()
         {
             UnhookEvents();
+            TeardownJuice();
 
             if (tutorCountdownCoroutine != null)
             {
@@ -1134,9 +1181,9 @@ namespace CArmSimulator.UI
             CyanNeonUiFactory.ApplyButtonColors(btn, col);
 
             var txt = btn.GetComponentInChildren<Text>();
-            if (txt != null && active && !txt.text.StartsWith("✓ "))
+            if (txt != null && active && !txt.text.StartsWith("OK: "))
             {
-                txt.text = "✓ " + txt.text;
+                txt.text = "OK: " + txt.text;
                 txt.color = Color.black;
             }
         }
@@ -1200,6 +1247,7 @@ namespace CArmSimulator.UI
             if (isPedalRunning) yield break;
             isPedalRunning = true;
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
+            if (juice != null) juice.XRayShot();
             beamMasterController.StartFluoroscopy();
             // Reveal penetration and image quality results on the fluoroscopy monitor exclusively during exposure pulse
             UpdateFluoroscopyVisuals(sliderKvp != null ? sliderKvp.value : 70f, sliderCollimation != null ? sliderCollimation.value : 0f);
@@ -1211,6 +1259,9 @@ namespace CArmSimulator.UI
         public void ShowSubpanel(int minigameIndex)
         {
             currentActiveTab = minigameIndex;
+            // El marcador interno arranca en el puntaje de esta fase, sin animar el cambio de pestaña
+            var tabMinigame = GetActiveMinigameController();
+            if (juice != null && tabMinigame != null) juice.ResetScore(tabMinigame.IsActive ? tabMinigame.CurrentScore : 0, tabMinigame.MaxScore);
 
             if (panelMG1) panelMG1.SetActive(minigameIndex == 1);
             if (panelMG2) panelMG2.SetActive(minigameIndex == 2);
@@ -1326,11 +1377,11 @@ namespace CArmSimulator.UI
 
             string header = "";
             if (index == 0)
-                header = "OBJETIVO: CASO 1/3 — HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimación >= 60%)";
+                header = "OBJETIVO: CASO 1/3 - HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimación >= 60%)";
             else if (index == 1)
-                header = "OBJETIVO: CASO 2/3 — DIÁFISIS DE FÉMUR (Meta: 75-85 kVp | 3.5-5.0 mA | Colimación >= 60%)";
+                header = "OBJETIVO: CASO 2/3 - DIÁFISIS DE FÉMUR (Meta: 75-85 kVp | 3.5-5.0 mA | Colimación >= 60%)";
             else if (index == 2)
-                header = "OBJETIVO: CASO 3/3 — ANILLO PÉLVICO (Meta: 85-100 kVp | 4.5-6.5 mA | Colimación >= 60%)";
+                header = "OBJETIVO: CASO 3/3 - ANILLO PÉLVICO (Meta: 85-100 kVp | 4.5-6.5 mA | Colimación >= 60%)";
             else
                 header = $"CASO {index + 1}/3: {c.caseName.ToUpper()} (Meta: {c.minKvpForPenetration:F0}-{c.maxKvp:F0} kVp | {c.minmA:F1}-{c.maxSafemA:F1} mA | Colimación >= 60%)";
 
@@ -1364,15 +1415,15 @@ namespace CArmSimulator.UI
                 textMG3CaseHeader.color = new Color(0.1f, 0.95f, 0.45f, 1f); // Verde neón brillante
                 if (index == 0)
                 {
-                    textMG3CaseHeader.text = "OBJETIVO: CASO 1/3 — DIÁFISIS FEMORAL (Centrar el trazo de fractura en el isocentro)";
+                    textMG3CaseHeader.text = "OBJETIVO: CASO 1/3 - DIÁFISIS FEMORAL (Centrar el trazo de fractura en el isocentro)";
                 }
                 else if (index == 1)
                 {
-                    textMG3CaseHeader.text = "OBJETIVO: CASO 2/3 — DESPEJE ARTICULAR (Despejar la interlínea articular superpuesta)";
+                    textMG3CaseHeader.text = "OBJETIVO: CASO 2/3 - DESPEJE ARTICULAR (Despejar la interlínea articular superpuesta)";
                 }
                 else
                 {
-                    textMG3CaseHeader.text = "OBJETIVO: CASO 3/3 — PROYECCIÓN OBLICUA (Visualizar reborde cotiloideo y columna anterior)";
+                    textMG3CaseHeader.text = "OBJETIVO: CASO 3/3 - PROYECCIÓN OBLICUA (Visualizar reborde cotiloideo y columna anterior)";
                 }
             }
 
@@ -1650,7 +1701,7 @@ namespace CArmSimulator.UI
             if (!draNovaCard) return;
 
             string finalTitle = string.IsNullOrEmpty(title)
-                ? "ASISTENCIA DEL TUTOR — LECTURA OBLIGATORIA 15s"
+                ? "ASISTENCIA DEL TUTOR - LECTURA OBLIGATORIA 15s"
                 : title;
 
             if (draNovaTitleText) draNovaTitleText.text = finalTitle;
@@ -1755,7 +1806,7 @@ namespace CArmSimulator.UI
                     }
                     if (textCollimationValue != null)
                     {
-                        textCollimationValue.text = $"{curColl * 100f:F0}% <color=#19E15A>[META: ≥60%]</color>";
+                        textCollimationValue.text = $"{curColl * 100f:F0}% <color=#19E15A>[META: >=60%]</color>";
                         AddHighlightTarget(textCollimationValue);
                     }
                 }
@@ -1926,7 +1977,7 @@ namespace CArmSimulator.UI
                     else
                         body = "Dra. Nova: Fase finalizada en modo local (sin plataforma). El resultado no se registra.";
                     ShowDraNovaDialog("QUIRÓFANO // FASE FINALIZADA", body);
-                    LockDraNovaButton("✓ FASE COMPLETADA");
+                    LockDraNovaButton("OK: FASE COMPLETADA");
 
                     Debug.Log($"[WebBridge] Phase {phaseIndexToNotify} completed and reported (sent={sent}). Game view paused.");
                     return;
@@ -2011,7 +2062,7 @@ namespace CArmSimulator.UI
             }
 
             ShowDraNovaDialog("QUIRÓFANO // FASE FINALIZADA", body);
-            LockDraNovaButton("✓ FASE COMPLETADA");
+            LockDraNovaButton("OK: FASE COMPLETADA");
         }
 
         /// <summary>
