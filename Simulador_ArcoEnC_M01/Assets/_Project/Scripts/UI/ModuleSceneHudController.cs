@@ -576,7 +576,7 @@ namespace CArmSimulator.UI
                     img.color = isCurrent ? new Color(0f, 0.55f, 0.72f, 1f) : CyanNeonUiFactory.BtnDarkBg;
                 }
 
-                var cg = btn.GetComponent<CanvasGroup>() ?? btn.gameObject.AddComponent<CanvasGroup>();
+                var cg = btn.TryGetComponent(out CanvasGroup existingCanvasGroup) ? existingCanvasGroup : btn.gameObject.AddComponent<CanvasGroup>();
                 cg.alpha = canClick ? 1f : 0.35f;
                 cg.blocksRaycasts = canClick;
             }
