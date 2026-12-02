@@ -82,9 +82,11 @@ namespace CArmSimulator.Core
 
                 StartMinigame();
             }
-            else
+            else if (!isActive)
             {
-                isActive = false;
+                // Sin autoarranque queda en espera hasta que el HUD lo active. No se apaga si el HUD
+                // ya lo arrancó: el orden de los Start() no está definido y, cuando el HUD iba
+                // primero, la fase 1 quedaba inactiva toda la partida (tiempo 0 s y sin Update).
                 isPaused = true;
             }
         }
