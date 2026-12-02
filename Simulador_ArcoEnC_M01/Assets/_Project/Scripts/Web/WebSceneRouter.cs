@@ -16,6 +16,10 @@ namespace CArmSimulator.Web
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void RouteToRequestedScene()
         {
+            // Con el simulador nuevo (docs/rediseno_minijuegos.md) la escena inicial es «Simulador» y es ella
+            // la que decide: juega el paso si ya tiene minijuego nuevo o abre su escena antigua.
+            if (SceneManager.GetActiveScene().name == ArcoC.Simulador.Nucleo.Cascaron.NombreEscena) return;
+
             string target = WebLaunchContext.SceneName;
             if (string.IsNullOrEmpty(target)) return;
 
