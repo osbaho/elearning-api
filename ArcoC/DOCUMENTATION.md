@@ -705,6 +705,15 @@ Decisión del 2026-12-02: como cada fase se juega una sola vez con puntos, compa
 * [`tests/unit/casos-clinicos.test.js`](tests/unit/casos-clinicos.test.js) valida el formato de los bancos y el sorteo (distintos, 1 en Protocolo Cero, uno por grupo en Isocentro, sin casos que nunca salgan). También comprueba que la respuesta **cambie entre casos** (si todos tuvieran la misma, copiar volvería a funcionar), que cada valor se alcance con los controles del minijuego y que ninguna etiqueta delate la respuesta.
 * La suite 19 verifica que la API sortea y guarda los casos, que la práctica libre también los recibe y que la página se los entrega al simulador.
 
+### Análisis por Caso Clínico ([`server/services/caseAnalytics.js`](server/services/caseAnalytics.js))
+`GET /api/admin/analytics/cases?cohort=` (solo admin) y la página **📊 Análisis por caso clínico** (`/admin/analisis-casos`, enlazada desde la pestaña de seguimiento con la promoción elegida). Por cada fase y cada caso del banco muestra:
+* **Partidas:** las partidas con puntos que lo jugaron, y cuántas quedaron abandonadas.
+* **Errores:** el total, los errores por partida y los 3 códigos más frecuentes, con su mensaje al pasar el cursor.
+
+Solo cuentan las partidas con puntos de estudiantes reales: no entran la práctica libre, las partidas anuladas ni los estudiantes de prueba. Los errores sin `caseId` (builds anteriores) se informan aparte como «sin caso».
+
+Un caso con al menos 3 partidas y el doble de errores por partida que el promedio de su fase se marca con ⚠️: es más difícil que los demás o está mal planteado, y es el primero que conviene que revise un clínico. Pruebas: [`tests/unit/analisis-casos.test.js`](tests/unit/analisis-casos.test.js), suite 27 (API y página) y suite 55 (axe).
+
 ### Catálogo del Simulador ([`server/config/simulatorCatalog.js`](server/config/simulatorCatalog.js))
 Cada uno de los 15 minijuegos de la malla tiene su entrada `{ scene, phase, minSeconds, minigameId, title, ready }`. Cada módulo es una escena del build con nombre estándar **`ModuloNN`** (`Assets/Scenes/Modulo01.unity`, `Modulo02`…) y sus tres minijuegos son las fases 1–3 de esa escena; la suite 26 lo verifica.
 * **Módulo 1:** `m1_s1 → Modulo01/1`, `m1_s2 → Modulo01/2`, `m1_s3 → Modulo01/3`, con `ready: true`.
@@ -1750,10 +1759,10 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **237 pruebas E2E automatizadas** organizadas en **59 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **239 pruebas E2E automatizadas** organizadas en **59 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 59 suites E2E (237 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 59 suites E2E (239 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1826,7 +1835,7 @@ En cada push a `main` y en cada pull request:
 * **E2E sobre SQLite** (base nueva en el runner, con seeds) y **E2E sobre PostgreSQL** (`npm run test:pg`), en paralelo. Si fallan, se suben los artefactos de `test-results` (trazas de los reintentos).
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 
-### Matriz de Cobertura de Pruebas (237 Tests / 59 Suites)
+### Matriz de Cobertura de Pruebas (239 Tests / 59 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 

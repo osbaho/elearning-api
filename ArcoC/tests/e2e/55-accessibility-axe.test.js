@@ -216,6 +216,14 @@ test.describe('Accesibilidad automática con axe-core (WCAG 2.2 AA)', () => {
     expect(violations).toEqual([]);
   });
 
+  test('Admin: análisis por caso clínico', async ({ browser }) => {
+    await walk(browser, 'admin-analisis', async (page) => {
+      await performLogin(page, 'admin@admin.com', ADMIN_PASSWORD, false);
+    }, [
+      ['Análisis por caso clínico', async (p) => { await p.goto('/admin/analisis-casos'); await expect(p.locator('#case-analytics')).toBeVisible({ timeout: 30000 }); }],
+    ]);
+  });
+
   test('Admin: panel, pestañas, modales, ficha y modo revisión', async ({ browser }) => {
     // Un estudiante con avance para que la tabla, el seguimiento y la ficha tengan datos
     const admin = await adminSession();
