@@ -6,9 +6,7 @@ import { Server } from 'socket.io';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import * as cookie from 'cookie';
 
-import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import { initDb, run, get, closeDb, getPgPool, getSchemaVersion } from './server/config/db.js';
 import { globalLimiter } from './server/middleware/rateLimiter.js';
@@ -32,7 +30,6 @@ import adminAlertsRoutes from './server/routes/adminAlerts.js';
 import progressRoutes from './server/routes/progress.js';
 import simulatorRoutes from './server/routes/simulator.js';
 import { COURSE_STEPS } from './server/config/curriculum.js';
-import { validateSession } from './server/middleware/auth.js';
 import { startEmailWorker, stopEmailWorker, mailTransportMode } from './server/services/mailer.js';
 import { getLaunchReadiness } from './server/services/launchReadiness.js';
 import { archiveCurrentLegalVersion } from './server/services/legalArchive.js';
@@ -41,9 +38,7 @@ import { runDailyDigest, startDigestJob, stopDigestJob } from './server/services
 import adminDigestRoutes from './server/routes/adminDigest.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
-import {
-  PROCTORING_PERSIST_EVERY_MS, recordProctoringBeat, loadReferenceDescriptor, evaluateHeartbeat,
-} from './server/services/proctoring.js';
+import { attachProctoringSocket } from './server/services/proctoringSocket.js';
 import { hasValidTestSecret, testEndpointsEnabled, unsafeRuntimeConfig } from './server/config/testEndpoints.js';
 import { productionConfigProblems } from './server/config/productionConfig.js';
 
@@ -81,29 +76,6 @@ const io = new Server(server, {
 // Identificador de cada solicitud (X-Request-Id) y registro de respuestas 5xx y lentas
 app.use(requestContext());
 app.use(cookieParser());
-
-// Socket.io JWT Authentication Middleware
-io.use((socket, next) => {
-  const cookieHeader = socket.handshake.headers.cookie || '';
-  const parseFn = cookie.parseCookie || cookie.parse;
-  const cookies = parseFn ? parseFn(cookieHeader) : {};
-  const token = cookies.token || socket.handshake.auth?.token;
-  if (!token) {
-    return next(new Error('Authentication error: No token provided'));
-  }
-  jwt.verify(token, JWT_SECRET, (err, decoded) => {
-    if (err) return next(new Error('Authentication error: Invalid or expired token'));
-    // Misma regla que la API: cuenta activa y sesión vigente (no cerrada por desactivación o
-    // cambio de contraseña)
-    validateSession(decoded)
-      .then((session) => {
-        if (session.error) return next(new Error(`Authentication error: ${session.code}`));
-        socket.user = decoded;
-        next();
-      })
-      .catch(() => next(new Error('Authentication error: session check failed')));
-  });
-});
 
 // ─── Healthcheck Endpoints (DevOps / K8s / Cloud Probes) ─────────────────────
 // /api/health es público (Caddy publica /api): solo dice si el servicio responde. El detalle (entorno,
@@ -416,151 +388,8 @@ app.use((err, req, res, _next) => {
   res.status(500).json({ error: 'Internal server error', requestId: req.requestId });
 });
 
-// ─── Socket.io (Proctoring Heartbeats) ──────────────────────────────────────
-const activeExams = new Map();
-
-io.on('connection', (socket) => {
-  if (process.env.NODE_ENV !== 'production') {
-    console.log(`🔌 Client connected: ${socket.id}`);
-  }
-
-  const authenticatedStudentId = socket.user?.id;
-
-  socket.on('start_exam', () => {
-    activeExams.set(socket.id, {
-      studentId: authenticatedStudentId,
-      lastHeartbeat: Date.now(),
-      faceDetected: true,
-      isMatch: true,
-      violationCount: 0,
-      // Vector facial registrado: se compara en el servidor y nunca se envía al navegador
-      reference: authenticatedStudentId ? loadReferenceDescriptor(authenticatedStudentId) : Promise.resolve(null),
-    });
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`📝 Exam started for student ${authenticatedStudentId} on socket ${socket.id}`);
-    }
-  });
-
-  // Último latido escrito en el intento (ver server/services/proctoring.js). Mientras no haya un
-  // intento abierto (la cámara arranca antes de /start-exam) se reintenta en cada latido.
-  let lastPersistedBeatMs = 0;
-
-  socket.on('proctoring_heartbeat', async (payload, ack) => {
-    const now = Date.now();
-    const session = activeExams.get(socket.id);
-    // match: lo que decidió el servidor (true/false, o null si no hubo con qué comparar)
-    const done = (recorded, match = null) => { if (typeof ack === 'function') ack({ recorded, match }); };
-    if (!session) return done(false);
-    const reference = await session.reference;
-    // La identidad la decide el servidor (S-01): el navegador solo envía el vector del cuadro actual
-    const { faceDetected, isMatch } = evaluateHeartbeat(payload, reference, { allowDeclaredMatch: testEndpointsEnabled() });
-    if (activeExams.get(socket.id) === session) {
-      session.lastHeartbeat = now;
-      session.faceDetected = faceDetected;
-      // null: sin vector registrado no hay con qué comparar → no penaliza la identidad
-      session.isMatch = isMatch !== false;
-    }
-    // Solo cuenta como supervisión un latido con rostro y sin discrepancia de identidad, dentro de
-    // la sesión de supervisión abierta con 'start_exam'
-    const supervised = faceDetected && isMatch !== false;
-    if (!supervised || !authenticatedStudentId || now - lastPersistedBeatMs < PROCTORING_PERSIST_EVERY_MS) {
-      return done(false, isMatch);
-    }
-    recordProctoringBeat(authenticatedStudentId, now)
-      .then((recorded) => {
-        if (recorded) lastPersistedBeatMs = now;
-        done(recorded, isMatch);
-      })
-      .catch((err) => {
-        console.error('Error registrando el latido de supervisión:', err.message);
-        done(false, isMatch);
-      });
-  });
-
-  // El cliente cierra la supervisión al enviar el examen o salir de él; sin esto el monitor
-  // interpretaría el fin de los latidos como pérdida de señal y suspendería al estudiante.
-  socket.on('end_exam', () => {
-    activeExams.delete(socket.id);
-  });
-
-  socket.on('disconnect', () => {
-    activeExams.delete(socket.id);
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`🔌 Client disconnected: ${socket.id}`);
-    }
-  });
-});
-
-/**
- * Suspende el examen: cierra el intento y registra la incidencia en la base, y solo después
- * avisa al cliente. Con PostgreSQL las escrituras son asíncronas: si el aviso saliera antes, el
- * cliente alcanzaría a enviar el examen con el intento todavía abierto.
- */
-async function suspendExam(socketId, session, { eventType, detail, reason }) {
-  activeExams.delete(socketId); // fuera del monitor desde ya: el siguiente ciclo no la reprocesa
-  try {
-    await run(
-      'UPDATE students SET proctoring_incidents = proctoring_incidents + 1, exam_in_progress = 0 WHERE id = ?',
-      [session.studentId]
-    );
-    await run(
-      `UPDATE exam_attempts SET status = 'suspended', finished_at = ? WHERE student_id = ? AND status = 'in_progress'`,
-      [new Date().toISOString(), session.studentId]
-    );
-    await run('INSERT INTO exam_logs (student_id, event_type, detail) VALUES (?, ?, ?)', [session.studentId, eventType, detail]);
-  } catch (err) {
-    console.error('Error registrando la suspensión del examen:', err);
-  }
-  io.to(socketId).emit('exam_suspended', { reason });
-}
-
-// Heartbeat & Biometric Integrity Monitor (Runs every 10 seconds)
-const proctoringMonitorInterval = setInterval(() => {
-  const now = Date.now();
-  for (const [socketId, session] of activeExams.entries()) {
-    const elapsed = now - session.lastHeartbeat;
-
-    // F-3: Advertencia temprana a los 15s (antes de la suspensión a los 30s)
-    if (elapsed > 15000 && elapsed <= 30000 && !session.warningSent) {
-      session.warningSent = true;
-      io.to(socketId).emit('proctoring_warning', {
-        reason: 'Señal de cámara débil o intermitente. Verifica tu conexión y que el rostro sea visible.'
-      });
-    }
-
-    // 1. Detección de pérdida de latidos de red (> 30 segundos sin señal)
-    if (elapsed > 30000) {
-      console.warn(`🚨 Proctoring fallido para estudiante ${session.studentId}. Pérdida de latido de red.`);
-      // La suspensión cierra el intento en el servidor: ya no se puede enviar por la API
-      suspendExam(socketId, session, {
-        eventType: 'PROCTORING_EXPIRED',
-        detail: 'Pérdida de señal o desconexión por más de 30s',
-        reason: 'Pérdida prolongada de conexión con la cámara de supervisión (Heartbeat lost)',
-      });
-      continue;
-    }
-
-    // 2. Verificación biométrica activa: ausencia de rostro o no coincidencia facial
-    if (session.faceDetected === false || session.isMatch === false) {
-      session.violationCount = (session.violationCount || 0) + 1;
-      const reason = !session.faceDetected 
-        ? 'Rostro no detectado frente a la cámara' 
-        : 'Identidad facial no coincide con el perfil registrado';
-      
-      console.warn(`⚠️ Infracción de proctoring estudiante ${session.studentId}: ${reason} (Ciclo ${session.violationCount}/3)`);
-
-      // 3 ciclos de 10s = 30 segundos continuos de infracción confirmada
-      if (session.violationCount >= 3) {
-        console.error(`🚨 Examen suspendido definitivamente para estudiante ${session.studentId}: ${reason}`);
-        suspendExam(socketId, session, { eventType: 'PROCTORING_SUSPENDED', detail: reason, reason });
-      }
-    } else {
-      // Si el estado biométrico vuelve a ser válido, se resetea la tolerancia de gracia
-      session.violationCount = 0;
-      session.warningSent = false; // resetear advertencia si la señal vuelve
-    }
-  }
-}, 10000);
+// ─── Socket.io: supervisión del examen en vivo (server/services/proctoringSocket.js) ───────────
+const proctoringMonitor = attachProctoringSocket(io, { jwtSecret: JWT_SECRET });
 
 // ─── Start ───────────────────────────────────────────────────────────────────
 let runningServer;
@@ -595,11 +424,10 @@ initDb().then(() => {
 // ─── Graceful Shutdown ───────────────────────────────────────────────────────
 function gracefulShutdown(signal, exitCode = 0) {
   console.log(`\n🛑 Received ${signal}, starting graceful shutdown...`);
-  if (proctoringMonitorInterval) clearInterval(proctoringMonitorInterval);
+  proctoringMonitor.stop();
   stopEmailWorker();
   stopRetentionJob();
   stopDigestJob();
-  activeExams.clear();
   if (runningServer) {
     runningServer.close(() => {
       console.log('✅ HTTP server closed.');
