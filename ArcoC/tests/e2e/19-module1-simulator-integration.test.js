@@ -117,12 +117,13 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     await resetStudentState(page.request, { reserve_points: 0 });
     const req = page.request;
 
-    // Minijuego pendiente (sin escena en el build): "en desarrollo". Fuera de producción admite
-    // partidas por API (canSimulate); aquí la secuencia todavía lo bloquea. Paso inexistente: 404
-    const pending = await req.get(`${API}/simulator/steps/m2_s1`);
-    expect(pending.status()).toBe(200);
-    expect(await pending.json()).toMatchObject({
-      stepId: 'm2_s1', available: false, inDevelopment: true, canSimulate: true, stepCompleted: false,
+    // Los 15 minijuegos están en el build (diciembre de 2026): m2_s1 se juega en Unity, pero la
+    // secuencia todavía lo bloquea (falta el video previo). El caso «en desarrollo» lo cubre la
+    // suite 26 con attemptBlockReason. Paso inexistente: 404
+    const later = await req.get(`${API}/simulator/steps/m2_s1`);
+    expect(later.status()).toBe(200);
+    expect(await later.json()).toMatchObject({
+      stepId: 'm2_s1', available: true, inDevelopment: false, canSimulate: true, stepCompleted: false,
     });
     expect((await req.get(`${API}/simulator/steps/m9_s9`)).status()).toBe(404);
     expect((await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm9_s9' } })).status()).toBe(404);

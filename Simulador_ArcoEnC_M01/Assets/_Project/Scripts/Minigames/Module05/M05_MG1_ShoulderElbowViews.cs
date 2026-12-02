@@ -66,8 +66,8 @@ namespace CArmSimulator.Minigames.Module05
             if (!OrthopedicViewEvaluator.IsGrasheyAngleValid(grasheyAngleDeg))
             {
                 RegisterFailure("SE_FALSE_AP_SHOULDER",
-                    "Aceptó una AP paralela a la camilla sin alinear los 30°–45° de la glena (Grashey).",
-                    $"Dra. Nova: Ángulo de {grasheyAngleDeg:F0}° insuficiente o excesivo. Una AP paralela a la mesa superpone cabeza humeral y glena; angula 30°–45° para obtener la proyección de Grashey.");
+                    "Aceptó una AP paralela a la camilla sin alinear los 30°-45° de la glena (Grashey).",
+                    $"Dra. Nova: Ángulo de {grasheyAngleDeg:F0}° insuficiente o excesivo. Una AP paralela a la mesa superpone cabeza humeral y glena; angula 30°-45° para obtener la proyección de Grashey.");
                 return;
             }
 
@@ -76,7 +76,7 @@ namespace CArmSimulator.Minigames.Module05
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentCase = ShoulderElbowCase.Case2_CalcarScrewDynamicCheck;
             OnCaseStarted?.Invoke(CurrentCase);
-            OnUpperLimbEvaluated?.Invoke(true, "✓ Proyección de Grashey (30°–45°) lograda: interlínea glenohumeral despejada.");
+            OnUpperLimbEvaluated?.Invoke(true, "OK: Proyección de Grashey (30°-45°) lograda: interlínea glenohumeral despejada.");
         }
 
         // ── Case 2: Dynamic Calcar Screw Check ──────────────────────────────
@@ -105,7 +105,7 @@ namespace CArmSimulator.Minigames.Module05
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentCase = ShoulderElbowCase.Case3_ElbowLateralFlexion;
             OnCaseStarted?.Invoke(CurrentCase);
-            OnUpperLimbEvaluated?.Invoke(true, "✓ Tornillo calcar penetrante detectado antes del cierre.");
+            OnUpperLimbEvaluated?.Invoke(true, "OK: Tornillo calcar penetrante detectado antes del cierre.");
         }
 
         // ── Case 3: Elbow Lateral Without Gantry Collision ──────────────────
@@ -140,7 +140,7 @@ namespace CArmSimulator.Minigames.Module05
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnUpperLimbEvaluated?.Invoke(true, "✓ Lateral estricta de codo obtenida con haz vertical y cero colisiones.");
+            OnUpperLimbEvaluated?.Invoke(true, "OK: Lateral estricta de codo obtenida con haz vertical y cero colisiones.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -154,10 +154,10 @@ namespace CArmSimulator.Minigames.Module05
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — HOMBRO Y CODO ORTOGONAL\n\n" +
-                    "• Caso 1 (Grashey): Angula el arco 30°–45° para despejar la interlínea glenohumeral.\n" +
-                    "• Caso 2 (Calcar): Rota dinámicamente el húmero y señala el tornillo inferomedial intraarticular.\n" +
-                    "• Caso 3 (Codo): Flexiona el codo a 90° (pulgar arriba) dejando el haz vertical para no chocar el gantry.");
+                    "RESCATE CLÍNICO - HOMBRO Y CODO ORTOGONAL\n\n" +
+                    "- Caso 1 (Grashey): Angula el arco 30°-45° para despejar la interlínea glenohumeral.\n" +
+                    "- Caso 2 (Calcar): Rota dinámicamente el húmero y señala el tornillo inferomedial intraarticular.\n" +
+                    "- Caso 3 (Codo): Flexiona el codo a 90° (pulgar arriba) dejando el haz vertical para no chocar el gantry.");
                 return;
             }
 

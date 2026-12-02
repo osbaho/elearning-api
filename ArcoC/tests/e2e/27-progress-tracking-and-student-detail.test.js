@@ -112,7 +112,7 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
       const body = await res.json();
       expect(body.minigames).toHaveLength(15);
       expect(body.minigames[0]).toMatchObject({ stepId: 'm1_s1', module: 1, phase: 1, ready: true });
-      expect(body.minigames.find((m) => m.stepId === 'm2_s1').ready).toBe(false);
+      expect(body.minigames.every((m) => m.ready)).toBe(true);
 
       const rowA = body.students.find((s) => s.id === a.id);
       expect(rowA).toMatchObject({

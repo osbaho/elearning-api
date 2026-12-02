@@ -78,7 +78,7 @@ namespace CArmSimulator.Minigames.Module04
             if (!OrthopedicViewEvaluator.IsAnkleMortiseAngleValid(ankleInternalRotationDeg))
             {
                 RegisterFailure("AM_INVALID_MORTISE_ANGLE",
-                    "Evaluó la sindesmosis con AP pura (0°) o rotación fuera del rango 15°–20°.",
+                    "Evaluó la sindesmosis con AP pura (0°) o rotación fuera del rango 15°-20°.",
                     $"Dra. Nova: Rotación inválida ({ankleInternalRotationDeg:F0}°). La proyección de mortaja exige rotación interna exacta de 15° a 20° para abrir el espacio claro sindesmótico.");
                 return;
             }
@@ -88,7 +88,7 @@ namespace CArmSimulator.Minigames.Module04
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = AnkleMortiseStep.Step2_Cbct3DSweep;
             OnStepChanged?.Invoke(CurrentStep);
-            OnAnkleEvaluated?.Invoke(true, "✓ Proyección de mortaja (15°–20°) obtenida y diástasis sindesmótica detectada.");
+            OnAnkleEvaluated?.Invoke(true, "OK: Proyección de mortaja (15°-20°) obtenida y diástasis sindesmótica detectada.");
         }
 
         // ── Step 2: CBCT 3D Rotational Sweep (180°-200°) ────────────────────
@@ -113,7 +113,7 @@ namespace CArmSimulator.Minigames.Module04
 
             if (!obstaclesClearedFor3D)
             {
-                OnAnkleEvaluated?.Invoke(false, "Dra. Nova: Verifica el despeje de obstáculos alrededor de la mesa antes de iniciar el giro 3D (180°–200°).");
+                OnAnkleEvaluated?.Invoke(false, "Dra. Nova: Verifica el despeje de obstáculos alrededor de la mesa antes de iniciar el giro 3D (180°-200°).");
                 return;
             }
 
@@ -123,7 +123,7 @@ namespace CArmSimulator.Minigames.Module04
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
             CurrentStep = AnkleMortiseStep.Step3_MprIntraArticularScrew;
             OnStepChanged?.Invoke(CurrentStep);
-            OnAnkleEvaluated?.Invoke(true, "✓ Barrido CBCT 3D (180°–200°) completado. Revisa los cortes MPR.");
+            OnAnkleEvaluated?.Invoke(true, "OK: Barrido CBCT 3D (180°-200°) completado. Revisa los cortes MPR.");
         }
 
         // ── Step 3: MPR Slice Audit (Subtalar Intra-Articular Screw) ────────
@@ -145,7 +145,7 @@ namespace CArmSimulator.Minigames.Module04
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnAnkleEvaluated?.Invoke(true, "✓ Tornillo subastragalino intraarticular retirado antes de cerrar piel.");
+            OnAnkleEvaluated?.Invoke(true, "OK: Tornillo subastragalino intraarticular retirado antes de cerrar piel.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -159,10 +159,10 @@ namespace CArmSimulator.Minigames.Module04
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — MORTAJA Y BARRIDO 3D\n\n" +
-                    "• Paso 1: Centra el láser entre maléolos y rota el tobillo 15°–20° internos.\n" +
-                    "• Paso 2: Verifica despeje de obstáculos e inicia el barrido CBCT 3D (180°–200°).\n" +
-                    "• Paso 3: Señala y retira el tornillo que perfora la articulación subastragalina en los cortes MPR.");
+                    "RESCATE CLÍNICO - MORTAJA Y BARRIDO 3D\n\n" +
+                    "- Paso 1: Centra el láser entre maléolos y rota el tobillo 15°-20° internos.\n" +
+                    "- Paso 2: Verifica despeje de obstáculos e inicia el barrido CBCT 3D (180°-200°).\n" +
+                    "- Paso 3: Señala y retira el tornillo que perfora la articulación subastragalina en los cortes MPR.");
                 return;
             }
 

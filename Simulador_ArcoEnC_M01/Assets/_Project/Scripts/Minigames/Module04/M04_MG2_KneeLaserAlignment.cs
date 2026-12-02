@@ -101,7 +101,7 @@ namespace CArmSimulator.Minigames.Module04
             AddScore(PTS_PHASE_PASSED);
             CurrentPhase = KneeLaserPhase.Phase2_CondylarSuperposition;
             OnPhaseChanged?.Invoke(CurrentPhase);
-            OnKneeEvaluated?.Invoke(true, "✓ Criterio selectivo de puntería láser dominado.");
+            OnKneeEvaluated?.Invoke(true, "OK: Criterio selectivo de puntería láser dominado.");
         }
 
         // ── Phase 2: Condylar Superposition ─────────────────────────────────
@@ -136,7 +136,7 @@ namespace CArmSimulator.Minigames.Module04
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentPhase = KneeLaserPhase.Phase3_Orthogonal90Validation;
             OnPhaseChanged?.Invoke(CurrentPhase);
-            OnKneeEvaluated?.Invoke(true, "✓ Lateral condilar verdadera obtenida por superposición perfecta.");
+            OnKneeEvaluated?.Invoke(true, "OK: Lateral condilar verdadera obtenida por superposición perfecta.");
         }
 
         // ── Phase 3: Orthogonal 90° Validation (<= 4 shots) ─────────────────
@@ -187,7 +187,7 @@ namespace CArmSimulator.Minigames.Module04
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnKneeEvaluated?.Invoke(true, $"✓ Reducción ortogonal aprobada en {orthogonalShotsUsed}/{MAX_ORTHOGONAL_SHOTS} disparos.");
+            OnKneeEvaluated?.Invoke(true, $"OK: Reducción ortogonal aprobada en {orthogonalShotsUsed}/{MAX_ORTHOGONAL_SHOTS} disparos.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -201,10 +201,10 @@ namespace CArmSimulator.Minigames.Module04
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — ORTOGONALIDAD Y LÁSER\n\n" +
-                    "• Fase 1: Usa láser en rodilla, pero NO confíes solo en láser en cadera obesa.\n" +
-                    "• Fase 2: Rota la extremidad (±3°) para superponer ambos cóndilos.\n" +
-                    "• Fase 3: Toma vista lateral a 90°, corrige el desplazamiento y aprueba en ≤4 disparos.");
+                    "RESCATE CLÍNICO - ORTOGONALIDAD Y LÁSER\n\n" +
+                    "- Fase 1: Usa láser en rodilla, pero NO confíes solo en láser en cadera obesa.\n" +
+                    "- Fase 2: Rota la extremidad (±3°) para superponer ambos cóndilos.\n" +
+                    "- Fase 3: Toma vista lateral a 90°, corrige el desplazamiento y aprueba en <=4 disparos.");
                 return;
             }
 

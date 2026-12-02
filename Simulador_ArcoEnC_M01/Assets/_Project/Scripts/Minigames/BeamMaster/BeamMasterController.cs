@@ -490,26 +490,26 @@ namespace CArmSimulator.Minigames.BeamMaster
             switch (caseIdx)
             {
                 case 0:
-                    return "RESCATE CLÍNICO — CASO 1: ARTICULACIÓN DE HOMBRO\n\n" +
-                           "• Tensión (kVp): Ajusta entre 65 y 75 kVp. Un kVp menor no penetra el húmero proximal; un kVp mayor produce velo y sobreexposición.\n" +
-                           "• Corriente (mA): Configura entre 2.0 y 3.5 mA para equilibrar el ruido cuántico sin sobrecargar de dosis al paciente.\n" +
-                           "• Colimación: Cierra las láminas de plomo al menos al 60% para recortar la penumbra y suprimir la dispersión Compton.\n" +
-                           "• Distancia: Activa '1 Paso Atrás' (Ley del Inverso del Cuadrado) para reducir tu dosis a la cuarta parte.\n\n" +
+                    return "RESCATE CLÍNICO - CASO 1: ARTICULACIÓN DE HOMBRO\n\n" +
+                           "- Tensión (kVp): Ajusta entre 65 y 75 kVp. Un kVp menor no penetra el húmero proximal; un kVp mayor produce velo y sobreexposición.\n" +
+                           "- Corriente (mA): Configura entre 2.0 y 3.5 mA para equilibrar el ruido cuántico sin sobrecargar de dosis al paciente.\n" +
+                           "- Colimación: Cierra las láminas de plomo al menos al 60% para recortar la penumbra y suprimir la dispersión Compton.\n" +
+                           "- Distancia: Activa '1 Paso Atrás' (Ley del Inverso del Cuadrado) para reducir tu dosis a la cuarta parte.\n\n" +
                            "Configura los parámetros guiados en verde y dispara el pedal.";
                 case 1:
-                    return "RESCATE CLÍNICO — CASO 2: DIÁFISIS DE FÉMUR\n\n" +
-                           "• Tensión (kVp): El fémur es una cortical ósea compacta; exige entre 75 y 85 kVp para atravesar la masa muscular y ósea.\n" +
-                           "• Corriente (mA): Configura entre 3.5 y 5.0 mA para nitidez diagnóstica.\n" +
-                           "• Colimación: Cierra las láminas al menos al 60% centradas en la diáfisis.\n" +
-                           "• Distancia: Mantén activo '1 Paso Atrás'.\n\n" +
+                    return "RESCATE CLÍNICO - CASO 2: DIÁFISIS DE FÉMUR\n\n" +
+                           "- Tensión (kVp): El fémur es una cortical ósea compacta; exige entre 75 y 85 kVp para atravesar la masa muscular y ósea.\n" +
+                           "- Corriente (mA): Configura entre 3.5 y 5.0 mA para nitidez diagnóstica.\n" +
+                           "- Colimación: Cierra las láminas al menos al 60% centradas en la diáfisis.\n" +
+                           "- Distancia: Mantén activo '1 Paso Atrás'.\n\n" +
                            "Configura los parámetros guiados en verde y dispara el pedal.";
                 case 2:
                 default:
-                    return "RESCATE CLÍNICO — CASO 3: ANILLO PÉLVICO\n\n" +
-                           "• Tensión (kVp): Máxima densidad anatómica del esqueleto; exige entre 85 y 100 kVp.\n" +
-                           "• Corriente (mA): Ajusta entre 4.5 y 6.5 mA.\n" +
-                           "• Dispersión y Temperatura: Cierra las láminas al 60% y no mantengas el pedal continuo para proteger el ánodo de tungsteno del sobrecalentamiento.\n" +
-                           "• Distancia: Mantén activo '1 Paso Atrás'.\n\n" +
+                    return "RESCATE CLÍNICO - CASO 3: ANILLO PÉLVICO\n\n" +
+                           "- Tensión (kVp): Máxima densidad anatómica del esqueleto; exige entre 85 y 100 kVp.\n" +
+                           "- Corriente (mA): Ajusta entre 4.5 y 6.5 mA.\n" +
+                           "- Dispersión y Temperatura: Cierra las láminas al 60% y no mantengas el pedal continuo para proteger el ánodo de tungsteno del sobrecalentamiento.\n" +
+                           "- Distancia: Mantén activo '1 Paso Atrás'.\n\n" +
                            "Configura los parámetros guiados en verde y dispara el pedal.";
             }
         }

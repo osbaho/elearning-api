@@ -100,7 +100,7 @@ namespace CArmSimulator.Minigames.Module03
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentPhase = OpticsPhase.Phase2_CollimationAndLih;
             OnPhaseChanged?.Invoke(CurrentPhase);
-            OnOpticsEvaluated?.Invoke(true, "✓ Receptor FPD identificado correctamente (0% distorsión, campo cuadrado).");
+            OnOpticsEvaluated?.Invoke(true, "OK: Receptor FPD identificado correctamente (0% distorsión, campo cuadrado).");
         }
 
         // ── Phase 2: Collimation + Last Image Hold (LIH) ────────────────────
@@ -121,7 +121,7 @@ namespace CArmSimulator.Minigames.Module03
                 {
                     RegisterFailure("HO_UNCOLLIMATED_SHOT",
                         "Disparó con las láminas del colimador abiertas en exceso reduciendo el contraste óseo.",
-                        "Dra. Nova: Cierra primero el colimador iris sobre la fractura (≤45% de apertura) para eliminar dispersión y ganar nitidez.");
+                        "Dra. Nova: Cierra primero el colimador iris sobre la fractura (<=45% de apertura) para eliminar dispersión y ganar nitidez.");
                     return;
                 }
 
@@ -160,7 +160,7 @@ namespace CArmSimulator.Minigames.Module03
             AddScore(PTS_PHASE_PASSED);
             CurrentPhase = OpticsPhase.Phase3_NonIsocentricCompensation;
             OnPhaseChanged?.Invoke(CurrentPhase);
-            OnOpticsEvaluated?.Invoke(true, "✓ Colimación y medición sobre LIH completadas sin radiación innecesaria.");
+            OnOpticsEvaluated?.Invoke(true, "OK: Colimación y medición sobre LIH completadas sin radiación innecesaria.");
         }
 
         // ── Phase 3: Non-Isocentric Height Compensation ─────────────────────
@@ -189,7 +189,7 @@ namespace CArmSimulator.Minigames.Module03
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnOpticsEvaluated?.Invoke(true, "✓ Altura compensada en arco no isocéntrico. ¡Arquitecto del Haz completado!");
+            OnOpticsEvaluated?.Invoke(true, "OK: Altura compensada en arco no isocéntrico. ¡Arquitecto del Haz completado!");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -203,10 +203,10 @@ namespace CArmSimulator.Minigames.Module03
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — ARQUITECTO DEL HAZ\n\n" +
-                    "• Fase 1: El FPD tiene campo cuadrado y 0% distorsión geométrica (sin corsé/S).\n" +
-                    "• Fase 2: Colima (≤45% apertura), da un pulso corto y mide sobre la pantalla LIH con el pedal suelto.\n" +
-                    "• Fase 3: En arco no isocéntrico, compensa la altura vertical hasta ±2 cm antes de disparar en lateral.");
+                    "RESCATE CLÍNICO - ARQUITECTO DEL HAZ\n\n" +
+                    "- Fase 1: El FPD tiene campo cuadrado y 0% distorsión geométrica (sin corsé/S).\n" +
+                    "- Fase 2: Colima (<=45% apertura), da un pulso corto y mide sobre la pantalla LIH con el pedal suelto.\n" +
+                    "- Fase 3: En arco no isocéntrico, compensa la altura vertical hasta ±2 cm antes de disparar en lateral.");
                 return;
             }
 

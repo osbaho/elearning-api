@@ -186,7 +186,7 @@ namespace CArmSimulator.Minigames.Module02
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnShotEvaluated?.Invoke(true, $"✓ {CurrentCase.caseName} ejecutado con Zona Segura 5-P verificada.");
+            OnShotEvaluated?.Invoke(true, $"OK: {CurrentCase.caseName} ejecutado con Zona Segura 5-P verificada.");
 
             int next = currentCaseIndex + 1;
             if (cases != null && next < cases.Length)
@@ -210,7 +210,7 @@ namespace CArmSimulator.Minigames.Module02
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — ZONA SEGURA 5-P\n\n" +
+                    "RESCATE CLÍNICO - ZONA SEGURA 5-P\n\n" +
                     "1. En proyección lateral, ubica a todo el equipo del lado del receptor ('Hug the Intensifier') para evitar 25x dosis.\n" +
                     "2. Retira al personal sin EPP fuera del perímetro de 2 metros (6 pies).\n" +
                     "3. Completa en orden los 5 pasos del Checklist 5-P y pulsa '¡DISPARO!' antes del pedal.");

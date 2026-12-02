@@ -63,7 +63,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
             SetIndicator(isCorrect ? LabelVisualState.Labeled : LabelVisualState.Error);
             OnLabelAttempt?.Invoke(nodeType, isCorrect);
 
-            Debug.Log($"[ArcNodeLabel] '{displayName}' labeled as '{selectedType}' -> {(isCorrect ? "CORRECT ✓" : "INCORRECT ✗")}");
+            Debug.Log($"[ArcNodeLabel] '{displayName}' labeled as '{selectedType}' -> {(isCorrect ? "CORRECT OK:" : "INCORRECT ✗")}");
             return isCorrect;
         }
 

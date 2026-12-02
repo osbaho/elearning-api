@@ -138,7 +138,7 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_STAGE_COMPLETE);
             CurrentStage = ShieldInspectionStage.Stage2_SanitationAndGestation;
             OnStageChanged?.Invoke(CurrentStage);
-            OnInspectionEvaluated?.Invoke(true, "✓ Los 4 delantales fueron inspeccionados y almacenados correctamente.");
+            OnInspectionEvaluated?.Invoke(true, "OK: Los 4 delantales fueron inspeccionados y almacenados correctamente.");
         }
 
         // ── Stage 2: Thyroid Sanitation & Gestational PPE ───────────────────
@@ -197,7 +197,7 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_STAGE_COMPLETE);
             CurrentStage = ShieldInspectionStage.Stage3_DrfDrapesPlacement;
             OnStageChanged?.Invoke(CurrentStage);
-            OnInspectionEvaluated?.Invoke(true, "✓ Desinfección tiroidea y blindaje gestacional verificados correctamente.");
+            OnInspectionEvaluated?.Invoke(true, "OK: Desinfección tiroidea y blindaje gestacional verificados correctamente.");
         }
 
         // ── Stage 3: Barium-Sulfate DRF Drapes ──────────────────────────────
@@ -220,7 +220,7 @@ namespace CArmSimulator.Minigames.Module02
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnInspectionEvaluated?.Invoke(true, "✓ Manta DRF posicionada sin ocluir el ROI. ¡Alistamiento de blindaje completado!");
+            OnInspectionEvaluated?.Invoke(true, "OK: Manta DRF posicionada sin ocluir el ROI. ¡Alistamiento de blindaje completado!");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -234,10 +234,10 @@ namespace CArmSimulator.Minigames.Module02
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — ESCÁNER DE BLINDAJE\n\n" +
-                    "• Etapa 1: Descarta los delantales con fisuras internas y cuelga los íntegros en percha curva.\n" +
-                    "• Etapa 2: Desinfecta el collarín tiroideo, equipa doble mandil (1.0 mm Pb) y ubica el dosímetro fetal DEBAJO del mandil en el abdomen.\n" +
-                    "• Etapa 3: Coloca la manta DRF bordeando la zona quirúrgica sin tapar el hueso fracturado (ROI).");
+                    "RESCATE CLÍNICO - ESCÁNER DE BLINDAJE\n\n" +
+                    "- Etapa 1: Descarta los delantales con fisuras internas y cuelga los íntegros en percha curva.\n" +
+                    "- Etapa 2: Desinfecta el collarín tiroideo, equipa doble mandil (1.0 mm Pb) y ubica el dosímetro fetal DEBAJO del mandil en el abdomen.\n" +
+                    "- Etapa 3: Coloca la manta DRF bordeando la zona quirúrgica sin tapar el hueso fracturado (ROI).");
                 return;
             }
 

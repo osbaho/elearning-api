@@ -80,6 +80,6 @@ Ninguno nuevo. Las suscripciones y desuscripciones están pareadas y no hay cód
 3. ✅ **N3 de la API (A2–A4):** hechos, una rama por punto, con la suite completa en los dos motores (212/212) y 59 pruebas unitarias.
 4. **Queda, con el editor de Unity abierto (lo hace una persona):**
    1. Medir *GC Alloc* con el Profiler (sección 1): el build de desarrollo ya se genera con **CArm → Build WebGL de desarrollo (Profiler)**, pero conectar el Profiler necesita la interfaz del editor.
-   2. Probar a fondo los módulos 2–5 y poner `ready: true` en el catálogo.
+   2. ✅ Probar los módulos 2–5 y poner `ready: true`: hecho el 2026-12-02 (12 fases jugadas en el editor y en el build; de paso se corrigieron la fase 1 inactiva, el descuento de errores con puntaje en 0, 192 `?.`/`??` sobre objetos de Unity y la UI/UX de los minijuegos).
 5. **U8–U9 solo si el Profiler muestra que la interfaz pesa en equipos modestos.**
 6. **Vigilar:** A5 (búsqueda con `pg_trgm` si crece la base) y A7 (quitar el *override* de `ws`). A6 (OpenAPI) queda como recomendado.

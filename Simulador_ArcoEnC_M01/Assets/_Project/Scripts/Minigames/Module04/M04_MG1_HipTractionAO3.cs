@@ -81,7 +81,7 @@ namespace CArmSimulator.Minigames.Module04
 
             if (!ConsoleBrandModel.IsSsdCompliant(ssdCm, isMiniCArm: false))
             {
-                OnHipActionEvaluated?.Invoke(false, "Dra. Nova: Acerca el detector al muslo respetando siempre SSD ≥30 cm respecto al tubo emisor.");
+                OnHipActionEvaluated?.Invoke(false, "Dra. Nova: Acerca el detector al muslo respetando siempre SSD >=30 cm respecto al tubo emisor.");
                 return;
             }
 
@@ -90,7 +90,7 @@ namespace CArmSimulator.Minigames.Module04
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = HipTractionStep.Step2_AxialTranslateralSafety;
             OnStepChanged?.Invoke(CurrentStep);
-            OnHipActionEvaluated?.Invoke(true, "✓ Acceso a 45° entre piernas en mesa de tracción sin colisiones.");
+            OnHipActionEvaluated?.Invoke(true, "OK: Acceso a 45° entre piernas en mesa de tracción sin colisiones.");
         }
 
         // ── Step 2: AP -> Axial Translateral (~15° from floor) ──────────────
@@ -124,7 +124,7 @@ namespace CArmSimulator.Minigames.Module04
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = HipTractionStep.Step3_CenterCenterScrew;
             OnStepChanged?.Invoke(CurrentStep);
-            OnHipActionEvaluated?.Invoke(true, "✓ Proyección axial translateral segura con equipo en lado del receptor.");
+            OnHipActionEvaluated?.Invoke(true, "OK: Proyección axial translateral segura con equipo en lado del receptor.");
         }
 
         // ── Step 3: Center-Center Screw Trajectory ──────────────────────────
@@ -153,7 +153,7 @@ namespace CArmSimulator.Minigames.Module04
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnHipActionEvaluated?.Invoke(true, "✓ Tornillo cefálico Centro-Centro verificado en AP y Lateral.");
+            OnHipActionEvaluated?.Invoke(true, "OK: Tornillo cefálico Centro-Centro verificado en AP y Lateral.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -167,10 +167,10 @@ namespace CArmSimulator.Minigames.Module04
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — ESTACIÓN CADERA (AO 3)\n\n" +
-                    "• Paso 1: Ingresa a 45° entre las piernas, tubo abajo y SSD ≥30 cm.\n" +
-                    "• Paso 2: En axial translateral (~15° del suelo), ubica al equipo del lado del intensificador.\n" +
-                    "• Paso 3: Alinea el tornillo cefálico Centro-Centro en AP y Lateral para evitar el cut-out superior.");
+                    "RESCATE CLÍNICO - ESTACIÓN CADERA (AO 3)\n\n" +
+                    "- Paso 1: Ingresa a 45° entre las piernas, tubo abajo y SSD >=30 cm.\n" +
+                    "- Paso 2: En axial translateral (~15° del suelo), ubica al equipo del lado del intensificador.\n" +
+                    "- Paso 3: Alinea el tornillo cefálico Centro-Centro en AP y Lateral para evitar el cut-out superior.");
                 return;
             }
 

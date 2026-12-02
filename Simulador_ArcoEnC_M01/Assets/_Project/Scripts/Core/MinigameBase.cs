@@ -42,6 +42,8 @@ namespace CArmSimulator.Core
 
         // IMinigame Properties
         public string MinigameId => config != null ? config.minigameId : GetType().Name;
+        /// <summary>Nombre para el estudiante (el id interno, como M02_MG1_DoseSentinel, no se muestra).</summary>
+        public string DisplayName => config != null && !string.IsNullOrEmpty(config.displayName) ? config.displayName : MinigameId;
         public bool IsActive => isActive && !isPaused;
         public bool IsCompleted => isCompleted;
         /// <summary>True when the minigame completed with a passing result (used by UI to auto-advance tabs).</summary>
@@ -66,6 +68,11 @@ namespace CArmSimulator.Core
         // Events
         public event Action<MinigameResult> OnMinigameEnded;
         public event Action<float> OnScoreChanged;
+        /// <summary>
+        /// Un error registrado (con su penalización). Va aparte de OnScoreChanged: con el puntaje en 0 el
+        /// descuento queda como deuda y el puntaje no cambia, pero el error igual debe verse y oírse.
+        /// </summary>
+        public event Action<int> OnErrorRecorded;
         public event Action<float> OnTimeUpdated;
         public event Action<bool> OnPauseStateChanged;
         public event Action<string, string> OnTutorRescueTriggered; // (title, clinicalExplanation)
@@ -260,6 +267,7 @@ namespace CArmSimulator.Core
             {
                 AddScore(-Mathf.Abs(pointsPenalty));
             }
+            OnErrorRecorded?.Invoke(Mathf.Abs(pointsPenalty));
         }
 
         /// <summary>Resets consecutive failed attempts counter (e.g. after successful action or case transition).</summary>
@@ -281,7 +289,7 @@ namespace CArmSimulator.Core
         {
             IsTutorRescueActive = true;
             isTimerFrozenByTutor = true;
-            OnTutorRescueTriggered?.Invoke("ASISTENCIA DEL TUTOR — LECTURA OBLIGATORIA (15s)", clinicalExplanation);
+            OnTutorRescueTriggered?.Invoke("ASISTENCIA DEL TUTOR - LECTURA OBLIGATORIA (15s)", clinicalExplanation);
         }
     }
 }

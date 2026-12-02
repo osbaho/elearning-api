@@ -80,7 +80,7 @@ namespace CArmSimulator.Minigames.Module05
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = SpineChallengeStep.Step2_Lee2012BehavioralSafety;
             OnStepChanged?.Invoke(CurrentStep);
-            OnSpineEvaluated?.Invoke(true, "✓ AP verdadera espinal sin paralelaje (platillos nítidos y pedículos simétricos).");
+            OnSpineEvaluated?.Invoke(true, "OK: AP verdadera espinal sin paralelaje (platillos nítidos y pedículos simétricos).");
         }
 
         // ── Step 2: Lee 2012 Lateral Protection & 90° Head Turn ─────────────
@@ -116,7 +116,7 @@ namespace CArmSimulator.Minigames.Module05
 
             if (!c7T1ShoulderTractionApplied)
             {
-                OnSpineEvaluated?.Invoke(false, "Dra. Nova: Aplica tracción caudal de hombros para despejar la unión cervicotorácica C7–T1.");
+                OnSpineEvaluated?.Invoke(false, "Dra. Nova: Aplica tracción caudal de hombros para despejar la unión cervicotorácica C7-T1.");
                 return;
             }
 
@@ -125,7 +125,7 @@ namespace CArmSimulator.Minigames.Module05
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = SpineChallengeStep.Step3_OArm3DPedicleAudit;
             OnStepChanged?.Invoke(CurrentStep);
-            OnSpineEvaluated?.Invoke(true, "✓ Protección conductual Lee 2012 aplicada en lateral espinal.");
+            OnSpineEvaluated?.Invoke(true, "OK: Protección conductual Lee 2012 aplicada en lateral espinal.");
         }
 
         // ── Step 3: CBCT / O-Arm 3D Pedicle Screw Audit ─────────────────────
@@ -147,7 +147,7 @@ namespace CArmSimulator.Minigames.Module05
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnSpineEvaluated?.Invoke(true, "✓ Invasión medial del canal detectada en 3D antes del cierre. ¡Curso práctico completado!");
+            OnSpineEvaluated?.Invoke(true, "OK: Invasión medial del canal detectada en 3D antes del cierre. ¡Curso práctico completado!");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -161,10 +161,10 @@ namespace CArmSimulator.Minigames.Module05
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — DESAFÍO ESPINAL 3D\n\n" +
-                    "• Paso 1: Centra la vértebra en el monitor (±8%) para eliminar el doble contorno por paralelaje.\n" +
-                    "• Paso 2 (Lee 2012): Usa gafas plomadas, gira la cabeza 90° opuesto al paciente, retira manos y aplica tracción C7–T1.\n" +
-                    "• Paso 3: En corte axial O-Arm/CBCT 3D, marca el tornillo pedicular que perfora la cortical medial.");
+                    "RESCATE CLÍNICO - DESAFÍO ESPINAL 3D\n\n" +
+                    "- Paso 1: Centra la vértebra en el monitor (±8%) para eliminar el doble contorno por paralelaje.\n" +
+                    "- Paso 2 (Lee 2012): Usa gafas plomadas, gira la cabeza 90° opuesto al paciente, retira manos y aplica tracción C7-T1.\n" +
+                    "- Paso 3: En corte axial O-Arm/CBCT 3D, marca el tornillo pedicular que perfora la cortical medial.");
                 return;
             }
 

@@ -1,8 +1,8 @@
 const API = 'http://localhost:5000/api';
 
 // Minijuegos de la malla (m<módulo>_s<n>). Todos exigen una partida terminada para finalizarse.
-// Los que aún no están en el build WebGL (ready: false en server/config/simulatorCatalog.js)
-// admiten partidas por API fuera de producción, que es como corre la suite.
+// Fuera de producción la partida se registra por API (lo que hacen los botones de simulación),
+// que es como corre la suite; un minijuego sin publicar (ready: false) también lo admite.
 const PRACTICE_STEP_PATTERN = /^m\d+_s\d+$/;
 
 export const PERFECT_RESULT = { score: 100, maxScore: 100, passed: true, errorCount: 0, doseMsv: 0, timeSeconds: 1 };

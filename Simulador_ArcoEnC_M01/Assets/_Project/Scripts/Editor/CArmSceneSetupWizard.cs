@@ -150,16 +150,16 @@ namespace CArmSimulator.Editor
                     EditorUtility.ClearProgressBar();
                     EditorUtility.DisplayDialog("CArm Simulator Setup",
                         "¡Montaje Automatizado Completado con Éxito!\n\n" +
-                        "✓ Capa 8 'BoneXRay' verificada en TagManager.\n" +
-                        "✓ RenderTexture 'RT_Fluoroscope' (512x512) creada y conectada.\n" +
-                        "✓ Rig 3D 'CArm_Rig' con isocentro pivote (0,0,0) ensamblado y guardado como Prefab.\n" +
-                        "✓ Mesa quirúrgica con 'Fracture_Target' alineado al isocentro.\n" +
-                        "✓ EventSystem (New Input System) y PhysicsRaycaster configurados.\n" +
-                        "✓ Canvas HUD Cyan Neón completo con monitor fluoroscópico, tarjeta Dra. Nova, 3 columnas de orden bucle cerrado y botones trampa.\n" +
-                        "✓ Todas las referencias serializadas cableadas y escena guardada.",
+                        "OK: Capa 8 'BoneXRay' verificada en TagManager.\n" +
+                        "OK: RenderTexture 'RT_Fluoroscope' (512x512) creada y conectada.\n" +
+                        "OK: Rig 3D 'CArm_Rig' con isocentro pivote (0,0,0) ensamblado y guardado como Prefab.\n" +
+                        "OK: Mesa quirúrgica con 'Fracture_Target' alineado al isocentro.\n" +
+                        "OK: EventSystem (New Input System) y PhysicsRaycaster configurados.\n" +
+                        "OK: Canvas HUD Cyan Neón completo con monitor fluoroscópico, tarjeta Dra. Nova, 3 columnas de orden bucle cerrado y botones trampa.\n" +
+                        "OK: Todas las referencias serializadas cableadas y escena guardada.",
                         "Entendido");
                 }
-                Debug.Log("[CArmSetupWizard] ✓ Generación completa finalizada con éxito.");
+                Debug.Log("[CArmSetupWizard] OK: Generación completa finalizada con éxito.");
                 File.AppendAllText("Temp/setup_status.txt", "GenerateCompleteSceneAndHUD SUCCESS at " + DateTime.Now + "\n");
             }
             catch (Exception ex)
@@ -1161,7 +1161,7 @@ namespace CArmSimulator.Editor
                 new Vector2(0.63f, 0.02f), new Vector2(0.99f, 0.90f), Vector2.zero, Vector2.zero);
 
             // ── Indicador Visual de Intentos (● ● ●) en esquina superior derecha ──
-            var txtBadge = CreateUIText("Txt_Attempts_Badge", rightContainer.transform, "INTENTOS: ● ● ●", 16, HUD_CYAN_NEON, TextAnchor.MiddleRight,
+            var txtBadge = CreateUIText("Txt_Attempts_Badge", rightContainer.transform, "INTENTOS: 3/3", 16, HUD_CYAN_NEON, TextAnchor.MiddleRight,
                 new Vector2(0.50f, 0.875f), new Vector2(0.97f, 0.925f), Vector2.zero, Vector2.zero, bold: true);
             txtBadge.raycastTarget = false;
 
@@ -1199,7 +1199,7 @@ namespace CArmSimulator.Editor
             var btnPpe1 = CreateUIButton("Btn_PpeBrakes", panelMG1.transform, "1. Frenos de Chasis y Mesa Bloqueados", HUD_BTN_DARK, HUD_TEXT_LIGHT,
                 new Vector2(0.06f, 0.46f), new Vector2(0.94f, 0.54f), Vector2.zero, Vector2.zero,
                 fontSize: 20, bold: true, autoSize: true, minSize: 15, maxSize: 21);
-            var btnPpe2 = CreateUIButton("Btn_PpeApron", panelMG1.transform, "2. Delantal Plomado (≥ 0.35 mm Pb)", HUD_BTN_DARK, HUD_TEXT_LIGHT,
+            var btnPpe2 = CreateUIButton("Btn_PpeApron", panelMG1.transform, "2. Delantal Plomado (>= 0.35 mm Pb)", HUD_BTN_DARK, HUD_TEXT_LIGHT,
                 new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.44f), Vector2.zero, Vector2.zero,
                 fontSize: 20, bold: true, autoSize: true, minSize: 15, maxSize: 21);
             var btnPpe3 = CreateUIButton("Btn_PpeThyroid", panelMG1.transform, "3. Collarín Tiroideo Ajustado", HUD_BTN_DARK, HUD_TEXT_LIGHT,
@@ -1220,7 +1220,7 @@ namespace CArmSimulator.Editor
                 new Vector2(0.04f, 0.93f), new Vector2(0.96f, 0.98f), Vector2.zero, Vector2.zero, bold: true);
 
             var txtMG2CaseHeader = CreateUIText("MG2_CaseHeader", panelMG2.transform,
-                "OBJETIVO: CASO 1/3 — HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimación >= 60%)", 17, HUD_ACCENT_GREEN, TextAnchor.MiddleLeft,
+                "OBJETIVO: CASO 1/3 - HOMBRO (Meta: 65-75 kVp | 2.0-3.5 mA | Colimación >= 60%)", 17, HUD_ACCENT_GREEN, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.86f), new Vector2(0.96f, 0.92f), Vector2.zero, Vector2.zero, bold: true, autoSize: true, minSize: 14, maxSize: 18);
 
             // kVp Slider (Labels 18 pt Bold)
@@ -1266,7 +1266,7 @@ namespace CArmSimulator.Editor
                 new Vector2(0.04f, 0.86f), new Vector2(0.96f, 0.91f), Vector2.zero, Vector2.zero, bold: true);
 
             var txtMG3CaseHeader = CreateUIText("MG3_CaseHeader", panelMG3.transform,
-                "OBJETIVO: CASO 1/3 — DIÁFISIS FEMORAL (Centrar el trazo de fractura en el isocentro)", 17, HUD_ACCENT_GREEN, TextAnchor.MiddleLeft,
+                "OBJETIVO: CASO 1/3 - DIÁFISIS FEMORAL (Centrar el trazo de fractura en el isocentro)", 17, HUD_ACCENT_GREEN, TextAnchor.MiddleLeft,
                 new Vector2(0.04f, 0.80f), new Vector2(0.96f, 0.85f), Vector2.zero, Vector2.zero, bold: true, autoSize: true, minSize: 13, maxSize: 17);
 
             // Monitor de texto dinámico: Y: 0.73f a 0.79f

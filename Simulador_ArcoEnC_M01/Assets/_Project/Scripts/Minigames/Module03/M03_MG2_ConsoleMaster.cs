@@ -166,7 +166,7 @@ namespace CArmSimulator.Minigames.Module03
             {
                 RegisterFailure("CM_SSD_VIOLATION",
                     "Disparó con distancia foco-piel inferior al mínimo reglamentario (30 cm).",
-                    $"Dra. Nova: Distancia foco-piel (SSD) insuficiente ({ssdDistanceCm:F0} cm). En Arco en C estándar el espaciador exige ≥30 cm.");
+                    $"Dra. Nova: Distancia foco-piel (SSD) insuficiente ({ssdDistanceCm:F0} cm). En Arco en C estándar el espaciador exige >=30 cm.");
                 return;
             }
 
@@ -181,7 +181,7 @@ namespace CArmSimulator.Minigames.Module03
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnConsoleEvaluated?.Invoke(true, $"✓ Consola {assignedBrand} y SSD ≥30 cm configuradas correctamente.");
+            OnConsoleEvaluated?.Invoke(true, $"OK: Consola {assignedBrand} y SSD >=30 cm configuradas correctamente.");
             StartCase(ConsoleMasterCase.Case2_MetallicRetractorAbc);
         }
 
@@ -198,7 +198,7 @@ namespace CArmSimulator.Minigames.Module03
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnConsoleEvaluated?.Invoke(true, "✓ Sobreimpulso del ABC evitado correctamente ante metal quirúrgico.");
+            OnConsoleEvaluated?.Invoke(true, "OK: Sobreimpulso del ABC evitado correctamente ante metal quirúrgico.");
             StartCase(ConsoleMasterCase.Case3_PediatricImageGently);
         }
 
@@ -222,7 +222,7 @@ namespace CArmSimulator.Minigames.Module03
 
             if (pediatricPulseRatePps < 1 || pediatricPulseRatePps > 4)
             {
-                OnConsoleEvaluated?.Invoke(false, "Dra. Nova: En pediatría (muñeca de 6 años) reduce la frecuencia pulsada a 1–4 pps.");
+                OnConsoleEvaluated?.Invoke(false, "Dra. Nova: En pediatría (muñeca de 6 años) reduce la frecuencia pulsada a 1-4 pps.");
                 return;
             }
 
@@ -231,7 +231,7 @@ namespace CArmSimulator.Minigames.Module03
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
             if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
-            OnConsoleEvaluated?.Invoke(true, "✓ Caso pediátrico Image Gently completado con mínima dosis.");
+            OnConsoleEvaluated?.Invoke(true, "OK: Caso pediátrico Image Gently completado con mínima dosis.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
 
@@ -245,10 +245,10 @@ namespace CArmSimulator.Minigames.Module03
                 failedAttemptsCount++;
                 RecordError(10, code, logMessage);
                 TriggerTutorRescue(
-                    "RESCATE CLÍNICO — MAESTRO DE CONSOLA\n\n" +
-                    $"• Caso 1 ({assignedBrand}): Usa modo pulsado de baja dosis, SSD ≥30 cm, sin Modo Cine ni zoom digital.\n" +
-                    "• Caso 2 (Metal): Activa Metal Mode o retira el separador del centro del ABC.\n" +
-                    "• Caso 3 (Pediátrico): Desmonta la rejilla antidifusora, SSD ≥20 cm y fija 1–4 pps.");
+                    "RESCATE CLÍNICO - MAESTRO DE CONSOLA\n\n" +
+                    $"- Caso 1 ({assignedBrand}): Usa modo pulsado de baja dosis, SSD >=30 cm, sin Modo Cine ni zoom digital.\n" +
+                    "- Caso 2 (Metal): Activa Metal Mode o retira el separador del centro del ABC.\n" +
+                    "- Caso 3 (Pediátrico): Desmonta la rejilla antidifusora, SSD >=20 cm y fija 1-4 pps.");
                 return;
             }
 
