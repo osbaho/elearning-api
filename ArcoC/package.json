@@ -18,6 +18,7 @@
     "test:unit": "node --test tests/unit/*.test.js",
     "seed": "node server/scripts/seed.js",
     "load-test": "node scripts/load-test.mjs",
+    "profile:webgl": "node scripts/profile-webgl.mjs",
     "seed:questions": "node server/scripts/seed_50_questions.js",
     "lint": "npm run lint:server && npm --workspace=client run lint",
     "lint:server": "eslint ."

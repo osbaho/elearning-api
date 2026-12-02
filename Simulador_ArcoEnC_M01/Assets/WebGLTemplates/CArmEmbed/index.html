@@ -77,6 +77,9 @@
         productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
         productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
         showBanner: unityShowBanner,
+        // Tope de 1,5 a la densidad de píxeles: un celular con DPR 3 dibujaba 9 veces los píxeles del
+        // marco (1446×879 para un iframe de 482×293). Con TextMeshPro el texto sigue nítido.
+        devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
       };
 
       var script = document.createElement("script");
