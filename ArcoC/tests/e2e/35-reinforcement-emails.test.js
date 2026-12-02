@@ -15,9 +15,9 @@ const FAILED = { score: 40, maxScore: 100, passed: false, errorCount: 3 };
 const PASSWORD = 'Refuerzo2026!';
 // Promoción propia y sin fechas: solo aparecen las alertas de minijuego y de examen
 const COHORT = 'Refuerzo E2E';
-const STRUGGLING_SUBJECT = 'Consejos para el minijuego «Protocolo Cero: Arquitectura del Arco»';
+const STRUGGLING_SUBJECT = 'Repaso del minijuego «Protocolo Cero: Arquitectura del Arco»';
 
-/** Con tres partidas no aprobadas en m1_s1 (alerta «minijuego difícil»); devuelve { ctx, id }. */
+/** Con su partida con puntos de m1_s1 no aprobada (alerta «minijuego no aprobado»); devuelve { ctx, id }. */
 async function strugglingStudent(email, reset = {}) {
   const ctx = await newApiContext();
   const res = await ctx.post(`${API}/test-reset`, {
@@ -102,7 +102,8 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
         success: true, to: email, kind: 'template', open: true, accountActive: true,
         subject: STRUGGLING_SUBJECT, allowance: { allowed: true, sentThisWeek: 0 },
       });
-      expect(preview.text).toContain(`Llevas ${ALERT_RULES.STRUGGLING_ATTEMPTS} partidas del minijuego`);
+      expect(preview.text).toContain('Tu partida con puntos del minijuego «Protocolo Cero');
+      expect(preview.text).toContain('práctica libre');
       expect(preview.html).toContain('Ir a mi curso');
       expect((await admin.get('/admin/alerts/999999999/preview')).status()).toBe(404);
 
@@ -227,7 +228,7 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
     await page.click(`#btn-alert-send-${alertId}`);
     await expect(page.locator('#reinforcement-preview-subject')).toHaveText(STRUGGLING_SUBJECT);
     await expect(page.locator('#reinforcement-preview-to')).toHaveText(email);
-    await expect(page.frameLocator('#reinforcement-preview iframe').locator('body')).toContainText('partidas del minijuego');
+    await expect(page.frameLocator('#reinforcement-preview iframe').locator('body')).toContainText('partida con puntos del minijuego');
     await page.fill('#reinforcement-preview-note', 'Enviado desde la prueba del panel');
     await page.click('#btn-reinforcement-send');
     await expect(page.locator('#alert-inbox-notice')).toContainText(`Correo de refuerzo en cola para ${email}`);

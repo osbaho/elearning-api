@@ -23,9 +23,11 @@ export default function FaqView() {
       a: (
         <>
           El curso tiene 5 módulos, y cada uno alterna 3 videos con 3 minijuegos del simulador: 30 pasos en total. Se avanza en
-          orden: cada paso se habilita al completar el anterior. Un video cuenta como visto cuando lo ves completo, y un minijuego
-          se finaliza con «Finalizar práctica», después de terminar al menos una partida. «Continuar donde quedé» te lleva al paso
-          que te toca.
+          orden: cada paso se habilita al completar el anterior. Un video cuenta como visto cuando lo ves completo, y cada
+          minijuego es la fase del simulador que va con ese video: se juega <strong>una sola vez</strong> con puntos y, al
+          terminarla, queda completado y se habilita el paso siguiente. Si cierras o recargas la página durante esa partida, cuenta
+          como jugada con 0 puntos. Después puedes repetirla en práctica libre, sin puntos, las veces que quieras. «Continuar donde
+          quedé» te lleva al paso que te toca.
         </>
       ),
     },
@@ -34,9 +36,9 @@ export default function FaqView() {
       q: '¿Qué son los Puntos de Reserva y cómo los gano?',
       a: (
         <>
-          Cada partida terminada de un minijuego suma según su nivel: <strong>10</strong> si es perfecta (70 % o más y sin errores),
-          <strong> 5</strong> si aprobó con errores y <strong>0</strong> si no aprobó. Un minijuego aporta como máximo 50 puntos y el
-          saldo total llega hasta 500. Los puntos sirven para el comodín 50/50 del examen, que cuesta {wildcardCost} y elimina dos
+          Solo la partida con puntos de cada minijuego (la primera) suma, según su nivel: <strong>10</strong> si es perfecta (70 % o
+          más y sin errores), <strong> 5</strong> si aprobó con errores y <strong>0</strong> si no aprobó. La práctica libre no suma,
+          y el saldo total llega hasta 500. Los puntos sirven para el comodín 50/50 del examen, que cuesta {wildcardCost} y elimina dos
           opciones incorrectas. En <Link href="/course/progreso#progress-points" className="text-cyan">Mi progreso</Link> ves de dónde
           salió cada punto.
         </>

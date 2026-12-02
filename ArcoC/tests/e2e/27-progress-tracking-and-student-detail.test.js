@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { API, ADMIN_PASSWORD, adminSession, ensureCohort, newApiContext } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
-import { completeStep, playSimulatorPhase } from '../helpers/simulatorHelper.js';
+import { completeStep, playPracticePhase, playSimulatorPhase } from '../helpers/simulatorHelper.js';
 import {
   ALERT_RULES, computeAlerts, currentStepOf, summarizeMinigame, summarizeRows, toIso,
 } from '../../server/services/progressTracking.js';
@@ -26,15 +26,15 @@ async function freshStudent(email, password, reset = {}) {
 }
 
 /**
- * Estado conocido del estudiante A: m1_v1, m1_s1 (una partida no aprobada y una perfecta, finalizado)
- * y m1_v2 completos; en m1_s2 una partida intermedia sin finalizar. Avance 3/30 = 10 %, 15 puntos.
+ * Estado conocido del estudiante A: m1_v1; m1_s1 con su partida con puntos perfecta (completa el paso)
+ * y después una de práctica libre no aprobada (no cuenta); m1_v2; m1_s2 con su partida intermedia.
+ * Avance 4/30 = 13 %, 15 puntos, paso actual m1_v3.
  */
 async function prepareStudentA() {
   const a = await freshStudent('seguimiento_a@test.com', 'Seguimiento2026!', { name: 'Dra. Seguimiento A' });
   await completeStep(a.ctx, 'm1_v1');
-  await playSimulatorPhase(a.ctx, 'm1_s1', FAILED);
   await playSimulatorPhase(a.ctx, 'm1_s1');
-  expect((await a.ctx.post(`${API}/progress/m1_s1`)).status()).toBe(200);
+  await playPracticePhase(a.ctx, 'm1_s1', FAILED);
   await completeStep(a.ctx, 'm1_v2');
   await playSimulatorPhase(a.ctx, 'm1_s2', INTERMEDIATE);
   return a;
@@ -59,7 +59,10 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
       { status: 'completed', score: 72, max_score: 100, tier: 'perfect', points_awarded: 10, completed_at: '2026-11-21 09:00:00' },
       { status: 'started', score: null, max_score: null, tier: null, points_awarded: null, completed_at: null },
     ]);
-    expect(summary).toEqual({ attempts: 2, bestTier: 'perfect', bestPercent: 72, points: 15, lastPlayedAt: '2026-11-21T09:00:00.000Z' });
+    expect(summary).toEqual({ attempts: 2, bestTier: 'perfect', bestPercent: 72, points: 15, lastPlayedAt: '2026-11-21T09:00:00.000Z', abandoned: false });
+    // Una partida con puntos abandonada cuenta como jugada, no aprobada y con 0 puntos
+    expect(summarizeMinigame([{ status: 'abandoned', score: null, max_score: null, tier: 'failed', points_awarded: 0, completed_at: '2026-11-22T09:00:00Z' }]))
+      .toMatchObject({ attempts: 1, bestTier: 'failed', points: 0, abandoned: true });
 
     expect(currentStepOf(new Set(['m1_v1']), false)).toBe('m1_s1');
     expect(currentStepOf(new Set(), true)).toBeNull();
@@ -83,7 +86,10 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
     expect(codes({ ...base, startsOn: '2026-10-01', endsOn: '2026-12-31', percent: 60 })).toEqual([]);
     const struggling = { m1_s1: { attempts: ALERT_RULES.STRUGGLING_ATTEMPTS, bestTier: 'failed' } };
     expect(computeAlerts({ ...base, minigames: struggling }, now)[0]).toMatchObject({ code: 'minigame_struggling', stepId: 'm1_s1' });
-    expect(codes({ ...base, minigames: struggling, completed: new Set(['m1_s1']) })).toEqual([]);
+    // La fase ya se jugó su única vez: la alerta sigue aunque el paso esté completado
+    expect(codes({ ...base, minigames: struggling, completed: new Set(['m1_s1']) })).toEqual(['minigame_struggling']);
+    expect(computeAlerts({ ...base, minigames: { m1_s1: { attempts: 1, bestTier: 'failed', abandoned: true } } }, now)[0].label).toContain('sin terminar');
+    expect(codes({ ...base, minigames: { m1_s1: { attempts: 1, bestTier: 'intermediate' } } })).toEqual([]);
     expect(codes({ ...base, examAttemptsUsed: MAX_EXAM_ATTEMPTS })).toEqual(['exam_exhausted']);
     // Sin alertas para certificados, cuentas desactivadas o promociones que no están abiertas
     const noisy = { ...base, lastActivityAt: null, examAttemptsUsed: MAX_EXAM_ATTEMPTS };
@@ -100,10 +106,10 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
 
   test('GET /api/admin/progress calcula avance, paso actual, mejor nivel por minijuego y alertas', async () => {
     const a = await prepareStudentA();
-    // B: tres partidas no aprobadas en m1_s1 y los intentos del examen agotados
+    // B: su partida con puntos de m1_s1 no aprobada y los intentos del examen agotados
     const b = await freshStudent('seguimiento_b@test.com', 'Seguimiento2026!', { name: 'Dr. Seguimiento B', exam_attempts: MAX_EXAM_ATTEMPTS });
     await completeStep(b.ctx, 'm1_v1');
-    for (let i = 0; i < ALERT_RULES.STRUGGLING_ATTEMPTS; i++) await playSimulatorPhase(b.ctx, 'm1_s1', FAILED);
+    await playSimulatorPhase(b.ctx, 'm1_s1', FAILED);
 
     const admin = await adminSession();
     try {
@@ -116,16 +122,17 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
 
       const rowA = body.students.find((s) => s.id === a.id);
       expect(rowA).toMatchObject({
-        email: 'seguimiento_a@test.com', completedSteps: 3, totalSteps: 30, percent: 10, currentStep: 'm1_s2', reservePoints: 15,
+        email: 'seguimiento_a@test.com', completedSteps: 4, totalSteps: 30, percent: 13, currentStep: 'm1_v3', reservePoints: 15,
         account: { isActive: true, activated: true }, alerts: [],
       });
-      expect(rowA.minigames.m1_s1).toMatchObject({ attempts: 2, bestTier: 'perfect', bestPercent: 100, points: 10, completed: true });
-      expect(rowA.minigames.m1_s2).toMatchObject({ attempts: 1, bestTier: 'intermediate', bestPercent: 80, points: 5, completed: false });
+      // La partida de práctica libre no cuenta en el seguimiento
+      expect(rowA.minigames.m1_s1).toMatchObject({ attempts: 1, bestTier: 'perfect', bestPercent: 100, points: 10, completed: true });
+      expect(rowA.minigames.m1_s2).toMatchObject({ attempts: 1, bestTier: 'intermediate', bestPercent: 80, points: 5, completed: true });
       expect(rowA.minigames.m1_s3).toMatchObject({ attempts: 0, bestTier: null, completed: false });
       expect(Date.now() - Date.parse(rowA.lastActivityAt)).toBeLessThan(10 * 60 * 1000);
 
       const rowB = body.students.find((s) => s.id === b.id);
-      expect(rowB.minigames.m1_s1).toMatchObject({ attempts: 3, bestTier: 'failed', points: 0, completed: false });
+      expect(rowB.minigames.m1_s1).toMatchObject({ attempts: 1, bestTier: 'failed', points: 0, completed: true });
       expect(rowB.alerts.map((x) => x.code).sort()).toEqual(['exam_exhausted', 'minigame_struggling']);
       expect(rowB.alerts.find((x) => x.code === 'minigame_struggling').stepId).toBe('m1_s1');
 
@@ -163,14 +170,15 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
       const res = await admin.get(`/admin/students/${a.id}/detail`);
       expect(res.status()).toBe(200);
       const detail = await res.json();
-      expect(detail.student).toMatchObject({ id: a.id, name: 'Dra. Seguimiento A', percent: 10, currentStep: 'm1_s2' });
+      expect(detail.student).toMatchObject({ id: a.id, name: 'Dra. Seguimiento A', percent: 13, currentStep: 'm1_v3' });
       expect(detail.steps).toHaveLength(30);
 
       const s1 = detail.steps.find((s) => s.stepId === 'm1_s1');
       expect(s1.type).toBe('minigame');
       expect(s1.completedAt).toBeTruthy();
-      expect(s1.attempts.map((x) => x.tier)).toEqual(['failed', 'perfect']);
-      expect(s1.attempts[1]).toMatchObject({ status: 'completed', score: 100, maxScore: 100, errorCount: 0, pointsAwarded: 10 });
+      // La ficha muestra todas las partidas: la con puntos y la de práctica libre
+      expect(s1.attempts.map((x) => x.tier)).toEqual(['perfect', 'failed']);
+      expect(s1.attempts[0]).toMatchObject({ status: 'completed', score: 100, maxScore: 100, errorCount: 0, pointsAwarded: 10 });
       const v3 = detail.steps.find((s) => s.stepId === 'm1_v3');
       expect(v3).toMatchObject({ type: 'video', completedAt: null });
 
@@ -212,17 +220,17 @@ test.describe('Seguimiento del avance por promoción y ficha del estudiante', ()
     await page.click('#tab-view-tracking');
     const row = page.locator('#progress-table tr[data-student-email="seguimiento_a@test.com"]');
     await expect(row).toBeVisible({ timeout: 15000 });
-    await expect(row.locator('[data-progress]')).toHaveText('10% · 3/30 pasos');
-    await expect(row.locator('[data-current-step]')).toContainText('Maestro del Haz');
+    await expect(row.locator('[data-progress]')).toHaveText('13% · 4/30 pasos');
+    await expect(row.locator('[data-current-step]')).toContainText('Geometría del Arco en C');
     await expect(row.locator('[data-step="m1_s1"]')).toHaveAttribute('data-tier', 'perfect');
     await expect(row.locator('[data-step="m1_s1"]')).toHaveText('10 ✓');
-    await expect(row.locator('[data-step="m1_s2"]')).toHaveText('5');
+    await expect(row.locator('[data-step="m1_s2"]')).toHaveText('5 ✓');
     await expect(row.locator('[data-step="m1_s3"]')).toHaveAttribute('data-tier', 'none');
 
     await page.click(`#link-student-detail-${a.id}`);
     await page.waitForURL(`**/admin/estudiantes/${a.id}`);
     await expect(page.locator('#detail-name')).toHaveText('Dra. Seguimiento A');
-    await expect(page.locator('#detail-summary-progress')).toContainText('10%');
+    await expect(page.locator('#detail-summary-progress')).toContainText('13%');
     await expect(page.locator('#detail-module-1 tr[data-step="m1_s1"]')).toContainText('Finalizado');
     await page.click('#btn-attempts-m1_s1');
     await expect(page.locator('#attempts-m1_s1 tbody tr')).toHaveCount(2);

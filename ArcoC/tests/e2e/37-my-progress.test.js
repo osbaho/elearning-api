@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { API, adminSession, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
-import { completeStep, playSimulatorPhase } from '../helpers/simulatorHelper.js';
+import { completeStep, playPracticePhase, playSimulatorPhase } from '../helpers/simulatorHelper.js';
 import { EXAM_QUESTION_COUNT, WILDCARD_COST } from '../../server/config/examRules.js';
 import { summarizePoints, wildcardCostOf } from '../../server/services/studentProgress.js';
 
@@ -16,13 +16,12 @@ async function studentApi(email, reset = {}) {
   return { ctx, id: studentId, progress: async () => (await ctx.get(`${API}/student/progress`)).json() };
 }
 
-/** m1_v1, una partida no aprobada y una perfecta en m1_s1 (finalizado) y m1_v2: 3/30 pasos y 10 puntos. */
+/** m1_v1; m1_s1 con su partida con puntos perfecta y una de práctica no aprobada; m1_v2: 3/30 pasos y 10 puntos. */
 async function studentWithPlays(email) {
   const s = await studentApi(email);
   await completeStep(s.ctx, 'm1_v1');
-  await playSimulatorPhase(s.ctx, 'm1_s1', FAILED);
   await playSimulatorPhase(s.ctx, 'm1_s1');
-  expect((await s.ctx.post(`${API}/progress/m1_s1`)).status()).toBe(200);
+  await playPracticePhase(s.ctx, 'm1_s1', FAILED);
   await completeStep(s.ctx, 'm1_v2');
   return s;
 }
@@ -66,11 +65,11 @@ test.describe('Mi progreso y preguntas frecuentes del estudiante', () => {
       expect(m1.completedSteps).toBe(3);
       expect(m1.steps.find((st) => st.stepId === 'm1_v1')).toMatchObject({ type: 'video', completedAt: expect.any(String) });
       expect(m1.steps.find((st) => st.stepId === 'm1_s1')).toMatchObject({
-        type: 'minigame', attempts: 2, bestTier: 'perfect', bestPercent: 100, points: 10, completedAt: expect.any(String), available: true,
+        type: 'minigame', attempts: 1, bestTier: 'perfect', bestPercent: 100, points: 10, completedAt: expect.any(String), available: true,
       });
       expect(before.modules).toHaveLength(5);
       expect(before.points).toMatchObject({ balance: 10, earned: 10, spent: 0, removed: 0, other: 0 });
-      expect(before.points.history.map((e) => [e.kind, e.points])).toEqual([['minigame', 10], ['minigame', 0]]);
+      expect(before.points.history.map((e) => [e.kind, e.points])).toEqual([['minigame', 10]]);
       expect(before.exam).toMatchObject({ questionCount: EXAM_QUESTION_COUNT, wildcardCost: WILDCARD_COST, passed: false, history: [] });
       expect(before.account).toMatchObject({ email: `progreso_a_${id}@test.com`, cohort: expect.any(String) });
       // Nada de lo que es solo del admin
@@ -130,7 +129,7 @@ test.describe('Mi progreso y preguntas frecuentes del estudiante', () => {
     const row = page.locator('#progress-modules tr[data-step="m1_s1"]');
     await expect(row).toContainText('Finalizado');
     await expect(row).toContainText('Perfecta');
-    await expect(page.locator('#progress-points tr[data-kind="minigame"]')).toHaveCount(2);
+    await expect(page.locator('#progress-points tr[data-kind="minigame"]')).toHaveCount(1);
     await expect(page.locator('#progress-exam-rules')).toContainText(`${EXAM_QUESTION_COUNT} preguntas`);
     await expect(page.locator('#progress-account')).toContainText(email);
 

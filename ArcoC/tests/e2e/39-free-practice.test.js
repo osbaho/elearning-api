@@ -86,7 +86,7 @@ test.describe('Práctica libre: seguir jugando un minijuego finalizado, sin punt
       route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: FAKE_UNITY_PAGE })
     );
     await page.goto('/course/practice/m1_s1');
-    await expect(page.locator('#practice-completed')).toContainText('Práctica Completada', { timeout: 15000 });
+    await expect(page.locator('#practice-completed')).toContainText('Fase jugada', { timeout: 15000 });
     await page.click('#btn-free-practice');
     await expect(page.locator('#practice-mode-note')).toBeVisible();
     await page.click('button:has-text("Comenzar práctica libre")');

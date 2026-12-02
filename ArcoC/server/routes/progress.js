@@ -96,17 +96,18 @@ router.post('/:moduleId', authenticateToken, requireOpenAccess, async (req, res)
       }
     }
 
-    // Todo minijuego exige al menos una partida terminada. Uno pendiente (sin escena en el build)
-    // no admite partidas en producción, así que ahí no se puede finalizar ni pasar de largo.
+    // Un minijuego se completa con su única partida con puntos, terminada o abandonada (la API ya lo
+    // marca al registrarla). Uno pendiente (sin escena en el build) no admite partidas en producción,
+    // así que ahí no se puede finalizar ni pasar de largo.
     if (isPracticeStep(moduleId)) {
       const played = await get(
-        `SELECT id FROM simulator_attempts WHERE student_id = ? AND step_id = ? AND status = 'completed' AND voided_at IS NULL
-           AND COALESCE(practice, 0) = 0 LIMIT 1`,
+        `SELECT id FROM simulator_attempts WHERE student_id = ? AND step_id = ? AND status IN ('completed', 'abandoned')
+           AND voided_at IS NULL AND COALESCE(practice, 0) = 0 LIMIT 1`,
         [studentId, moduleId]
       );
       if (!played) {
         return res.status(403).json({
-          error: 'Debes terminar al menos una partida en el simulador antes de finalizar este minijuego.'
+          error: 'Debes jugar la partida del simulador antes de finalizar este minijuego.'
         });
       }
     }

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import ReportProblemButton from './ReportProblemButton';
+import ModalDialog from './ModalDialog';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -18,6 +19,10 @@ import { useToast } from '../context/ToastContext';
  *   4. Esta página valida el mensaje y lo envía a POST /api/simulator/attempts/:id/result.
  *      La API decide los puntos y la página se los confirma a Unity
  *      ({ source: 'carm-host', v: 1, type: 'phase-ack' | 'phase-ack-error', … }).
+ *
+ * Una sola partida con puntos por fase: la primera. Al terminarla (o si queda sin terminar) el paso
+ * se completa solo y desde ahí se puede practicar sin límite, sin puntos. Antes de empezarla se
+ * avisa que cerrar o recargar la página la deja con 0 puntos.
  *
  * Props:
  *  - moduleId  {string}  clave del paso práctico, p. ej. 'm1_s1'
@@ -116,7 +121,9 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
   const [sessionAttempts, setSessionAttempts] = useState(0);
   const [sessionPoints, setSessionPoints] = useState(0);
   const [status, setStatus] = useState('Esperando...');
-  const [showConfirm, setShowConfirm] = useState(false);
+  // Aviso antes de la única partida con puntos; aviso de una partida que quedó sin terminar
+  const [showStartNotice, setShowStartNotice] = useState(false);
+  const [abandonNotice, setAbandonNotice] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   // Práctica libre (Fase 6): con el minijuego finalizado se sigue jugando, sin puntos
   const [practiceMode, setPracticeMode] = useState(false);
@@ -139,13 +146,19 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
   // "en desarrollo"; fuera de producción la API admite partidas simuladas (canSimulate).
   const hasSimulator = stepInfo?.available === true;
   const canSimulateInDev = IS_DEV && stepInfo?.canSimulate === true;
-  // Todo minijuego exige al menos una partida terminada para finalizarse
-  const canFinish = completedAttempts > 0;
   // Modo revisión del admin: juega cualquier minijuego; nada suma puntos ni avance
   const isPreview = user?.role === 'admin';
 
   const modKey = moduleId?.slice(0, 2) || 'm1';
   const guideData = MODULE_GUIDE_ASSETS[modKey];
+
+  const markStepCompleted = useCallback((scoredAttempt) => {
+    setStepInfo((prev) => (prev ? { ...prev, stepCompleted: true, scoredAttempt: scoredAttempt ?? prev.scoredAttempt } : prev));
+    setUser((prev) => (prev ? {
+      ...prev,
+      completedModules: Array.from(new Set([...(prev.completedModules || []), moduleId])),
+    } : prev));
+  }, [moduleId, setUser]);
 
   const api = useCallback(async (path, options = {}) => {
     const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${path}`, {
@@ -175,6 +188,17 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
           setCompletedAttempts(data.completedAttempts || 0);
           setPracticeAttempts(data.practiceAttempts || 0);
           setStepPoints(data.pointsEarned || 0);
+          // La partida con puntos quedó abierta: el estudiante recargó o volvió después de cerrar la
+          // pestaña. Esa partida ya no existe en el navegador: se cierra con 0 puntos.
+          if (data.scoredAttempt?.status === 'started' && !data.preview) {
+            api(`/simulator/attempts/${data.scoredAttempt.attemptId}/abandon`, { method: 'POST' })
+              .then(({ ok: closed }) => {
+                if (cancelled || !closed) return;
+                markStepCompleted({ ...data.scoredAttempt, status: 'abandoned', tier: 'failed', pointsAwarded: 0 });
+                setAbandonNotice(true);
+              })
+              .catch(() => {});
+          }
         } else {
           setStepInfo({ available: false, error: httpStatus === 404 ? null : data?.error || `Error ${httpStatus}` });
         }
@@ -188,7 +212,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
       .catch(() => { if (!cancelled) setBuildState('missing'); });
 
     return () => { cancelled = true; };
-  }, [moduleId, api]);
+  }, [moduleId, api, markStepCompleted]);
 
   const postToSimulator = useCallback((message) => {
     const frameWindow = iframeRef.current?.contentWindow;
@@ -211,6 +235,15 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         body: JSON.stringify({ stepId: moduleId, ...(practiceMode ? { practice: true } : {}) }),
       });
       if (!ok) {
+        // Esta fase ya se jugó su única vez (en otra pestaña, o quedó sin terminar)
+        if (data?.code === 'SCORED_ATTEMPT_USED' || data?.code === 'SCORED_ATTEMPT_ABANDONED') {
+          setAttemptState('idle');
+          setStatus('Fase ya jugada');
+          markStepCompleted(null);
+          if (data.code === 'SCORED_ATTEMPT_ABANDONED') setAbandonNotice(true);
+          addToast(data.error, 'info');
+          return null;
+        }
         setAttemptState('error');
         setStatus('No se pudo iniciar');
         addToast(data?.error || `No se pudo iniciar la partida (${httpStatus}).`, 'error');
@@ -229,7 +262,21 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
       addToast(`Error de red: ${err.message}`, 'error');
       return null;
     }
-  }, [api, moduleId, isCompleted, practiceMode, buildState, hasSimulator, addToast]);
+  }, [api, moduleId, isCompleted, practiceMode, buildState, hasSimulator, addToast, markStepCompleted]);
+
+  // La única partida con puntos se confirma antes: cerrar o recargar la página la deja con 0
+  const requestStart = () => {
+    if (!practiceMode && !isPreview && !isCompleted) {
+      setShowStartNotice(true);
+      return;
+    }
+    startAttempt();
+  };
+
+  const confirmStart = () => {
+    setShowStartNotice(false);
+    startAttempt();
+  };
 
   const submitResult = useCallback(async (current, result) => {
     if (submittedAttemptsRef.current.has(current.attemptId)) return;
@@ -258,6 +305,9 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         setSessionAttempts((n) => n + 1);
         setSessionPoints((n) => n + data.pointsAwarded);
       }
+      if (data.stepCompleted) {
+        markStepCompleted({ attemptId: current.attemptId, status: 'completed', tier: data.tier, pointsAwarded: data.pointsAwarded });
+      }
       setUser((prev) => ({ ...prev, reservePoints: data.reservePoints }));
       if (typeof data.stepPointsEarned === 'number') setStepPoints(data.stepPointsEarned);
       setStatus('Resultado registrado');
@@ -267,9 +317,6 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         : data.pointsAwarded > 0
         ? `${tier.title}: +${data.pointsAwarded} Puntos de Reserva ⚡`
         : `${tier.title}: sin Puntos de Reserva esta vez.`;
-      if (data.stepCapReached) {
-        toastText += ` Alcanzaste el máximo de ${data.stepPointsMax} puntos de este minijuego.`;
-      }
       addToast(toastText, data.pointsAwarded > 0 ? 'success' : 'info');
       postToSimulator({
         type: 'phase-ack',
@@ -284,7 +331,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
       setStatus('Error de red');
       addToast(`Error de red: ${err.message}`, 'error');
     }
-  }, [api, addToast, setUser, postToSimulator]);
+  }, [api, addToast, setUser, postToSimulator, markStepCompleted]);
 
   // Mensajes del simulador: solo de nuestro iframe, del mismo origen y del intento en curso
   useEffect(() => {
@@ -376,89 +423,15 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
     };
   }, [immersive]);
 
-  const requestFinish = () => {
-    if (isCompleted || !canFinish) return;
-    setShowConfirm(true);
-  };
-
-  const confirmFinish = async () => {
-    setShowConfirm(false);
-    setStatus('Finalizando...');
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/progress/${moduleId}`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-
-      if (res.ok) {
-        setStatus('Completado');
-        setUser(prev => ({
-          ...prev,
-          completedModules: Array.from(new Set([...(prev?.completedModules || []), moduleId]))
-        }));
-        addToast('¡Práctica finalizada con éxito!', 'success');
-      } else {
-        let message = `Error ${res.status}`;
-        try { message = (await res.json()).error || message; } catch { /* sin cuerpo JSON */ }
-        setStatus('Error al finalizar');
-        addToast(`No se pudo finalizar: ${message}`, 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      setStatus('Error de red');
-      addToast(`Error de red: ${err.message}`, 'error');
-    }
-  };
-
-  const showIframe = hasSimulator && (!isCompleted || practiceMode) && attempt && buildState === 'available';
+  // Recién terminada la partida con puntos, el simulador sigue a la vista con su pantalla final
+  const justPlayedScored = Boolean(attempt && stepInfo?.scoredAttempt?.attemptId === attempt.attemptId);
+  const showIframe = hasSimulator && (!isCompleted || practiceMode || justPlayedScored) && attempt && buildState === 'available';
+  const scored = stepInfo?.scoredAttempt;
+  const scoredTier = scored ? (TIER_INFO[scored.tier] || TIER_INFO.failed) : null;
   const busy = attemptState === 'starting' || attemptState === 'submitting';
   const tierInfo = lastResult ? (TIER_INFO[lastResult.tier] || TIER_INFO.failed) : null;
 
-  const renderStage = () => {
-    if (isCompleted && !practiceMode) {
-      const canPractice = hasSimulator && buildState !== 'missing';
-      return (
-        <div className="mt-24 p-20 bg-success-light border-cyan radius-lg" id="practice-completed">
-          <h3 className="text-cyan mb-8">✅ Práctica Completada</h3>
-          <p className="text-sm">Ya has finalizado esta práctica y tus puntos han sido registrados. ¡Buen trabajo!</p>
-          {canPractice && (
-            <>
-              <p className="text-sm text-secondary">
-                Puedes seguir practicando cuando quieras: las partidas de práctica libre no suman Puntos de Reserva.
-                {practiceAttempts > 0 ? ` Llevas ${practiceAttempts}.` : ''}
-              </p>
-              <button className="btn btn-secondary mt-8" id="btn-free-practice" onClick={() => setPracticeMode(true)}>
-                🔁 Practicar sin puntos
-              </button>
-            </>
-          )}
-        </div>
-      );
-    }
-    if (stepInfo === null) {
-      return (
-        <div className="simulator-placeholder">
-          <div className="sim-icon">⏳</div>
-          <div className="sim-placeholder-title">Cargando práctica...</div>
-        </div>
-      );
-    }
-    if (!hasSimulator) {
-      return (
-        <div className="simulator-placeholder">
-          <div className="sim-icon">🦾</div>
-          <div className="sim-placeholder-title">Práctica en desarrollo</div>
-          <div className="sim-placeholder-text">
-            El minijuego de este paso todavía no está disponible en el simulador. Podrás continuar el
-            curso cuando se publique.
-            {stepInfo.error ? ` (${stepInfo.error})` : ''}
-            {canSimulateInDev ? ' En desarrollo puedes registrar partidas simuladas con los botones de abajo.' : ''}
-          </div>
-        </div>
-      );
-    }
-    if (showIframe) {
-      return (
+  const renderFrame = () => (
         <div
           ref={frameWrapperRef}
           className={`simulator-frame-wrapper${immersive ? ' simulator-immersive' : ''}`}
@@ -492,21 +465,90 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
             </div>
           )}
         </div>
+  );
+
+  // El marco del simulador va siempre en la misma posición: si cambiara de lugar en el árbol, React
+  // lo montaría de nuevo y Unity perdería la pantalla final de la partida recién terminada.
+  const renderStage = () => (
+    <>
+      {showIframe && renderFrame()}
+      {renderStageBody()}
+    </>
+  );
+
+  const renderStageBody = () => {
+    if (isCompleted && !practiceMode) {
+      const canPractice = hasSimulator && buildState !== 'missing';
+      return (
+        <>
+          <div className="mt-24 p-20 bg-success-light border-cyan radius-lg" id="practice-completed">
+            <h3 className="text-cyan mb-8">✅ Fase jugada</h3>
+            {abandonNotice || scored?.status === 'abandoned' ? (
+              <p className="text-sm" id="scored-attempt-abandoned">
+                Tu partida con puntos quedó sin terminar (se cerró o recargó la página) y se registró con 0 puntos.
+                Si fue una falla técnica, usa «Reportar un problema»: el administrador puede revisarla.
+              </p>
+            ) : scored && scoredTier ? (
+              <p className="text-sm" id="scored-attempt-summary">
+                {scoredTier.title}: {scored.pointsAwarded > 0 ? `+${scored.pointsAwarded} Puntos de Reserva ⚡` : 'sin Puntos de Reserva'}.
+                Esta fase ya se jugó su única vez con puntos.
+              </p>
+            ) : (
+              <p className="text-sm">Ya jugaste esta fase y tu resultado quedó registrado.</p>
+            )}
+            {canPractice && (
+              <>
+                <p className="text-sm text-secondary">
+                  Puedes seguir practicando cuando quieras: las partidas de práctica libre no suman Puntos de Reserva.
+                  {practiceAttempts > 0 ? ` Llevas ${practiceAttempts}.` : ''}
+                </p>
+                <button className="btn btn-secondary mt-8" id="btn-free-practice" onClick={() => setPracticeMode(true)}>
+                  🔁 Practicar sin puntos
+                </button>
+              </>
+            )}
+          </div>
+        </>
       );
     }
+    if (stepInfo === null) {
+      return (
+        <div className="simulator-placeholder">
+          <div className="sim-icon">⏳</div>
+          <div className="sim-placeholder-title">Cargando práctica...</div>
+        </div>
+      );
+    }
+    if (!hasSimulator) {
+      return (
+        <div className="simulator-placeholder">
+          <div className="sim-icon">🦾</div>
+          <div className="sim-placeholder-title">Práctica en desarrollo</div>
+          <div className="sim-placeholder-text">
+            El minijuego de este paso todavía no está disponible en el simulador. Podrás continuar el
+            curso cuando se publique.
+            {stepInfo.error ? ` (${stepInfo.error})` : ''}
+            {canSimulateInDev ? ' En desarrollo puedes registrar partidas simuladas con los botones de abajo.' : ''}
+          </div>
+        </div>
+      );
+    }
+    if (showIframe) return null;
     return (
       <div className="simulator-placeholder">
         <div className="sim-icon">🎮</div>
         <div className="sim-placeholder-title">{stepInfo.title}</div>
         <div className="sim-placeholder-text">
           {buildState !== 'missing'
-            ? 'Cada partida es una fase del simulador. Al terminarla, la plataforma registra tu resultado y tus Puntos de Reserva.'
+            ? practiceMode
+              ? 'Práctica libre: juega la fase las veces que quieras. No suma Puntos de Reserva.'
+              : 'Esta fase se juega una sola vez con puntos. Al terminarla, la plataforma registra tu resultado, tus Puntos de Reserva y desbloquea el paso siguiente.'
             : IS_DEV
               ? 'El build WebGL del simulador no está publicado en /webgl. Genéralo desde Unity (menú CArm → Build WebGL para ArcoC) o usa los botones de simulación.'
               : 'El simulador no está disponible en este momento. Inténtalo más tarde.'}
         </div>
         {buildState !== 'missing' && (
-          <button className="btn btn-primary mt-16" onClick={startAttempt} disabled={busy || buildState === 'checking'}>
+          <button className="btn btn-primary mt-16" id="btn-start-minigame" onClick={requestStart} disabled={busy || buildState === 'checking'}>
             {practiceMode ? '🔁 Comenzar práctica libre' : '▶ Comenzar minijuego'}
           </button>
         )}
@@ -525,7 +567,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         {subtitle && <p className="hero-subtitle">{subtitle}</p>}
         {!subtitle && (
           <p className="hero-subtitle">
-            Completa sesiones de práctica para ganar
+            La primera partida de cada fase suma
             <strong className="text-amber"> Puntos de Reserva ⚡</strong>.
             Estos puntos te permiten usar el comodín <strong>50/50</strong> en el examen final.
           </p>
@@ -544,7 +586,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         <div>
           {renderStage()}
 
-          {!isCompleted && (hasSimulator || canSimulateInDev) && (
+          {(hasSimulator || canSimulateInDev) && (!isCompleted || practiceMode || Boolean(lastResult)) && (
             <>
               {lastResult && tierInfo && (
                 <div className="card mt-16 p-20 border-cyan radius-lg" role="status" aria-live="polite">
@@ -555,18 +597,15 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                       ? <>Ganaste <strong className="text-amber">+{lastResult.pointsAwarded} Puntos de Reserva ⚡</strong>.</>
                       : 'Esta partida no sumó Puntos de Reserva.'}
                     {lastResult.preview && ' En modo revisión las partidas del administrador no suman puntos ni avance.'}
-                    {lastResult.stepCapReached && (
-                      <> Ya alcanzaste el máximo de {lastResult.stepPointsMax} puntos de este minijuego: puedes seguir practicando, pero las partidas ya no suman.</>
-                    )}
                   </p>
                 </div>
               )}
 
               <div className="sim-controls mt-16">
-                {showIframe && (attemptState === 'finished' || attemptState === 'error') && (
+                {practiceMode && showIframe && (attemptState === 'finished' || attemptState === 'error') && (
                   <button className="btn btn-secondary" onClick={startAttempt} disabled={busy}>🔁 Jugar de nuevo</button>
                 )}
-                {hasSimulator && !showIframe && lastResult && buildState === 'available' && (
+                {practiceMode && hasSimulator && !showIframe && lastResult && buildState === 'available' && (
                   <button className="btn btn-secondary" onClick={startAttempt} disabled={busy}>🔁 Jugar de nuevo</button>
                 )}
                 {showIframe && (
@@ -579,7 +618,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                 </p>
               )}
 
-              {IS_DEV && (
+              {IS_DEV && (!isCompleted || practiceMode) && (
                 <>
                   <div className="sim-controls mt-16">
                     {SIMULATED_RESULTS.map((preset) => (
@@ -594,21 +633,6 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                 </>
               )}
             </>
-          )}
-
-          {!isCompleted && !isPreview && stepInfo !== null && (
-            <div className="mt-24 text-center">
-              <button className="btn btn-danger" onClick={requestFinish} disabled={!canFinish}>
-                🏁 Finalizar Práctica
-              </button>
-              <p className="text-muted mt-8 text-xs">
-                {canFinish
-                  ? 'Al finalizar no podrás sumar más puntos.'
-                  : hasSimulator || canSimulateInDev
-                    ? 'Termina al menos una partida en el simulador para poder finalizar.'
-                    : 'Podrás finalizar esta práctica cuando su minijuego esté disponible.'}
-              </p>
-            </div>
           )}
 
           {!isPreview && (
@@ -707,8 +731,8 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                   <strong>{completedAttempts}</strong>
                 </div>
                 <div className="flex-between mt-8">
-                  <span>Puntos en este minijuego:</span>
-                  <strong id="step-points">{stepPoints} / {stepInfo?.maxPoints ?? 50}</strong>
+                  <span>Puntos en esta fase:</span>
+                  <strong id="step-points">{stepPoints} ⚡</strong>
                 </div>
               </>
             )}
@@ -721,11 +745,12 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
           <div className="widget mb-24">
             <div className="widget-title">📋 Cómo funciona</div>
             <ul className="instructions-list">
-              <li>Cada partida es una fase del simulador</li>
+              <li>Cada fase se juega <strong>una sola vez</strong> con puntos, después de su video</li>
               <li>Perfecta (≥70 % y sin errores): <strong className="text-amber">+10 ⚡</strong></li>
               <li>Aprobada con errores (≥70 %): <strong className="text-amber">+5 ⚡</strong></li>
               <li>No aprobada: 0 puntos</li>
-              <li>Máximo <strong className="text-amber">50 ⚡</strong> por minijuego</li>
+              <li>Si cierras o recargas la página durante esa partida, cuenta con 0 puntos</li>
+              <li>Después puedes practicar sin límite, sin puntos</li>
               <li>Úsalos en el examen para <strong className="text-amber">50/50</strong>; no suman a tu nota final</li>
             </ul>
           </div>
@@ -736,16 +761,25 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
         </aside>
       </div>
 
-      {showConfirm && (
-        <div style={{position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999}}>
-          <div className="card p-24" style={{maxWidth: '400px', width: '100%'}}>
-            <h3 className="mb-16">¿Finalizar Práctica?</h3>
-            <p className="mb-24 text-muted">¿Estás seguro de finalizar? No podrás sumar más puntos en este minijuego.</p>
-            <div className="flex gap-8 justify-end">
-              <button className="btn btn-secondary" onClick={() => setShowConfirm(false)}>Cancelar</button>
-              <button className="btn btn-primary" onClick={confirmFinish}>Finalizar</button>
+      {showStartNotice && (
+        <div className="modal-backdrop" onClick={() => setShowStartNotice(false)}>
+          <ModalDialog className="modal-dialog" onClose={() => setShowStartNotice(false)} id="start-notice-dialog">
+            <div className="modal-header">
+              <h3 className="title-sm m-0 text-cyan">Antes de empezar</h3>
             </div>
-          </div>
+            <div className="modal-body">
+              <p className="mb-8">Esta fase se juega <strong>una sola vez</strong> con Puntos de Reserva.</p>
+              <ul className="instructions-list mb-16">
+                <li>Si cierras la pestaña, recargas la página o se corta la conexión, la partida cuenta como jugada con <strong>0 puntos</strong>.</li>
+                <li>Hazla con tiempo libre (unos 10 minutos), buena conexión y el equipo cargado.</li>
+                <li>Al terminar podrás repetirla en práctica libre, sin puntos.</li>
+              </ul>
+              <div className="flex gap-8 justify-end">
+                <button className="btn btn-secondary" onClick={() => setShowStartNotice(false)}>Ahora no</button>
+                <button className="btn btn-primary" id="btn-confirm-start" onClick={confirmStart}>Empezar la partida</button>
+              </div>
+            </div>
+          </ModalDialog>
         </div>
       )}
 

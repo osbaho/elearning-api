@@ -75,26 +75,23 @@ test.describe('Ataque: saltarse las reglas por la API', () => {
         ['fase de otro paso', { ...PERFECT_RESULT, phase: attempt.phase + 1 }],
         ['puntaje mayor al máximo', { ...PERFECT_RESULT, phase: attempt.phase, score: 101, maxScore: 100 }],
         ['puntaje negativo', { ...PERFECT_RESULT, phase: attempt.phase, score: -5 }],
-        ['aprobado con 0', { ...PERFECT_RESULT, phase: attempt.phase, score: 0, passed: true }],
         ['tiempo negativo', { ...PERFECT_RESULT, phase: attempt.phase, timeSeconds: -10 }],
         ['errores negativos', { ...PERFECT_RESULT, phase: attempt.phase, errorCount: -3 }],
       ];
       for (const [label, data] of bad) {
         const res = await ctx.post(url, { data });
-        // «aprobado con 0» es contradictorio: aceptarlo como aprobado sería un hallazgo
-        if (label === 'aprobado con 0' && res.ok()) {
-          const body = await res.json();
-          expect(body.pointsAwarded ?? 0, 'un 0/100 no debe sumar puntos aunque diga passed').toBe(0);
-          continue;
-        }
         expect([400, 422], `${label} → ${res.status()}`).toContain(res.status());
       }
       expect(await snapshot(ctx)).toBe(before);
 
-      // Resultado válido y luego el mismo intento con un puntaje distinto: no se reescribe
-      const ok = await ctx.post(url, { data: { ...PERFECT_RESULT, phase: attempt.phase, score: 40, passed: false } });
-      expect(ok.status(), 'el resultado legítimo de 40/100 se acepta').toBe(200);
+      // «Aprobado» con 0/100 es contradictorio: el servidor clasifica por el puntaje (no aprobada, 0
+      // puntos). Se acepta para no quitarle al estudiante su única partida por un dato de un build con fallas.
+      const ok = await ctx.post(url, { data: { ...PERFECT_RESULT, phase: attempt.phase, score: 0, passed: true } });
+      expect(ok.status()).toBe(200);
+      expect(await ok.json()).toMatchObject({ tier: 'failed', pointsAwarded: 0 });
       const afterFirst = await snapshot(ctx);
+      // Esa era la única partida con puntos: no hay otra
+      expect((await ctx.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).status()).toBe(409);
       const rewrite = await ctx.post(url, { data: { ...PERFECT_RESULT, phase: attempt.phase } });
       expect(rewrite.status()).toBeLessThan(500);
       expect(await snapshot(ctx), 'reenviar el intento con 100 no debe cambiar el saldo ni el avance').toBe(afterFirst);

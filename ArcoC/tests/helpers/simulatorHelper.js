@@ -12,8 +12,8 @@ export const PERFECT_RESULT = { score: 100, maxScore: 100, passed: true, errorCo
  * Unity reporta una fase: crea el intento y envía su resultado.
  * `request` debe estar autenticado (p. ej. page.request después de iniciar sesión).
  */
-export async function playSimulatorPhase(request, stepId, result = {}) {
-  const startRes = await request.post(`${API}/simulator/attempts`, { data: { stepId } });
+export async function playSimulatorPhase(request, stepId, result = {}, { practice = false } = {}) {
+  const startRes = await request.post(`${API}/simulator/attempts`, { data: { stepId, ...(practice ? { practice: true } : {}) } });
   if (!startRes.ok()) {
     throw new Error(`No se pudo crear el intento para ${stepId}: ${startRes.status()} ${await startRes.text()}`);
   }
@@ -28,8 +28,25 @@ export async function playSimulatorPhase(request, stepId, result = {}) {
 }
 
 /**
- * Marca un paso como completado. Si es un minijuego, primero juega una partida
- * (la API exige al menos una partida terminada para finalizarlo).
+ * Partida de práctica libre (con la fase ya jugada): se registra con su nivel y no suma puntos.
+ * Desde 2026-12-02 cada fase tiene una sola partida con puntos; las demás son práctica.
+ */
+export function playPracticePhase(request, stepId, result = {}) {
+  return playSimulatorPhase(request, stepId, result, { practice: true });
+}
+
+/**
+ * En la página de práctica: «Comenzar minijuego» abre el aviso de la partida única
+ * (cerrar o recargar la deja con 0 puntos) y «Empezar la partida» la crea.
+ */
+export async function startScoredGameFromPage(page) {
+  await page.click('#btn-start-minigame');
+  await page.click('#btn-confirm-start');
+}
+
+/**
+ * Marca un paso como completado. Si es un minijuego, juega su única partida con puntos (que ya
+ * completa el paso; el POST de progreso responde alreadyCompleted).
  */
 export async function completeStep(request, stepId) {
   if (PRACTICE_STEP_PATTERN.test(stepId)) {

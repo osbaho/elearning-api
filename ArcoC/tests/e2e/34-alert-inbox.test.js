@@ -24,7 +24,7 @@ async function freshStudent(email, reset = {}) {
   return { ctx, id: studentId };
 }
 
-/** Con tres partidas no aprobadas en m1_s1: alerta «minijuego difícil». */
+/** Con su partida con puntos de m1_s1 no aprobada: alerta «minijuego no aprobado». */
 async function strugglingStudent(email) {
   const s = await freshStudent(email);
   await completeStep(s.ctx, 'm1_v1');
@@ -117,7 +117,8 @@ test.describe('Bandeja de alertas del admin', () => {
         status: 'pending', code: 'minigame_struggling',
         student: { email: `bandeja_a_${id}@test.com`, cohort: COHORT },
         alert: { stepId: 'm1_s1', attempts: ALERT_RULES.STRUGGLING_ATTEMPTS },
-        progress: { percent: 3, currentStep: 'm1_s1' },
+        // La partida con puntos no aprobada completa la fase igual: 2/30 pasos
+        progress: { percent: 7, currentStep: 'm1_v2' },
         decidedBy: null,
       });
       expect(pending.summary.pending).toBeGreaterThanOrEqual(2);
@@ -149,8 +150,10 @@ test.describe('Bandeja de alertas del admin', () => {
       // B sigue sin intentos, pero la alerta descartada no vuelve durante el período de espera
       expect((await inbox(admin, { search: id })).entries).toEqual([]);
 
-      // A aprueba el minijuego: su alerta pospuesta deja de cumplirse y se cierra sola
-      await playSimulatorPhase(a.ctx, 'm1_s1');
+      // El admin reabre la fase de A (falla técnica): la partida no aprobada queda anulada, la alerta
+      // pospuesta deja de cumplirse y se cierra sola. Cada fase tiene una sola partida con puntos, así
+      // que no hay otro camino para que el estudiante «la apruebe después».
+      expect((await admin.post(`/admin/students/${a.id}/reopen`, { stepId: 'm1_s1', reason: 'Se cortó la luz durante la partida' })).status()).toBe(200);
       const history = await inbox(admin, { view: 'history', search: id });
       expect(history.entries.map((e) => `${e.studentId}|${e.status}`).sort()).toEqual([`${a.id}|resolved`, `${b.id}|dismissed`].sort());
       expect(history.entries.find((e) => e.studentId === b.id)).toMatchObject({

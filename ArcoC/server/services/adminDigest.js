@@ -210,7 +210,7 @@ export const ALERT_NAMES = Object.freeze({
   inactive: 'Inactivo',
   behind_schedule: 'Atrasado',
   cohort_closing: 'Cierre cercano',
-  minigame_struggling: 'Minijuego difícil',
+  minigame_struggling: 'Minijuego no aprobado',
   exam_exhausted: 'Sin intentos de examen',
   video_call_pending: 'Videollamada por programar',
 });
