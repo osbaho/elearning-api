@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace CArmSimulator.UI
 {
@@ -57,12 +58,12 @@ namespace CArmSimulator.UI
         /// </summary>
         private void FitTextsToBoxes()
         {
-            foreach (var t in GetComponentsInChildren<Text>(true))
+            foreach (var t in GetComponentsInChildren<TMP_Text>(true))
             {
-                if (t.resizeTextForBestFit) continue;
-                t.resizeTextForBestFit = true;
-                t.resizeTextMaxSize = t.fontSize;
-                t.resizeTextMinSize = Mathf.Min(t.fontSize, 11);
+                if (t.enableAutoSizing) continue;
+                t.enableAutoSizing = true;
+                t.fontSizeMax = t.fontSize;
+                t.fontSizeMin = Mathf.Min(t.fontSize, 11);
             }
         }
 
@@ -218,9 +219,13 @@ namespace CArmSimulator.UI
 
                     if (monitorFluoroscopia != null && cardDraNova != null)
                     {
-                        monitorFluoroscopia.anchorMin = new Vector2(0.5f, 0.68f);
-                        monitorFluoroscopia.anchorMax = new Vector2(0.5f, 0.68f);
-                        monitorFluoroscopia.sizeDelta = new Vector2(340f, 340f);
+                        // El monitor es cuadrado y ocupa la franja entre la tarjeta de la Dra. Nova (hasta 0,44)
+                        // y el título (desde 0,93). Con 340 fijos, en pantallas bajas (referencia menor que
+                        // 1080) invadía las dos: tapaba el título y su telemetría quedaba bajo la tarjeta
+                        float side = MonitorSide(0.26f, 0.88f);
+                        monitorFluoroscopia.anchorMin = new Vector2(0.5f, 0.69f);
+                        monitorFluoroscopia.anchorMax = new Vector2(0.5f, 0.69f);
+                        monitorFluoroscopia.sizeDelta = new Vector2(side, side);
 
                         cardDraNova.anchorMin = new Vector2(0.04f, 0.03f);
                         cardDraNova.anchorMax = new Vector2(0.96f, 0.44f);
@@ -244,6 +249,31 @@ namespace CArmSimulator.UI
         /// <summary>
         /// Enforces minimum touch target dimensions across all interactive console buttons.
         /// </summary>
+        /// <summary>
+        /// Lado del monitor en unidades del lienzo: el mayor cuadrado que cabe en el 92 % del ancho del panel
+        /// izquierdo y en el 44 % de su alto, sin pasar de 340 (su tamaño en 1920×1080).
+        /// </summary>
+        private float MonitorSide(float panelWidthFraction, float panelHeightFraction)
+        {
+            Vector2 canvasSize = CanvasSizeInReferenceUnits();
+            return Mathf.Min(340f, canvasSize.x * panelWidthFraction * 0.92f, canvasSize.y * panelHeightFraction * 0.44f);
+        }
+
+        /// <summary>
+        /// Tamaño del lienzo en unidades de referencia, calculado como lo hace CanvasScaler (Scale With Screen
+        /// Size): el rect del lienzo todavía no refleja la referencia que se acaba de fijar en este cuadro.
+        /// </summary>
+        private Vector2 CanvasSizeInReferenceUnits()
+        {
+            float w = Mathf.Max(1, Screen.width), h = Mathf.Max(1, Screen.height);
+            if (canvasScaler == null) return new Vector2(w, h);
+            Vector2 reference = canvasScaler.referenceResolution;
+            float logW = Mathf.Log(w / reference.x, 2f);
+            float logH = Mathf.Log(h / reference.y, 2f);
+            float scale = Mathf.Pow(2f, Mathf.Lerp(logW, logH, canvasScaler.matchWidthOrHeight));
+            return new Vector2(w / scale, h / scale);
+        }
+
         public void EnforceTouchTargetMinimums()
         {
             var buttons = GetComponentsInChildren<Button>(true);
@@ -263,12 +293,17 @@ namespace CArmSimulator.UI
                 le.minWidth = Mathf.Max(le.minWidth, 64f);
 
                 // Ensure Text inside doesn't clip on small screens while respecting high-contrast scaling
-                var txt = btn.GetComponentInChildren<Text>();
+                var txt = btn.GetComponentInChildren<TMP_Text>();
                 if (txt != null)
                 {
-                    txt.resizeTextForBestFit = true;
-                    if (txt.resizeTextMinSize < 13) txt.resizeTextMinSize = 13;
-                    txt.resizeTextMaxSize = Mathf.Max(txt.resizeTextMaxSize, txt.fontSize);
+                    // TMP ajusta entre fontSizeMin y fontSizeMax (por defecto 18 y 72); si el texto no se
+                    // ajustaba, el tope es su tamaño actual, como hacía Best Fit
+                    if (!txt.enableAutoSizing)
+                    {
+                        txt.fontSizeMax = txt.fontSize;
+                        txt.enableAutoSizing = true;
+                    }
+                    txt.fontSizeMin = Mathf.Min(Mathf.Max(txt.fontSizeMin, 13f), txt.fontSizeMax);
                 }
             }
 
@@ -276,10 +311,15 @@ namespace CArmSimulator.UI
             var sliders = GetComponentsInChildren<Slider>(true);
             foreach (var s in sliders)
             {
+                // Los deslizadores van con anclas estiradas: sizeDelta.y es lo que se SUMA a la altura de las
+                // anclas, no la altura. Fijarlo en 38 los agrandaba 38 unidades y tapaban sus etiquetas; solo
+                // se agrega lo que falta para llegar a 36 de alto real
                 var rt = s.GetComponent<RectTransform>();
-                if (rt != null && rt.sizeDelta.y < 36f)
+                if (rt == null) continue;
+                float height = rt.rect.height;
+                if (height > 0f && height < 36f)
                 {
-                    rt.sizeDelta = new Vector2(rt.sizeDelta.x, 38f);
+                    rt.sizeDelta = new Vector2(rt.sizeDelta.x, rt.sizeDelta.y + (36f - height));
                 }
             }
         }

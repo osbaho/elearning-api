@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using UnityEngine.EventSystems;
 using CArmSimulator.Core;
 using CArmSimulator.Domain;
@@ -62,8 +63,8 @@ namespace CArmSimulator.UI.Binders
         }
 
         // ── MG1: HardwareOptics ─────────────────────────────────────────────
-        private Text heightLbl;
-        private Text lihStatusLbl;
+        private TMP_Text heightLbl;
+        private TMP_Text lihStatusLbl;
 
         private void BindMG1()
         {
@@ -213,7 +214,7 @@ namespace CArmSimulator.UI.Binders
         }
 
         // ── MG3: KinematicsNavigator ────────────────────────────────────────
-        private Text shotsLbl;
+        private TMP_Text shotsLbl;
 
         private void BindMG3()
         {

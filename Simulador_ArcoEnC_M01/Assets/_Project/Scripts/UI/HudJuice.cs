@@ -2,6 +2,7 @@ using System.Collections;
 using CArmSimulator.Audio;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace CArmSimulator.UI
 {
@@ -38,15 +39,15 @@ namespace CArmSimulator.UI
         private const int FloatTextPoolSize = 4;
 
         private RectTransform root;
-        private Text scoreText;
+        private TMP_Text scoreText;
         private RectTransform shakeTarget;
         private RectTransform fluoroMonitor;
 
         private Image edgeFlash;
         private Image fullFlash;
         private RectTransform banner;
-        private Text bannerTitle;
-        private Text bannerSub;
+        private TMP_Text bannerTitle;
+        private TMP_Text bannerSub;
 
         private struct Particle
         {
@@ -62,7 +63,7 @@ namespace CArmSimulator.UI
 
         private readonly Particle[] particles = new Particle[ParticlePoolSize];
         private int nextParticle;
-        private readonly Text[] floatTexts = new Text[FloatTextPoolSize];
+        private readonly TMP_Text[] floatTexts = new TMP_Text[FloatTextPoolSize];
         private int nextFloatText;
 
         private int displayedScore;
@@ -70,7 +71,7 @@ namespace CArmSimulator.UI
         private Coroutine countRoutine, popRoutine, shakeRoutine, edgeRoutine, bannerRoutine, fullFlashRoutine;
         private Vector2 shakeBase;
 
-        public void Setup(RectTransform canvasRoot, Text score, RectTransform workspacePanel, RectTransform monitor)
+        public void Setup(RectTransform canvasRoot, TMP_Text score, RectTransform workspacePanel, RectTransform monitor)
         {
             root = canvasRoot;
             scoreText = score;
@@ -341,7 +342,7 @@ namespace CArmSimulator.UI
 
         private void FloatText(string text, Color color, Vector2 at)
         {
-            Text t = floatTexts[nextFloatText];
+            TMP_Text t = floatTexts[nextFloatText];
             nextFloatText = (nextFloatText + 1) % FloatTextPoolSize;
             if (t == null) return;
             t.text = text;
@@ -351,7 +352,7 @@ namespace CArmSimulator.UI
             StartCoroutine(FloatTextRoutine(t, at));
         }
 
-        private IEnumerator FloatTextRoutine(Text t, Vector2 at)
+        private IEnumerator FloatTextRoutine(TMP_Text t, Vector2 at)
         {
             Color c = t.color;
             for (float k = 0f; k < 1f; k += Time.unscaledDeltaTime / floatTextDuration)
@@ -429,8 +430,11 @@ namespace CArmSimulator.UI
                     TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                 t.rectTransform.sizeDelta = new Vector2(200f, 50f);
                 t.raycastTarget = false;
-                t.resizeTextForBestFit = false;
-                t.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.8f);
+                t.enableAutoSizing = false;
+                if (CyanNeonUiFactory.OutlineMaterial != null)
+                {
+                    t.fontSharedMaterial = CyanNeonUiFactory.OutlineMaterial;
+                }
                 t.gameObject.SetActive(false);
                 floatTexts[i] = t;
             }

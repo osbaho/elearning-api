@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using CArmSimulator.Core;
 using CArmSimulator.Minigames.Module04;
 
@@ -122,7 +123,7 @@ namespace CArmSimulator.UI.Binders
         }
 
         // ── MG2: KneeLaserAlignment ─────────────────────────────────────────
-        private Text kneeShotsLbl;
+        private TMP_Text kneeShotsLbl;
 
         private void BindMG2()
         {

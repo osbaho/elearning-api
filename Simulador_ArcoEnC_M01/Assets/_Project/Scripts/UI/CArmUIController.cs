@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using CArmSimulator.Core;
 using CArmSimulator.Data;
 using CArmSimulator.Minigames;
@@ -34,11 +35,11 @@ namespace CArmSimulator.UI
         [SerializeField] private IsocenterCommandController isocenterController;
 
         [Header("Global Top Bar Indicators")]
-        [SerializeField] private Text doseText;
-        [SerializeField] private Text qualityText;
-        [SerializeField] private Text timerText;
+        [SerializeField] private TMP_Text doseText;
+        [SerializeField] private TMP_Text qualityText;
+        [SerializeField] private TMP_Text timerText;
         [SerializeField] private Image anodeFillImage;
-        [SerializeField] private Text anodeText;
+        [SerializeField] private TMP_Text anodeText;
 
         [Header("Left Panel - Fluoroscopy & Dra. Nova Card")]
         [SerializeField] private RawImage fluoroscopeDisplay;
@@ -48,14 +49,14 @@ namespace CArmSimulator.UI
         [SerializeField] private RectTransform shutterLeft;
         [SerializeField] private RectTransform shutterRight;
         [SerializeField] private GameObject draNovaCard;
-        [SerializeField] private Text draNovaTitleText;
-        [SerializeField] private Text draNovaBodyText;
+        [SerializeField] private TMP_Text draNovaTitleText;
+        [SerializeField] private TMP_Text draNovaBodyText;
         [SerializeField] private Button draNovaContinueButton;
 
         [Header("Fluoroscopy HUD Clinical Overlay")]
         [SerializeField] private Image reticleCrosshair;
-        [SerializeField] private Text txtMonitorTelemetry;
-        [SerializeField] private Text txtAttemptsBadge;
+        [SerializeField] private TMP_Text txtMonitorTelemetry;
+        [SerializeField] private TMP_Text txtAttemptsBadge;
 
         [Header("Minigame Subpanels & Navigation Tabs")]
         [SerializeField] private GameObject panelMG1;
@@ -75,13 +76,13 @@ namespace CArmSimulator.UI
         [SerializeField] private Button btnPpeGlasses;
 
         [Header("MG2: Beam Master Controls")]
-        [SerializeField] private Text textMG2CaseHeader;
+        [SerializeField] private TMP_Text textMG2CaseHeader;
         [SerializeField] private Slider sliderKvp;
-        [SerializeField] private Text textKvpValue;
+        [SerializeField] private TMP_Text textKvpValue;
         [SerializeField] private Slider sliderMA;
-        [SerializeField] private Text textMAValue;
+        [SerializeField] private TMP_Text textMAValue;
         [SerializeField] private Slider sliderCollimation;
-        [SerializeField] private Text textCollimationValue;
+        [SerializeField] private TMP_Text textCollimationValue;
         [SerializeField] private Toggle toggleStepBack;
         [SerializeField] private Button btnExposurePedal;
 
@@ -90,8 +91,8 @@ namespace CArmSimulator.UI
         [SerializeField] private Button[] col2Buttons = new Button[6];
         [SerializeField] private Button[] col3Buttons = new Button[6];
 
-        [SerializeField] private Text textMG3CaseHeader;
-        [SerializeField] private Text textBuiltOrder;
+        [SerializeField] private TMP_Text textMG3CaseHeader;
+        [SerializeField] private TMP_Text textBuiltOrder;
         [SerializeField] private Button btnSubmitOrder;
         [SerializeField] private Button btnRotate90;
 
@@ -117,9 +118,9 @@ namespace CArmSimulator.UI
         private readonly Color colorOrangeWarn = new Color(255f / 255f, 159f / 255f, 10f / 255f, 1f); // #FF9F0A
 
         // Movement / Direction / Magnitude labels for live order assembly
-        private string currentMov = "[Movimiento]";
-        private string currentDir = "[Dirección]";
-        private string currentMag = "[Magnitud]";
+        private string currentMov = "Movimiento";
+        private string currentDir = "Dirección";
+        private string currentMag = "Magnitud";
         private int currentActiveTab = 1;
         private bool isPhase3Completed = false;
         private bool isTutorCountdownActive = false;
@@ -157,7 +158,7 @@ namespace CArmSimulator.UI
 
         // UI component & zero-GC state caches
         private Outline draNovaOutline;
-        private Text draNovaContinueButtonText;
+        private TMP_Text draNovaContinueButtonText;
         // Clave entera de lo que muestra el monitor: el texto solo se arma cuando cambia (antes, 1–2 strings por cuadro)
         private int lastMonitorTelemetryKey = int.MinValue;
         private int lastReticleAligned = -1;
@@ -201,15 +202,15 @@ namespace CArmSimulator.UI
             }
             if (draNovaContinueButton != null)
             {
-                draNovaContinueButtonText = draNovaContinueButton.GetComponentInChildren<Text>();
+                draNovaContinueButtonText = draNovaContinueButton.GetComponentInChildren<TMP_Text>();
             }
         }
 
-        private Text GetDraNovaButtonText()
+        private TMP_Text GetDraNovaButtonText()
         {
             if (draNovaContinueButtonText == null && draNovaContinueButton != null)
             {
-                draNovaContinueButtonText = draNovaContinueButton.GetComponentInChildren<Text>();
+                draNovaContinueButtonText = draNovaContinueButton.GetComponentInChildren<TMP_Text>();
             }
             return draNovaContinueButtonText;
         }
@@ -568,13 +569,13 @@ namespace CArmSimulator.UI
         private void ApplyTypographyScaling()
         {
             // Top Bar Global
-            if (doseText)    { doseText.fontSize = 30; doseText.fontStyle = FontStyle.Bold; }
-            if (qualityText) { qualityText.fontSize = 30; qualityText.fontStyle = FontStyle.Bold; }
-            if (timerText)   { timerText.fontSize = 30; timerText.fontStyle = FontStyle.Bold; }
+            if (doseText)    { doseText.fontSize = 30; doseText.fontStyle = FontStyles.Bold; }
+            if (qualityText) { qualityText.fontSize = 30; qualityText.fontStyle = FontStyles.Bold; }
+            if (timerText)   { timerText.fontSize = 30; timerText.fontStyle = FontStyles.Bold; }
             if (anodeText)
             {
                 anodeText.fontSize = 18;
-                anodeText.fontStyle = FontStyle.Bold;
+                anodeText.fontStyle = FontStyles.Bold;
                 anodeText.color = new Color(10f / 255f, 21f / 255f, 30f / 255f, 1f); // Black/dark for high contrast over green
             }
 
@@ -582,20 +583,23 @@ namespace CArmSimulator.UI
             if (draNovaTitleText)
             {
                 draNovaTitleText.fontSize = 21;
-                draNovaTitleText.fontStyle = FontStyle.Bold;
+                draNovaTitleText.fontStyle = FontStyles.Bold;
                 draNovaTitleText.color = cyanNeon;
-                draNovaTitleText.resizeTextForBestFit = true;
-                draNovaTitleText.resizeTextMinSize = 16;
-                draNovaTitleText.resizeTextMaxSize = 22;
+                draNovaTitleText.enableAutoSizing = true;
+                draNovaTitleText.fontSizeMin = 16;
+                draNovaTitleText.fontSizeMax = 22;
             }
             if (draNovaBodyText)
             {
                 draNovaBodyText.fontSize = 24;
-                draNovaBodyText.fontStyle = FontStyle.Bold;
-                draNovaBodyText.resizeTextForBestFit = true;
-                draNovaBodyText.resizeTextMinSize = 18;
-                draNovaBodyText.resizeTextMaxSize = 26;
-                draNovaBodyText.lineSpacing = 1.25f;
+                draNovaBodyText.fontStyle = FontStyles.Bold;
+                draNovaBodyText.enableAutoSizing = true;
+                // Las páginas largas (casos clínicos) bajan hasta el mínimo legible del HUD; si aun así no
+                // caben, terminan en «…» en vez de montarse sobre el botón CONTINUAR
+                draNovaBodyText.fontSizeMin = CyanNeonUiFactory.MinReadableFontSize;
+                draNovaBodyText.fontSizeMax = 26;
+                draNovaBodyText.overflowMode = TextOverflowModes.Ellipsis;
+                draNovaBodyText.lineSpacing = CyanNeonUiFactory.ToTmpLineSpacing(1.25f);
                 draNovaBodyText.color = Color.white;
             }
             if (draNovaContinueButton != null)
@@ -604,20 +608,20 @@ namespace CArmSimulator.UI
                 if (txt != null)
                 {
                     txt.fontSize = 20;
-                    txt.fontStyle = FontStyle.Bold;
-                    txt.resizeTextForBestFit = true;
-                    txt.resizeTextMinSize = 16;
-                    txt.resizeTextMaxSize = 22;
+                    txt.fontStyle = FontStyles.Bold;
+                    txt.enableAutoSizing = true;
+                    txt.fontSizeMin = 16;
+                    txt.fontSizeMax = 22;
                 }
             }
 
             // Right Panel Indicators & Headers
-            if (textMG2CaseHeader)   { textMG2CaseHeader.fontSize = 17; textMG2CaseHeader.fontStyle = FontStyle.Bold; }
-            if (textMG3CaseHeader)   { textMG3CaseHeader.fontSize = 17; textMG3CaseHeader.fontStyle = FontStyle.Bold; }
-            if (textKvpValue)         { textKvpValue.fontSize = 18; textKvpValue.fontStyle = FontStyle.Bold; }
-            if (textMAValue)          { textMAValue.fontSize = 18; textMAValue.fontStyle = FontStyle.Bold; }
-            if (textCollimationValue) { textCollimationValue.fontSize = 18; textCollimationValue.fontStyle = FontStyle.Bold; }
-            if (textBuiltOrder)       { textBuiltOrder.fontSize = 17; textBuiltOrder.fontStyle = FontStyle.Bold; }
+            if (textMG2CaseHeader)   { textMG2CaseHeader.fontSize = 17; textMG2CaseHeader.fontStyle = FontStyles.Bold; }
+            if (textMG3CaseHeader)   { textMG3CaseHeader.fontSize = 17; textMG3CaseHeader.fontStyle = FontStyles.Bold; }
+            if (textKvpValue)         { textKvpValue.fontSize = 18; textKvpValue.fontStyle = FontStyles.Bold; }
+            if (textMAValue)          { textMAValue.fontSize = 18; textMAValue.fontStyle = FontStyles.Bold; }
+            if (textCollimationValue) { textCollimationValue.fontSize = 18; textCollimationValue.fontStyle = FontStyles.Bold; }
+            if (textBuiltOrder)       { textBuiltOrder.fontSize = 17; textBuiltOrder.fontStyle = FontStyles.Bold; }
         }
 
         private void HookEvents()
@@ -648,7 +652,7 @@ namespace CArmSimulator.UI
                     ShowDraNovaDialog("QUIRÓFANO // GEOMETRÍA VERIFICADA", msg);
                     if (btnInvertArc != null)
                     {
-                        var t = btnInvertArc.GetComponentInChildren<Text>();
+                        var t = btnInvertArc.GetComponentInChildren<TMP_Text>();
                         if (t != null) t.text = "ARCO EN ORIENTACIÓN SEGURA (TUBO ABAJO OK:)";
                         var img = btnInvertArc.GetComponent<Image>();
                         if (img != null) img.color = new Color(0.12f, 0.45f, 0.28f, 1f);
@@ -1092,21 +1096,21 @@ namespace CArmSimulator.UI
             {
                 if (col1Buttons != null && i < col1Buttons.Length && col1Buttons[i] != null && c1 != null && i < c1.Count)
                 {
-                    var txt = col1Buttons[i].GetComponentInChildren<Text>();
+                    var txt = col1Buttons[i].GetComponentInChildren<TMP_Text>();
                     if (txt != null) { txt.text = c1[i].label; txt.color = hudTextLight; }
                     SetButtonBaseAppearance(col1Buttons[i]);
                 }
 
                 if (col2Buttons != null && i < col2Buttons.Length && col2Buttons[i] != null && c2 != null && i < c2.Count)
                 {
-                    var txt = col2Buttons[i].GetComponentInChildren<Text>();
+                    var txt = col2Buttons[i].GetComponentInChildren<TMP_Text>();
                     if (txt != null) { txt.text = c2[i].label; txt.color = hudTextLight; }
                     SetButtonBaseAppearance(col2Buttons[i]);
                 }
 
                 if (col3Buttons != null && i < col3Buttons.Length && col3Buttons[i] != null && c3 != null && i < c3.Count)
                 {
-                    var txt = col3Buttons[i].GetComponentInChildren<Text>();
+                    var txt = col3Buttons[i].GetComponentInChildren<TMP_Text>();
                     if (txt != null) { txt.text = c3[i].label; txt.color = hudTextLight; }
                     SetButtonBaseAppearance(col3Buttons[i]);
                 }
@@ -1181,7 +1185,7 @@ namespace CArmSimulator.UI
             Color col = active ? new Color(0.1f, 0.88f, 0.45f, 1f) : new Color(14f / 255f, 34f / 255f, 46f / 255f, 1f);
             CyanNeonUiFactory.ApplyButtonColors(btn, col);
 
-            var txt = btn.GetComponentInChildren<Text>();
+            var txt = btn.GetComponentInChildren<TMP_Text>();
             if (txt != null && active && !txt.text.StartsWith("OK: "))
             {
                 txt.text = "OK: " + txt.text;
@@ -1201,7 +1205,7 @@ namespace CArmSimulator.UI
 
                 CyanNeonUiFactory.ApplyButtonColors(b, bg);
 
-                var txt = b.GetComponentInChildren<Text>();
+                var txt = b.GetComponentInChildren<TMP_Text>();
                 if (txt != null) txt.color = fg;
             }
         }
@@ -1225,16 +1229,16 @@ namespace CArmSimulator.UI
 
                 CyanNeonUiFactory.ApplyButtonColors(b, bg);
 
-                var txt = b.GetComponentInChildren<Text>();
+                var txt = b.GetComponentInChildren<TMP_Text>();
                 if (txt != null) txt.color = fg;
             }
         }
 
         public void ResetBuiltOrderUI()
         {
-            currentMov = "[Movimiento]";
-            currentDir = "[Dirección]";
-            currentMag = "[Magnitud]";
+            currentMov = "Movimiento";
+            currentDir = "Dirección";
+            currentMag = "Magnitud";
             UpdateBuiltOrderText();
             EnsureMG3Buttons();
             ClearColumnHighlight(col1Buttons);
@@ -1453,7 +1457,7 @@ namespace CArmSimulator.UI
             // 3. Update Action button text
             if (btnRotate90 != null)
             {
-                var btnTxt = btnRotate90.GetComponentInChildren<Text>();
+                var btnTxt = btnRotate90.GetComponentInChildren<TMP_Text>();
                 if (btnTxt != null)
                 {
                     if (index == 0)
@@ -1531,25 +1535,25 @@ namespace CArmSimulator.UI
                 var existing = panelMG3.transform.Find("MG3_CaseHeader");
                 if (existing != null)
                 {
-                    textMG3CaseHeader = existing.GetComponent<Text>();
+                    textMG3CaseHeader = existing.GetComponent<TMP_Text>();
                 }
                 else
                 {
-                    var go = new GameObject("MG3_CaseHeader", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+                    var go = new GameObject("MG3_CaseHeader", typeof(RectTransform), typeof(CanvasRenderer), typeof(TextMeshProUGUI));
                     go.transform.SetParent(panelMG3.transform, false);
                     var rt = go.GetComponent<RectTransform>();
                     rt.anchorMin = new Vector2(0.04f, 0.88f);
                     rt.anchorMax = new Vector2(0.96f, 0.93f);
                     rt.offsetMin = Vector2.zero;
                     rt.offsetMax = Vector2.zero;
-                    textMG3CaseHeader = go.GetComponent<Text>();
-                    textMG3CaseHeader.font = textBuiltOrder != null ? textBuiltOrder.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                    textMG3CaseHeader = go.GetComponent<TMP_Text>();
+                    textMG3CaseHeader.font = textBuiltOrder != null ? textBuiltOrder.font : TMP_Settings.defaultFontAsset;
                     textMG3CaseHeader.fontSize = 17;
-                    textMG3CaseHeader.fontStyle = FontStyle.Bold;
-                    textMG3CaseHeader.resizeTextForBestFit = true;
-                    textMG3CaseHeader.resizeTextMinSize = 13;
-                    textMG3CaseHeader.resizeTextMaxSize = 17;
-                    textMG3CaseHeader.alignment = TextAnchor.MiddleLeft;
+                    textMG3CaseHeader.fontStyle = FontStyles.Bold;
+                    textMG3CaseHeader.enableAutoSizing = true;
+                    textMG3CaseHeader.fontSizeMin = 13;
+                    textMG3CaseHeader.fontSizeMax = 17;
+                    textMG3CaseHeader.alignment = CyanNeonUiFactory.ToTmp(TextAnchor.MiddleLeft);
                     textMG3CaseHeader.color = new Color(0.1f, 0.95f, 0.45f, 1f);
 
                     if (textBuiltOrder != null)
@@ -1745,7 +1749,7 @@ namespace CArmSimulator.UI
             isTutorCountdownActive = true;
             StopTutorHighlights();
 
-            Text btnTxt = GetDraNovaButtonText();
+            TMP_Text btnTxt = GetDraNovaButtonText();
 
             if (draNovaContinueButton != null)
             {

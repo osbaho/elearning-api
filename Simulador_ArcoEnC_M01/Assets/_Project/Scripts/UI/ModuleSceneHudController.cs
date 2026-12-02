@@ -3,6 +3,7 @@ using System.Collections;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using CArmSimulator.Audio;
 using CArmSimulator.Core;
 using CArmSimulator.Data;
@@ -53,11 +54,11 @@ namespace CArmSimulator.UI
 
         // UI Elements built at runtime
         private Canvas masterCanvas;
-        private Text topTitleText;
-        private Text scoreValueText;
-        private Text timerValueText;
-        private Text attemptsBadgeText;
-        private Text monitorTelemetryText;
+        private TMP_Text topTitleText;
+        private TMP_Text scoreValueText;
+        private TMP_Text timerValueText;
+        private TMP_Text attemptsBadgeText;
+        private TMP_Text monitorTelemetryText;
         private Button[] phaseTabButtons = new Button[3];
         private RectTransform shutterTop;
         private RectTransform shutterBottom;
@@ -68,10 +69,10 @@ namespace CArmSimulator.UI
 
         private GameObject draNovaCard;
         private Outline draNovaOutline;
-        private Text draNovaTitleText;
-        private Text draNovaBodyText;
+        private TMP_Text draNovaTitleText;
+        private TMP_Text draNovaBodyText;
         private Button draNovaContinueButton;
-        private Text draNovaContinueButtonText;
+        private TMP_Text draNovaContinueButtonText;
 
         private Transform workspaceRoot;
         private IModuleHudBinder activeBinder;
@@ -749,9 +750,18 @@ namespace CArmSimulator.UI
             shutterLeft.GetComponent<Image>().raycastTarget = false;
             shutterRight.GetComponent<Image>().raycastTarget = false;
 
+            // Franja oscura bajo la telemetría: el cian sobre el hueso blanco de la imagen no se leía
+            var telemetryBg = CyanNeonUiFactory.CreatePanel("Telemetry_Bg", fluoroFrame.transform, new Color(0f, 0f, 0f, 0.72f),
+                new Vector2(0f, 0f), new Vector2(1f, 0.15f), Vector2.zero, Vector2.zero);
+            telemetryBg.GetComponent<Image>().raycastTarget = false;
+
             monitorTelemetryText = CyanNeonUiFactory.CreateAnchoredText("Telemetry", fluoroFrame.transform,
                 $"MOD 0{moduleNumber} | EN VIVO", 14, CyanNeonUiFactory.CyanNeon, TextAnchor.LowerLeft,
                 new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.14f), Vector2.zero, Vector2.zero);
+            // Una línea que se achica al ancho: envuelta, la segunda línea subía sobre la imagen del monitor
+            monitorTelemetryText.textWrappingMode = TextWrappingModes.NoWrap;
+            monitorTelemetryText.fontSizeMin = 10;
+            monitorTelemetryText.raycastTarget = false;
 
             // Dra. Nova Card
             draNovaCard = CyanNeonUiFactory.CreatePanel("DraNova_Card", leftPanel.transform, CyanNeonUiFactory.BgDark,
@@ -762,11 +772,15 @@ namespace CArmSimulator.UI
 
             draNovaTitleText = CyanNeonUiFactory.CreateAnchoredText("Title", draNovaCard.transform,
                 "QUIRÓFANO // DRA. NOVA", 18, CyanNeonUiFactory.CyanNeon, TextAnchor.MiddleLeft,
-                new Vector2(0.05f, 0.80f), new Vector2(0.95f, 0.96f), Vector2.zero, Vector2.zero);
+                new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero);
+            // Los títulos de fase ocupan hasta tres líneas en el panel angosto; si aun así no caben, «…»
+            // en vez de montarse sobre el cuerpo
+            draNovaTitleText.overflowMode = TextOverflowModes.Ellipsis;
 
             draNovaBodyText = CyanNeonUiFactory.CreateAnchoredText("Body", draNovaCard.transform,
                 "Iniciando simulador quirúrgico...", 18, CyanNeonUiFactory.TextLight, TextAnchor.UpperLeft,
-                new Vector2(0.05f, 0.22f), new Vector2(0.95f, 0.78f), Vector2.zero, Vector2.zero, bold: false);
+                new Vector2(0.05f, 0.22f), new Vector2(0.95f, 0.64f), Vector2.zero, Vector2.zero, bold: false);
+            draNovaBodyText.overflowMode = TextOverflowModes.Ellipsis;
 
             var btnPanel = CyanNeonUiFactory.CreatePanel("BtnContinue", draNovaCard.transform, CyanNeonUiFactory.BtnDarkBg,
                 new Vector2(0.08f, 0.04f), new Vector2(0.92f, 0.19f), Vector2.zero, Vector2.zero);

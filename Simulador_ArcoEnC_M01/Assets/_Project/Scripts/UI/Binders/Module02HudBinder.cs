@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using CArmSimulator.Core;
 using CArmSimulator.Domain;
 using CArmSimulator.Minigames.Module02;
@@ -53,8 +54,8 @@ namespace CArmSimulator.UI.Binders
         }
 
         // ── MG1: DoseSentinel ───────────────────────────────────────────────
-        private Text mg1CaseHeader;
-        private Text mg1SemaphoreLabel;
+        private TMP_Text mg1CaseHeader;
+        private TMP_Text mg1SemaphoreLabel;
         private Button mg1BtnCont;
         private Button mg1BtnPulsed;
         private Slider mg1DistSlider;
@@ -196,7 +197,7 @@ namespace CArmSimulator.UI.Binders
                     var scanRow = CyanNeonUiFactory.CreateHorizontalRow($"ApronScan_{idx}", mg2StageContainer, 38f, 4f);
                     var row = CyanNeonUiFactory.CreateHorizontalRow($"ApronRow_{idx}", mg2StageContainer, 40f, 4f);
                     var scanBtn = CyanNeonUiFactory.CreateButton("Scan", scanRow.transform, $"{a.label} [Escanear]", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, null, 38f, 15);
-                    var scanTxt = scanBtn.GetComponentInChildren<Text>();
+                    var scanTxt = scanBtn.GetComponentInChildren<TMP_Text>();
                     Button hangBtn = null, foldBtn = null, discBtn = null;
                     void MarkRowResolvedIfDone()
                     {
@@ -232,7 +233,7 @@ namespace CArmSimulator.UI.Binders
                 sanBtn = CyanNeonUiFactory.CreateButton("Sanitize", mg2StageContainer, "1. Desinfectar Collarín Tiroideo Compartido", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
                 {
                     mg2.SanitizeThyroidShield();
-                    var st = sanBtn.GetComponentInChildren<Text>();
+                    var st = sanBtn.GetComponentInChildren<TMP_Text>();
                     if (st != null) st.text = "1. OK: Collarín Tiroideo Desinfectado";
                     CyanNeonUiFactory.SetButtonSelected(sanBtn, true);
                 });
@@ -271,7 +272,7 @@ namespace CArmSimulator.UI.Binders
 
         // ── MG3: ScatterZone5P ────────────────────────────────────────────
         private Transform mg3Container;
-        private Text mg3ChecklistStatus;
+        private TMP_Text mg3ChecklistStatus;
 
         private void BindMG3()
         {
@@ -334,7 +335,7 @@ namespace CArmSimulator.UI.Binders
                 mg3.AnnounceVocalShotAlert();
                 if (mg3.VocalAlertAnnounced)
                 {
-                    var vt = vocalBtn.GetComponentInChildren<Text>();
+                    var vt = vocalBtn.GetComponentInChildren<TMP_Text>();
                     if (vt != null) vt.text = "OK: '¡DISPARO!' PROCLAMADO";
                     CyanNeonUiFactory.SetButtonSelected(vocalBtn, true, CyanNeonUiFactory.GreenSuccess);
                 }
