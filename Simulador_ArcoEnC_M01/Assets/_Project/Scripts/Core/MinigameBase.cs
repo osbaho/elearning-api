@@ -25,6 +25,10 @@ namespace CArmSimulator.Core
         protected float elapsedTime = 0f;
         protected float timeLimit = 300f;
         protected int currentScore = 0;
+        // Puntos ganados y penalizaciones por separado: el puntaje visible es ganados − penalizaciones
+        // (entre 0 y MaxScore). Así un error cuesta lo mismo al principio que al final.
+        private int earnedPoints = 0;
+        private int penaltyPoints = 0;
         protected int errorCount = 0;
         // Detalle de cada error (qué y cuándo) para la plataforma; acotado como en la API
         protected const int MaxErrorLogEntries = 50;
@@ -116,6 +120,8 @@ namespace CArmSimulator.Core
             timeLimit = config != null ? config.timeLimit : defaultTimeLimit;
             elapsedTime = 0f;
             currentScore = 0;
+            earnedPoints = 0;
+            penaltyPoints = 0;
             errorCount = 0;
             errorLog.Clear();
             isCompleted = false;
@@ -152,6 +158,8 @@ namespace CArmSimulator.Core
             isTimerFrozenByTutor = false;
             elapsedTime = 0f;
             currentScore = 0;
+            earnedPoints = 0;
+            penaltyPoints = 0;
             errorCount = 0;
             errorLog.Clear();
             lastReportedSecond = -1;
@@ -218,10 +226,16 @@ namespace CArmSimulator.Core
             CompleteMinigame(false);
         }
 
-        /// <summary>Adds or deducts points and dispatches normalized score event.</summary>
+        /// <summary>
+        /// Suma (positivo) o descuenta (negativo) puntos y avisa el puntaje normalizado. Un descuento
+        /// con el puntaje en 0 no se pierde: queda como deuda y sale de los próximos puntos ganados
+        /// (antes el mínimo de 0 lo anulaba, y un error al principio no costaba nada).
+        /// </summary>
         protected void AddScore(int points)
         {
-            currentScore = Mathf.Clamp(currentScore + points, 0, MaxScore);
+            if (points >= 0) earnedPoints += points;
+            else penaltyPoints -= points;
+            currentScore = Mathf.Clamp(earnedPoints - penaltyPoints, 0, MaxScore);
             OnScoreChanged?.Invoke(NormalizedScore);
             Debug.Log($"[{GetType().Name}] Score updated: {currentScore}/{MaxScore} ({points:+0;-0;0} pts)");
         }
