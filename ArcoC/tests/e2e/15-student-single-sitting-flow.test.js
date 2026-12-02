@@ -145,11 +145,10 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
     await expect(page.locator('#session-points')).toHaveText('+10');
     await saveScreenshot(page, '06-simulator-interactive-practice.png');
 
-    // Finalizar práctica y confirmar modal
-    await page.click('button:has-text("🏁 Finalizar Práctica")');
-    await page.waitForSelector('text=¿Finalizar Práctica?', { timeout: 5000 });
-    await page.click('button.btn-primary:has-text("Finalizar")');
-    await page.waitForTimeout(800);
+    // La fase se juega una sola vez con puntos: al terminarla queda completada sola, sin botón de finalizar
+    await expect(page.locator('#practice-completed')).toContainText('Fase jugada');
+    await expect(page.locator('#scored-attempt-summary')).toContainText('+10 Puntos de Reserva');
+    await expect(page.locator('button:has-text("Finalizar Práctica")')).toHaveCount(0);
 
     // Regresar al curso
     await page.goto('/course');

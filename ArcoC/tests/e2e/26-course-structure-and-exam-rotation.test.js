@@ -145,7 +145,7 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
       // Sin partida no se puede finalizar (antes, los minijuegos sin simulador se saltaban)
       const unplayed = await ctx.post(`${API}/progress/m2_s1`);
       expect(unplayed.status()).toBe(403);
-      expect((await unplayed.json()).error).toContain('al menos una partida');
+      expect((await unplayed.json()).error).toContain('Debes jugar la partida');
       // ni avanzar al paso siguiente
       expect((await ctx.post(`${API}/progress/m2_v2`)).status()).toBe(403);
 

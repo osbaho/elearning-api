@@ -91,8 +91,13 @@ function MinigameAttempts({ step }) {
               style={a.voided ? { opacity: 0.55 } : undefined}>
               <td>{when(a.startedAt)}</td>
               <td title={a.voided ? `Anulada el ${when(a.voidedAt)}: ${a.voidReason || ''}` : undefined}>
-                {a.voided ? '⊘ Anulada' : a.status === 'completed' ? 'Terminada' : 'Sin terminar'}
-              {a.practice && <span className="test-badge ml-8" title="Con el minijuego ya finalizado; no suma puntos">Práctica libre</span>}
+                {a.voided ? '⊘ Anulada'
+                  : a.status === 'completed' ? 'Terminada'
+                  : a.status === 'abandoned' ? 'Abandonada (0 puntos)'
+                  : 'En juego'}
+              {a.practice
+                ? <span className="test-badge ml-8" title="Con la fase ya jugada; no suma puntos">Práctica libre</span>
+                : !a.voided && <span className="test-badge ml-8" title="La única partida de la fase que suma Puntos de Reserva">Con puntos</span>}
               </td>
               <td>{a.score === null ? '—' : `${a.score}/${a.maxScore}`}</td>
               <td>{fmt(a.errorCount)}</td>

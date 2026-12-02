@@ -1,6 +1,6 @@
 import express from 'express';
 import crypto from 'crypto';
-import { get, run, withTransaction, getPgPool } from '../config/db.js';
+import { get, withTransaction, getPgPool } from '../config/db.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requireOpenAccess } from '../services/access.js';
 import { isPracticeStep, previousStepOf } from '../config/curriculum.js';
@@ -19,6 +19,13 @@ import {
  *   GET  /api/simulator/steps/:stepId              estado del paso para el estudiante
  *   POST /api/simulator/attempts                   { stepId } → { attemptId, scene, phase }
  *   POST /api/simulator/attempts/:attemptId/result resultado de la fase → puntos
+ *   POST /api/simulator/attempts/:attemptId/abandon la partida quedó sin terminar → 0 puntos
+ *
+ * Una sola partida con puntos por fase (decisión del 2026-12-02): la primera partida de cada paso
+ * es la que cuenta. Al terminarla, el paso queda completado y se desbloquea el video siguiente;
+ * desde ahí se puede repetir sin límite en práctica libre, sin puntos. Si la partida con puntos
+ * se abandona (pestaña cerrada, conexión caída, recarga), cuenta como jugada con 0 puntos.
+ * El admin puede reabrir el paso (anula la partida) ante una falla técnica.
  *
  * Unity nunca llama a la API: reporta a la página contenedora vía postMessage y
  * es la página (con la sesión del estudiante) la que envía el resultado aquí.
@@ -44,6 +51,47 @@ async function isStepCompleted(studentId, stepId, db = { get }) {
     [studentId, stepId]
   );
   return Boolean(row);
+}
+
+/** La partida con puntos del paso (la única que cuenta), o null: no anulada y no de práctica. */
+async function scoredAttemptOf(db, studentId, stepId) {
+  return db.get(
+    `SELECT id, status, tier, points_awarded, started_at FROM simulator_attempts
+      WHERE student_id = ? AND step_id = ? AND COALESCE(practice, 0) = 0 AND voided_at IS NULL
+      ORDER BY started_at DESC LIMIT 1`,
+    [studentId, stepId]
+  );
+}
+
+/** Marca el paso como completado (la fase ya se jugó su única vez). */
+async function completeStep(tx, studentId, stepId) {
+  await tx.run(
+    `INSERT INTO course_progress (student_id, module_id, status) VALUES (?, ?, 'completed')
+     ON CONFLICT (student_id, module_id) DO NOTHING`,
+    [studentId, stepId]
+  );
+  await tx.run('INSERT INTO exam_logs (student_id, event_type, detail) VALUES (?, ?, ?)',
+    [studentId, 'MODULE_COMPLETED', `Module ${stepId} completed`]);
+}
+
+/**
+ * Cierra una partida que quedó sin terminar: 0 puntos. Si era la partida con puntos, el paso queda
+ * completado igual (la fase se jugó su única vez).
+ */
+async function abandonAttempt(tx, attempt, studentId) {
+  // Quien llama ya leyó la partida en 'started' dentro de la misma transacción bloqueada
+  await tx.run(
+    `UPDATE simulator_attempts SET status = 'abandoned', completed_at = ?, tier = 'failed', points_awarded = 0
+      WHERE id = ? AND status = 'started'`,
+    [new Date().toISOString(), attempt.id]
+  );
+  const practice = Boolean(Number(attempt.practice));
+  await tx.run('INSERT INTO exam_logs (student_id, event_type, detail) VALUES (?, ?, ?)', [
+    studentId, 'SIM_ABANDONED',
+    `${attempt.step_id} fase ${attempt.phase}${practice ? ' (práctica libre)' : ''}: partida sin terminar, 0 pts`,
+  ]);
+  if (!practice) await completeStep(tx, studentId, attempt.step_id);
+  return true;
 }
 
 /** Resultado de una partida: simulatorResultSchema y, aparte, el detalle de cada error (Fase 4). */
@@ -79,6 +127,7 @@ router.get('/steps/:stepId', authenticateToken, async (req, res) => {
         WHERE student_id = ? AND step_id = ? AND status = 'completed' AND voided_at IS NULL AND COALESCE(practice, 0) = 1`,
       [studentId, stepId]
     );
+    const scored = isPreviewUser(req) ? null : await scoredAttemptOf({ get }, studentId, stepId);
     res.json({
       stepId,
       // available: la escena está en el build y se juega en Unity. Un minijuego pendiente
@@ -98,6 +147,10 @@ router.get('/steps/:stepId', authenticateToken, async (req, res) => {
       pointsEarned: Number(stats?.points_earned || 0),
       maxPoints: MAX_POINTS_PER_PRACTICE_STEP,
       stepCompleted: await isStepCompleted(studentId, stepId),
+      // La partida que da puntos: null si aún no se jugó; status started | completed | abandoned
+      scoredAttempt: scored
+        ? { attemptId: scored.id, status: scored.status, tier: scored.tier, pointsAwarded: Number(scored.points_awarded || 0) }
+        : null,
     });
   } catch (err) {
     console.error('Simulator step error:', err);
@@ -125,7 +178,10 @@ router.post('/attempts', authenticateToken, requireOpenAccess, async (req, res) 
       return res.status(409).json({ error: 'La práctica libre se habilita al finalizar el minijuego.' });
     }
     if (!practice && completed) {
-      return res.status(409).json({ error: 'Este minijuego ya fue finalizado. Puedes seguir en práctica libre, sin puntos.' });
+      return res.status(409).json({
+        code: 'SCORED_ATTEMPT_USED',
+        error: 'Ya jugaste la partida que da puntos de esta fase. Puedes seguir en práctica libre, sin puntos.',
+      });
     }
 
     const previous = previousStepOf(stepId);
@@ -136,11 +192,33 @@ router.post('/attempts', authenticateToken, requireOpenAccess, async (req, res) 
     }
 
     const attemptId = crypto.randomUUID();
-    await run(
-      `INSERT INTO simulator_attempts (id, student_id, step_id, scene, phase, status, started_at, practice)
-       VALUES (?, ?, ?, ?, ?, 'started', ?, ?)`,
-      [attemptId, studentId, stepId, entry.scene, entry.phase, new Date().toISOString(), practice ? 1 : 0]
-    );
+    const lockClause = getPgPool() ? ' FOR UPDATE' : '';
+    // En una transacción y con la fila del estudiante bloqueada (PostgreSQL; SQLite ya las pone en
+    // fila): dos clics o dos pestañas a la vez no pueden abrir dos partidas con puntos.
+    const conflict = await withTransaction(async (tx) => {
+      await tx.get(`SELECT id FROM students WHERE id = ?${lockClause}`, [studentId]);
+      if (!preview && !practice) {
+        const scored = await scoredAttemptOf(tx, studentId, stepId);
+        if (scored) {
+          // Una partida con puntos abierta y otra que empieza: la anterior se abandonó (0 puntos)
+          const abandoned = scored.status === 'started'
+            && await abandonAttempt(tx, { ...scored, step_id: stepId, phase: entry.phase, practice: 0 }, studentId);
+          return {
+            code: abandoned ? 'SCORED_ATTEMPT_ABANDONED' : 'SCORED_ATTEMPT_USED',
+            error: abandoned
+              ? 'Tu partida con puntos quedó sin terminar y se registró con 0 puntos. Puedes seguir en práctica libre, sin puntos.'
+              : 'Ya jugaste la partida que da puntos de esta fase. Puedes seguir en práctica libre, sin puntos.',
+          };
+        }
+      }
+      await tx.run(
+        `INSERT INTO simulator_attempts (id, student_id, step_id, scene, phase, status, started_at, practice)
+         VALUES (?, ?, ?, ?, ?, 'started', ?, ?)`,
+        [attemptId, studentId, stepId, entry.scene, entry.phase, new Date().toISOString(), practice ? 1 : 0]
+      );
+      return null;
+    });
+    if (conflict) return res.status(409).json(conflict);
 
     res.status(201).json({
       attemptId, stepId, scene: entry.scene, phase: entry.phase,
@@ -193,6 +271,9 @@ router.post('/attempts/:attemptId/result', authenticateToken, requireOpenAccess,
         };
       }
 
+      if (attempt.status === 'abandoned') {
+        throw new HttpError(409, 'Esta partida quedó sin terminar y se registró con 0 puntos.');
+      }
       if (result.phase !== Number(attempt.phase)) {
         throw new HttpError(422, 'La fase reportada no corresponde a este intento.');
       }
@@ -254,6 +335,9 @@ router.post('/attempts/:attemptId/result', authenticateToken, requireOpenAccess,
         );
       }
 
+      // La partida con puntos es la única de la fase: al terminarla, el paso queda completado
+      if (!preview && !practice) await completeStep(tx, studentId, attempt.step_id);
+
       const updated = await tx.get('SELECT reserve_points FROM students WHERE id = ?', [studentId]);
       return {
         attemptId,
@@ -266,6 +350,7 @@ router.post('/attempts/:attemptId/result', authenticateToken, requireOpenAccess,
         stepPointsMax: MAX_POINTS_PER_PRACTICE_STEP,
         stepCapReached,
         duplicate: false,
+        stepCompleted: !preview && !practice,
         ...(preview ? { preview: true } : {}),
         ...(practice ? { practice: true } : {}),
       };
@@ -277,6 +362,46 @@ router.post('/attempts/:attemptId/result', authenticateToken, requireOpenAccess,
       return res.status(err.status).json({ error: err.message });
     }
     console.error('Simulator result error:', err);
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
+// POST /api/simulator/attempts/:attemptId/abandon — la página detecta una partida que quedó abierta
+// (el estudiante recargó o volvió después de cerrar la pestaña): se cierra con 0 puntos.
+router.post('/attempts/:attemptId/abandon', authenticateToken, async (req, res) => {
+  const { attemptId } = req.params;
+  if (!UUID_PATTERN.test(attemptId)) {
+    return res.status(400).json({ error: 'Identificador de intento inválido.' });
+  }
+  const studentId = req.user.id;
+  try {
+    const lockClause = getPgPool() ? ' FOR UPDATE' : '';
+    const outcome = await withTransaction(async (tx) => {
+      const attempt = await tx.get(
+        `SELECT * FROM simulator_attempts WHERE id = ? AND student_id = ?${lockClause}`,
+        [attemptId, studentId]
+      );
+      if (!attempt) throw new HttpError(404, 'Intento no encontrado.');
+      if (attempt.voided_at) throw new HttpError(409, 'Esta partida fue anulada al reabrir el minijuego.');
+      if (attempt.status !== 'started') {
+        return { attemptId, status: attempt.status, abandoned: false };
+      }
+      // Modo revisión del admin: la partida se cierra, pero no completa ningún paso
+      const preview = isPreviewUser(req);
+      if (preview) {
+        await tx.run(`UPDATE simulator_attempts SET status = 'abandoned', completed_at = ? WHERE id = ?`, [new Date().toISOString(), attemptId]);
+      } else {
+        await abandonAttempt(tx, attempt, studentId);
+      }
+      return {
+        attemptId, status: 'abandoned', abandoned: true, pointsAwarded: 0,
+        stepCompleted: !Number(attempt.practice) && !preview,
+      };
+    });
+    res.json(outcome);
+  } catch (err) {
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    console.error('Simulator abandon error:', err);
     res.status(500).json({ error: 'Error del servidor' });
   }
 });

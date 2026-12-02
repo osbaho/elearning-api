@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'fs';
 import path from 'path';
 import { performLogin, resetStudentState } from '../helpers/loginHelper.js';
-import { playSimulatorPhase, PERFECT_RESULT } from '../helpers/simulatorHelper.js';
+import { playSimulatorPhase, playPracticePhase, startScoredGameFromPage, completeStep, PERFECT_RESULT } from '../helpers/simulatorHelper.js';
 import { COURSE_STEPS, TOTAL_COURSE_STEPS, VIDEO_DURATION_SECONDS, isVideoStep, isPracticeStep } from '../../server/config/curriculum.js';
 import { getSimulatorEntry } from '../../server/config/simulatorCatalog.js';
 
@@ -137,7 +137,9 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     // Finalizar sin haber jugado está bloqueado
     const finishTooSoon = await req.post(`${API}/progress/m1_s1`);
     expect(finishTooSoon.status()).toBe(403);
-    expect((await finishTooSoon.json()).error).toContain('al menos una partida');
+    expect((await finishTooSoon.json()).error).toContain('Debes jugar la partida');
+    // La práctica libre no existe antes de jugar la partida con puntos
+    expect((await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1', practice: true } })).status()).toBe(409);
 
     // Crear intento: la API decide escena y fase
     const created = await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } });
@@ -151,28 +153,82 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     expect((await req.post(resultUrl, { data: { ...PERFECT_RESULT, phase: 1, timeSeconds: 3600 } })).status()).toBe(422);
     expect((await req.post(resultUrl, { data: { ...PERFECT_RESULT, phase: 1, score: 120 } })).status()).toBe(400);
 
-    // Partida perfecta → 10 pts; reenviarla no suma otra vez
+    // Partida perfecta → 10 pts y el paso queda completado: la fase se juega una sola vez con puntos
     const perfect = await req.post(resultUrl, { data: { ...PERFECT_RESULT, phase: 1 } });
     expect(perfect.status()).toBe(200);
-    expect(await perfect.json()).toMatchObject({ tier: 'perfect', pointsAwarded: 10, reservePoints: 10, duplicate: false });
+    expect(await perfect.json()).toMatchObject({ tier: 'perfect', pointsAwarded: 10, reservePoints: 10, duplicate: false, stepCompleted: true });
+    // Reenviar el mismo resultado no suma otra vez
     const again = await req.post(resultUrl, { data: { ...PERFECT_RESULT, phase: 1 } });
     expect(await again.json()).toMatchObject({ tier: 'perfect', pointsAwarded: 10, reservePoints: 10, duplicate: true });
 
-    // Aprobada con errores → 5 pts; < 70 % o no aprobada → 0 pts
-    const intermediate = await playSimulatorPhase(req, 'm1_s1', { score: 85, errorCount: 2 });
-    expect(intermediate.result).toMatchObject({ tier: 'intermediate', pointsAwarded: 5, reservePoints: 15 });
-    const lowScore = await playSimulatorPhase(req, 'm1_s1', { score: 60, errorCount: 0 });
-    expect(lowScore.result).toMatchObject({ tier: 'failed', pointsAwarded: 0, reservePoints: 15 });
-    const notPassed = await playSimulatorPhase(req, 'm1_s1', { score: 90, passed: false, errorCount: 0 });
-    expect(notPassed.result).toMatchObject({ tier: 'failed', pointsAwarded: 0 });
-
-    // Estado del paso
+    // Una segunda partida con puntos no existe: solo práctica libre
+    const second = await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } });
+    expect(second.status()).toBe(409);
+    expect((await second.json()).code).toBe('SCORED_ATTEMPT_USED');
     const info = await (await req.get(`${API}/simulator/steps/m1_s1`)).json();
-    expect(info).toMatchObject({ available: true, completedAttempts: 4, pointsEarned: 15, stepCompleted: false });
+    expect(info).toMatchObject({
+      available: true, completedAttempts: 1, pointsEarned: 10, stepCompleted: true,
+      scoredAttempt: { attemptId: attempt.attemptId, status: 'completed', tier: 'perfect', pointsAwarded: 10 },
+    });
+    expect(await (await req.post(`${API}/progress/m1_s1`)).json()).toMatchObject({ alreadyCompleted: true });
 
-    // Ya se puede finalizar; después no se admiten más partidas
-    expect((await req.post(`${API}/progress/m1_s1`)).status()).toBe(200);
-    expect((await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).status()).toBe(409);
+    // Niveles en las fases siguientes (cada una con su única partida): con errores → 5; < 70 % → 0
+    await completeStep(req, 'm1_v2');
+    const intermediate = await playSimulatorPhase(req, 'm1_s2', { score: 85, errorCount: 2 });
+    expect(intermediate.result).toMatchObject({ tier: 'intermediate', pointsAwarded: 5, reservePoints: 15 });
+    await completeStep(req, 'm1_v3');
+    const lowScore = await playSimulatorPhase(req, 'm1_s3', { score: 60, errorCount: 0 });
+    expect(lowScore.result).toMatchObject({ tier: 'failed', pointsAwarded: 0, reservePoints: 15, stepCompleted: true });
+    // Reprobar también completa la fase: la secuencia sigue con el módulo 2
+    expect((await req.post(`${API}/progress/m2_v1`)).status()).toBe(200);
+  });
+
+  test('Una sola partida con puntos: abandonarla cuenta con 0 y la práctica libre nunca suma', async ({ page }) => {
+    await performLogin(page, 'student@test.com', 'student123', true);
+    await resetStudentState(page.request, { reserve_points: 0 });
+    const req = page.request;
+    await req.post(`${API}/progress/m1_v1`);
+
+    // La partida con puntos empieza y el estudiante recarga: la que intenta abrir después se rechaza
+    // y la abierta queda abandonada con 0, con el paso completado
+    const first = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).json();
+    const retry = await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } });
+    expect(retry.status()).toBe(409);
+    expect((await retry.json()).code).toBe('SCORED_ATTEMPT_ABANDONED');
+    const info = await (await req.get(`${API}/simulator/steps/m1_s1`)).json();
+    expect(info).toMatchObject({ stepCompleted: true, pointsEarned: 0, scoredAttempt: { attemptId: first.attemptId, status: 'abandoned', pointsAwarded: 0 } });
+    // El resultado que llegue tarde de la partida abandonada no cuenta
+    const late = await req.post(`${API}/simulator/attempts/${first.attemptId}/result`, { data: { ...PERFECT_RESULT, phase: 1 } });
+    expect(late.status()).toBe(409);
+    expect((await (await req.get(`${API}/student/me`)).json()).reservePoints).toBe(0);
+
+    // Desde aquí, práctica libre sin límite: se registra con su nivel y nunca suma
+    for (let i = 0; i < 3; i++) {
+      const { result } = await playPracticePhase(req, 'm1_s1');
+      expect(result).toMatchObject({ tier: 'perfect', pointsAwarded: 0, practice: true });
+    }
+    expect((await (await req.get(`${API}/student/me`)).json()).reservePoints).toBe(0);
+
+    // Cerrar explícitamente una partida abierta (la página lo hace al volver): práctica sin efectos en el paso
+    await req.post(`${API}/progress/m1_v2`);
+    const scored = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s2' } })).json();
+    const closed = await req.post(`${API}/simulator/attempts/${scored.attemptId}/abandon`);
+    expect(await closed.json()).toMatchObject({ abandoned: true, status: 'abandoned', stepCompleted: true });
+    const closedAgain = await req.post(`${API}/simulator/attempts/${scored.attemptId}/abandon`);
+    expect(await closedAgain.json()).toMatchObject({ abandoned: false, status: 'abandoned' });
+    expect((await req.post(`${API}/simulator/attempts/not-a-uuid/abandon`)).status()).toBe(400);
+    expect((await req.post(`${API}/simulator/attempts/00000000-0000-4000-8000-000000000000/abandon`)).status()).toBe(404);
+  });
+
+  test('Cinco clics a la vez en «Comenzar» abren una sola partida con puntos', async ({ page }) => {
+    await performLogin(page, 'student@test.com', 'student123', true);
+    await resetStudentState(page.request, { reserve_points: 0 });
+    await page.request.post(`${API}/progress/m1_v1`);
+    const responses = await Promise.all(Array.from({ length: 5 }, () =>
+      page.request.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })));
+    const statuses = responses.map((r) => r.status());
+    expect(statuses.filter((st) => st === 201), statuses.join(',')).toHaveLength(1);
+    expect(statuses.filter((st) => st >= 500), statuses.join(',')).toEqual([]);
   });
 
   test('Un estudiante no puede registrar resultados en la partida de otro', async ({ page, browser }) => {
@@ -192,23 +248,6 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     expect(own.status()).toBe(200);
   });
 
-  test('Un minijuego aporta como máximo 50 Puntos de Reserva', async ({ page }) => {
-    await performLogin(page, 'student@test.com', 'student123', true);
-    await resetStudentState(page.request, { reserve_points: 0 });
-    await page.request.post(`${API}/progress/m1_v1`);
-
-    for (let i = 1; i <= 5; i++) {
-      const { result } = await playSimulatorPhase(page.request, 'm1_s1');
-      expect(result).toMatchObject({ pointsAwarded: 10, stepPointsEarned: 10 * i, stepPointsMax: 50, stepCapReached: false });
-    }
-    // La sexta partida perfecta se registra, pero ya no suma
-    const { result: sixth } = await playSimulatorPhase(page.request, 'm1_s1');
-    expect(sixth).toMatchObject({ tier: 'perfect', pointsAwarded: 0, reservePoints: 50, stepPointsEarned: 50, stepCapReached: true });
-
-    const info = await (await page.request.get(`${API}/simulator/steps/m1_s1`)).json();
-    expect(info).toMatchObject({ completedAttempts: 6, pointsEarned: 50, maxPoints: 50 });
-  });
-
   test('El techo de 500 Puntos de Reserva se respeta en el simulador', async ({ page }) => {
     await performLogin(page, 'student@test.com', 'student123', true);
     await resetStudentState(page.request, { reserve_points: 495 });
@@ -226,7 +265,17 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     );
 
     await page.goto('/course/practice/m1_s1');
-    await page.click('button:has-text("Comenzar minijuego")');
+    // Antes de la partida única, el aviso: cerrar o recargar la deja con 0 puntos
+    await page.click('#btn-start-minigame');
+    const notice = page.locator('#start-notice-dialog');
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText('una sola vez');
+    await expect(notice).toContainText('0 puntos');
+    // «Ahora no» no abre ninguna partida
+    await page.click('button:has-text("Ahora no")');
+    await expect(notice).toHaveCount(0);
+    expect((await (await page.request.get(`${API}/simulator/steps/m1_s1`)).json()).scoredAttempt).toBeNull();
+    await startScoredGameFromPage(page);
 
     const iframe = page.locator('iframe[title^="Simulador C-Arm"]');
     await expect(iframe).toBeVisible();
@@ -253,8 +302,31 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
       expect.objectContaining({ source: 'carm-host', v: 1, type: 'phase-ack', tier: 'perfect', pointsAwarded: 10 })
     ]);
 
-    // Con una partida terminada ya se puede finalizar el minijuego
-    await expect(page.locator('button:has-text("Finalizar Práctica")')).toBeEnabled();
+    // La fase queda jugada sola: el simulador sigue a la vista y se ofrece la práctica libre
+    await expect(page.locator('#practice-completed')).toContainText('Fase jugada');
+    await expect(page.locator('#scored-attempt-summary')).toContainText('+10 Puntos de Reserva');
+    await expect(iframe).toBeVisible();
+    await expect(page.locator('#btn-free-practice')).toBeVisible();
+    await expect(page.locator('button:has-text("Finalizar Práctica")')).toHaveCount(0);
+  });
+
+  test('Volver a la página con la partida con puntos abierta la cierra con 0 y lo explica', async ({ page }) => {
+    await performLogin(page, 'student@test.com', 'student123', true);
+    await resetStudentState(page.request, { reserve_points: 0 });
+    await page.request.post(`${API}/progress/m1_v1`);
+    await page.route('**/webgl/index.html*', route =>
+      route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: FAKE_UNITY_PAGE })
+    );
+    await page.goto('/course/practice/m1_s1');
+    await startScoredGameFromPage(page);
+    await expect(page.locator('iframe[title^="Simulador C-Arm"]')).toBeVisible();
+
+    // Recarga a mitad de partida
+    await page.reload();
+    await expect(page.locator('#scored-attempt-abandoned')).toContainText('0 puntos', { timeout: 15000 });
+    await expect(page.locator('#btn-free-practice')).toBeVisible();
+    const info = await (await page.request.get(`${API}/simulator/steps/m1_s1`)).json();
+    expect(info).toMatchObject({ stepCompleted: true, scoredAttempt: { status: 'abandoned', pointsAwarded: 0 } });
   });
 
   test('Build WebGL real: Unity carga en el iframe, lee el lanzamiento y recibe el acuse de la plataforma', async ({ page }) => {
@@ -269,7 +341,7 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     const sawLog = (...parts) => logs.some(line => parts.every(p => line.includes(p)));
 
     await page.goto('/course/practice/m1_s1');
-    await page.click('button:has-text("Comenzar minijuego")');
+    await startScoredGameFromPage(page);
     const iframe = page.locator('iframe[title^="Simulador C-Arm"]');
     const attemptId = new URL(await iframe.getAttribute('src'), 'http://localhost').searchParams.get('attempt');
 

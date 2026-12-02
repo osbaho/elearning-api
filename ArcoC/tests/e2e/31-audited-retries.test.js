@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { API, ADMIN_PASSWORD, adminSession, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
-import { completeStep, playSimulatorPhase } from '../helpers/simulatorHelper.js';
+import { completeStep, playPracticePhase, playSimulatorPhase } from '../helpers/simulatorHelper.js';
 import { reopenKind } from '../../server/services/reopen.js';
 
 const INTERMEDIATE = { score: 80, maxScore: 100, passed: true, errorCount: 2 };
@@ -14,13 +14,13 @@ async function studentApi(email, password, reset = {}) {
   return { ctx, id: studentId, me: async () => (await ctx.get(`${API}/student/me`)).json() };
 }
 
-/** m1_v1, dos partidas en m1_s1 (perfecta e intermedia: 15 pts), m1_s1 finalizado y m1_v2 visto. */
+/** m1_v1; m1_s1 con su partida con puntos (perfecta, 10 pts) y una de práctica libre intermedia (0 pts); m1_v2 visto. */
 async function studentWithFinishedMinigame(email) {
   const s = await studentApi(email, 'Reabrir2026!');
   await completeStep(s.ctx, 'm1_v1');
   await playSimulatorPhase(s.ctx, 'm1_s1');
-  await playSimulatorPhase(s.ctx, 'm1_s1', INTERMEDIATE);
-  expect((await s.ctx.post(`${API}/progress/m1_s1`)).status()).toBe(200);
+  await playPracticePhase(s.ctx, 'm1_s1', INTERMEDIATE);
+  expect(await (await s.ctx.post(`${API}/progress/m1_s1`)).json()).toMatchObject({ alreadyCompleted: true });
   await completeStep(s.ctx, 'm1_v2');
   return s;
 }
@@ -39,7 +39,7 @@ test.describe('Reintentos auditados (reabrir pasos)', () => {
     const s = await studentWithFinishedMinigame(`reabrir_mg_${id}@test.com`);
     const admin = await adminSession();
     try {
-      expect((await s.me()).reservePoints).toBe(15);
+      expect((await s.me()).reservePoints).toBe(10);
 
       expect((await admin.post(`/admin/students/${s.id}/reopen`, { stepId: 'm1_s1' })).status()).toBe(400);
       expect((await admin.post(`/admin/students/${s.id}/reopen`, { stepId: 'm9_x', reason: 'Prueba' })).status()).toBe(400);
@@ -50,7 +50,7 @@ test.describe('Reintentos auditados (reabrir pasos)', () => {
         stepId: 'm1_s1', reason: 'Falla del simulador confirmada en su reporte',
       });
       expect(reopened.status()).toBe(200);
-      expect(await reopened.json()).toMatchObject({ kind: 'minigame', voidedAttempts: 2, pointsRemoved: 15, reservePoints: 0 });
+      expect(await reopened.json()).toMatchObject({ kind: 'minigame', voidedAttempts: 2, pointsRemoved: 10, reservePoints: 0 });
 
       // El paso queda pendiente; los posteriores siguen completados
       const me = await s.me();
@@ -60,11 +60,12 @@ test.describe('Reintentos auditados (reabrir pasos)', () => {
       expect(await (await s.ctx.get(`${API}/simulator/steps/m1_s1`)).json())
         .toMatchObject({ completedAttempts: 0, pointsEarned: 0, stepCompleted: false });
 
-      // Las partidas anuladas no sirven para finalizar; una nueva suma con la regla normal
+      // Las partidas anuladas no sirven para finalizar; reabrir devuelve la única partida con puntos
       expect((await s.ctx.post(`${API}/progress/m1_s1`)).status()).toBe(403);
       const replay = await playSimulatorPhase(s.ctx, 'm1_s1');
-      expect(replay.result.pointsAwarded).toBe(10);
-      expect((await s.ctx.post(`${API}/progress/m1_s1`)).status()).toBe(200);
+      expect(replay.result).toMatchObject({ pointsAwarded: 10, stepCompleted: true });
+      // y solo una: la siguiente ya es práctica libre
+      expect((await s.ctx.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).status()).toBe(409);
 
       // Evidencia: la ficha conserva las anuladas con su motivo; la bitácora y el correo
       const detail = await (await admin.get(`/admin/students/${s.id}/detail`)).json();
@@ -77,7 +78,7 @@ test.describe('Reintentos auditados (reabrir pasos)', () => {
       const { actions } = await (await admin.get(`/admin/actions?targetType=student&targetId=${s.id}`)).json();
       expect(actions.find((a) => a.action === 'student.reopen')).toMatchObject({
         reason: 'Falla del simulador confirmada en su reporte',
-        details: expect.objectContaining({ stepId: 'm1_s1', kind: 'minigame', voidedAttempts: 2, pointsRemoved: 15 }),
+        details: expect.objectContaining({ stepId: 'm1_s1', kind: 'minigame', voidedAttempts: 2, pointsRemoved: 10 }),
       });
     } finally {
       await admin.dispose();

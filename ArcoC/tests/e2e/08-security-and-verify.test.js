@@ -57,7 +57,7 @@ test.describe('Security & Business Logic Hardening', () => {
     // m1_s1 (segundo paso) es un minijuego del simulador: sin una partida terminada se rechaza
     const unplayedRes = await page.request.post('http://localhost:5000/api/progress/m1_s1');
     expect(unplayedRes.status()).toBe(403);
-    expect((await unplayedRes.json()).error).toContain('al menos una partida');
+    expect((await unplayedRes.json()).error).toContain('Debes jugar la partida');
 
     // Tras jugar una partida, el segundo paso sí debe permitirse
     await playSimulatorPhase(page.request, 'm1_s1');

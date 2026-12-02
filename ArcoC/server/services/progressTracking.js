@@ -18,7 +18,9 @@ import { videoCallDeadline, videoCallStatus } from './videoCallExam.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const ALERT_RULES = Object.freeze({
   INACTIVE_DAYS: 7,            // sin actividad (o sin activar la cuenta) desde hace 7 días o más
-  STRUGGLING_ATTEMPTS: 3,      // partidas terminadas de un minijuego sin aprobar ninguna
+  // La única partida con puntos de la fase no se aprobó (o quedó sin terminar). Antes eran 3 partidas
+  // sin aprobar; desde 2026-12-02 cada fase se juega una sola vez con puntos.
+  STRUGGLING_ATTEMPTS: 1,
   BEHIND_SCHEDULE_MARGIN: 20,  // puntos porcentuales por debajo del avance esperado
   COHORT_CLOSING_DAYS: 7,      // días para el cierre de la promoción
   VIDEO_CALL_WARNING_DAYS: 7,  // días antes del plazo de 30 días para programar la videollamada
@@ -41,11 +43,11 @@ function latestIso(values) {
   return values.map(toIso).filter(Boolean).sort().at(-1) ?? null;
 }
 
-/** Resumen de un minijuego a partir de sus partidas terminadas. */
+/** Resumen de un minijuego a partir de sus partidas con puntos terminadas o abandonadas (0 puntos). */
 export function summarizeMinigame(attempts) {
-  const done = attempts.filter((a) => a.status === 'completed');
+  const done = attempts.filter((a) => a.status === 'completed' || a.status === 'abandoned');
   if (done.length === 0) {
-    return { attempts: 0, bestTier: null, bestPercent: null, points: 0, lastPlayedAt: null };
+    return { attempts: 0, bestTier: null, bestPercent: null, points: 0, lastPlayedAt: null, abandoned: false };
   }
   let best = null;
   for (const a of done) {
@@ -61,6 +63,7 @@ export function summarizeMinigame(attempts) {
     bestPercent: best.percent,
     points: done.reduce((sum, a) => sum + Number(a.points_awarded || 0), 0),
     lastPlayedAt: latestIso(done.map((a) => a.completed_at)),
+    abandoned: done.every((a) => a.status === 'abandoned'),
   };
 }
 
@@ -119,8 +122,13 @@ export function computeAlerts(s, now = new Date()) {
   }
 
   for (const [stepId, m] of Object.entries(s.minigames)) {
-    if (!s.completed.has(stepId) && m.attempts >= ALERT_RULES.STRUGGLING_ATTEMPTS && m.bestTier === 'failed') {
-      alerts.push({ code: 'minigame_struggling', label: `${m.attempts} partidas sin aprobar`, stepId, attempts: m.attempts });
+    if (m.attempts >= ALERT_RULES.STRUGGLING_ATTEMPTS && m.bestTier === 'failed') {
+      alerts.push({
+        code: 'minigame_struggling',
+        label: m.abandoned ? 'Partida con puntos sin terminar (0 puntos)' : 'Partida con puntos no aprobada',
+        stepId,
+        attempts: m.attempts,
+      });
     }
   }
 
@@ -216,7 +224,7 @@ export async function loadProgressRows(filters = {}, { db = { all }, now = new D
   );
   const attempts = await db.all(
     `SELECT student_id, step_id, status, score, max_score, tier, points_awarded, completed_at
-       FROM simulator_attempts WHERE status = 'completed' AND voided_at IS NULL AND COALESCE(practice, 0) = 0 AND ${ofFiltered}`,
+       FROM simulator_attempts WHERE status IN ('completed', 'abandoned') AND voided_at IS NULL AND COALESCE(practice, 0) = 0 AND ${ofFiltered}`,
     params
   );
   const views = await db.all(

@@ -87,7 +87,7 @@ export const ALERT_INFO = {
   inactive: { icon: '💤', name: 'Inactivo' },
   behind_schedule: { icon: '🐢', name: 'Atrasado' },
   cohort_closing: { icon: '⏰', name: 'Cierre cercano' },
-  minigame_struggling: { icon: '🎮', name: 'Minijuego difícil' },
+  minigame_struggling: { icon: '🎮', name: 'Minijuego no aprobado' },
   exam_exhausted: { icon: '📝', name: 'Sin intentos de examen' },
   video_call_pending: { icon: '📹', name: 'Videollamada por programar' },
 };

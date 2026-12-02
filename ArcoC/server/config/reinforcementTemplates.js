@@ -18,7 +18,7 @@ export const TEMPLATE_VARIABLES = Object.freeze({
   fecha_cierre: 'Fecha de cierre de la promoción',
   dias_para_cierre: 'Días que faltan para el cierre',
   minijuego: 'Minijuego con dificultades',
-  partidas: 'Partidas de ese minijuego sin aprobar',
+  partidas: 'Partidas con puntos de ese minijuego sin aprobar (una por fase)',
   enlace_curso: 'Enlace para entrar al curso',
 });
 
@@ -55,11 +55,11 @@ export const DEFAULT_TEMPLATES = Object.freeze({
     ].join('\n\n'),
   }),
   minigame_struggling: Object.freeze({
-    subject: 'Consejos para el minijuego «{{minijuego}}»',
+    subject: 'Repaso del minijuego «{{minijuego}}»',
     body: [
       'Hola, {{nombre}}:',
-      'Llevas {{partidas}} partidas del minijuego «{{minijuego}}» sin aprobarlo todavía. Es una práctica exigente y es normal que tome varios intentos.',
-      'Antes de volver a jugar, repasa el video anterior del módulo y lee con calma las instrucciones del inicio de la partida. Al terminar, el simulador te muestra qué estuvo mal.',
+      'Tu partida con puntos del minijuego «{{minijuego}}» no alcanzó el 70 %. Esa partida ya quedó registrada, pero lo importante es que domines la práctica antes del examen.',
+      'Repasa el video anterior del módulo y vuelve a jugar el minijuego en práctica libre (sin puntos, las veces que quieras). Al terminar cada partida, el simulador te muestra qué estuvo mal.',
       'Si crees que el simulador no funciona bien, usa «Reportar un problema» desde la práctica.',
     ].join('\n\n'),
   }),
@@ -95,7 +95,7 @@ export const SAMPLE_VALUES = Object.freeze({
   fecha_cierre: '15/12/2026',
   dias_para_cierre: 5,
   minijuego: 'Maestro del Haz: Consola y Dispersión',
-  partidas: 3,
+  partidas: 1,
   enlace_curso: 'https://tu-dominio/login',
 });
 

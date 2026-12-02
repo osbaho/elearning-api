@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { API, ADMIN_PASSWORD, adminSession, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
 import { performLogin } from '../helpers/loginHelper.js';
-import { completeStep } from '../helpers/simulatorHelper.js';
+import { completeStep, startScoredGameFromPage } from '../helpers/simulatorHelper.js';
 import { MAX_ERROR_ENTRIES, parseErrorDetail, readErrorDetail } from '../../server/services/simulatorErrors.js';
 
 const ERRORS = [
@@ -64,8 +64,9 @@ test.describe('Detalle de errores de las partidas', () => {
       const ok = await ctx.post(`${API}/simulator/attempts/${attempt.attemptId}/result`, { data: { ...base, errors: ERRORS } });
       expect(ok.status()).toBe(200);
 
-      // Una partida sin detalle (build anterior) sigue funcionando
-      const old = await (await ctx.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).json();
+      // Una partida sin detalle (build anterior) sigue funcionando; ya en práctica libre, porque la fase
+      // tiene una sola partida con puntos (las de práctica también guardan su detalle)
+      const old = await (await ctx.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1', practice: true } })).json();
       expect((await ctx.post(`${API}/simulator/attempts/${old.attemptId}/result`, { data: { ...base, phase: old.phase } })).status()).toBe(200);
 
       const detail = await (await admin.get(`/admin/students/${studentId}/detail`)).json();
@@ -91,7 +92,7 @@ test.describe('Detalle de errores de las partidas', () => {
     );
 
     await page.goto('/course/practice/m1_s1');
-    await page.click('button:has-text("Comenzar minijuego")');
+    await startScoredGameFromPage(page);
     await expect(page.locator('aside')).toContainText('Simulador listo', { timeout: 15000 });
     const frame = page.frames().find((f) => f.url().includes('/webgl/index.html'));
     expect(frame).toBeTruthy();
