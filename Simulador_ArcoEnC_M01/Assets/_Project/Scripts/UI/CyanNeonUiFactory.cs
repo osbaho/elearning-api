@@ -25,8 +25,15 @@ namespace CArmSimulator.UI
         public static readonly Color TextDark          = new Color(10f / 255f, 21f / 255f, 30f / 255f, 1f);
         public static readonly Color TrapRedBg         = new Color(75f / 255f, 18f / 255f, 24f / 255f, 1f);
 
-        public static Font DefaultFont =>
-            Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+        public static Font DefaultFont
+        {
+            get
+            {
+                // Comparación de Unity (no ??): cubre también un objeto destruido
+                Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return font != null ? font : Resources.GetBuiltinResource<Font>("Arial.ttf");
+            }
+        }
 
         /// <summary>
         /// Minimum legible size for best-fit text (reference resolution 1920x1080).

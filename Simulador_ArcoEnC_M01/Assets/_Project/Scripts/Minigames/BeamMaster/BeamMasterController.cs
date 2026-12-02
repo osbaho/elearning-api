@@ -168,7 +168,7 @@ namespace CArmSimulator.Minigames.BeamMaster
             if (thermalModel.IsInWarningZone && !hasFiredAnodeWarning)
             {
                 hasFiredAnodeWarning = true;
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnAnodeThermalWarning?.Invoke(FEEDBACK_ANODE_OVERHEAT);
                 Debug.LogWarning($"[BeamMaster] {FEEDBACK_ANODE_OVERHEAT}");
             }
@@ -182,7 +182,7 @@ namespace CArmSimulator.Minigames.BeamMaster
                 StopFluoroscopy();
                 RecordError(Mathf.Abs(PENALTY_OVERHEAT), "BM_ANODE_OVERHEAT",
                     "Sobrecalentó el ánodo del tubo: la exposición se bloqueó.");
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnAnodeOverheatStateChanged?.Invoke(true, FEEDBACK_ANODE_OVERHEAT);
                 Debug.LogWarning("[BeamMaster] Anode overheated! Exposure blocked.");
             }
@@ -291,12 +291,12 @@ namespace CArmSimulator.Minigames.BeamMaster
         {
             if (thermalModel.IsOverheated)
             {
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 Debug.LogWarning("[BeamMaster] Cannot expose: anode overheat lockout active.");
                 return;
             }
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             isFluoroActive = true;
             OnFluoroStateChanged?.Invoke(true);
 
@@ -395,7 +395,7 @@ namespace CArmSimulator.Minigames.BeamMaster
                 {
                     failedAttemptsCount++;
                     TriggerTutorRescue(GetTutorRescueText(currentCaseIndex));
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 }
                 else
                 {

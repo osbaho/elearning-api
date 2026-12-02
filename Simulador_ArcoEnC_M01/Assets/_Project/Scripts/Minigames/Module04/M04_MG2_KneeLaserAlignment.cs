@@ -75,7 +75,7 @@ namespace CArmSimulator.Minigames.Module04
             }
 
             kneeLaserCentered = true;
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
         }
 
         public void EvaluateObeseHipCase(bool reliedOnlyOnExternalLaser)
@@ -110,7 +110,7 @@ namespace CArmSimulator.Minigames.Module04
         {
             if (CurrentPhase != KneeLaserPhase.Phase2_CondylarSuperposition) return;
             condylarRotationErrorDeg = Mathf.Clamp(condylarRotationErrorDeg + deltaDeg, -30f, 30f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void AttemptMoveWholeCArmForCondyles()
@@ -133,7 +133,7 @@ namespace CArmSimulator.Minigames.Module04
 
             ResetFailedAttempts();
             AddScore(PTS_PHASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentPhase = KneeLaserPhase.Phase3_Orthogonal90Validation;
             OnPhaseChanged?.Invoke(CurrentPhase);
             OnKneeEvaluated?.Invoke(true, "✓ Lateral condilar verdadera obtenida por superposición perfecta.");
@@ -147,7 +147,7 @@ namespace CArmSimulator.Minigames.Module04
 
             orthogonalShotsUsed++;
             if (isLateralView) lateralViewChecked = true;
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
 
             if (orthogonalShotsUsed > MAX_ORTHOGONAL_SHOTS)
             {
@@ -167,7 +167,7 @@ namespace CArmSimulator.Minigames.Module04
                 return;
             }
             reductionCorrected = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ApproveFinalReduction()
@@ -186,7 +186,7 @@ namespace CArmSimulator.Minigames.Module04
             AddScore(PTS_PHASE_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnKneeEvaluated?.Invoke(true, $"✓ Reducción ortogonal aprobada en {orthogonalShotsUsed}/{MAX_ORTHOGONAL_SHOTS} disparos.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -194,7 +194,7 @@ namespace CArmSimulator.Minigames.Module04
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

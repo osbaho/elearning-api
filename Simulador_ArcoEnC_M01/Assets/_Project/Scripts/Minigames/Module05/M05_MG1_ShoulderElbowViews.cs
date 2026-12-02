@@ -56,7 +56,7 @@ namespace CArmSimulator.Minigames.Module05
         public void SetGrasheyObliquity(float angleDegrees)
         {
             grasheyAngleDeg = Mathf.Clamp(angleDegrees, 0f, 60f);
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
         }
 
         public void ConfirmGrasheyView()
@@ -73,7 +73,7 @@ namespace CArmSimulator.Minigames.Module05
 
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentCase = ShoulderElbowCase.Case2_CalcarScrewDynamicCheck;
             OnCaseStarted?.Invoke(CurrentCase);
             OnUpperLimbEvaluated?.Invoke(true, "✓ Proyección de Grashey (30°–45°) lograda: interlínea glenohumeral despejada.");
@@ -85,7 +85,7 @@ namespace CArmSimulator.Minigames.Module05
         {
             if (CurrentCase != ShoulderElbowCase.Case2_CalcarScrewDynamicCheck) return;
             dynamicHumeralRotationDone = true;
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
         }
 
         public void EvaluateCalcarScrew(bool flaggedGlenoidBreach)
@@ -102,7 +102,7 @@ namespace CArmSimulator.Minigames.Module05
 
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentCase = ShoulderElbowCase.Case3_ElbowLateralFlexion;
             OnCaseStarted?.Invoke(CurrentCase);
             OnUpperLimbEvaluated?.Invoke(true, "✓ Tornillo calcar penetrante detectado antes del cierre.");
@@ -114,7 +114,7 @@ namespace CArmSimulator.Minigames.Module05
         {
             if (CurrentCase != ShoulderElbowCase.Case3_ElbowLateralFlexion) return;
             elbowFlexed90ThumbUp = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ShootElbowLateral(bool rotateHeavyGantry90InsteadOfLimb)
@@ -139,7 +139,7 @@ namespace CArmSimulator.Minigames.Module05
             AddScore(PTS_CASE_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnUpperLimbEvaluated?.Invoke(true, "✓ Lateral estricta de codo obtenida con haz vertical y cero colisiones.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -147,7 +147,7 @@ namespace CArmSimulator.Minigames.Module05
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

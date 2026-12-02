@@ -102,19 +102,19 @@ namespace CArmSimulator.Minigames.Module02
         public void MoveTeamToIntensifierSide(bool onIntensifierSide)
         {
             teamOnIntensifierSide = onIntensifierSide;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetUnshieldedPerimeterCleared(bool cleared)
         {
             unshieldedBeyond2m = cleared;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetTubeUnderTable(bool underTable)
         {
             tubeUnderTable = underTable;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         /// <summary>Advances the 5-P checklist sequentially (step 1..5).</summary>
@@ -129,7 +129,7 @@ namespace CArmSimulator.Minigames.Module02
             }
 
             checklistStepIndex++;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
             OnChecklistProgressed?.Invoke(checklistStepIndex);
         }
 
@@ -144,7 +144,7 @@ namespace CArmSimulator.Minigames.Module02
             }
 
             vocalAlertAnnounced = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void AttemptPedalExposure()
@@ -185,7 +185,7 @@ namespace CArmSimulator.Minigames.Module02
 
             ResetFailedAttempts();
             AddScore(PTS_CASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnShotEvaluated?.Invoke(true, $"✓ {CurrentCase.caseName} ejecutado con Zona Segura 5-P verificada.");
 
             int next = currentCaseIndex + 1;
@@ -203,7 +203,7 @@ namespace CArmSimulator.Minigames.Module02
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

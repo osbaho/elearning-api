@@ -252,7 +252,7 @@ namespace CArmSimulator.UI
 
         private void SyncSceneAnatomy()
         {
-            var mgr = AnatomicalTargetManager.Instance ?? FindAnyObjectByType<AnatomicalTargetManager>();
+            var mgr = AnatomicalTargetManager.Instance != null ? AnatomicalTargetManager.Instance : FindAnyObjectByType<AnatomicalTargetManager>();
             if (mgr == null) return;
             AnatomyType target = AnatomyType.Femur;
             if (moduleNumber == 4 && currentPhase == 1) target = AnatomyType.Pelvis;
@@ -356,15 +356,15 @@ namespace CArmSimulator.UI
 
             isTutorCountdownActive = false;
             tutorCountdownCoroutine = null;
-            activeMinigame?.UnfreezeTimerAfterTutor();
+            if (activeMinigame != null) activeMinigame.UnfreezeTimerAfterTutor();
         }
 
         private void OnDraNovaContinueClicked()
         {
             if (isTutorCountdownActive) return;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
 
-            activeMinigame?.ResetFailedAttempts();
+            if (activeMinigame != null) activeMinigame.ResetFailedAttempts();
             UpdateAttemptsBadge();
 
             if (activeMinigame != null && activeMinigame.IsCompleted && !isPhaseReported)
@@ -382,7 +382,7 @@ namespace CArmSimulator.UI
         private void ReportPhaseResultToPlatform()
         {
             isPhaseReported = true;
-            activeMinigame?.PauseMinigame();
+            if (activeMinigame != null) activeMinigame.PauseMinigame();
 
             bool sent = false;
             var bridge = ScormBridge.Instance;
@@ -697,7 +697,7 @@ namespace CArmSimulator.UI
                     $"FASE {p}", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight,
                     () =>
                     {
-                        AudioSFXManager.Instance?.PlayUIClick();
+                        if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
                         ActivatePhase(p);
                     }, height: 42f, fontSize: 15);
             }

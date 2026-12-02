@@ -60,7 +60,7 @@ namespace CArmSimulator.Minigames.Module05
         {
             if (CurrentStep != SpineChallengeStep.Step1_ParallaxCorrection) return;
             vertebraNormalizedOffset = Mathf.Clamp(newNormalizedOffset, -1f, 1f);
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
         }
 
         public void ShootTrueApVertebra()
@@ -77,7 +77,7 @@ namespace CArmSimulator.Minigames.Module05
 
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = SpineChallengeStep.Step2_Lee2012BehavioralSafety;
             OnStepChanged?.Invoke(CurrentStep);
             OnSpineEvaluated?.Invoke(true, "✓ AP verdadera espinal sin paralelaje (platillos nítidos y pedículos simétricos).");
@@ -91,7 +91,7 @@ namespace CArmSimulator.Minigames.Module05
             headTurnAwayDeg = Mathf.Clamp(headTurnDeg, 0f, 90f);
             handsOutsidePrimaryBeam = handsClear;
             c7T1ShoulderTractionApplied = shoulderTraction;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ShootLateralSpine()
@@ -122,7 +122,7 @@ namespace CArmSimulator.Minigames.Module05
 
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = SpineChallengeStep.Step3_OArm3DPedicleAudit;
             OnStepChanged?.Invoke(CurrentStep);
             OnSpineEvaluated?.Invoke(true, "✓ Protección conductual Lee 2012 aplicada en lateral espinal.");
@@ -146,7 +146,7 @@ namespace CArmSimulator.Minigames.Module05
             AddScore(PTS_STEP_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnSpineEvaluated?.Invoke(true, "✓ Invasión medial del canal detectada en 3D antes del cierre. ¡Curso práctico completado!");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -154,7 +154,7 @@ namespace CArmSimulator.Minigames.Module05
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

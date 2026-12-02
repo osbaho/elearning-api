@@ -64,7 +64,7 @@ namespace CArmSimulator.Minigames.Module04
             entryAngleDeg = angleDegrees;
             tubeUnderTable = isTubeUnderTable;
             ssdCm = ssdDistanceCm;
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
         }
 
         public void ConfirmTableAccess()
@@ -87,7 +87,7 @@ namespace CArmSimulator.Minigames.Module04
 
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = HipTractionStep.Step2_AxialTranslateralSafety;
             OnStepChanged?.Invoke(CurrentStep);
             OnHipActionEvaluated?.Invoke(true, "✓ Acceso a 45° entre piernas en mesa de tracción sin colisiones.");
@@ -98,7 +98,7 @@ namespace CArmSimulator.Minigames.Module04
         public void SetTeamOnIntensifierSide(bool onIntensifierSide)
         {
             teamOnIntensifierSide = onIntensifierSide;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ShootAxialTranslateral(float floorElevationDeg)
@@ -121,7 +121,7 @@ namespace CArmSimulator.Minigames.Module04
 
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = HipTractionStep.Step3_CenterCenterScrew;
             OnStepChanged?.Invoke(CurrentStep);
             OnHipActionEvaluated?.Invoke(true, "✓ Proyección axial translateral segura con equipo en lado del receptor.");
@@ -133,7 +133,7 @@ namespace CArmSimulator.Minigames.Module04
         {
             apScrewOffset = apNormalized;
             latScrewOffset = lateralNormalized;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void LockCephalicScrew()
@@ -152,7 +152,7 @@ namespace CArmSimulator.Minigames.Module04
             AddScore(PTS_STEP_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnHipActionEvaluated?.Invoke(true, "✓ Tornillo cefálico Centro-Centro verificado en AP y Lateral.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -160,7 +160,7 @@ namespace CArmSimulator.Minigames.Module04
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

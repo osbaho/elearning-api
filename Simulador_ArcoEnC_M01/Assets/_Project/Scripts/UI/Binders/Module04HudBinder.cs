@@ -33,7 +33,7 @@ namespace CArmSimulator.UI.Binders
 
         private void HandleEvaluated(bool ok, string msg)
         {
-            host?.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA ORTOPÉDICA", msg,
+            if (host != null) host.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA ORTOPÉDICA", msg,
                 ok ? NovaCardTone.GreenSuccess : NovaCardTone.RedDanger);
         }
 
@@ -109,7 +109,7 @@ namespace CArmSimulator.UI.Binders
                     CyanNeonUiFactory.SetButtonSelected(safeBtn, true);
                     CyanNeonUiFactory.SetButtonSelected(trapBtn, false, CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TrapRedBg * 0.7f);
                 }, 46f);
-                CyanNeonUiFactory.CreateButton("LockScrew", stageContainer, "FIJAR TORNILLO CEFÁLICO", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg1.LockCephalicScrew(); }, 48f);
+                CyanNeonUiFactory.CreateButton("LockScrew", stageContainer, "FIJAR TORNILLO CEFÁLICO", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.LockCephalicScrew(); }, 48f);
             }
         }
 
@@ -162,7 +162,7 @@ namespace CArmSimulator.UI.Binders
                 CyanNeonUiFactory.CreateButton("RotMinus", rLimb.transform, "Rotar Extremidad -4°", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg2.RotatePatientLimbDeg(-4f); RefreshCond(); });
                 CyanNeonUiFactory.CreateButton("RotPlus", rLimb.transform, "Rotar Extremidad +4°", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { mg2.RotatePatientLimbDeg(4f); RefreshCond(); });
                 CyanNeonUiFactory.CreateButton("MoveArc", stageContainer, "Mover Todo el Arco en C", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg2.AttemptMoveWholeCArmForCondyles(), 44f);
-                CyanNeonUiFactory.CreateButton("ShootCond", stageContainer, "DISPARAR LATERAL CONDILAR", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg2.ShootCondylarLateral(); }, 48f);
+                CyanNeonUiFactory.CreateButton("ShootCond", stageContainer, "DISPARAR LATERAL CONDILAR", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.ShootCondylarLateral(); }, 48f);
             }
             else
             {
@@ -176,10 +176,10 @@ namespace CArmSimulator.UI.Binders
                     kneeShotsLbl.text = $"Disparos: {mg2.OrthogonalShotsUsed} / 4 | Lat 90°: {lat}{red}";
                 }
                 var rPlanes = CyanNeonUiFactory.CreateHorizontalRow("RPlanes", stageContainer, 44f);
-                CyanNeonUiFactory.CreateButton("ApShot", rPlanes.transform, "Disparo AP", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg2.TakeOrthogonalShot(false); RefreshOrthoStatus(); });
-                CyanNeonUiFactory.CreateButton("LatShot", rPlanes.transform, "Disparo Lateral 90°", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { host?.TriggerFluoroPulseVisual(); mg2.TakeOrthogonalShot(true); RefreshOrthoStatus(); });
+                CyanNeonUiFactory.CreateButton("ApShot", rPlanes.transform, "Disparo AP", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.TakeOrthogonalShot(false); RefreshOrthoStatus(); });
+                CyanNeonUiFactory.CreateButton("LatShot", rPlanes.transform, "Disparo Lateral 90°", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.TakeOrthogonalShot(true); RefreshOrthoStatus(); });
                 CyanNeonUiFactory.CreateButton("FixDisp", stageContainer, "Corregir Desplazamiento Oculto", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.AmberTutor, () => { mg2.CorrectHiddenDisplacement(); RefreshOrthoStatus(); }, 44f);
-                CyanNeonUiFactory.CreateButton("Approve", stageContainer, "APROBAR REDUCCIÓN FINAL", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg2.ApproveFinalReduction(); }, 48f);
+                CyanNeonUiFactory.CreateButton("Approve", stageContainer, "APROBAR REDUCCIÓN FINAL", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.ApproveFinalReduction(); }, 48f);
             }
         }
 

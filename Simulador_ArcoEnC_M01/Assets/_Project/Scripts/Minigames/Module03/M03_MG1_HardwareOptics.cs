@@ -97,7 +97,7 @@ namespace CArmSimulator.Minigames.Module03
 
             ResetFailedAttempts();
             AddScore(PTS_PHASE_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentPhase = OpticsPhase.Phase2_CollimationAndLih;
             OnPhaseChanged?.Invoke(CurrentPhase);
             OnOpticsEvaluated?.Invoke(true, "✓ Receptor FPD identificado correctamente (0% distorsión, campo cuadrado).");
@@ -108,7 +108,7 @@ namespace CArmSimulator.Minigames.Module03
         public void SetIrisCollimation(float opennessNormalized)
         {
             irisCollimation = Mathf.Clamp(opennessNormalized, 0.15f, 1.0f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetLiveFluoroPedal(bool held)
@@ -127,7 +127,7 @@ namespace CArmSimulator.Minigames.Module03
 
                 isLiveFluoroHeld = true;
                 liveFluoroHoldSeconds = 0f;
-                AudioSFXManager.Instance?.PlayBeepXRay();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             }
             else if (isLiveFluoroHeld)
             {
@@ -169,7 +169,7 @@ namespace CArmSimulator.Minigames.Module03
         {
             if (CurrentPhase != OpticsPhase.Phase3_NonIsocentricCompensation) return;
             tableOrArcHeightOffsetCm = Mathf.Clamp(tableOrArcHeightOffsetCm + deltaCm, -20f, 20f);
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
         }
 
         public void ShootLateralAfter90Rotation()
@@ -188,7 +188,7 @@ namespace CArmSimulator.Minigames.Module03
             AddScore(PTS_PHASE_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnOpticsEvaluated?.Invoke(true, "✓ Altura compensada en arco no isocéntrico. ¡Arquitecto del Haz completado!");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -196,7 +196,7 @@ namespace CArmSimulator.Minigames.Module03
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

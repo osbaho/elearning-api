@@ -239,8 +239,9 @@ namespace CArmSimulator.Editor
             out Light tubeEmissionLight)
         {
             // Material placeholders (URP Lit & Unlit)
-            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-            Shader urpUnlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ?? urpLit;
+            Shader urpLit = FirstShader("Universal Render Pipeline/Lit", "Standard");
+            Shader urpUnlit = FirstShader("Universal Render Pipeline/Unlit", "Unlit/Color");
+            if (urpUnlit == null) urpUnlit = urpLit;
             Material matDarkMetal   = new Material(urpLit) { name = "Mat_DarkMetal",   color = new Color(0.15f, 0.18f, 0.22f) };
             Material matLightGray   = new Material(urpLit) { name = "Mat_LightGray",   color = new Color(0.75f, 0.78f, 0.82f) };
             Material matCyanNeon    = new Material(urpLit) { name = "Mat_CyanNeon",    color = HUD_CYAN_NEON };
@@ -1599,7 +1600,7 @@ namespace CArmSimulator.Editor
                 t.resizeTextMinSize = minSize;
                 t.resizeTextMaxSize = maxSize;
             }
-            t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf") ?? Resources.GetBuiltinResource<Font>("Arial.ttf");
+            t.font = CyanNeonUiFactory.DefaultFont;
             return t;
         }
 
@@ -1675,6 +1676,17 @@ namespace CArmSimulator.Editor
         // Paciente Holograma & Retícula Crosshair Helpers
         // ════════════════════════════════════════════════════════════════════
 
+        /// <summary>Primer shader que exista de la lista (comparación de Unity, no ??).</summary>
+        private static Shader FirstShader(params string[] names)
+        {
+            foreach (string name in names)
+            {
+                Shader shader = Shader.Find(name);
+                if (shader != null) return shader;
+            }
+            return null;
+        }
+
         private static Material EnsurePatientHologramMaterial()
         {
             const string matPath = "Assets/_Project/Materials/M_Patient_Hologram.mat";
@@ -1685,9 +1697,7 @@ namespace CArmSimulator.Editor
             if (!AssetDatabase.IsValidFolder(folder))
                 AssetDatabase.CreateFolder("Assets/_Project", "Materials");
 
-            var shader = Shader.Find("Universal Render Pipeline/Unlit")
-                         ?? Shader.Find("Universal Render Pipeline/Lit")
-                         ?? Shader.Find("Unlit/Color");
+            var shader = FirstShader("Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Unlit/Color");
 
             var mat = new Material(shader) { name = "M_Patient_Hologram" };
             mat.SetFloat("_Surface", 1f); // 1 = Transparent

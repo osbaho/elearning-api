@@ -305,7 +305,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                 {
                     failedAttemptsCount++;
                     TriggerTutorRescue(TUTOR_RESCUE_INVERTED);
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     return;
                 }
 
@@ -314,7 +314,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     "Disparó con el arco invertido (tubo arriba): la dispersión va hacia el operador.");
 
                 ShowScatterHeatmap();
-                AudioSFXManager.Instance?.PlayWarningScatter();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                 OnFireAttemptedWithInvertedArc?.Invoke(true, INVERTED_TUBE_FEEDBACK);
 
                 Debug.LogWarning("[ProtocolZero] Inverted exposure attempt! Radiation scatter x4 towards operator.");
@@ -329,7 +329,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     {
                         failedAttemptsCount++;
                         TriggerTutorRescue(TUTOR_RESCUE_PPE);
-                        AudioSFXManager.Instance?.PlayWarningScatter();
+                        if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                         return;
                     }
 
@@ -337,7 +337,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     RecordError(5, "PZ_PPE_MISSING",
                         $"Disparó sin el equipo de protección completo ({activatedPpe.Count}/{totalRequired}).");
                     ShowPatientScatterHeatmap(); // Dispersión Compton emanando del PACIENTE hacia los lados
-                    AudioSFXManager.Instance?.PlayWarningScatter();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
                     OnExposureBlockedByPpe?.Invoke(INCOMPLETE_PPE_FEEDBACK);
                     Debug.LogWarning("[ProtocolZero] Exposure attempted without PPE! Compton scatter burst emitted from patient.");
                 }
@@ -346,7 +346,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                     ResetFailedAttempts();
                     if (phase2Errors == 0 && phase3Errors == 0) AddScore(PTS_PERFECT_PHASE_BONUS);
 
-                    AudioSFXManager.Instance?.PlayBeepXRay();
+                    if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
                     OnAllSafetyChecksPassed?.Invoke(PHASE_SUCCESS_FEEDBACK);
                     Debug.Log("[ProtocolZero] All safety checks passed. Test exposure authorized! ✓");
 
@@ -407,7 +407,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
 
         private IEnumerator XRayPulseRoutine(float duration)
         {
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
 
             if (tubeEmissionLight != null)
             {
@@ -530,7 +530,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                 Vector3 retractedPos = new Vector3(initialPos.x + worldDeltaX, initialPos.y, initialPos.z);
 
                 // ── Etapa 1: Retracción lateral (Separar el arco de la camilla hacia el pasillo despejado) ──
-                AudioSFXManager.Instance?.PlayMotorMove();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
                 float retractDuration = 0.50f;
                 float timer = 0f;
                 while (timer < retractDuration)
@@ -543,7 +543,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                 arcTransform.localPosition = retractedPos;
 
                 // ── Etapa 2: Rotación de 180° en espacio aéreo libre de colisión ──
-                AudioSFXManager.Instance?.PlayMotorMove();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
                 float rotateDuration = Mathf.Max(0.75f, invertAnimationDuration * 0.70f);
                 const float startX = 180f;
                 const float targetX = 0f;
@@ -559,7 +559,7 @@ namespace CArmSimulator.Minigames.ProtocolZero
                 arcTransform.localEulerAngles = new Vector3(targetX, 0f, 0f);
 
                 // ── Etapa 3: Reingreso lateral al isocentro sobre la camilla ──
-                AudioSFXManager.Instance?.PlayMotorMove();
+                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
                 float returnDuration = 0.50f;
                 timer = 0f;
                 while (timer < returnDuration)

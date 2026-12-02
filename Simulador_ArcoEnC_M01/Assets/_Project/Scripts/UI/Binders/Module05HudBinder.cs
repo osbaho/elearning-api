@@ -33,7 +33,7 @@ namespace CArmSimulator.UI.Binders
 
         private void HandleEvaluated(bool ok, string msg)
         {
-            host?.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA CLÍNICA", msg,
+            if (host != null) host.ShowDraNovaDialog(ok ? "QUIRÓFANO // VERIFICADO" : "QUIRÓFANO // ALERTA CLÍNICA", msg,
                 ok ? NovaCardTone.GreenSuccess : NovaCardTone.RedDanger);
         }
 
@@ -76,7 +76,7 @@ namespace CArmSimulator.UI.Binders
                 Button rotBtn = null;
                 rotBtn = CyanNeonUiFactory.CreateButton("RotHum", stageContainer, "1. Rotar Húmero Suavemente bajo Fluoroscopia", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, () =>
                 {
-                    host?.TriggerFluoroPulseVisual();
+                    if (host != null) host.TriggerFluoroPulseVisual();
                     mg1.RotateHumerusDynamically();
                     var rt = rotBtn.GetComponentInChildren<Text>();
                     if (rt != null) rt.text = "1. ✓ Rotación Dinámica Humeral Ejecutada";
@@ -97,7 +97,7 @@ namespace CArmSimulator.UI.Binders
                     CyanNeonUiFactory.SetButtonSelected(flexBtn, true);
                 }, 46f);
                 CyanNeonUiFactory.CreateButton("RotGantry", stageContainer, "Rotar 90° Gantry Pesado contra Mesa Auxiliar", CyanNeonUiFactory.TrapRedBg, CyanNeonUiFactory.TextLight, () => mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: true), 46f);
-                CyanNeonUiFactory.CreateButton("ShootElbow", stageContainer, "2. DISPARAR LATERAL DE CODO SIN COLISIÓN", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: false); }, 48f);
+                CyanNeonUiFactory.CreateButton("ShootElbow", stageContainer, "2. DISPARAR LATERAL DE CODO SIN COLISIÓN", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg1.ShootElbowLateral(rotateHeavyGantry90InsteadOfLimb: false); }, 48f);
             }
         }
 
@@ -130,7 +130,7 @@ namespace CArmSimulator.UI.Binders
             ClearContainer();
             if (step == WristChallengeStep.Challenge1_DistalRadiusDrujEpl)
             {
-                host?.SetCollimationVisual(1f);
+                if (host != null) host.SetCollimationVisual(1f);
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 1/3 (Radio Distal): Inclinación tangencial 11°–15° y oblicuas 20°–30°:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateLabeledSlider("Tilt", stageContainer, "Inclinación Tangencial", 0f, 30f, 0f, true, v => $"{v:F0}° (Meta 11°–15°)", v => { rTilt = v; mg2.SetDistalRadiusAngles(rTilt, rObl); });
                 CyanNeonUiFactory.CreateLabeledSlider("Obl", stageContainer, "Oblicua Pronosupinación", 0f, 45f, 0f, true, v => $"{v:F0}° (Meta 20°–30°)", v => { rObl = v; mg2.SetDistalRadiusAngles(rTilt, rObl); });
@@ -143,18 +143,18 @@ namespace CArmSimulator.UI.Binders
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 2/3 (Escafoides): Desviación cubital máx + 30° extensión + colimación cerrada:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("Ulnar", stageContainer, "Desviación Cubital Máxima", false, v => { scaphUlnar = v; mg2.ConfigureScaphoidPosition(scaphUlnar, scaphExt, scaphColl); });
                 CyanNeonUiFactory.CreateLabeledSlider("Ext", stageContainer, "Extensión Dorsal", 0f, 45f, 0f, true, v => $"{v:F0}° (Meta 30°)", v => { scaphExt = v; mg2.ConfigureScaphoidPosition(scaphUlnar, scaphExt, scaphColl); });
-                CyanNeonUiFactory.CreateLabeledSlider("Coll", stageContainer, "Apertura Colimación", 0.15f, 1f, 1f, false, v => $"{v * 100f:F0}% (Meta ≤45%)", v => { scaphColl = v; mg2.ConfigureScaphoidPosition(scaphUlnar, scaphExt, scaphColl); host?.SetCollimationVisual(v); });
-                CyanNeonUiFactory.CreateButton("ShootScaph", stageContainer, "DISPARAR PROYECCIÓN ESCAFOIDES", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg2.ShootScaphoidView(); }, 48f);
+                CyanNeonUiFactory.CreateLabeledSlider("Coll", stageContainer, "Apertura Colimación", 0.15f, 1f, 1f, false, v => $"{v * 100f:F0}% (Meta ≤45%)", v => { scaphColl = v; mg2.ConfigureScaphoidPosition(scaphUlnar, scaphExt, scaphColl); if (host != null) host.SetCollimationVisual(v); });
+                CyanNeonUiFactory.CreateButton("ShootScaph", stageContainer, "DISPARAR PROYECCIÓN ESCAFOIDES", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.ShootScaphoidView(); }, 48f);
             }
             else
             {
-                host?.SetCollimationVisual(1f);
+                if (host != null) host.SetCollimationVisual(1f);
                 CyanNeonUiFactory.CreateText("Sub", stageContainer, "Reto 3/3 (Mini C-Arm — Vosbikian 2014): Evita Table Effect (10x) y guante plomado:", 14, CyanNeonUiFactory.GreenSuccess);
                 CyanNeonUiFactory.CreateToggle("IndepTbl", stageContainer, "Usar Mesa de Mano Independiente (NO apoyar sobre detector)", false, v => { miniIndepTable = v; mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm); });
                 CyanNeonUiFactory.CreateToggle("FullPpe", stageContainer, "EPP Plomado Completo en Todo el Equipo", false, v => { miniPpe = v; mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm); });
                 CyanNeonUiFactory.CreateToggle("GloveTrap", stageContainer, "Usar Guante Plomado Dentro del Haz (Trampa ABC)", false, v => leadGloveInBeam = v);
                 CyanNeonUiFactory.CreateLabeledSlider("Forceps", stageContainer, "Pinza Kocher Larga (Fuera del Haz)", 8f, 25f, 10f, true, v => $"{v:F0} cm (Meta >15 cm)", v => { forcepsCm = v; mg2.ConfigureMiniCArmSafety(miniIndepTable, miniPpe, forcepsCm); });
-                CyanNeonUiFactory.CreateButton("ShootMini", stageContainer, "EXPONER CON MINI C-ARM", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { host?.TriggerFluoroPulseVisual(); mg2.ShootMiniCArm(!miniIndepTable, leadGloveInBeam); }, 48f);
+                CyanNeonUiFactory.CreateButton("ShootMini", stageContainer, "EXPONER CON MINI C-ARM", new Color(0f, 0.45f, 0.62f, 1f), CyanNeonUiFactory.TextLight, () => { if (host != null) host.TriggerFluoroPulseVisual(); mg2.ShootMiniCArm(!miniIndepTable, leadGloveInBeam); }, 48f);
             }
         }
 

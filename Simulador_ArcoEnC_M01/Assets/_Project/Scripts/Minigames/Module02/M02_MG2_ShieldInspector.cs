@@ -98,7 +98,7 @@ namespace CArmSimulator.Minigames.Module02
             if (index < 0 || index >= aprons.Count) return;
 
             aprons[index].isScanned = true;
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnApronScanned?.Invoke(aprons[index].id, aprons[index].hasInternalCracks);
         }
 
@@ -127,7 +127,7 @@ namespace CArmSimulator.Minigames.Module02
             }
 
             apron.isResolved = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
 
             foreach (var a in aprons)
             {
@@ -146,25 +146,25 @@ namespace CArmSimulator.Minigames.Module02
         public void SanitizeThyroidShield()
         {
             thyroidSanitized = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void EquipGestationalDoubleApron(bool equipped)
         {
             doubleApronEquipped = equipped;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void EquipSideShieldGlasses(bool equipped)
         {
             leadedGlassesEquipped = equipped;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetFetalDosimeterPlacement(FetalDosimeterPlacement placement)
         {
             fetalDosimeter = placement;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void ConfirmStage2Equipment()
@@ -219,7 +219,7 @@ namespace CArmSimulator.Minigames.Module02
             AddScore(PTS_STAGE_COMPLETE);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnInspectionEvaluated?.Invoke(true, "✓ Manta DRF posicionada sin ocluir el ROI. ¡Alistamiento de blindaje completado!");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -227,7 +227,7 @@ namespace CArmSimulator.Minigames.Module02
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {

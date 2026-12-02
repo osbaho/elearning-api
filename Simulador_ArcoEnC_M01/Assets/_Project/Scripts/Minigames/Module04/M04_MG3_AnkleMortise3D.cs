@@ -56,13 +56,13 @@ namespace CArmSimulator.Minigames.Module04
         public void CenterLaserBetweenMalleoli()
         {
             laserCenteredMalleoli = true;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void SetAnkleInternalRotation(float degrees)
         {
             ankleInternalRotationDeg = Mathf.Clamp(degrees, 0f, 40f);
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void EvaluateSyndesmosisMortise()
@@ -85,7 +85,7 @@ namespace CArmSimulator.Minigames.Module04
 
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             CurrentStep = AnkleMortiseStep.Step2_Cbct3DSweep;
             OnStepChanged?.Invoke(CurrentStep);
             OnAnkleEvaluated?.Invoke(true, "✓ Proyección de mortaja (15°–20°) obtenida y diástasis sindesmótica detectada.");
@@ -96,7 +96,7 @@ namespace CArmSimulator.Minigames.Module04
         public void Verify3DObstacleClearance(bool cleared)
         {
             obstaclesClearedFor3D = cleared;
-            AudioSFXManager.Instance?.PlayUIClick();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayUIClick();
         }
 
         public void RunCbct3DSweep(bool trust2DOnlyInstead)
@@ -120,7 +120,7 @@ namespace CArmSimulator.Minigames.Module04
             cbctScanCompleted = true;
             ResetFailedAttempts();
             AddScore(PTS_STEP_PASSED);
-            AudioSFXManager.Instance?.PlayMotorMove();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayMotorMove();
             CurrentStep = AnkleMortiseStep.Step3_MprIntraArticularScrew;
             OnStepChanged?.Invoke(CurrentStep);
             OnAnkleEvaluated?.Invoke(true, "✓ Barrido CBCT 3D (180°–200°) completado. Revisa los cortes MPR.");
@@ -144,7 +144,7 @@ namespace CArmSimulator.Minigames.Module04
             AddScore(PTS_STEP_PASSED);
             if (totalErrorsInRun == 0) AddScore(PTS_PERFECT_BONUS);
 
-            AudioSFXManager.Instance?.PlayBeepXRay();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayBeepXRay();
             OnAnkleEvaluated?.Invoke(true, "✓ Tornillo subastragalino intraarticular retirado antes de cerrar piel.");
             CompleteMinigame(currentScore >= (config != null ? config.passScorePercent : 70f));
         }
@@ -152,7 +152,7 @@ namespace CArmSimulator.Minigames.Module04
         private void RegisterFailure(string code, string logMessage, string novaFeedback)
         {
             totalErrorsInRun++;
-            AudioSFXManager.Instance?.PlayWarningScatter();
+            if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlayWarningScatter();
 
             if (failedAttemptsCount >= 2)
             {
