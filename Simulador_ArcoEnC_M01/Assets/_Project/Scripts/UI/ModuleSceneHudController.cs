@@ -88,11 +88,22 @@ namespace CArmSimulator.UI
         // Respuesta visible y audible a cada acción (HudJuice.cs)
         private HudJuice juice;
 
+        // Diseño adaptable: el simulador vive en un iframe de la plataforma (~1000×625 en escritorio,
+        // menos en un celular) y el HUD está pensado para 1920×1080
+        private CanvasScaler hudScaler;
+        private RectTransform leftPanelRT;
+        private RectTransform rightPanelRT;
+        private int lastLayoutWidth = -1;
+        private int lastLayoutHeight = -1;
+
         /// <summary>
         /// Corrimiento horizontal de la imagen 3D (lens shift): el arco y la mesa quedaban detrás del
         /// panel izquierdo; así se centran en la columna libre entre los dos paneles.
         /// </summary>
         public float sceneLensShiftX = -0.065f;
+        /// <summary>Corrimiento con los paneles laterales anchos (pantallas chicas): la columna libre queda más a la izquierda.</summary>
+        public float compactLensShiftX = -0.02f;
+        private Camera framedCamera;
 
         public void ConfigureModule(int modNumber, string title, RenderTexture rt,
             MinigameBase p1, MinigameBase p2, MinigameBase p3)
@@ -125,6 +136,45 @@ namespace CArmSimulator.UI
         private void Update()
         {
             UpdateAttemptsBadge();
+            if (Screen.width != lastLayoutWidth || Screen.height != lastLayoutHeight) ApplyAdaptiveLayout();
+        }
+
+        /// <summary>
+        /// Resolución de referencia según la altura real del lienzo: cuanto más chica la pantalla, más
+        /// chica la referencia y más grande la interfaz. Con 1920×1080 fijo, en el iframe de escritorio
+        /// (~625 px de alto) el texto del panel derecho quedaba en ~10 px y en un celular era ilegible.
+        /// En pantallas bajas o angostas los paneles laterales además ganan ancho a costa de la vista 3D.
+        /// </summary>
+        public static float ReferenceHeightFor(int screenHeight)
+        {
+            if (screenHeight < 480) return 540f;   // celular en horizontal
+            if (screenHeight < 760) return 700f;   // iframe de escritorio, tableta
+            if (screenHeight < 1000) return 860f;  // ventana mediana
+            return 1080f;                          // pantalla completa grande
+        }
+
+        private void ApplyAdaptiveLayout()
+        {
+            lastLayoutWidth = Screen.width;
+            lastLayoutHeight = Screen.height;
+            if (hudScaler != null)
+            {
+                float refH = ReferenceHeightFor(Screen.height);
+                hudScaler.referenceResolution = new Vector2(refH * 16f / 9f, refH);
+            }
+
+            bool compact = Screen.height < 760 || Screen.width < 1100;
+            if (framedCamera != null) framedCamera.lensShift = new Vector2(compact ? compactLensShiftX : sceneLensShiftX, framedCamera.lensShift.y);
+            if (leftPanelRT != null)
+            {
+                leftPanelRT.anchorMin = new Vector2(0.005f, 0.015f);
+                leftPanelRT.anchorMax = new Vector2(compact ? 0.255f : 0.29f, 0.895f);
+            }
+            if (rightPanelRT != null)
+            {
+                rightPanelRT.anchorMin = new Vector2(compact ? 0.55f : 0.62f, 0.015f);
+                rightPanelRT.anchorMax = new Vector2(0.995f, 0.895f);
+            }
         }
 
         private void OnDestroy()
@@ -576,6 +626,8 @@ namespace CArmSimulator.UI
             {
                 Destroy(workspaceRoot.GetChild(i).gameObject);
             }
+            // Fase nueva: el panel vuelve arriba
+            if (workspaceRoot is RectTransform content) content.anchoredPosition = Vector2.zero;
         }
 
         private void UpdateTabStates()
@@ -619,6 +671,7 @@ namespace CArmSimulator.UI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
+            hudScaler = scaler;
 
             // ── Top Bar ─────────────────────────────────────────────────────
             var topBar = CyanNeonUiFactory.CreatePanel("Top_Bar_Global", canvasGO.transform, CyanNeonUiFactory.BgDark,
@@ -644,6 +697,7 @@ namespace CArmSimulator.UI
             // ── Left Panel (Fluoroscopy + Dra. Nova Card) ───────────────────
             var leftPanel = CyanNeonUiFactory.CreatePanel("Left_Clinical_Panel", canvasGO.transform, CyanNeonUiFactory.PanelBg,
                 new Vector2(0.01f, 0.02f), new Vector2(0.29f, 0.895f), Vector2.zero, Vector2.zero);
+            leftPanelRT = leftPanel.GetComponent<RectTransform>();
 
             var fluoroFrame = CyanNeonUiFactory.CreatePanel("Fluoro_Monitor", leftPanel.transform, Color.black,
                 new Vector2(0.04f, 0.56f), new Vector2(0.96f, 0.97f), Vector2.zero, Vector2.zero);
@@ -703,6 +757,7 @@ namespace CArmSimulator.UI
             // ── Right Panel (Phase Tabs + Interactive Workspace) ────────────
             var rightPanel = CyanNeonUiFactory.CreatePanel("Right_Workspace_Panel", canvasGO.transform, CyanNeonUiFactory.PanelBg,
                 new Vector2(0.62f, 0.02f), new Vector2(0.99f, 0.895f), Vector2.zero, Vector2.zero);
+            rightPanelRT = rightPanel.GetComponent<RectTransform>();
 
             var tabsRow = CyanNeonUiFactory.CreatePanel("Phase_Tabs_Row", rightPanel.transform, Color.clear,
                 new Vector2(0.03f, 0.91f), new Vector2(0.97f, 0.98f), Vector2.zero, Vector2.zero);
@@ -727,11 +782,14 @@ namespace CArmSimulator.UI
 
             var workspacePanel = CyanNeonUiFactory.CreatePanel("Workspace_Root", rightPanel.transform, new Color(0.03f, 0.08f, 0.11f, 0.85f),
                 new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.89f), Vector2.zero, Vector2.zero);
-            workspaceRoot = workspacePanel.transform;
+            // Con la interfaz más grande en pantallas chicas el contenido puede no caber: se desplaza
+            workspaceRoot = CyanNeonUiFactory.MakeVerticalScroll(workspacePanel);
 
             juice = canvasGO.AddComponent<HudJuice>();
             juice.Setup(canvasGO.GetComponent<RectTransform>(), scoreValueText,
                 rightPanel.GetComponent<RectTransform>(), fluoroFrame.GetComponent<RectTransform>());
+
+            ApplyAdaptiveLayout();
         }
 
         /// <summary>Centra la escena 3D en la columna libre entre los paneles (ver sceneLensShiftX).</summary>
@@ -746,6 +804,8 @@ namespace CArmSimulator.UI
             cam.gateFit = Camera.GateFitMode.Vertical;
             cam.fieldOfView = verticalFov;
             cam.lensShift = new Vector2(sceneLensShiftX, cam.lensShift.y);
+            framedCamera = cam;
+            lastLayoutWidth = -1; // el próximo Update aplica el corrimiento según el tamaño
         }
     }
 }

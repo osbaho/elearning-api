@@ -123,6 +123,11 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
   const [practiceAttempts, setPracticeAttempts] = useState(0);
 
   const iframeRef = useRef(null);
+  const frameWrapperRef = useRef(null);
+  // Pantalla completa del simulador: la del navegador (Fullscreen API) o, donde no existe para un
+  // iframe (Safari en iPhone), un modo que cubre la ventana con CSS. Con el HUD pensado para
+  // 1920×1080, dentro del marco de la página el texto quedaba ilegible en un celular.
+  const [immersive, setImmersive] = useState(false);
   const attemptRef = useRef(null);
   const submittedAttemptsRef = useRef(new Set());
 
@@ -334,9 +339,42 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
     await submitResult(current, { phase: current.phase, ...preset.result, doseMsv: 0, timeSeconds: 1 });
   };
 
-  const requestFullscreen = () => {
-    iframeRef.current?.requestFullscreen?.().catch(() => {});
+  const lockLandscape = () => {
+    // Solo algunos navegadores (Chrome en Android con pantalla completa) permiten fijarla
+    window.screen?.orientation?.lock?.('landscape').catch(() => {});
   };
+
+  const requestFullscreen = () => {
+    const wrapper = frameWrapperRef.current;
+    setImmersive(true);
+    if (wrapper?.requestFullscreen) {
+      wrapper.requestFullscreen().then(lockLandscape).catch(() => {});
+    }
+  };
+
+  const exitFullscreen = () => {
+    setImmersive(false);
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    window.screen?.orientation?.unlock?.();
+  };
+
+  // Salir con Escape (modo CSS) o cuando el navegador cierra su pantalla completa
+  useEffect(() => {
+    if (!immersive) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') exitFullscreen(); };
+    const onFsChange = () => {
+      if (!document.fullscreenElement && frameWrapperRef.current?.requestFullscreen) setImmersive(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('fullscreenchange', onFsChange);
+    // El modo CSS no debe dejar que la página de atrás se desplace
+    document.body.classList.add('simulator-immersive-open');
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.body.classList.remove('simulator-immersive-open');
+    };
+  }, [immersive]);
 
   const requestFinish = () => {
     if (isCompleted || !canFinish) return;
@@ -422,7 +460,9 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
     if (showIframe) {
       return (
         <div
-          className="simulator-frame-wrapper"
+          ref={frameWrapperRef}
+          className={`simulator-frame-wrapper${immersive ? ' simulator-immersive' : ''}`}
+          id="simulator-frame-wrapper"
         >
           <iframe
             key={attempt.attemptId}
@@ -431,8 +471,18 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
             title={`Simulador C-Arm — ${stepInfo.title || moduleId}`}
             allow="fullscreen; autoplay"
             allowFullScreen
-            style={{ width: '100%', aspectRatio: '16 / 10', maxHeight: '75vh', border: 'none', display: 'block' }}
+            className="simulator-iframe"
           />
+          {immersive && (
+            <>
+              <button type="button" className="simulator-exit-fullscreen" id="btn-exit-fullscreen" onClick={exitFullscreen} aria-label="Salir de pantalla completa">
+                ✕ Salir
+              </button>
+              <div className="simulator-rotate-hint" role="status">
+                Gira el teléfono a horizontal para ver el simulador completo.
+              </div>
+            </>
+          )}
           {attemptState === 'loading' && (
             <div
               role="status"
@@ -520,9 +570,14 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                   <button className="btn btn-secondary" onClick={startAttempt} disabled={busy}>🔁 Jugar de nuevo</button>
                 )}
                 {showIframe && (
-                  <button className="btn btn-secondary" onClick={requestFullscreen}>⛶ Pantalla completa</button>
+                  <button className="btn btn-secondary" id="btn-simulator-fullscreen" onClick={requestFullscreen}>⛶ Pantalla completa</button>
                 )}
               </div>
+              {showIframe && (
+                <p className="simulator-mobile-tip text-xs text-secondary mt-8" id="simulator-mobile-tip">
+                  En el celular, usa «Pantalla completa» y gira el teléfono a horizontal: así el texto del simulador se lee bien.
+                </p>
+              )}
 
               {IS_DEV && (
                 <>

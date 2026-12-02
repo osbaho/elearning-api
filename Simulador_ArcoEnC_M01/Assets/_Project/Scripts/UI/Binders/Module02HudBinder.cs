@@ -156,9 +156,7 @@ namespace CArmSimulator.UI.Binders
         {
             var col = CyanNeonUiFactory.CreateVerticalSection("M2_MG2", root, 8f);
             CyanNeonUiFactory.CreateText("Title", col.transform, "ESCÁNER DE BLINDAJE Y GESTACIÓN", 19, CyanNeonUiFactory.CyanNeon);
-            var container = CyanNeonUiFactory.CreatePanel("StageContainer", col.transform, Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            container.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            mg2StageContainer = CyanNeonUiFactory.CreateVerticalSection("StageV", container.transform, 6f).transform;
+            mg2StageContainer = CyanNeonUiFactory.CreateVerticalSection("StageV", col.transform, 6f).transform;
 
             mg2.OnStageChanged += HandleMg2Stage;
             mg2.OnInspectionEvaluated += HandleEvaluated;
@@ -173,12 +171,23 @@ namespace CArmSimulator.UI.Binders
             if (stage == ShieldInspectionStage.Stage1_ApronScanning)
             {
                 CyanNeonUiFactory.CreateText("Sub", mg2StageContainer, "Etapa 1/3: Escanea los 4 delantales y decide qué hacer con cada uno:", 15, CyanNeonUiFactory.GreenSuccess);
+                // Un mismo orden de opciones para los 4 delantales (desordenado en cada partida): si cada
+                // fila tuviera el suyo, las columnas cambiarían de significado de una fila a otra
+                int[] optionOrder = { 0, 1, 2 };
+                for (int k = optionOrder.Length - 1; k > 0; k--)
+                {
+                    int j = UnityEngine.Random.Range(0, k + 1);
+                    (optionOrder[k], optionOrder[j]) = (optionOrder[j], optionOrder[k]);
+                }
                 for (int i = 0; i < mg2.Aprons.Count; i++)
                 {
                     int idx = i;
                     var a = mg2.Aprons[idx];
-                    var row = CyanNeonUiFactory.CreateHorizontalRow($"ApronRow_{idx}", mg2StageContainer, 42f, 4f);
-                    var scanBtn = CyanNeonUiFactory.CreateButton("Scan", row.transform, $"{a.label} [Escanear]", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, null, 40f, 13);
+                    // Nombre del delantal a todo el ancho y las 3 opciones debajo: en una sola fila de 4
+                    // columnas el nombre se cortaba y el texto quedaba diminuto
+                    var scanRow = CyanNeonUiFactory.CreateHorizontalRow($"ApronScan_{idx}", mg2StageContainer, 38f, 4f);
+                    var row = CyanNeonUiFactory.CreateHorizontalRow($"ApronRow_{idx}", mg2StageContainer, 40f, 4f);
+                    var scanBtn = CyanNeonUiFactory.CreateButton("Scan", scanRow.transform, $"{a.label} [Escanear]", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.CyanNeon, null, 38f, 15);
                     var scanTxt = scanBtn.GetComponentInChildren<Text>();
                     Button hangBtn = null, foldBtn = null, discBtn = null;
                     void MarkRowResolvedIfDone()
@@ -199,10 +208,12 @@ namespace CArmSimulator.UI.Binders
                         scanTxt.text = a.hasInternalCracks ? "GRIETAS EN PLOMO" : "Íntegro 0.5mm Pb";
                         scanTxt.color = a.hasInternalCracks ? CyanNeonUiFactory.RedDanger : CyanNeonUiFactory.GreenSuccess;
                     });
-                    hangBtn = CyanNeonUiFactory.CreateButton("Hang", row.transform, "Percha Curva", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg2.ResolveApron(idx, ApronStorageAction.HangOnCurvedRack); MarkRowResolvedIfDone(); }, 40f, 12);
-                    foldBtn = CyanNeonUiFactory.CreateButton("Fold", row.transform, "Doblar sobre la Silla", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg2.ResolveApron(idx, ApronStorageAction.FoldOnChair); MarkRowResolvedIfDone(); }, 40f, 12);
-                    discBtn = CyanNeonUiFactory.CreateButton("Disc", row.transform, "Descartar", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg2.ResolveApron(idx, ApronStorageAction.DiscardDamaged); MarkRowResolvedIfDone(); }, 40f, 12);
-                    CyanNeonUiFactory.ShuffleLastChildren(row.transform, 3);
+                    hangBtn = CyanNeonUiFactory.CreateButton("Hang", row.transform, "Percha Curva", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg2.ResolveApron(idx, ApronStorageAction.HangOnCurvedRack); MarkRowResolvedIfDone(); }, 40f, 14);
+                    foldBtn = CyanNeonUiFactory.CreateButton("Fold", row.transform, "Doblar en Silla", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg2.ResolveApron(idx, ApronStorageAction.FoldOnChair); MarkRowResolvedIfDone(); }, 40f, 14);
+                    discBtn = CyanNeonUiFactory.CreateButton("Disc", row.transform, "Descartar", CyanNeonUiFactory.BtnDarkBg, CyanNeonUiFactory.TextLight, () => { mg2.ResolveApron(idx, ApronStorageAction.DiscardDamaged); MarkRowResolvedIfDone(); }, 40f, 14);
+                    hangBtn.transform.SetSiblingIndex(optionOrder[0]);
+                    foldBtn.transform.SetSiblingIndex(optionOrder[1]);
+                    discBtn.transform.SetSiblingIndex(optionOrder[2]);
                     MarkRowResolvedIfDone();
                 }
             }
@@ -258,9 +269,7 @@ namespace CArmSimulator.UI.Binders
         {
             var col = CyanNeonUiFactory.CreateVerticalSection("M2_MG3", root, 7f);
             CyanNeonUiFactory.CreateText("Title", col.transform, "ZONA SEGURA 5-P (DISPERSIÓN COMPTON 80/20/2)", 18, CyanNeonUiFactory.CyanNeon);
-            var panel = CyanNeonUiFactory.CreatePanel("Mg3Container", col.transform, Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            panel.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            mg3Container = CyanNeonUiFactory.CreateVerticalSection("Mg3StageV", panel.transform, 7f).transform;
+            mg3Container = CyanNeonUiFactory.CreateVerticalSection("Mg3StageV", col.transform, 7f).transform;
 
             mg3.OnCaseStarted += HandleMg3Case;
             mg3.OnChecklistProgressed += HandleMg3Checklist;

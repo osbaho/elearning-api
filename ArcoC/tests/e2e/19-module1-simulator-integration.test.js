@@ -288,5 +288,21 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
       );
     }, attemptId);
     await expect.poll(() => sawLog('[WebBridge] phase-ack', attemptId), { timeout: 15000 }).toBeTruthy();
+
+    // Pantalla completa del simulador: cubre la ventana (Fullscreen API o, sin ella, modo CSS) y
+    // sale con su botón o con Escape. En un celular el marco de la página dejaba el texto ilegible.
+    const wrapper = page.locator('#simulator-frame-wrapper');
+    await page.click('#btn-simulator-fullscreen');
+    await expect(wrapper).toHaveClass(/simulator-immersive/);
+    const box = await wrapper.boundingBox();
+    const viewport = page.viewportSize();
+    expect(Math.round(box.width)).toBeGreaterThanOrEqual(viewport.width - 1);
+    expect(Math.round(box.height)).toBeGreaterThanOrEqual(viewport.height - 1);
+    await page.click('#btn-exit-fullscreen');
+    await expect(wrapper).not.toHaveClass(/simulator-immersive/);
+    await page.click('#btn-simulator-fullscreen');
+    await expect(wrapper).toHaveClass(/simulator-immersive/);
+    await page.keyboard.press('Escape');
+    await expect(wrapper).not.toHaveClass(/simulator-immersive/);
   });
 });

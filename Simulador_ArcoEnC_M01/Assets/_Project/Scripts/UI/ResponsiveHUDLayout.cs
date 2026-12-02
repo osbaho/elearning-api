@@ -43,8 +43,32 @@ namespace CArmSimulator.UI
             AutoLocatePanels();
         }
 
+        /// <summary>Resolución de referencia del HUD del módulo 1 según la altura real de la pantalla.</summary>
+        public static float ReferenceHeightFor(int screenHeight)
+        {
+            if (screenHeight < 480) return 700f;
+            if (screenHeight < 760) return 860f;
+            return 1080f;
+        }
+
+        /// <summary>
+        /// Los textos de la escena tienen cajas fijas: con la interfaz más grande se desbordaban o se
+        /// cortaban. Con Best Fit se achican dentro de su caja, hasta un mínimo legible.
+        /// </summary>
+        private void FitTextsToBoxes()
+        {
+            foreach (var t in GetComponentsInChildren<Text>(true))
+            {
+                if (t.resizeTextForBestFit) continue;
+                t.resizeTextForBestFit = true;
+                t.resizeTextMaxSize = t.fontSize;
+                t.resizeTextMinSize = Mathf.Min(t.fontSize, 11);
+            }
+        }
+
         private void Start()
         {
+            FitTextsToBoxes();
             EnforceTouchTargetMinimums();
             ApplyResponsiveLayout();
         }
@@ -121,7 +145,9 @@ namespace CArmSimulator.UI
             AutoLocatePanels();
 
             float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
-            bool isNarrow = aspect < 1.30f || Screen.width < 1000;
+            // Solo por proporción: un celular en horizontal (844×390) es angosto en píxeles pero ancho en
+            // proporción, y la distribución apilada (pensada para vertical) le dejaba franjas finísimas
+            bool isNarrow = aspect < 1.30f;
 
             if (canvasScaler != null)
             {
@@ -130,15 +156,14 @@ namespace CArmSimulator.UI
                     canvasScaler.referenceResolution = new Vector2(1080f, 1920f);
                     canvasScaler.matchWidthOrHeight = 0f; // Scale by width to maintain readability
                 }
-                else if (aspect < 1.55f) // Square or tablet (iPad, 4:3)
+                else
                 {
-                    canvasScaler.referenceResolution = new Vector2(1920f, 1080f);
-                    canvasScaler.matchWidthOrHeight = 0.35f;
-                }
-                else // Standard widescreen 16:9 / 16:10 PC
-                {
-                    canvasScaler.referenceResolution = new Vector2(1920f, 1080f);
-                    canvasScaler.matchWidthOrHeight = 0.5f;
+                    // Con 1920×1080 fijo, en el iframe de la plataforma (~1000×625) el texto del panel
+                    // derecho quedaba en unos 7 px. Más suave que los módulos 2–5: aquí las cajas están
+                    // fijas en la escena y el texto, con Best Fit (FitTextsToBoxes), se ajusta a ellas
+                    float refH = ReferenceHeightFor(Screen.height);
+                    canvasScaler.referenceResolution = new Vector2(refH * 16f / 9f, refH);
+                    canvasScaler.matchWidthOrHeight = aspect < 1.55f ? 0.35f : 0.5f; // tableta 4:3 o panorámica
                 }
             }
 

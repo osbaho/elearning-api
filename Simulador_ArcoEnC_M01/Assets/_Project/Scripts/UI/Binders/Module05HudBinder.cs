@@ -41,9 +41,7 @@ namespace CArmSimulator.UI.Binders
         {
             var col = CyanNeonUiFactory.CreateVerticalSection("M5_Root", root, 8f);
             CyanNeonUiFactory.CreateText("Title", col.transform, title, 19, CyanNeonUiFactory.CyanNeon);
-            var panel = CyanNeonUiFactory.CreatePanel("Container", col.transform, Color.clear, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-            panel.AddComponent<LayoutElement>().flexibleHeight = 1f;
-            stageContainer = CyanNeonUiFactory.CreateVerticalSection("StageV", panel.transform, 8f).transform;
+            stageContainer = CyanNeonUiFactory.CreateVerticalSection("StageV", col.transform, 8f).transform;
         }
 
         private void ClearContainer()
