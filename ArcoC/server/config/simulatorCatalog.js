@@ -16,7 +16,7 @@
  *                    producción la API sí las admite (pruebas y botones de simulación).
  *
  * Para publicar los minijuegos de un módulo:
- *   1. Crear su escena en el proyecto Unity (Assets/Scenes/ModuloNN.unity) y añadirla a Build Settings.
+ *   1. Crear su escena en el proyecto Unity (Assets/Legado/Scenes/ModuloNN.unity) y añadirla a Build Settings.
  *   2. Ajustar aquí su escena, minigameId y título, y poner ready: true.
  *   3. Volver a generar el build WebGL (menú CArm → Build WebGL para ArcoC).
  *

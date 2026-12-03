@@ -9,19 +9,19 @@ EditorBuildSettings:
     path: Assets/Simulador/Simulador.unity
     guid: 4616b90bb5c53b9418bcf59edf275403
   - enabled: 1
-    path: Assets/Scenes/Modulo01.unity
+    path: Assets/Legado/Scenes/Modulo01.unity
     guid: 7ba81f8e0ac2be047a9bbe9c44897bd8
   - enabled: 1
-    path: Assets/Scenes/Modulo02.unity
+    path: Assets/Legado/Scenes/Modulo02.unity
     guid: b3e83a5fc3cc9ab47bf5167ac139c993
   - enabled: 1
-    path: Assets/Scenes/Modulo03.unity
+    path: Assets/Legado/Scenes/Modulo03.unity
     guid: 797192dc5baa6f54e93a8c8266bd1eb1
   - enabled: 1
-    path: Assets/Scenes/Modulo04.unity
+    path: Assets/Legado/Scenes/Modulo04.unity
     guid: b4e69344a3c0e8942a96ff5c45f085c3
   - enabled: 1
-    path: Assets/Scenes/Modulo05.unity
+    path: Assets/Legado/Scenes/Modulo05.unity
     guid: 73c8679eac1c6b64cba2ca5754d19b79
   m_configObjects:
     com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}

@@ -598,7 +598,7 @@ namespace CArmSimulator.UI
                 // caben, terminan en «…» en vez de montarse sobre el botón CONTINUAR
                 draNovaBodyText.fontSizeMin = CyanNeonUiFactory.MinReadableFontSize;
                 draNovaBodyText.fontSizeMax = 26;
-                draNovaBodyText.overflowMode = TextOverflowModes.Ellipsis;
+                draNovaBodyText.overflowMode = TextOverflowModes.Truncate;
                 draNovaBodyText.lineSpacing = CyanNeonUiFactory.ToTmpLineSpacing(1.25f);
                 draNovaBodyText.color = Color.white;
             }

@@ -72,7 +72,7 @@ namespace CArmSimulator.Editor
         private const int LAYER_BONE_XRAY = 8;
         private const string LAYER_NAME = "BoneXRay";
         // Escena del módulo 1, con el nombre estándar ModuloNN que también usa el catálogo de la API
-        private const string Module1ScenePath = "Assets/Scenes/Modulo01.unity";
+        private const string Module1ScenePath = "Assets/Legado/Scenes/Modulo01.unity";
 
         // HUD Neon Cyan Palette
         private static readonly Color HUD_BG_DARK       = new Color(6f / 255f, 20f / 255f, 27f / 255f, 0.88f);
@@ -199,11 +199,11 @@ namespace CArmSimulator.Editor
 
         private static RenderTexture EnsureRenderTexture()
         {
-            string folder = "Assets/_Project/Materials";
-            if (!AssetDatabase.IsValidFolder("Assets/_Project"))
-                AssetDatabase.CreateFolder("Assets", "_Project");
+            string folder = "Assets/Legado/Materials";
+            if (!AssetDatabase.IsValidFolder("Assets/Legado"))
+                AssetDatabase.CreateFolder("Assets", "Legado");
             if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/Legado", "Materials");
 
             string path = $"{folder}/RT_Fluoroscope.renderTexture";
             var rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(path);
@@ -776,7 +776,7 @@ namespace CArmSimulator.Editor
         /// </summary>
         private static Material EnsureParticleScatterMaterial()
         {
-            const string matPath = "Assets/_Project/Materials/M_Particle_Scatter.mat";
+            const string matPath = "Assets/Legado/Materials/M_Particle_Scatter.mat";
             var existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             Texture2D softTex = GenerateSoftParticleTexture();
             if (existing != null)
@@ -789,9 +789,9 @@ namespace CArmSimulator.Editor
                 return existing;
             }
 
-            string folder = "Assets/_Project/Materials";
+            string folder = "Assets/Legado/Materials";
             if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/Legado", "Materials");
 
             // Shader URP Particles/Unlit — compatible con URP sin magenta
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
@@ -824,12 +824,12 @@ namespace CArmSimulator.Editor
 
         /// <summary>
         /// Genera una Texture2D 64x64 con gradiente radial suave (alpha 1.0 en centro, 0.0 en borde).
-        /// Guardada como PNG en Assets/_Project/Materials/T_SoftParticle.png.
+        /// Guardada como PNG en Assets/Legado/Materials/T_SoftParticle.png.
         /// Elimina los bordes duros cuadrados de las partículas de radiación.
         /// </summary>
         private static Texture2D GenerateSoftParticleTexture()
         {
-            const string texPath = "Assets/_Project/Materials/T_SoftParticle.png";
+            const string texPath = "Assets/Legado/Materials/T_SoftParticle.png";
             var existing = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
             if (existing != null) return existing;
 
@@ -854,13 +854,13 @@ namespace CArmSimulator.Editor
             tex.Apply();
 
             // Guardar como PNG en el proyecto
-            string folder = "Assets/_Project/Materials";
+            string folder = "Assets/Legado/Materials";
             if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/Legado", "Materials");
 
             byte[] pngBytes = tex.EncodeToPNG();
             string absPath  = System.IO.Path.Combine(Application.dataPath,
-                "_Project/Materials/T_SoftParticle.png");
+                "Legado/Materials/T_SoftParticle.png");
             System.IO.File.WriteAllBytes(absPath, pngBytes);
             AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceUpdate);
 
@@ -884,13 +884,13 @@ namespace CArmSimulator.Editor
         /// </summary>
         private static Material EnsureArcMetalMaterial()
         {
-            const string matPath = "Assets/_Project/Materials/M_Arc_Metal.mat";
+            const string matPath = "Assets/Legado/Materials/M_Arc_Metal.mat";
             var existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             if (existing != null) return existing;
 
-            string folder = "Assets/_Project/Materials";
+            string folder = "Assets/Legado/Materials";
             if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/Legado", "Materials");
 
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) shader = Shader.Find("Standard");
@@ -917,9 +917,9 @@ namespace CArmSimulator.Editor
             out BeamMasterController bm,
             out IsocenterCommandController ic)
         {
-            string soFolder = "Assets/_Project/ScriptableObjects";
+            string soFolder = "Assets/Legado/ScriptableObjects";
             if (!AssetDatabase.IsValidFolder(soFolder))
-                AssetDatabase.CreateFolder("Assets/_Project", "ScriptableObjects");
+                AssetDatabase.CreateFolder("Assets/Legado", "ScriptableObjects");
 
             var cfg1 = EnsureMinigameConfig($"{soFolder}/MG1_ProtocolZero.asset", "MG1_ProtocolZero", "Protocolo Cero: Arquitectura del Arco");
             var cfg2 = EnsureMinigameConfig($"{soFolder}/MG2_BeamMaster.asset", "MG2_BeamMaster", "Maestro del Haz: Consola y Dispersión");
@@ -1525,11 +1525,11 @@ namespace CArmSimulator.Editor
 
         private static void SavePrefabAndScene(GameObject carmRig)
         {
-            string prefabFolder = "Assets/_Project/Prefabs";
-            if (!AssetDatabase.IsValidFolder("Assets/_Project"))
-                AssetDatabase.CreateFolder("Assets", "_Project");
+            string prefabFolder = "Assets/Legado/Prefabs";
+            if (!AssetDatabase.IsValidFolder("Assets/Legado"))
+                AssetDatabase.CreateFolder("Assets", "Legado");
             if (!AssetDatabase.IsValidFolder(prefabFolder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Prefabs");
+                AssetDatabase.CreateFolder("Assets/Legado", "Prefabs");
 
             string prefabPath = $"{prefabFolder}/CArm_Rig.prefab";
             var savedPrefab = PrefabUtility.SaveAsPrefabAsset(carmRig, prefabPath, out bool success);
@@ -1702,13 +1702,13 @@ namespace CArmSimulator.Editor
 
         private static Material EnsurePatientHologramMaterial()
         {
-            const string matPath = "Assets/_Project/Materials/M_Patient_Hologram.mat";
+            const string matPath = "Assets/Legado/Materials/M_Patient_Hologram.mat";
             var existing = AssetDatabase.LoadAssetAtPath<Material>(matPath);
             if (existing != null) return existing;
 
-            string folder = "Assets/_Project/Materials";
+            string folder = "Assets/Legado/Materials";
             if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/Legado", "Materials");
 
             var shader = FirstShader("Universal Render Pipeline/Unlit", "Universal Render Pipeline/Lit", "Unlit/Color");
 
@@ -1810,7 +1810,7 @@ namespace CArmSimulator.Editor
 
         private static Sprite EnsureCrosshairSprite()
         {
-            const string texPath = "Assets/_Project/Materials/T_Reticle_Crosshair.png";
+            const string texPath = "Assets/Legado/Materials/T_Reticle_Crosshair.png";
             var existingSprite = AssetDatabase.LoadAssetAtPath<Sprite>(texPath);
             if (existingSprite != null) return existingSprite;
 
@@ -1856,12 +1856,12 @@ namespace CArmSimulator.Editor
             }
             tex.Apply();
 
-            string folder = "Assets/_Project/Materials";
+            string folder = "Assets/Legado/Materials";
             if (!AssetDatabase.IsValidFolder(folder))
-                AssetDatabase.CreateFolder("Assets/_Project", "Materials");
+                AssetDatabase.CreateFolder("Assets/Legado", "Materials");
 
             byte[] bytes = tex.EncodeToPNG();
-            string absPath = Path.Combine(Application.dataPath, "_Project/Materials/T_Reticle_Crosshair.png");
+            string absPath = Path.Combine(Application.dataPath, "Legado/Materials/T_Reticle_Crosshair.png");
             File.WriteAllBytes(absPath, bytes);
             AssetDatabase.ImportAsset(texPath, ImportAssetOptions.ForceUpdate);
 
