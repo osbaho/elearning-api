@@ -50,25 +50,25 @@ Los 12 minijuegos de los módulos 2 a 5 son, en la práctica, **formularios clí
 
 ### 3.1 El monitor de fluoroscopía no responde a lo que hace el estudiante
 
-- En los módulos 2 a 5, el monitor solo destella al disparar ([ModuleSceneHudController.cs:613](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/ModuleSceneHudController.cs#L613)). La escena 3D no se mueve con ninguna decisión: ningún minijuego de esos módulos mueve un objeto de la escena.
-- La anatomía mostrada muchas veces no corresponde al caso ([ModuleSceneHudController.cs:340](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/ModuleSceneHudController.cs#L340)):
+- En los módulos 2 a 5, el monitor solo destella al disparar ([ModuleSceneHudController.cs:613](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/ModuleSceneHudController.cs#L613)). La escena 3D no se mueve con ninguna decisión: ningún minijuego de esos módulos mueve un objeto de la escena.
+- La anatomía mostrada muchas veces no corresponde al caso ([ModuleSceneHudController.cs:340](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/ModuleSceneHudController.cs#L340)):
   - Rodilla y tobillo (M4 MG2 y MG3) muestran **fémur**.
   - Columna (M5 MG3) muestra **pelvis**.
   - Muñeca (M5 MG2) muestra **hombro**.
   - Los módulos 2 y 3 muestran siempre fémur.
-- En el oficio real, **la imagen es la retroalimentación**. Aquí la reemplaza un número: "Desviación condilar: +4° (Meta ±3°)" ([Module04HudBinder.cs:171](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/Binders/Module04HudBinder.cs#L171)). El estudiante nunca aprende a ver el doble contorno de los cóndilos.
+- En el oficio real, **la imagen es la retroalimentación**. Aquí la reemplaza un número: "Desviación condilar: +4° (Meta ±3°)" ([Module04HudBinder.cs:171](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/Binders/Module04HudBinder.cs#L171)). El estudiante nunca aprende a ver el doble contorno de los cóndilos.
 
 ### 3.2 La respuesta está impresa en el control
 
 - Los rótulos de los deslizadores muestran el valor correcto: "(Meta 45°)", "(Mín 30 cm)", "(~15° ideal)", "(rango 30°-45°)", "(Meta 11°-15°)", "(Meta 20°-30°)", "(Meta 30°)", "(Meta <=45%)", "(Meta 90°)".
-  - Están en [Module04HudBinder.cs](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/Binders/Module04HudBinder.cs) y [Module05HudBinder.cs](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/Binders/Module05HudBinder.cs).
-- En Beam Master, el kVp aparece en verde con "[META: 65-75 kVp]" ([CArmUIController.cs:514](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/CArmUIController.cs#L514), [:1407](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/CArmUIController.cs#L1407)).
+  - Están en [Module04HudBinder.cs](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/Binders/Module04HudBinder.cs) y [Module05HudBinder.cs](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/Binders/Module05HudBinder.cs).
+- En Beam Master, el kVp aparece en verde con "[META: 65-75 kVp]" ([CArmUIController.cs:514](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/CArmUIController.cs#L514), [:1407](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/CArmUIController.cs#L1407)).
 - La tarea queda reducida a "lleva la barra al número que dice la etiqueta". No hay que recordar nada.
   - Es el cambio de **mayor impacto y menor costo** de toda la auditoría.
 
 ### 3.3 Los hallazgos se entregan escritos
 
-- **M5 MG2:** el juego escribe "Un tornillo distal protruye 2 mm por dorsal…" ([M05_MG2_WristMiniCArmSafety.cs:135](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/Minigames/Module05/M05_MG2_WristMiniCArmSafety.cs#L135)) y luego pregunta si hay un tornillo dorsal.
+- **M5 MG2:** el juego escribe "Un tornillo distal protruye 2 mm por dorsal…" ([M05_MG2_WristMiniCArmSafety.cs:135](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/Minigames/Module05/M05_MG2_WristMiniCArmSafety.cs#L135)) y luego pregunta si hay un tornillo dorsal.
 - **M2 MG2:** el botón "Escanear" responde con el texto "GRIETAS EN PLOMO".
 - **M3 MG3:** muestra "Imagen: {desplazamiento}" en texto.
 - En los tres se evalúa la **comprensión lectora**. La habilidad perceptiva que prometen los guiones ("ojo clínico", "señalar el tornillo") no se ejercita.
@@ -81,17 +81,17 @@ Los 12 minijuegos de los módulos 2 a 5 son, en la práctica, **formularios clí
 
 ### 3.5 El juice actual celebra el puntaje, no la clínica
 
-- [HudJuice.cs](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/HudJuice.cs) está bien hecho: usa un grupo fijo de objetos, no genera basura en memoria, dura menos de un segundo y tiene curvas de animación correctas. Pero todo lo que comunica es el puntaje:
+- [HudJuice.cs](../../Simulador_ArcoEnC_M01/Assets/Plataforma/UI/HudJuice.cs) está bien hecho: usa un grupo fijo de objetos, no genera basura en memoria, dura menos de un segundo y tiene curvas de animación correctas. Pero todo lo que comunica es el puntaje:
   - "+30" con partículas verdes al acertar
   - "-10" con borde rojo y sacudida al fallar
   - confeti al terminar la fase
 - Un error de dosis al cristalino y uno de rótulo de componente se ven y suenan igual.
-- La validación llega al pulsar "CONFIRMAR" y revela **un error a la vez**, en un orden fijo (por ejemplo, [M02_MG3_ScatterZone5P.cs:138](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/Minigames/Module02/M02_MG3_ScatterZone5P.cs#L138)). El estudiante aprende a probar hasta acertar, cada intento le cuesta 10 puntos y al tercero llega el tutor.
+- La validación llega al pulsar "CONFIRMAR" y revela **un error a la vez**, en un orden fijo (por ejemplo, [M02_MG3_ScatterZone5P.cs:138](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/Minigames/Module02/M02_MG3_ScatterZone5P.cs#L138)). El estudiante aprende a probar hasta acertar, cada intento le cuesta 10 puntos y al tercero llega el tutor.
 - El audio son tonos sintetizados. No se oye el pitido de exposición largo (la señal real del quirófano), no hay un contador de dosis audible y la Dra. Nova no tiene voz, aunque los videos ya la producen con ElevenLabs y HeyGen.
 
 ### 3.6 Hay incoherencias con los videos
 
-- **Protocolo 5-P.** El video y el guion (M2 V3) dicen: Posición, Proximidad, Precisión, Pulsado, Proclamación. El juego dice: "1.Posición, 2.Parámet., 3.Colimac., 4.Perímetro, 5.Protecc.", y el "¡DISPARO!" va aparte ([Module02HudBinder.cs:317](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/Binders/Module02HudBinder.cs#L317)).
+- **Protocolo 5-P.** El video y el guion (M2 V3) dicen: Posición, Proximidad, Precisión, Pulsado, Proclamación. El juego dice: "1.Posición, 2.Parámet., 3.Colimac., 4.Perímetro, 5.Protecc.", y el "¡DISPARO!" va aparte ([Module02HudBinder.cs:317](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/Binders/Module02HudBinder.cs#L317)).
   - Además, los botones van numerados del 1 al 5 en orden, así que el "orden del checklist" que se evalúa ya está resuelto.
 - **Presentador.** El video M3 V3 lo presenta otro médico, no la Dra. Nova. En el juego toda la guía es de la Dra. Nova. Conviene decidir si eso es intencional.
 
@@ -99,10 +99,10 @@ Los 12 minijuegos de los módulos 2 a 5 son, en la práctica, **formularios clí
 
 | # | Dónde | Problema | Consecuencia |
 |---|---|---|---|
-| E1 | [BeamMasterController.cs:464](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L464) y [:357](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L357) | Los textos del tutor y de éxito están fijos por posición ("Caso 2/3: Diáfisis de Fémur, 75-85 kVp"). El banco `m1_s2` sortea 3 de 6 casos sin grupos. | En la mayoría de las partidas el tutor da rangos **equivocados**. Ejemplo: el fémur del niño de 10 años es 60-70 kVp y el tutor dice 75-85. Además contradice la META que muestra la pantalla. |
-| E2 | [BeamMasterController.cs:203](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L203) y `SetCollimation` / `SetStepBackDistance` | Da puntos por tocar el control (colimar ≥ 60 %, "1 Paso Atrás"). Al empezar cada caso los vuelve a dar si el control quedó activo. | Premia manipular, no decidir. Hay puntos gratis en los casos 2 y 3. |
-| E3 | [BeamMasterController.cs:370](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L370) | En la rama del tutor (tercer fallo) no se llama a `RecordError`. Los demás minijuegos sí lo hacen. | El tercer error no queda en el registro, ni en la analítica por caso ni en la penalización. |
-| E4 | [ModuleSceneHudController.cs:340](../../Simulador_ArcoEnC_M01/Assets/_Project/Scripts/UI/ModuleSceneHudController.cs#L340) | Anatomía equivocada en el monitor: rodilla y tobillo muestran fémur, columna muestra pelvis, muñeca muestra hombro. | La imagen contradice el caso clínico. |
+| E1 | [BeamMasterController.cs:464](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L464) y [:357](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L357) | Los textos del tutor y de éxito están fijos por posición ("Caso 2/3: Diáfisis de Fémur, 75-85 kVp"). El banco `m1_s2` sortea 3 de 6 casos sin grupos. | En la mayoría de las partidas el tutor da rangos **equivocados**. Ejemplo: el fémur del niño de 10 años es 60-70 kVp y el tutor dice 75-85. Además contradice la META que muestra la pantalla. |
+| E2 | [BeamMasterController.cs:203](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L203) y `SetCollimation` / `SetStepBackDistance` | Da puntos por tocar el control (colimar ≥ 60 %, "1 Paso Atrás"). Al empezar cada caso los vuelve a dar si el control quedó activo. | Premia manipular, no decidir. Hay puntos gratis en los casos 2 y 3. |
+| E3 | [BeamMasterController.cs:370](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/Minigames/BeamMaster/BeamMasterController.cs#L370) | En la rama del tutor (tercer fallo) no se llama a `RecordError`. Los demás minijuegos sí lo hacen. | El tercer error no queda en el registro, ni en la analítica por caso ni en la penalización. |
+| E4 | [ModuleSceneHudController.cs:340](../../Simulador_ArcoEnC_M01/Assets/Legado/Scripts/UI/ModuleSceneHudController.cs#L340) | Anatomía equivocada en el monitor: rodilla y tobillo muestran fémur, columna muestra pelvis, muñeca muestra hombro. | La imagen contradice el caso clínico. |
 | E5 | Binders (por ejemplo, el botón "Pedal" de M2 MG3) | `TriggerFluoroPulseVisual()` se llama **antes** de validar. | El monitor "dispara" aunque el disparo se bloquee por un error. La respuesta visual miente. |
 | E6 | M2 MG3 | La nomenclatura del 5-P no coincide con el video y el orden viene numerado. | Se enseñan dos versiones del protocolo. |
 

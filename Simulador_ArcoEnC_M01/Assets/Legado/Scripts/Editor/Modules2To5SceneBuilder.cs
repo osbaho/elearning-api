@@ -18,16 +18,16 @@ namespace CArmSimulator.EditorTools
 {
     /// <summary>
     /// Creates all 12 MinigameConfig ScriptableObjects for Modules 2–5,
-    /// builds scenes Assets/Scenes/Modulo02.unity through Assets/Scenes/Modulo05.unity
+    /// builds scenes Assets/Legado/Scenes/Modulo02.unity through Assets/Legado/Scenes/Modulo05.unity
     /// reusing the 3D OR rig/table/fluoroscopy camera from Modulo01,
     /// wires ModuleSceneHudController, and registers Modulo01..Modulo05 in Build Settings.
     /// </summary>
     public static class Modules2To5SceneBuilder
     {
-        private const string ScriptableObjectsFolder = "Assets/_Project/ScriptableObjects";
-        private const string ScenesFolder = "Assets/Scenes";
-        private const string Module1ScenePath = "Assets/Scenes/Modulo01.unity";
-        private const string RenderTexturePath = "Assets/_Project/Materials/RT_Fluoroscope.renderTexture";
+        private const string ScriptableObjectsFolder = "Assets/Legado/ScriptableObjects";
+        private const string ScenesFolder = "Assets/Legado/Scenes";
+        private const string Module1ScenePath = "Assets/Legado/Scenes/Modulo01.unity";
+        private const string RenderTexturePath = "Assets/Legado/Materials/RT_Fluoroscope.renderTexture";
 
         private struct PhaseSpec
         {
@@ -220,7 +220,7 @@ namespace CArmSimulator.EditorTools
                     throw new FileNotFoundException($"No se encontró la escena base {Module1ScenePath}");
                 }
 
-                EnsureFolder("Assets/_Project", "ScriptableObjects");
+                EnsureFolder("Assets/Legado", "ScriptableObjects");
                 EnsureFolder("Assets", "Scenes");
 
                 var rt = AssetDatabase.LoadAssetAtPath<RenderTexture>(RenderTexturePath);

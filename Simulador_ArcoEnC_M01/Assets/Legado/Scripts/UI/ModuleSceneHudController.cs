@@ -775,12 +775,12 @@ namespace CArmSimulator.UI
                 new Vector2(0.05f, 0.66f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero);
             // Los títulos de fase ocupan hasta tres líneas en el panel angosto; si aun así no caben, «…»
             // en vez de montarse sobre el cuerpo
-            draNovaTitleText.overflowMode = TextOverflowModes.Ellipsis;
+            draNovaTitleText.overflowMode = TextOverflowModes.Truncate;
 
             draNovaBodyText = CyanNeonUiFactory.CreateAnchoredText("Body", draNovaCard.transform,
                 "Iniciando simulador quirúrgico...", 18, CyanNeonUiFactory.TextLight, TextAnchor.UpperLeft,
                 new Vector2(0.05f, 0.22f), new Vector2(0.95f, 0.64f), Vector2.zero, Vector2.zero, bold: false);
-            draNovaBodyText.overflowMode = TextOverflowModes.Ellipsis;
+            draNovaBodyText.overflowMode = TextOverflowModes.Truncate;
 
             var btnPanel = CyanNeonUiFactory.CreatePanel("BtnContinue", draNovaCard.transform, CyanNeonUiFactory.BtnDarkBg,
                 new Vector2(0.08f, 0.04f), new Vector2(0.92f, 0.19f), Vector2.zero, Vector2.zero);

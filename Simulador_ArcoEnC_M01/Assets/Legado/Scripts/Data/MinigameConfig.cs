@@ -4,7 +4,7 @@ namespace CArmSimulator.Data
 {
     /// <summary>
     /// ScriptableObject defining metadata, evaluation thresholds, and instructional feedback for minigames.
-    /// Create instances in: Assets/_Project/ScriptableObjects/
+    /// Create instances in: Assets/Legado/ScriptableObjects/
     /// </summary>
     [CreateAssetMenu(fileName = "MinigameConfig", menuName = "CArm/Minigame Config", order = 1)]
     public class MinigameConfig : ScriptableObject
