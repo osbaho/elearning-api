@@ -39,7 +39,7 @@ export const SIMULATOR_CATALOG = Object.freeze({
   m2_s3: entry({ scene: 'Modulo02', phase: 3, minigameId: 'M02_MG3_ScatterZone5P', title: 'Zona Segura 5-P: Posición, Proximidad y Perímetro', ready: true }),
   m3_s1: entry({ scene: 'Modulo03', phase: 1, minigameId: 'M03_MG1_HardwareOptics', title: 'Arquitecto del Haz: FPD, Colimación y LIH', ready: true }),
   m3_s2: entry({ scene: 'Modulo03', phase: 2, minigameId: 'M03_MG2_ConsoleMaster', title: 'Maestro de Consola: Pulsos, ABC y Pediatría', ready: true }),
-  m3_s3: entry({ scene: 'Modulo03', phase: 3, minigameId: 'M03_MG3_KinematicsNavigator', title: 'Navegador 8-DoF: Frenos y Bucle Cerrado', ready: true }),
+  m3_s3: entry({ scene: 'Modulo03', phase: 3, minigameId: 'M03_MG3_KinematicsNavigator', title: 'Navegador del Arco: Frenos, Manos y Bucle Cerrado', ready: true }),
   m4_s1: entry({ scene: 'Modulo04', phase: 1, minigameId: 'M04_MG1_HipTractionAO3', title: 'Estación Cadera (AO 3): Tracción y Centro-Centro', ready: true }),
   m4_s2: entry({ scene: 'Modulo04', phase: 2, minigameId: 'M04_MG2_KneeLaserAlignment', title: 'Ortogonalidad y Láser: Rodilla a 90°', ready: true }),
   m4_s3: entry({ scene: 'Modulo04', phase: 3, minigameId: 'M04_MG3_AnkleMortise3D', title: 'Mortaja y Barrido 3D: Tobillo (AO 4)', ready: true }),

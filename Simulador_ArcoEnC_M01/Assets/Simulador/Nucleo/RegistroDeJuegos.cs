@@ -50,6 +50,18 @@ namespace ArcoC.Simulador.Nucleo
             },
             new Entrada
             {
+                Paso = "m1_s3",
+                Nombre = "Comando Isocentro",
+                Crear = go => go.AddComponent<Juegos.M1.JuegoComandoIsocentro>(),
+            },
+            new Entrada
+            {
+                Paso = "m3_s3",
+                Nombre = "Navegador del Arco",
+                Crear = go => go.AddComponent<Juegos.M3.JuegoNavegadorDelArco>(),
+            },
+            new Entrada
+            {
                 Paso = "dev_nucleo",
                 Nombre = "Prueba del núcleo (desarrollo)",
                 SoloDesarrollo = true,
