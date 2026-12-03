@@ -234,12 +234,12 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     expect(pz.cases[0].id).toMatch(/^m1s1_c[1-6]$/);
     await req.post(`${API}/simulator/attempts/${pz.attemptId}/result`, { data: { ...PERFECT_RESULT, phase: 1 } });
 
-    // Maestro del Haz: 3 casos distintos del banco, con los datos del minijuego
+    // Control del Haz: 3 casos distintos del banco, con los datos del minijuego
     await completeStep(req, 'm1_v2');
     const bm = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s2' } })).json();
     expect(bm.cases).toHaveLength(3);
     expect(new Set(bm.cases.map((c) => c.id)).size).toBe(3);
-    for (const c of bm.cases) expect(c).toMatchObject({ id: expect.stringMatching(/^m1s2_c[1-6]$/), anatomy: expect.any(String), minKvpForPenetration: expect.any(Number) });
+    for (const c of bm.cases) expect(c).toMatchObject({ id: expect.stringMatching(/^m1s2_c[1-6]$/), anatomy: expect.any(String), minKvpForPenetration: expect.any(Number), plantilla: expect.stringMatching(/^(hombro|femur|pelvis|muneca)$/), grosorCm: expect.any(Number) });
 
     // La práctica libre también recibe casos (otra vez sorteados)
     await req.post(`${API}/simulator/attempts/${bm.attemptId}/result`, { data: { ...PERFECT_RESULT, phase: 2 } });

@@ -32,7 +32,7 @@ function entry(fields) {
 
 export const SIMULATOR_CATALOG = Object.freeze({
   m1_s1: entry({ scene: 'Modulo01', phase: 1, minigameId: 'MG1_ProtocolZero', title: 'Protocolo Cero: Arquitectura del Arco', ready: true }),
-  m1_s2: entry({ scene: 'Modulo01', phase: 2, minigameId: 'MG2_BeamMaster', title: 'Maestro del Haz: Consola y Dispersión', ready: true }),
+  m1_s2: entry({ scene: 'Modulo01', phase: 2, minigameId: 'MG2_ControlDelHaz', title: 'Control del Haz: Técnica, Imagen y Dosis', ready: true }),
   m1_s3: entry({ scene: 'Modulo01', phase: 3, minigameId: 'MG3_IsocenterCommand', title: 'Comando Isocentro: Bucle Cerrado', ready: true }),
   m2_s1: entry({ scene: 'Modulo02', phase: 1, minigameId: 'M02_MG1_DoseSentinel', title: 'Centinela Dosimétrico: Semáforo ALARA', ready: true }),
   m2_s2: entry({ scene: 'Modulo02', phase: 2, minigameId: 'M02_MG2_ShieldInspector', title: 'Escáner de Blindaje: EPP, Gestación y DRF', ready: true }),

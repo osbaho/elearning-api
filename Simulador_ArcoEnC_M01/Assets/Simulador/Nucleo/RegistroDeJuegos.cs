@@ -26,6 +26,12 @@ namespace ArcoC.Simulador.Nucleo
         {
             new Entrada
             {
+                Paso = "m1_s2",
+                Nombre = "Control del Haz",
+                Crear = go => go.AddComponent<Juegos.M1.JuegoControlDelHaz>(),
+            },
+            new Entrada
+            {
                 Paso = "dev_nucleo",
                 Nombre = "Prueba del núcleo (desarrollo)",
                 SoloDesarrollo = true,
