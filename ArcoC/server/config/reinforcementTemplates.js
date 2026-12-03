@@ -94,7 +94,7 @@ export const SAMPLE_VALUES = Object.freeze({
   avance_esperado: 60,
   fecha_cierre: '15/12/2026',
   dias_para_cierre: 5,
-  minijuego: 'Maestro del Haz: Consola y Dispersión',
+  minijuego: 'Control del Haz: Técnica, Imagen y Dosis',
   partidas: 1,
   enlace_curso: 'https://tu-dominio/login',
 });

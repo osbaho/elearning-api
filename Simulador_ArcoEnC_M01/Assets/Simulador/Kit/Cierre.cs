@@ -104,7 +104,7 @@ namespace ArcoC.Simulador.Kit
         private static string Msv(double v)
         {
             double usv = v * 1000d;
-            return usv < 1000d ? $"{usv:0.#} µSv" : $"{v:0.00} mSv";
+            return usv < 1d ? $"{usv:0.00} µSv" : usv < 1000d ? $"{usv:0.#} µSv" : $"{v:0.00} mSv";
         }
 
         private static string Recortar(string s, int max) => string.IsNullOrEmpty(s) || s.Length <= max ? s : s.Substring(0, max - 1) + "…";

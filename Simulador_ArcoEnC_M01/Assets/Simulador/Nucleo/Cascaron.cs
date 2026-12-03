@@ -213,7 +213,7 @@ namespace ArcoC.Simulador.Nucleo
         private IEnumerator TrasCasoResuelto(ResultadoCaso r)
         {
             // Que se vea el acierto en la escena antes de tapar con la tarjeta
-            yield return new WaitForSecondsRealtime(1.1f);
+            yield return new WaitForSecondsRealtime(juego.SegundosParaVerResultado);
             string referencia = r.Referencia.Disparos > 0
                 ? $"\nDisparos: {r.Disparos} (un experto usa {r.Referencia.Disparos})."
                 : $"\nDisparos: {r.Disparos}.";

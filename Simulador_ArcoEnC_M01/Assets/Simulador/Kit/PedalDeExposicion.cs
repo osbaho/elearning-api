@@ -81,6 +81,7 @@ namespace ArcoC.Simulador.Kit
                 float dt = Time.deltaTime;
                 segundos += dt;
                 AlMantener?.Invoke(dt);
+                if (!activo) return; // el juego cortó el haz dentro de AlMantener (p. ej., ánodo bloqueado)
                 // Brillo que late a 8 Hz en pulsado y queda fijo en continuo
                 float a = Pulsado ? (Mathf.Repeat(Time.unscaledTime, 0.125f) < 0.06f ? 0.55f : 0.15f) : 0.45f;
                 anillo.color = new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, a);

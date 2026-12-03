@@ -105,6 +105,12 @@ namespace ArcoC.Simulador.Nucleo
         /// <summary>Concepto para repasar asociado a un código de error (cierre de la partida).</summary>
         public virtual string ConceptoDe(string codigoError) => codigoError;
 
+        /// <summary>
+        /// Segundos entre el acierto y la tarjeta de caso resuelto. Si el premio es una imagen (el monitor), el
+        /// estudiante necesita verla antes de que la tape la tarjeta.
+        /// </summary>
+        public virtual float SegundosParaVerResultado => 1.1f;
+
         /// <summary>El juego queda en pausa mientras hay una tarjeta modal (presentación, tutor, cierre).</summary>
         public virtual void Pausar(bool pausa) { }
     }

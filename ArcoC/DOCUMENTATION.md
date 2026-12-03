@@ -2080,6 +2080,25 @@ Código en [`Simulador_ArcoEnC_M01/Assets/Simulador/`](../Simulador_ArcoEnC_M01/
 * **Probar con el editor abierto (Unity CLI, `unity` en `%LOCALAPPDATA%\Unity\bin`):** el paquete `com.unity.pipeline` deja manejar el editor abierto: `unity command run_tests --mode editor --filter ArcoC.Simulador.Pruebas --filter_type assembly` (pruebas), `unity command editor_play` / `capture_game_view` / `console` (jugar y revisar), `unity command menu --path "CArm/Build WebGL de desarrollo (Profiler)" --timeout 2400` (build). Con el editor abierto no se puede usar `-batchmode` sobre el mismo proyecto. En el editor, la entrada simulada (`simulate_key`) no llega si la vista Game no tiene el foco.
 * **Tarjeta de consecuencia (K5):** abajo a la derecha, para no tapar el pedal (abajo a la izquierda) ni el dosímetro (arriba a la derecha). El dosímetro muestra en µSv las dosis del operador menores de 0,1 mSv.
 
+### 15.3.3 Etapa F1: monitor fluoroscópico (K1) y «Control del Haz» (paso m1_s2)
+**El paso `m1_s2` ya se juega en el simulador nuevo** (reemplaza a Beam Master; la escena Modulo01 conserva Beam Master solo como respaldo local).
+* **K1, monitor fluoroscópico:** `Logica/ImagenFluoroscopica` dibuja en el procesador, una vez por disparo, una imagen de 256×256 con plantillas de hombro, fémur, pelvis y muñeca (cortical, trabecular y partes blandas según el grosor). La física del disparo cambia la imagen: kVp bajo = hueso blanco sin detalle; kVp alto = imagen gris y lavada; mA bajo = granulado; campo abierto = velo de dispersión; los obturadores recortan el campo. `Kit/MonitorFluoroscopico` la muestra, la "revela" mientras dura el haz y la retiene (LIH). Muestra el marco de colimación (la luz del colimador), no la meta. **Las imágenes son esquemáticas y quedan pendientes de revisión clínica.**
+* **Kit/Perilla:** control de consola (barra deslizable con − y + de 46 px). Muestra el valor, nunca la meta; la franja verde solo aparece con el tutor.
+* **Juego (`Juegos/M1/JuegoControlDelHaz`, reglas en `Logica/ControlDelHaz`, con pruebas):** el estudiante ajusta kVp, mA y campo, decide si da el paso atrás y sostiene el pedal. La imagen se forma con 0,4 s de haz; soltar antes gasta dosis sin imagen (no es error, pero cuenta como disparo). Un disparo correcto resuelve el caso. Errores por disparo (varios a la vez, un solo descuento):
+
+  | Código | Cuándo |
+  | :--- | :--- |
+  | `CH_UNDERPENETRATED` | kVp por debajo de la ventana del caso |
+  | `CH_WASHED_OUT` | kVp por encima de la ventana |
+  | `CH_NOISY` | mA por debajo de la ventana |
+  | `CH_EXCESS_DOSE` | mA por encima de la ventana, o pedal sostenido más de 1,5 s |
+  | `CH_NO_COLLIMATION` | campo abierto por encima de `colimacionMaxima` |
+  | `CH_NO_STEP_BACK` | disparo a 1 m (sin el paso atrás) |
+  | `CH_ANODE_BLOCKED` | el ánodo llegó al 100 % durante el disparo: el equipo corta el haz y el pedal se bloquea hasta bajar al 60 % (calor 0,035 %/kVp·mA·s, enfría 3 %/s) |
+* **Dosis (didáctica, mantiene las proporciones):** paciente 0,12 × mA × (kVp/70)² mGy/s; operador proporcional a la del paciente, al área irradiada y al grosor, y con 1/d² (2 m = ¼). Referencia experta de cada caso: 1 disparo de 0,6 s con la técnica central, colimado y desde 2 m (se calcula en el juego, no viene del banco).
+* **Banco `server/config/simulatorCases/m1_s2.json`:** los casos conservan los campos de Beam Master y suman `plantilla` (hombro, femur, pelvis o muneca), `grosorCm` (se muestra al estudiante) y `colimacionMaxima` (0,6). La ventana correcta es `minKvpForPenetration`–`maxKvp` y `minmA`–`maxSafemA`. El catálogo (`simulatorCatalog.js`), la página del curso (`courseConfig.js`) y el ejemplo del correo de refuerzo usan el nombre nuevo, «Control del Haz».
+* **Cascarón:** cada juego puede fijar cuánto se ve el acierto antes de la tarjeta de caso resuelto (`SegundosParaVerResultado`; Control del Haz deja 2,6 s para mirar la imagen diagnóstica).
+
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
 ```bash

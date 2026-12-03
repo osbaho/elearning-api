@@ -1,8 +1,8 @@
 {
   "stepId": "m1_s2",
-  "minigameId": "MG2_BeamMaster",
+  "minigameId": "MG2_ControlDelHaz",
   "reviewStatus": "pendiente_revision_clinica",
-  "notes": "anatomy: modelo 3D (Shoulder, Femur o Pelvis; no hay otros modelados). Rangos de kVp y mA según el espesor del paciente; colimación >= 60% y paso atrás en todos.",
+  "notes": "Control del Haz (simulador nuevo, Assets/Simulador/Juegos/M1): la ventana correcta es minKvpForPenetration–maxKvp y minmA–maxSafemA; colimacionMaxima = fracción del campo que puede quedar abierta (0,6 = 60 %); grosorCm se muestra al estudiante; plantilla = imagen procedimental (hombro, femur, pelvis, muneca). anatomy, recommended* y recommendedCollimation son de Beam Master (escena Modulo01) y se conservan mientras exista.",
   "cases": [
     {
       "id": "m1s2_c1",
@@ -15,7 +15,10 @@
       "recommendedmA": 2.8,
       "minmA": 2.0,
       "maxSafemA": 3.5,
-      "recommendedCollimation": 0.4
+      "recommendedCollimation": 0.4,
+      "plantilla": "hombro",
+      "grosorCm": 14,
+      "colimacionMaxima": 0.6
     },
     {
       "id": "m1s2_c2",
@@ -28,7 +31,10 @@
       "recommendedmA": 3.2,
       "minmA": 2.5,
       "maxSafemA": 4.0,
-      "recommendedCollimation": 0.4
+      "recommendedCollimation": 0.4,
+      "plantilla": "hombro",
+      "grosorCm": 20,
+      "colimacionMaxima": 0.6
     },
     {
       "id": "m1s2_c3",
@@ -41,7 +47,10 @@
       "recommendedmA": 4.2,
       "minmA": 3.5,
       "maxSafemA": 5.0,
-      "recommendedCollimation": 0.4
+      "recommendedCollimation": 0.4,
+      "plantilla": "femur",
+      "grosorCm": 16,
+      "colimacionMaxima": 0.6
     },
     {
       "id": "m1s2_c4",
@@ -54,7 +63,10 @@
       "recommendedmA": 2.0,
       "minmA": 1.5,
       "maxSafemA": 2.5,
-      "recommendedCollimation": 0.4
+      "recommendedCollimation": 0.4,
+      "plantilla": "femur",
+      "grosorCm": 9,
+      "colimacionMaxima": 0.6
     },
     {
       "id": "m1s2_c5",
@@ -67,7 +79,10 @@
       "recommendedmA": 5.5,
       "minmA": 4.5,
       "maxSafemA": 6.5,
-      "recommendedCollimation": 0.4
+      "recommendedCollimation": 0.4,
+      "plantilla": "pelvis",
+      "grosorCm": 24,
+      "colimacionMaxima": 0.6
     },
     {
       "id": "m1s2_c6",
@@ -80,7 +95,10 @@
       "recommendedmA": 4.2,
       "minmA": 3.5,
       "maxSafemA": 5.0,
-      "recommendedCollimation": 0.4
+      "recommendedCollimation": 0.4,
+      "plantilla": "pelvis",
+      "grosorCm": 19,
+      "colimacionMaxima": 0.6
     }
   ]
 }
