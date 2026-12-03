@@ -1,0 +1,151 @@
+using System;
+using System.Collections.Generic;
+using ArcoC.Simulador.Kit;
+using ArcoC.Simulador.Logica;
+using ArcoC.Simulador.Nucleo;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace ArcoC.Simulador.Juegos.M3
+{
+    /// <summary>M3 MG2 «Maestro de Consola» (m3_s2).</summary>
+    public class JuegoMaestroDeConsola : JuegoBase
+    {
+        [Serializable] private class Caso : CasoBase { public string brand; public bool miniCArm; public bool metalRemovable; public bool pediatric; }
+        [Serializable] private class Lista { public Caso[] cases; }
+
+        private Caso[] casos;
+        private Caso caso;
+        private MaestroDeConsola consola;
+
+        private MonitorFluoroscopico monitor;
+        private Perilla pPps, pSsd;
+        private Button bCine, bMetal, bRetirar, bRejilla, bZoom, bDisparar;
+        private TMP_Text txtSsd;
+        private bool pausa = true;
+        private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
+
+        public override string Titulo => "Maestro de Consola";
+        public override string Mision =>
+            "Configura la consola genérica según el caso: pulsos por segundo, distancia foco-piel (SSD), Metal Mode o retiro de separador, " +
+            "rejilla pediátrica y sin Modo Cine ni zoom innecesario.";
+
+        public override int CargarCasos(string json)
+        {
+            var todos = JsonUtility.FromJson<Lista>(json)?.cases ?? Array.Empty<Caso>();
+            var validos = new List<Caso>();
+            foreach (var c in todos) if (c != null && !string.IsNullOrEmpty(c.brand)) validos.Add(c);
+            casos = validos.ToArray();
+            return Mathf.Min(casos.Length, 3);
+        }
+
+        public override (string titulo, string contexto) DescribirCaso(int i) => (casos[i].title, casos[i].context);
+
+        public override void Construir(RectTransform area)
+        {
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
+            txtSsd = Ui.Texto("SsdEstado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
+
+            var der = Ui.Caja("Consola", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
+            pPps = Perilla.Crear(der, "Tasa de pulsos (pps)", 1f, 30f, 15f, 1f, v => $"{v:0} pps",
+                new Vector2(0.04f, 0.76f), new Vector2(0.96f, 0.96f));
+            pPps.AlCambiar += v => { consola.PulsosPorSegundo = Mathf.RoundToInt(v); Pintar(); };
+
+            pSsd = Perilla.Crear(der, "Distancia foco-piel (SSD)", 15f, 40f, 22f, 2f, v => $"{v:0} cm",
+                new Vector2(0.04f, 0.54f), new Vector2(0.96f, 0.74f));
+            pSsd.AlCambiar += v => { consola.SsdCm = Mathf.RoundToInt(v); Pintar(); };
+
+            bCine = Ui.BotonAnclado("Cine", der, "", Ui.Boton, () => { consola.ModoCine = !consola.ModoCine; Pintar(); },
+                new Vector2(0.04f, 0.43f), new Vector2(0.49f, 0.52f), Vector2.zero, Vector2.zero, 15);
+            bZoom = Ui.BotonAnclado("Zoom", der, "", Ui.Boton, () => { consola.ZoomActivo = !consola.ZoomActivo; Pintar(); },
+                new Vector2(0.51f, 0.43f), new Vector2(0.96f, 0.52f), Vector2.zero, Vector2.zero, 15);
+            bMetal = Ui.BotonAnclado("Metal", der, "", Ui.Boton, () => { consola.MetalMode = !consola.MetalMode; Pintar(); },
+                new Vector2(0.04f, 0.32f), new Vector2(0.49f, 0.41f), Vector2.zero, Vector2.zero, 15);
+            bRetirar = Ui.BotonAnclado("RetirarSep", der, "", Ui.Boton, () => { consola.SeparadorRetirado = !consola.SeparadorRetirado; Pintar(); },
+                new Vector2(0.51f, 0.32f), new Vector2(0.96f, 0.41f), Vector2.zero, Vector2.zero, 15);
+            bRejilla = Ui.BotonAnclado("Rejilla", der, "", Ui.Boton, () => { consola.RejillaPuestaEstado = !consola.RejillaPuestaEstado; Pintar(); },
+                new Vector2(0.04f, 0.20f), new Vector2(0.96f, 0.30f), Vector2.zero, Vector2.zero, 15);
+            bDisparar = Ui.BotonAnclado("Disparar", der, "DISPARAR Y VERIFICAR CONSOLA", Ui.Accion, Disparar,
+                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.17f), Vector2.zero, Vector2.zero, 17);
+        }
+
+        public override void EmpezarCaso(int indice)
+        {
+            caso = casos[indice];
+            consola = new MaestroDeConsola(caso.miniCArm, caso.metalRemovable, caso.pediatric) { ModoCine = true, ZoomActivo = true };
+            Sesion.IniciarCaso(caso.id, caso.title, MaestroDeConsola.Referencia());
+            pPps.Fijar(15f);
+            pSsd.Fijar(consola.SsdCm);
+            pPps.OcultarMeta();
+            pSsd.OcultarMeta();
+            Pintar();
+        }
+
+        public override void Pausar(bool p) { pausa = p; }
+
+        public override string TextoTutor() =>
+            $"{caso.title}.\n• Pulsado ≤ 8 pps (sin Cine ni Zoom).\n• SSD ≥ {consola.SsdMinimaCm} cm.\n" +
+            (caso.metalRemovable ? "• Retira el separador o activa Metal Mode.\n" : "• Activa Metal Mode para el implante.\n") +
+            (caso.pediatric ? "• Paciente pequeño/delgado: retira la rejilla." : "• Adulto estándar: mantén la rejilla.");
+
+        public override void AlActivarTutor()
+        {
+            pPps.MostrarMeta(1f, 8f);
+            pSsd.MostrarMeta(consola.SsdMinimaCm, 40f);
+        }
+
+        public override string ConceptoDe(string codigo) => codigo switch
+        {
+            MaestroDeConsola.CineUsado => "Modo Cine y altas tasas de pulsos multiplican la dosis: usa 1–8 pps.",
+            MaestroDeConsola.SsdViolada => "SSD mínima de referencia: 30 cm en arco móvil estándar y 20 cm en mini arco.",
+            MaestroDeConsola.SobrecargaMetal => "Metal en el centro satura la imagen por sobrecarga del ABC: retira el separador o activa Metal Mode.",
+            MaestroDeConsola.RejillaPuesta => "En pacientes pequeños (< 20 kg) o extremidades delgadas, quitar la rejilla reduce la dosis.",
+            MaestroDeConsola.ZoomInnecesario => "El zoom electrónico cuesta dosis adicional.",
+            _ => codigo,
+        };
+
+        private void Disparar()
+        {
+            if (pausa) return;
+            Ctx.Disparo();
+            Sesion.SumarDosis(0.00015d, consola.ModoCine ? 3.0d : 0.6d);
+            var err = consola.EvaluarDisparo();
+            if (err.Count == 0)
+            {
+                Ctx.Audio.Acierto();
+                Ctx.Nova.Consecuencia("Consola optimizada", new[] { $"Configuración segura (referencia comercial en sala: {caso.brand})." }, Tono.Exito, 2.2f);
+                Ctx.ResolverCaso();
+                return;
+            }
+            Sesion.AnotarIntentoFallido(err);
+            var msgs = new List<string>();
+            foreach (var (_, m) in err) msgs.Add(m);
+            Ctx.Nova.Consecuencia("Ajusta la consola", msgs, Tono.Peligro);
+        }
+
+        private void Pintar()
+        {
+            bool satura = !consola.MetalMode && (!caso.metalRemovable || !consola.SeparadorRetirado);
+            MonitorComun.Renderizar(monitor, buffer, (x, y) =>
+            {
+                float hueso = Mathf.Abs(y) < 0.14f && Mathf.Abs(x) < 0.7f ? 0.65f : 0.15f;
+                float metal = Mathf.Abs(x) < 0.20f && Mathf.Abs(y) < 0.08f ? 0.98f : 0f;
+                return satura ? Mathf.Min(1f, hueso + 0.35f + metal) : Mathf.Max(hueso, metal);
+            }, satura ? "ABC SATURADO" : "CONSOLA OPTIMIZADA");
+
+            txtSsd.text = consola.SsdCm < consola.SsdMinimaCm
+                ? $"PIEL EN RIESGO: SSD {consola.SsdCm} cm (< {consola.SsdMinimaCm} cm)"
+                : $"SSD segura: {consola.SsdCm} cm";
+            txtSsd.color = consola.SsdCm < consola.SsdMinimaCm ? Ui.Rojo : Ui.Verde;
+
+            Ui.EtiquetaDe(bCine, consola.ModoCine ? "MODO CINE: ACTIVO" : "MODO CINE: APAGADO");
+            Ui.EtiquetaDe(bZoom, consola.ZoomActivo ? "ZOOM: ACTIVO" : "ZOOM: APAGADO");
+            Ui.EtiquetaDe(bMetal, consola.MetalMode ? "METAL MODE: ON" : "METAL MODE: OFF");
+            bRetirar.gameObject.SetActive(caso.metalRemovable);
+            Ui.EtiquetaDe(bRetirar, consola.SeparadorRetirado ? "SEPARADOR: RETIRADO" : "RETIRAR SEPARADOR");
+            Ui.EtiquetaDe(bRejilla, consola.RejillaPuestaEstado ? "REJILLA: PUESTA" : "REJILLA: RETIRADA");
+        }
+    }
+}
