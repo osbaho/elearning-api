@@ -26,6 +26,24 @@ namespace ArcoC.Simulador.Nucleo
         {
             new Entrada
             {
+                Paso = "m1_s1",
+                Nombre = "Sala Segura",
+                Crear = go => go.AddComponent<Juegos.M1.JuegoSalaSegura>(),
+            },
+            new Entrada
+            {
+                Paso = "m2_s1",
+                Nombre = "Centinela Dosimétrico",
+                Crear = go => go.AddComponent<Juegos.M2.JuegoCentinelaDosimetrico>(),
+            },
+            new Entrada
+            {
+                Paso = "m2_s3",
+                Nombre = "Zona Segura 5-P",
+                Crear = go => go.AddComponent<Juegos.M2.JuegoZonaSegura>(),
+            },
+            new Entrada
+            {
                 Paso = "m1_s2",
                 Nombre = "Control del Haz",
                 Crear = go => go.AddComponent<Juegos.M1.JuegoControlDelHaz>(),

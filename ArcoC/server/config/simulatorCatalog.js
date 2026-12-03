@@ -31,12 +31,12 @@ function entry(fields) {
 }
 
 export const SIMULATOR_CATALOG = Object.freeze({
-  m1_s1: entry({ scene: 'Modulo01', phase: 1, minigameId: 'MG1_ProtocolZero', title: 'Protocolo Cero: Arquitectura del Arco', ready: true }),
+  m1_s1: entry({ scene: 'Modulo01', phase: 1, minigameId: 'MG1_SalaSegura', title: 'Sala Segura: S.E.R., ALARA y Dispersión', ready: true }),
   m1_s2: entry({ scene: 'Modulo01', phase: 2, minigameId: 'MG2_ControlDelHaz', title: 'Control del Haz: Técnica, Imagen y Dosis', ready: true }),
   m1_s3: entry({ scene: 'Modulo01', phase: 3, minigameId: 'MG3_IsocenterCommand', title: 'Comando Isocentro: Bucle Cerrado', ready: true }),
-  m2_s1: entry({ scene: 'Modulo02', phase: 1, minigameId: 'M02_MG1_DoseSentinel', title: 'Centinela Dosimétrico: Semáforo ALARA', ready: true }),
+  m2_s1: entry({ scene: 'Modulo02', phase: 1, minigameId: 'M02_MG1_DoseSentinel', title: 'Centinela Dosimétrico: Tiempo y Distancia', ready: true }),
   m2_s2: entry({ scene: 'Modulo02', phase: 2, minigameId: 'M02_MG2_ShieldInspector', title: 'Escáner de Blindaje: EPP, Gestación y DRF', ready: true }),
-  m2_s3: entry({ scene: 'Modulo02', phase: 3, minigameId: 'M02_MG3_ScatterZone5P', title: 'Zona Segura 5-P: Scatter y Perímetro 2 m', ready: true }),
+  m2_s3: entry({ scene: 'Modulo02', phase: 3, minigameId: 'M02_MG3_ScatterZone5P', title: 'Zona Segura 5-P: Posición, Proximidad y Perímetro', ready: true }),
   m3_s1: entry({ scene: 'Modulo03', phase: 1, minigameId: 'M03_MG1_HardwareOptics', title: 'Arquitecto del Haz: FPD, Colimación y LIH', ready: true }),
   m3_s2: entry({ scene: 'Modulo03', phase: 2, minigameId: 'M03_MG2_ConsoleMaster', title: 'Maestro de Consola: Pulsos, ABC y Pediatría', ready: true }),
   m3_s3: entry({ scene: 'Modulo03', phase: 3, minigameId: 'M03_MG3_KinematicsNavigator', title: 'Navegador 8-DoF: Frenos y Bucle Cerrado', ready: true }),

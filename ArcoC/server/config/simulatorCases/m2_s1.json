@@ -2,79 +2,170 @@
   "stepId": "m2_s1",
   "minigameId": "M02_MG1_DoseSentinel",
   "reviewStatus": "pendiente_revision_clinica",
-  "notes": "Distancia mínima = referenceDistanceMeters × √(measuredRateUSvH / limitRateUSvH) (ley del inverso del cuadrado). El ayudante debe quedar entre esa distancia y 0,3 m más. Además: modo pulsado y biofeedback activo.",
+  "notes": "M2 MG1 Centinela Dosimétrico. Tramo en vivo: el cirujano pisa el pedal según rafagas; el estudiante alterna pulsado/continuo y arrastra al equipo mientras el ayudante cumple tareas dentro de 0,8 m.",
   "cases": [
     {
       "id": "m2s1_c1",
       "title": "Enclavado MIPO tibial",
-      "context": "Fluoroscopia intermitente en un clavo de tibia. El ayudante sostiene la pierna cerca del haz.",
-      "initialProjectedLensMsv": 10.5,
-      "doseAccumulationRatePerSec": 0.18,
-      "startsContinuous": true,
-      "initialDistanceMeters": 0.8,
-      "measuredRateUSvH": 100,
-      "referenceDistanceMeters": 1.0,
-      "limitRateUSvH": 25
+      "context": "Fluoroscopia intermitente en un clavo de tibia. El ayudante sostiene la pierna cuando se controla el eje.",
+      "duracionSegundos": 34,
+      "pacienteGrueso": false,
+      "empiezaContinuo": true,
+      "lenteInicialMsv": 15.0,
+      "lentePorSegundoMsv": 0.45,
+      "umbralPersonaUSv": 20,
+      "rafagas": [
+        { "desde": 2, "segundos": 2.5 },
+        { "desde": 7, "segundos": 2.5 },
+        { "desde": 13, "segundos": 2.5 },
+        { "desde": 19, "segundos": 2.5 },
+        { "desde": 25, "segundos": 2.5 },
+        { "desde": 30, "segundos": 2.0 }
+      ],
+      "tareas": [
+        { "desde": 11, "hasta": 17, "texto": "Sostener la reducción tibial" }
+      ],
+      "personas": [
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.25, "y": 0.55, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "instrumentador", "nombre": "Instrumentador", "x": 0.6, "y": -0.55, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s1_c2",
       "title": "Reducción de pelvis",
-      "context": "Tejido denso con alta dispersión Compton. El ayudante tracciona desde el pie de la mesa.",
-      "initialProjectedLensMsv": 12.5,
-      "doseAccumulationRatePerSec": 0.16,
-      "startsContinuous": true,
-      "initialDistanceMeters": 0.6,
-      "measuredRateUSvH": 500,
-      "referenceDistanceMeters": 0.5,
-      "limitRateUSvH": 20
+      "context": "Tejido denso con alta dispersión Compton. El ayudante tracciona solo durante las comprobaciones clave.",
+      "duracionSegundos": 36,
+      "pacienteGrueso": true,
+      "empiezaContinuo": true,
+      "lenteInicialMsv": 15.5,
+      "lentePorSegundoMsv": 0.45,
+      "umbralPersonaUSv": 22,
+      "rafagas": [
+        { "desde": 2, "segundos": 2.5 },
+        { "desde": 8, "segundos": 2.5 },
+        { "desde": 14, "segundos": 2.5 },
+        { "desde": 20, "segundos": 2.5 },
+        { "desde": 26, "segundos": 2.5 },
+        { "desde": 31, "segundos": 2.0 }
+      ],
+      "tareas": [
+        { "desde": 13, "hasta": 19, "texto": "Mantener tracción pélvica" }
+      ],
+      "personas": [
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.3, "y": 0.5, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "circulante", "nombre": "Circulante", "x": -0.7, "y": -0.5, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s1_c3",
       "title": "Revisión prolongada de cadera",
-      "context": "Cirugía de revisión extensa; el cirujano ya acumula dosis en cristalino cerca del umbral ICRP 118.",
-      "initialProjectedLensMsv": 14.5,
-      "doseAccumulationRatePerSec": 0.13,
-      "startsContinuous": true,
-      "initialDistanceMeters": 0.5,
-      "measuredRateUSvH": 45,
-      "referenceDistanceMeters": 1.0,
-      "limitRateUSvH": 20
+      "context": "Cirugía extensa; el cirujano ya acumula dosis en cristalino cerca del umbral anual ICRP 118.",
+      "duracionSegundos": 36,
+      "pacienteGrueso": false,
+      "empiezaContinuo": true,
+      "lenteInicialMsv": 16.5,
+      "lentePorSegundoMsv": 0.42,
+      "umbralPersonaUSv": 18,
+      "rafagas": [
+        { "desde": 2, "segundos": 2.5 },
+        { "desde": 8, "segundos": 2.5 },
+        { "desde": 14, "segundos": 2.5 },
+        { "desde": 20, "segundos": 2.5 },
+        { "desde": 27, "segundos": 2.5 },
+        { "desde": 32, "segundos": 2.0 }
+      ],
+      "tareas": [
+        { "desde": 7, "hasta": 12, "texto": "Fijar guía femoral" },
+        { "desde": 25, "hasta": 30, "texto": "Comprobar rotación" }
+      ],
+      "personas": [
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.2, "y": 0.55, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "instrumentador", "nombre": "Instrumentador", "x": 0.65, "y": -0.5, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s1_c4",
       "title": "Clavo de fémur en paciente obeso",
-      "context": "Paciente con IMC 38: mucha dispersión. El ayudante sostiene la tracción manual.",
-      "initialProjectedLensMsv": 11.5,
-      "doseAccumulationRatePerSec": 0.17,
-      "startsContinuous": true,
-      "initialDistanceMeters": 0.6,
-      "measuredRateUSvH": 320,
-      "referenceDistanceMeters": 0.5,
-      "limitRateUSvH": 20
+      "context": "Paciente con IMC 38: mucha dispersión. El ayudante entra al campo en dos momentos puntuales.",
+      "duracionSegundos": 36,
+      "pacienteGrueso": true,
+      "empiezaContinuo": true,
+      "lenteInicialMsv": 14.5,
+      "lentePorSegundoMsv": 0.48,
+      "umbralPersonaUSv": 22,
+      "rafagas": [
+        { "desde": 2, "segundos": 2.5 },
+        { "desde": 7.5, "segundos": 2.5 },
+        { "desde": 13, "segundos": 2.5 },
+        { "desde": 19.5, "segundos": 2.5 },
+        { "desde": 26, "segundos": 2.5 },
+        { "desde": 31.5, "segundos": 2.0 }
+      ],
+      "tareas": [
+        { "desde": 12, "hasta": 17, "texto": "Alinear fragmento distal" },
+        { "desde": 25, "hasta": 30, "texto": "Presentar broca de bloqueo" }
+      ],
+      "personas": [
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.25, "y": 0.5, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "instrumentador", "nombre": "Instrumentador", "x": 0.55, "y": -0.55, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "circulante", "nombre": "Circulante", "x": -0.8, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s1_c5",
       "title": "Placa de húmero proximal",
-      "context": "Silla de playa; el ayudante sujeta el brazo durante las proyecciones.",
-      "initialProjectedLensMsv": 9.5,
-      "doseAccumulationRatePerSec": 0.2,
-      "startsContinuous": false,
-      "initialDistanceMeters": 0.7,
-      "measuredRateUSvH": 125,
-      "referenceDistanceMeters": 1.0,
-      "limitRateUSvH": 20
+      "context": "El equipo ya está en pulsado, pero el ayudante y el instrumentador están demasiado cerca del haz.",
+      "duracionSegundos": 32,
+      "pacienteGrueso": false,
+      "empiezaContinuo": false,
+      "lenteInicialMsv": 13.5,
+      "lentePorSegundoMsv": 0.40,
+      "umbralPersonaUSv": 16,
+      "rafagas": [
+        { "desde": 2, "segundos": 2.5 },
+        { "desde": 7, "segundos": 2.5 },
+        { "desde": 13, "segundos": 2.5 },
+        { "desde": 19, "segundos": 2.5 },
+        { "desde": 25, "segundos": 2.5 }
+      ],
+      "tareas": [
+        { "desde": 12, "hasta": 18, "texto": "Sujetar el brazo en rotación" }
+      ],
+      "personas": [
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.2, "y": 0.45, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "instrumentador", "nombre": "Instrumentador", "x": 0.5, "y": -0.45, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s1_c6",
       "title": "Fijación de tobillo",
-      "context": "Osteosíntesis bimaleolar; el ayudante mantiene el pie en posición neutra.",
-      "initialProjectedLensMsv": 8.5,
-      "doseAccumulationRatePerSec": 0.22,
-      "startsContinuous": true,
-      "initialDistanceMeters": 0.5,
-      "measuredRateUSvH": 180,
-      "referenceDistanceMeters": 0.5,
-      "limitRateUSvH": 20
+      "context": "Osteosíntesis bimaleolar; el ayudante mantiene el pie en posición neutra solo en la comprobación final.",
+      "duracionSegundos": 32,
+      "pacienteGrueso": false,
+      "empiezaContinuo": true,
+      "lenteInicialMsv": 15.2,
+      "lentePorSegundoMsv": 0.45,
+      "umbralPersonaUSv": 18,
+      "rafagas": [
+        { "desde": 2, "segundos": 2.5 },
+        { "desde": 7, "segundos": 2.5 },
+        { "desde": 13, "segundos": 2.5 },
+        { "desde": 19, "segundos": 2.5 },
+        { "desde": 25, "segundos": 2.5 }
+      ],
+      "tareas": [
+        { "desde": 18, "hasta": 24, "texto": "Mantener el pie en posición neutra" }
+      ],
+      "personas": [
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.6, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.25, "y": 0.5, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "circulante", "nombre": "Circulante", "x": -0.7, "y": 0.6, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     }
   ]
 }

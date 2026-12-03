@@ -25,7 +25,7 @@ test('cada minijuego de la malla tiene un banco válido de 6 casos', () => {
   }
 });
 
-test('el sorteo: 3 casos distintos, 1 en Protocolo Cero y uno por grupo en Comando Isocentro', () => {
+test('el sorteo: 3 casos distintos, y uno por grupo en Comando Isocentro', () => {
   for (const step of PRACTICE_STEPS) {
     for (let i = 0; i < 30; i++) {
       const cases = drawCases(step);
@@ -70,8 +70,12 @@ test('validatePool rechaza bancos mal formados', () => {
 
 const cases = (step) => getCasePool(step).cases;
 
-test('módulo 1: el arco llega bien y mal orientado; rangos de consola coherentes; órdenes distintas', () => {
-  assert.equal(distinct(cases('m1_s1').map((c) => c.arcStartsInverted)), 2);
+test('módulo 1: tubo y pedal variables con operador en sala; rangos de consola coherentes; órdenes distintas', () => {
+  assert.equal(distinct(cases('m1_s1').map((c) => c.tuboArriba)), 2);
+  assert.equal(distinct(cases('m1_s1').map((c) => c.pedalContinuo)), 2);
+  for (const c of cases('m1_s1')) {
+    assert.ok(Array.isArray(c.personas) && c.personas.some((p) => p.id === 'op'), c.id);
+  }
   for (const c of cases('m1_s2')) {
     assert.ok(['Shoulder', 'Femur', 'Pelvis'].includes(c.anatomy), c.id);
     assert.ok(c.minKvpForPenetration <= c.recommendedKvp && c.recommendedKvp <= c.maxKvp, c.id);
@@ -87,13 +91,15 @@ test('módulo 1: el arco llega bien y mal orientado; rangos de consola coherente
   }
 });
 
-test('módulo 2: distancia mínima alcanzable con el control; delantales y gestación variables; tubo y vista variables', () => {
+test('módulo 2: ráfagas, tareas y equipo en Centinela; delantales y gestación variables; tubo, lado y vista variables', () => {
   for (const c of cases('m2_s1')) {
-    const required = c.referenceDistanceMeters * Math.sqrt(c.measuredRateUSvH / c.limitRateUSvH);
-    assert.ok(required >= 0.5 && required + 0.3 <= 3.0, `${c.id}: ${required.toFixed(2)} m entra en el control (0,5–3 m)`);
-    assert.ok(c.initialDistanceMeters < required, `${c.id}: empieza demasiado cerca`);
+    assert.ok(c.duracionSegundos > 0, c.id);
+    assert.ok(Array.isArray(c.rafagas) && c.rafagas.length > 0, c.id);
+    assert.ok(Array.isArray(c.tareas) && c.tareas.length > 0, c.id);
+    assert.ok(Array.isArray(c.personas) && c.personas.some((p) => p.id === 'cirujano') && c.personas.some((p) => p.id === 'ayudante'), c.id);
   }
-  assert.ok(distinct(cases('m2_s1').map((c) => (c.referenceDistanceMeters * Math.sqrt(c.measuredRateUSvH / c.limitRateUSvH)).toFixed(1))) >= 3);
+  assert.equal(distinct(cases('m2_s1').map((c) => c.pacienteGrueso)), 2);
+  assert.equal(distinct(cases('m2_s1').map((c) => c.empiezaContinuo)), 2);
   for (const c of cases('m2_s2')) {
     assert.equal(c.aprons.length, 4, c.id);
     assert.ok(c.aprons.some((a) => a.cracked), `${c.id}: al menos uno fisurado`);
@@ -103,6 +109,10 @@ test('módulo 2: distancia mínima alcanzable con el control; delantales y gesta
   assert.equal(distinct(cases('m2_s2').map((c) => c.pregnantStaff)), 2);
   assert.equal(distinct(cases('m2_s3').map((c) => c.isLateralView)), 2);
   assert.equal(distinct(cases('m2_s3').map((c) => c.tubeStartsAbove)), 2);
+  assert.equal(distinct(cases('m2_s3').map((c) => c.ladoTubo)), 2);
+  for (const c of cases('m2_s3')) {
+    assert.ok(Array.isArray(c.personas) && c.personas.some((p) => p.id === 'op'), c.id);
+  }
 });
 
 test('módulo 3: receptor, altura, consola, frenos, lado de las manos y órdenes variables', () => {

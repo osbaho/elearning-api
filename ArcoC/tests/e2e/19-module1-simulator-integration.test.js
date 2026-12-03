@@ -228,10 +228,11 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     const req = page.request;
     await req.post(`${API}/progress/m1_v1`);
 
-    // Protocolo Cero: 1 caso por partida
+    // Sala Segura: 3 casos distintos del banco
     const pz = await (await req.post(`${API}/simulator/attempts`, { data: { stepId: 'm1_s1' } })).json();
-    expect(pz.cases).toHaveLength(1);
-    expect(pz.cases[0].id).toMatch(/^m1s1_c[1-6]$/);
+    expect(pz.cases).toHaveLength(3);
+    expect(new Set(pz.cases.map((c) => c.id)).size).toBe(3);
+    for (const c of pz.cases) expect(c.id).toMatch(/^m1s1_c[1-6]$/);
     await req.post(`${API}/simulator/attempts/${pz.attemptId}/result`, { data: { ...PERFECT_RESULT, phase: 1 } });
 
     // Control del Haz: 3 casos distintos del banco, con los datos del minijuego
@@ -341,10 +342,10 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     ]);
     expect(await response.json()).toMatchObject({ tier: 'perfect', pointsAwarded: 10 });
     await expect(page.locator('#session-points')).toHaveText('+10');
-    // La página le entregó al simulador los casos clínicos de la partida (Protocolo Cero juega 1)
+    // La página le entregó al simulador los casos clínicos de la partida (Sala Segura juega 3)
     const delivered = await frame.evaluate(() => window.__acks.filter((m) => m.type === 'attempt-cases'));
     expect(delivered.length).toBeGreaterThanOrEqual(1);
-    expect(JSON.parse(delivered[0].casesJson).cases).toHaveLength(1);
+    expect(JSON.parse(delivered[0].casesJson).cases).toHaveLength(3);
     await expect.poll(() => frame.evaluate(() => window.__acks.filter((m) => m.type !== 'attempt-cases'))).toEqual([
       expect.objectContaining({ source: 'carm-host', v: 1, type: 'phase-ack', tier: 'perfect', pointsAwarded: 10 })
     ]);

@@ -54,7 +54,11 @@ namespace ArcoC.Simulador.Nucleo
             if (WebLaunchContext.IsPlatformLaunch)
             {
                 var e = RegistroDeJuegos.Buscar(WebLaunchContext.StepId);
-                if (e != null) Lanzar(e);
+                if (e != null)
+                {
+                    ScormBridge.Instance?.ReportInitialize();
+                    Lanzar(e);
+                }
                 else AbrirEscenaAntigua(WebLaunchContext.SceneName);
                 return;
             }
