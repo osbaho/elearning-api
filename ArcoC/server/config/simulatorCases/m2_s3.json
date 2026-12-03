@@ -2,23 +2,37 @@
   "stepId": "m2_s3",
   "minigameId": "M02_MG3_ScatterZone5P",
   "reviewStatus": "pendiente_revision_clinica",
-  "notes": "isLateralView: en lateral el equipo va del lado del intensificador (la dispersión es 25x mayor del lado del tubo). tubeStartsAbove: el tubo quedó sobre la mesa y hay que bajarlo. En todos: perímetro de 2 m, Checklist 5-P en orden y ¡DISPARO! antes del pedal.",
+  "notes": "M2 MG3 Zona Segura 5-P. Cada P se cumple haciéndola en la sala: Posición (tubo abajo; en lateral, equipo del lado del detector; nadie sin delantal en 2 m), Proximidad (detector ≤ 10 cm), Precisión (colimación ≤ 60 %), Pulsado y Proclamación («¡Disparo!» antes del pedal).",
   "cases": [
     {
       "id": "m2s3_c1",
       "title": "AP de cadera",
-      "context": "Clavo cefalomedular; primera proyección AP. El circulante está a 1 m de la mesa sin delantal.",
+      "context": "Clavo cefalomedular; primera proyección AP. El circulante se acercó a la mesa sin delantal.",
       "isLateralView": false,
       "isHighTissueVolume": false,
-      "tubeStartsAbove": false
+      "tubeStartsAbove": false,
+      "ladoTubo": 1,
+      "detectorCm": 28,
+      "personas": [
+        { "id": "op", "nombre": "Tú", "x": 1.0, "y": -1.1, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.7, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "circulante", "nombre": "Circulante", "x": -1.0, "y": 0.9, "delantal": false, "tiroides": false, "dosimetro": false }
+      ]
     },
     {
       "id": "m2s3_c2",
       "title": "Lateral de fémur",
-      "context": "Control lateral del clavo; el cirujano quedó del lado donde está el tubo.",
+      "context": "Control lateral del clavo; el cirujano y tú quedaron del lado donde está el tubo.",
       "isLateralView": true,
       "isHighTissueVolume": false,
-      "tubeStartsAbove": false
+      "tubeStartsAbove": false,
+      "ladoTubo": 1,
+      "detectorCm": 32,
+      "personas": [
+        { "id": "op", "nombre": "Tú", "x": 0.9, "y": 1.1, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": 0.75, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "instrumentador", "nombre": "Instrumentador", "x": -0.7, "y": -1.0, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s3_c3",
@@ -26,7 +40,15 @@
       "context": "Mucho espesor: más dispersión Compton. El equipo está repartido a ambos lados de la mesa.",
       "isLateralView": true,
       "isHighTissueVolume": true,
-      "tubeStartsAbove": false
+      "tubeStartsAbove": false,
+      "ladoTubo": -1,
+      "detectorCm": 35,
+      "personas": [
+        { "id": "op", "nombre": "Tú", "x": 1.0, "y": -1.0, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": 0.7, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.3, "y": -0.8, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "circulante", "nombre": "Circulante", "x": -1.2, "y": -0.9, "delantal": false, "tiroides": false, "dosimetro": false }
+      ]
     },
     {
       "id": "m2s3_c4",
@@ -34,23 +56,45 @@
       "context": "Al reposicionar el arco, el técnico lo dejó con el tubo sobre la mesa.",
       "isLateralView": false,
       "isHighTissueVolume": false,
-      "tubeStartsAbove": true
+      "tubeStartsAbove": true,
+      "ladoTubo": 1,
+      "detectorCm": 26,
+      "personas": [
+        { "id": "op", "nombre": "Tú", "x": 1.1, "y": -0.9, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.7, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.4, "y": 0.7, "delantal": true, "tiroides": true, "dosimetro": true }
+      ]
     },
     {
       "id": "m2s3_c5",
       "title": "Lateral de columna lumbar",
-      "context": "Tornillos pediculares; el arco quedó con el tubo arriba tras la proyección anterior.",
+      "context": "Tornillos pediculares; el equipo quedó del lado del tubo tras la proyección previa.",
       "isLateralView": true,
       "isHighTissueVolume": true,
-      "tubeStartsAbove": true
+      "tubeStartsAbove": true,
+      "ladoTubo": 1,
+      "detectorCm": 38,
+      "personas": [
+        { "id": "op", "nombre": "Tú", "x": 1.0, "y": 1.0, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.25, "y": 0.7, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "ayudante", "nombre": "Ayudante", "x": -0.3, "y": 0.8, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "anestesia", "nombre": "Anestesia", "x": -2.3, "y": 0.2, "delantal": false, "tiroides": false, "dosimetro": false }
+      ]
     },
     {
       "id": "m2s3_c6",
       "title": "AP de pelvis en paciente con IMC 36",
-      "context": "Fijación de anillo pélvico; un estudiante observa a 1,5 m sin protección.",
+      "context": "Fijación de anillo pélvico; un estudiante observa a 1,5 m sin protección y el tubo quedó arriba.",
       "isLateralView": false,
       "isHighTissueVolume": true,
-      "tubeStartsAbove": false
+      "tubeStartsAbove": true,
+      "ladoTubo": -1,
+      "detectorCm": 30,
+      "personas": [
+        { "id": "op", "nombre": "Tú", "x": 1.1, "y": -1.0, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "cirujano", "nombre": "Cirujano", "x": 0.2, "y": -0.7, "delantal": true, "tiroides": true, "dosimetro": true },
+        { "id": "estudiante", "nombre": "Estudiante", "x": -1.1, "y": 1.0, "delantal": false, "tiroides": false, "dosimetro": false }
+      ]
     }
   ]
 }

@@ -74,6 +74,22 @@ namespace ArcoC.Simulador.Kit
             Pintar(f);
         }
 
+        /// <summary>Cambia de quién son los clics que suenan (p. ej., la ficha que se está arrastrando).</summary>
+        public void Escuchar(string id, double tasaReferenciaClics)
+        {
+            idPropio = id;
+            this.tasaReferenciaClics = tasaReferenciaClics;
+        }
+
+        /// <summary>Cambia el umbral de una fila (cada caso puede traer el suyo).</summary>
+        public void FijarUmbral(string id, double umbral)
+        {
+            var f = Buscar(id);
+            if (f == null) return;
+            f.umbral = umbral;
+            Pintar(f);
+        }
+
         public void FijarDosis(string id, double dosis)
         {
             var f = Buscar(id);
