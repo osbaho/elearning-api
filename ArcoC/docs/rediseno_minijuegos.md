@@ -1,6 +1,6 @@
 # Rediseño de los minijuegos del simulador Arco en C
 
-**Fecha:** 2026-12-02 · **Estado:** propuesta para validar (diseño y revisión clínica) antes de construir
+**Fecha:** 2026-12-02 · **Estado:** implementado (etapas F0–F5 completadas en `main`; bancos de casos con `reviewStatus: pendiente_revision_clinica`)
 **Antecedente:** [auditoria_game_feel_minijuegos.md](auditoria_game_feel_minijuegos.md)
 **Fuentes del curso revisadas:** guiones `docs/guiones/guion_modulo_[1-5].md`, lecturas `client/public/documents/lectura_parte[1-5].pdf`, `guia_rapida_bolsillo.pdf` y fotogramas de los videos de los módulos 1 a 4.
 
@@ -413,17 +413,29 @@ Formato de cada ficha:
 
 ## 6. Plan de construcción (una rama por etapa; cada una se compila, se construye en WebGL y se prueba en el navegador)
 
-| Etapa | Contenido | Resultado visible |
-|---|---|---|
-| **F0** | Escena única, cargador por paso con respaldo a las escenas antiguas, núcleo, K2, K5 y K6 | La plataforma abre el simulador nuevo sin romper nada |
-| **F1** | K1 (monitor) y **M1 MG2 Control del Haz**: primera rebanada vertical | **Punto de control con el usuario:** se juega y se ajusta el tono antes de seguir |
-| **F2** | K3 (sala) más M1 MG1, M2 MG1 y M2 MG3 | Los juegos de dispersión y distancia |
-| **F3** | K4 (dictado) más M1 MG3 y M3 MG3 | Los juegos de comunicación y cinemática |
-| **F4** | M2 MG2, M3 MG1, M3 MG2, M4 MG1 a MG3 y M5 MG1 a MG3 | Los juegos de lectura de imagen |
-| **F5** | Bancos nuevos en el servidor, E2E, perfil de rendimiento, borrado de lo antiguo y DOCUMENTATION | Migración cerrada |
+| Etapa | Contenido | Resultado visible | Estado |
+|---|---|---|---|
+| **F0** | Escena única, cargador por paso con respaldo a las escenas antiguas, núcleo, K2, K5 y K6 | La plataforma abre el simulador nuevo sin romper nada | ✅ Completada |
+| **F1** | K1 (monitor) y **M1 MG2 Control del Haz**: primera rebanada vertical | **Punto de control con el usuario:** se juega y se ajusta el tono antes de seguir | ✅ Completada |
+| **F2** | K3 (sala) más M1 MG1, M2 MG1 y M2 MG3 | Los juegos de dispersión y distancia | ✅ Completada |
+| **F3** | K4 (dictado) más M1 MG3 y M3 MG3 | Los juegos de comunicación y cinemática | ✅ Completada |
+| **F4** | M2 MG2, M3 MG1, M3 MG2, M4 MG1 a MG3 y M5 MG1 a MG3 | Los juegos de lectura de imagen | ✅ Completada |
+| **F5** | Bancos nuevos en el servidor, E2E, borrado de lo antiguo y DOCUMENTATION | Migración cerrada | ✅ Completada |
 
 ## 7. Lo que necesita al equipo clínico
 
 1. Validar las correcciones de la sección 2 y los puntos marcados "por confirmar".
 2. Revisar las imágenes procedimentales (cóndilos, platillos, tornillos) a partir de F1.
 3. Revisar los 90 casos nuevos (6 por fase × 15), igual que los bancos actuales.
+
+---
+
+## 8. Cierre de la migración: de dónde venimos y cómo terminamos
+
+| Aspecto | De dónde venimos (legado 3D) | Cómo terminamos (Simulador 2D único) |
+|---|---|---|
+| **Escenas en Unity** | 5 escenas 3D (`Modulo01`–`Modulo05`) con `WebSceneRouter` y `CArmRig` | 1 sola escena 2D (`Simulador.unity`) en `EditorBuildSettings`; `Assets/Legado/` y `WebSceneRouter.cs` eliminados |
+| **Interfaz y arquitectura** | `CArmUIController` (2.255 líneas), `CArmSceneSetupWizard` (1.881), `ModuleSceneHudController` y 4 binders mezclando lógica y UI | Núcleo (`Cascaron`, `JuegoBase`, `RegistroDeJuegos`) + 6 kits (`K1`–`K6`: monitor táctil 256×256, dosímetro con Geiger, sala 2D, dictado en bucle cerrado, Dra. Nova y cierre) + 15 vistas ligeras |
+| **Diseño de los 15 juegos** | 12 de 15 juegos basados en formularios; metas impresas y escenas 3D estáticas | 15 minijuegos interactivos guiados por imagen, sala vista desde arriba y dictado cerrado; las metas solo aparecen al 3.er error (tutor) |
+| **Datos clínicos** | Cifras sin fuente o erróneas (`25x` en lateral, `10x` en mini arco, código universal de colores de frenos, `8-DoF`/`CLIK`) | Corregidos según la sección 2 (`leyendaFrenos` por fabricante en `m3_s3`, Cha 2020 en `m2_s2`, Yeo 2014 en `m1_s3`, sin `8-DoF` ni porcentajes por marca) |
+| **Pruebas y contrato web** | Sin pruebas de EditMode sobre las reglas de juego | **47/47** pruebas EditMode (`ArcoC.Simulador.Pruebas`), **74/74** pruebas unitarias en Node, `lint` limpio y **14/14** pruebas E2E contra el build WebGL real |

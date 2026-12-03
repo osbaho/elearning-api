@@ -2144,6 +2144,10 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 * Eliminados `Assets/Legado/`, `WebSceneRouter.cs` y las 5 escenas `Modulo01`–`Modulo05` de `EditorBuildSettings.asset`.
 * **47/47** pruebas EditMode en Unity (`ArcoC.Simulador.Pruebas`), **74/74** pruebas unitarias en Node y **14/14** pruebas E2E de integración del simulador en verde.
 
+### 15.3.9 Balance de la migración: de dónde venimos y cómo terminamos
+* **Antes (legado 3D):** 5 escenas 3D (`Modulo01`–`Modulo05`) enrutadas por `WebSceneRouter`, con `CArmUIController` (2.255 líneas), `ModuleSceneHudController` y 4 binders; 12 de los 15 juegos funcionaban como formularios con metas visibles, sin pruebas unitarias en C# y con cifras sin respaldo (p. ej. `25x`, `8-DoF`, código universal de colores de frenos).
+* **Después (Simulador 2D único):** una sola escena (`Assets/Simulador/Simulador.unity`) que despacha los 15 pasos (`m1_s1`–`m5_s3`) desde `RegistroDeJuegos`, con los 6 kits reutilizables (`K1`–`K6`), lógica pura separada en `Assets/Simulador/Logica/` y validada por **47/47** pruebas EditMode, bancos de 6 casos por fase actualizados en `server/config/simulatorCases/`, catálogo/curso alineados y build WebGL verificado con **14/14** pruebas E2E en navegador.
+
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
 ```bash
