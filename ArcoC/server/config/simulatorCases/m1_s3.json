@@ -2,7 +2,7 @@
   "stepId": "m1_s3",
   "minigameId": "MG3_IsocenterCommand",
   "reviewStatus": "pendiente_revision_clinica",
-  "notes": "Cada posición de la partida es un tipo de maniobra (group): 1) centrado en el isocentro con traslación longitudinal, 2) despeje articular con angulación, 3) proyección oblicua con rotación orbital. Se sortea una variante por grupo. requiredMovement/requiredDirection usan los nombres de MovementType y DirectionType de Unity.",
+  "notes": "Cada posición de la partida es un tipo de maniobra (group): 1) centrado en el isocentro con traslación longitudinal, 2) despeje articular con angulación, 3) proyección oblicua con rotación orbital. Se sortea una variante por grupo. pacienteCabezaDerecha varía la orientación del paciente.",
   "cases": [
     {
       "id": "m1s3_iso_a",
@@ -12,6 +12,8 @@
       "requiredMovement": "LongitudinalTranslation",
       "requiredDirection": "Cephalic",
       "requiredMagnitude": 5,
+      "pacienteCabezaDerecha": false,
+      "presupuestoDisparos": 4,
       "rationale": "Traslación longitudinal de 5 cm hacia cefálico para llevar la fractura al isocentro."
     },
     {
@@ -22,6 +24,8 @@
       "requiredMovement": "LongitudinalTranslation",
       "requiredDirection": "Caudal",
       "requiredMagnitude": 8,
+      "pacienteCabezaDerecha": true,
+      "presupuestoDisparos": 4,
       "rationale": "Traslación longitudinal de 8 cm hacia caudal para llevar la fractura al isocentro."
     },
     {
@@ -32,6 +36,8 @@
       "requiredMovement": "Angulation",
       "requiredDirection": "Cephalic",
       "requiredMagnitude": 15,
+      "pacienteCabezaDerecha": false,
+      "presupuestoDisparos": 4,
       "rationale": "Angulación de 15° hacia cefálico para despejar la interlínea sin magnificación."
     },
     {
@@ -42,6 +48,8 @@
       "requiredMovement": "Angulation",
       "requiredDirection": "Caudal",
       "requiredMagnitude": 20,
+      "pacienteCabezaDerecha": true,
+      "presupuestoDisparos": 4,
       "rationale": "Angulación de 20° hacia caudal para despejar la articulación coxofemoral."
     },
     {
@@ -52,6 +60,8 @@
       "requiredMovement": "OrbitalRotation",
       "requiredDirection": "APToLateral",
       "requiredMagnitude": 30,
+      "pacienteCabezaDerecha": false,
+      "presupuestoDisparos": 4,
       "rationale": "Rotación orbital de 30° de AP a lateral para despejar la columna anterior del acetábulo."
     },
     {
@@ -62,6 +72,8 @@
       "requiredMovement": "OrbitalRotation",
       "requiredDirection": "APToLateral",
       "requiredMagnitude": 45,
+      "pacienteCabezaDerecha": true,
+      "presupuestoDisparos": 4,
       "rationale": "Rotación orbital de 45° de AP a lateral: oblicua de Judet con columnas y reborde cotiloideo despejados."
     }
   ]

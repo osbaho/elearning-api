@@ -2,79 +2,139 @@
   "stepId": "m3_s3",
   "minigameId": "M03_MG3_KinematicsNavigator",
   "reviewStatus": "pendiente_revision_clinica",
-  "notes": "requiredAxis: movimiento (Azul=OrbitalRotation, Amarillo=WigWagSwivel, Naranja=HorizontalExtension, Verde=VerticalElevation). handsSide: el haz se angula al lado contrario. targetOffset + exactOrder: la orden que corrige exactamente la desviación; nearOrder tiene la magnitud o la dirección equivocada.",
+  "notes": "Cada caso trae su propia leyenda de frenos según el fabricante (no hay código de colores universal). Etapas: 1) liberar freno según leyenda, 2) rodear mesa auxiliar sin chocar, 3) angular haz para sacar las manos del cono, 4) dictado K4.",
   "cases": [
     {
       "id": "m3s3_c1",
       "title": "Clavo de fémur: llevar el arco hacia la mesa",
       "context": "El arco quedó lejos del muslo y hay que acercarlo sin mover la base.",
+      "fabricante": "GE OEC Elite",
       "requiredAxis": "HorizontalExtension",
       "axisNeed": "Acercar el arco extendiendo el brazo horizontal.",
       "handsSide": "derecha",
       "targetOffset": "El trazo de fractura quedó 5 cm hacia cefálico del centro de la imagen.",
+      "finalMovement": "LongitudinalTranslation",
+      "finalDirection": "Cephalic",
+      "finalMagnitude": 5,
       "exactOrder": "Traslación longitudinal hacia cefálico 5 cm",
       "nearOrder": "Traslación longitudinal hacia cefálico 2 cm",
-      "colloquialOrder": "Corre el cabezal un pelo hacia mí"
+      "colloquialOrder": "Corre el cabezal un pelo hacia mí",
+      "leyendaFrenos": [
+        { "colorNombre": "Naranja", "ejeId": "HorizontalExtension", "etiqueta": "Extensión horizontal" },
+        { "colorNombre": "Azul", "ejeId": "OrbitalRotation", "etiqueta": "Rotación orbital" },
+        { "colorNombre": "Amarillo", "ejeId": "WigWagSwivel", "etiqueta": "Pivote wig-wag" },
+        { "colorNombre": "Verde", "ejeId": "VerticalElevation", "etiqueta": "Columna vertical" }
+      ]
     },
     {
       "id": "m3s3_c2",
       "title": "Pelvis: proyección de entrada",
       "context": "Fijación de anillo pélvico; hay que inclinar el arco hacia caudal para la proyección de entrada (inlet).",
+      "fabricante": "Siemens Cios Flow",
       "requiredAxis": "OrbitalRotation",
       "axisNeed": "Inclinar el arco a lo largo de su propia curva.",
       "handsSide": "izquierda",
       "targetOffset": "Para la proyección de entrada faltan 25° de inclinación hacia caudal.",
+      "finalMovement": "OrbitalRotation",
+      "finalDirection": "Caudal",
+      "finalMagnitude": 25,
       "exactOrder": "Rotación orbital hacia caudal 25 grados",
       "nearOrder": "Rotación orbital hacia cefálico 25 grados",
-      "colloquialOrder": "Bájalo un poquito más hacia abajo"
+      "colloquialOrder": "Bájalo un poquito más hacia abajo",
+      "leyendaFrenos": [
+        { "colorNombre": "Azul", "ejeId": "OrbitalRotation", "etiqueta": "Rotación orbital" },
+        { "colorNombre": "Blanco", "ejeId": "HorizontalExtension", "etiqueta": "Extensión horizontal" },
+        { "colorNombre": "Gris", "ejeId": "WigWagSwivel", "etiqueta": "Pivote wig-wag" },
+        { "colorNombre": "Negro", "ejeId": "VerticalElevation", "etiqueta": "Columna vertical" }
+      ]
     },
     {
       "id": "m3s3_c3",
       "title": "Tibia: barrer a lo largo de la diáfisis",
       "context": "Clavo de tibia; hay que recorrer la diáfisis pivotando el arco en el plano horizontal.",
+      "fabricante": "Philips Zenition",
       "requiredAxis": "WigWagSwivel",
       "axisNeed": "Pivotar el arco en el plano horizontal (wig-wag).",
       "handsSide": "derecha",
       "targetOffset": "El cerrojo distal quedó 15° fuera del eje del haz hacia la izquierda del paciente.",
+      "finalMovement": "WigWagSwivel",
+      "finalDirection": "PatientLeft",
+      "finalMagnitude": 15,
       "exactOrder": "Wig-wag hacia la izquierda del paciente 15 grados",
       "nearOrder": "Wig-wag hacia la izquierda del paciente 5 grados",
-      "colloquialOrder": "Gíralo para allá, que no se ve"
+      "colloquialOrder": "Gíralo para allá, que no se ve",
+      "leyendaFrenos": [
+        { "colorNombre": "Rojo", "ejeId": "WigWagSwivel", "etiqueta": "Pivote wig-wag" },
+        { "colorNombre": "Azul", "ejeId": "HorizontalExtension", "etiqueta": "Extensión horizontal" },
+        { "colorNombre": "Verde", "ejeId": "OrbitalRotation", "etiqueta": "Rotación orbital" },
+        { "colorNombre": "Gris", "ejeId": "VerticalElevation", "etiqueta": "Columna vertical" }
+      ]
     },
     {
       "id": "m3s3_c4",
       "title": "Paciente obeso: subir el arco",
       "context": "Clavo de húmero en un paciente con IMC 40; el detector toca el hombro y hay que ganar altura.",
+      "fabricante": "Ziehm Vision",
       "requiredAxis": "VerticalElevation",
       "axisNeed": "Subir el arco con la columna vertical.",
       "handsSide": "izquierda",
       "targetOffset": "La cabeza humeral quedó 4 cm por debajo del centro de la imagen.",
+      "finalMovement": "VerticalElevation",
+      "finalDirection": "Superior",
+      "finalMagnitude": 4,
       "exactOrder": "Elevación vertical hacia arriba 4 cm",
       "nearOrder": "Elevación vertical hacia abajo 4 cm",
-      "colloquialOrder": "Súbelo un toque"
+      "colloquialOrder": "Súbelo un toque",
+      "leyendaFrenos": [
+        { "colorNombre": "Amarillo", "ejeId": "VerticalElevation", "etiqueta": "Columna vertical" },
+        { "colorNombre": "Azul", "ejeId": "HorizontalExtension", "etiqueta": "Extensión horizontal" },
+        { "colorNombre": "Naranja", "ejeId": "OrbitalRotation", "etiqueta": "Rotación orbital" },
+        { "colorNombre": "Verde", "ejeId": "WigWagSwivel", "etiqueta": "Pivote wig-wag" }
+      ]
     },
     {
       "id": "m3s3_c5",
       "title": "Fémur distal: centrar la rodilla",
       "context": "Placa de fémur distal; hay que acercar el arco a la rodilla extendiendo el brazo.",
+      "fabricante": "Siemens Cios Spin",
       "requiredAxis": "HorizontalExtension",
       "axisNeed": "Acercar el arco extendiendo el brazo horizontal.",
       "handsSide": "izquierda",
       "targetOffset": "La interlínea de la rodilla quedó 3 cm hacia caudal del centro de la imagen.",
+      "finalMovement": "LongitudinalTranslation",
+      "finalDirection": "Caudal",
+      "finalMagnitude": 3,
       "exactOrder": "Traslación longitudinal hacia caudal 3 cm",
       "nearOrder": "Traslación longitudinal hacia cefálico 3 cm",
-      "colloquialOrder": "Ve un poquito para los pies"
+      "colloquialOrder": "Ve un poquito para los pies",
+      "leyendaFrenos": [
+        { "colorNombre": "Blanco", "ejeId": "HorizontalExtension", "etiqueta": "Extensión horizontal" },
+        { "colorNombre": "Azul", "ejeId": "OrbitalRotation", "etiqueta": "Rotación orbital" },
+        { "colorNombre": "Rojo", "ejeId": "VerticalElevation", "etiqueta": "Columna vertical" },
+        { "colorNombre": "Gris", "ejeId": "WigWagSwivel", "etiqueta": "Pivote wig-wag" }
+      ]
     },
     {
       "id": "m3s3_c6",
       "title": "Pelvis: proyección de salida",
       "context": "Fijación sacroilíaca; hay que inclinar el arco hacia cefálico para la proyección de salida (outlet).",
+      "fabricante": "GE OEC 9900",
       "requiredAxis": "OrbitalRotation",
       "axisNeed": "Inclinar el arco a lo largo de su propia curva.",
       "handsSide": "derecha",
       "targetOffset": "Para la proyección de salida faltan 35° de inclinación hacia cefálico.",
+      "finalMovement": "OrbitalRotation",
+      "finalDirection": "Cephalic",
+      "finalMagnitude": 35,
       "exactOrder": "Rotación orbital hacia cefálico 35 grados",
       "nearOrder": "Rotación orbital hacia cefálico 15 grados",
-      "colloquialOrder": "Échalo más para la cabeza"
+      "colloquialOrder": "Échalo más para la cabeza",
+      "leyendaFrenos": [
+        { "colorNombre": "Azul", "ejeId": "OrbitalRotation", "etiqueta": "Rotación orbital" },
+        { "colorNombre": "Naranja", "ejeId": "HorizontalExtension", "etiqueta": "Extensión horizontal" },
+        { "colorNombre": "Amarillo", "ejeId": "WigWagSwivel", "etiqueta": "Pivote wig-wag" },
+        { "colorNombre": "Verde", "ejeId": "VerticalElevation", "etiqueta": "Columna vertical" }
+      ]
     }
   ]
 }

@@ -83,6 +83,7 @@ test('módulo 1: tubo y pedal variables con operador en sala; rangos de consola 
     assert.ok(c.minKvpForPenetration >= 40 && c.maxKvp <= 120, `${c.id}: dentro del rango de la consola`);
   }
   assert.ok(distinct(cases('m1_s2').map((c) => [c.minKvpForPenetration, c.maxKvp])) >= 5);
+  assert.equal(distinct(cases('m1_s3').map((c) => c.pacienteCabezaDerecha)), 2);
   const movements = { isocentro: 'LongitudinalTranslation', angulacion: 'Angulation', oblicua: 'OrbitalRotation' };
   for (const c of cases('m1_s3')) assert.equal(c.requiredMovement, movements[c.group], c.id);
   for (const g of Object.keys(movements)) {
@@ -125,7 +126,10 @@ test('módulo 3: receptor, altura, consola, frenos, lado de las manos y órdenes
   for (const c of cases('m3_s3')) {
     assert.ok(axes.includes(c.requiredAxis), c.id);
     assert.notEqual(c.exactOrder, c.nearOrder, c.id);
+    assert.ok(Array.isArray(c.leyendaFrenos) && c.leyendaFrenos.length === 4, `${c.id}: leyenda de 4 frenos`);
+    assert.ok(c.leyendaFrenos.some((f) => f.ejeId === c.requiredAxis), `${c.id}: la leyenda incluye el eje pedido`);
   }
+  assert.ok(distinct(cases('m3_s3').map((c) => c.fabricante)) >= 4);
   assert.equal(distinct(cases('m3_s3').map((c) => c.requiredAxis)), 4);
   assert.equal(distinct(cases('m3_s3').map((c) => c.handsSide)), 2);
 });
