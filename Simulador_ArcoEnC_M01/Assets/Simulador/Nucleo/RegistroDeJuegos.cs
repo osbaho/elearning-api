@@ -60,6 +60,15 @@ namespace ArcoC.Simulador.Nucleo
                 Nombre = "Navegador del Arco",
                 Crear = go => go.AddComponent<Juegos.M3.JuegoNavegadorDelArco>(),
             },
+            new Entrada { Paso = "m2_s2", Nombre = "Escáner de Blindaje", Crear = go => go.AddComponent<Juegos.M2.JuegoEscannerBlindaje>() },
+            new Entrada { Paso = "m3_s1", Nombre = "Arquitecto del Haz", Crear = go => go.AddComponent<Juegos.M3.JuegoArquitectoDelHaz>() },
+            new Entrada { Paso = "m3_s2", Nombre = "Maestro de Consola", Crear = go => go.AddComponent<Juegos.M3.JuegoMaestroDeConsola>() },
+            new Entrada { Paso = "m4_s1", Nombre = "Estación Cadera", Crear = go => go.AddComponent<Juegos.M4.JuegoEstacionCadera>() },
+            new Entrada { Paso = "m4_s2", Nombre = "Ortogonalidad y Láser", Crear = go => go.AddComponent<Juegos.M4.JuegoOrtogonalidadLaser>() },
+            new Entrada { Paso = "m4_s3", Nombre = "Mortaja y Barrido 3D", Crear = go => go.AddComponent<Juegos.M4.JuegoMortajaBarrido3D>() },
+            new Entrada { Paso = "m5_s1", Nombre = "Hombro y Codo", Crear = go => go.AddComponent<Juegos.M5.JuegoHombroYCodo>() },
+            new Entrada { Paso = "m5_s2", Nombre = "Muñeca y Manos Fuera del Haz", Crear = go => go.AddComponent<Juegos.M5.JuegoMunecaMiniArco>() },
+            new Entrada { Paso = "m5_s3", Nombre = "Desafío Espinal", Crear = go => go.AddComponent<Juegos.M5.JuegoDesafioEspinal>() },
             new Entrada
             {
                 Paso = "dev_nucleo",

@@ -2109,9 +2109,8 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 | `Legado/` | Escenas `Scenes/Modulo01–05`, sus scripts (`Scripts/Core`, `Minigames`, `UI`, `Domain`, `Data`, `Editor` con los asistentes de escena), materiales, prefabs y ScriptableObjects | Se borra módulo por módulo cuando sus tres pasos migran al simulador nuevo |
 | `Plugins/WebGL/`, `WebGLTemplates/`, `Settings/` (incluye `InputSystem_Actions`), `TextMesh Pro/`, `link.xml` | Infraestructura de Unity | Se queda |
 
-* **Por qué las escenas `ModuloNN` siguen:** 9 de los 15 pasos aún se juegan en ellas (el simulador nuevo abre la escena antigua de todo paso que no está en `RegistroDeJuegos`). Todo el Módulo 1 (`m1_s1`, `m1_s2`, `m1_s3`) ya migró al simulador nuevo; la escena `Modulo01` y `CArmUIController` quedan listos para retiro tras validar F3/F5.
-* **Escenas en el build (EditorBuildSettings):** `Assets/Simulador/Simulador.unity` primero, luego `Assets/Legado/Scenes/Modulo01..05.unity`.
-* **Al borrar legado:** quitar la escena de EditorBuildSettings, borrar sus scripts exclusivos de `Legado/Scripts/Minigames`, comprobar 0 scripts faltantes en las escenas que quedan y recompilar el build de producción.
+* **Por qué ya no hay escenas `ModuloNN`:** los 15 pasos (`m1_s1`–`m5_s3`) corren íntegramente en `Assets/Simulador/Simulador.unity` mediante `RegistroDeJuegos`; `Assets/Legado/` y `WebSceneRouter.cs` fueron eliminados en F5.
+* **Escena en el build (EditorBuildSettings):** únicamente `Assets/Simulador/Simulador.unity`.
 
 ### 15.3.5 Etapa F2: sala vista desde arriba (K3) y los tres juegos de dispersión (`m1_s1`, `m2_s1` y `m2_s3`)
 **Los pasos `m1_s1`, `m2_s1` y `m2_s3` ya se juegan en el simulador nuevo** (reemplazan a Protocolo Cero, Dose Sentinel y Scatter Zone 5-P).
@@ -2127,6 +2126,23 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 * **M1 MG3 «Comando Isocentro» (`m1_s3`, `Juegos/M1/JuegoComandoIsocentro` + `Logica/ComandoIsocentro`):** el estudiante dicta órdenes exactas para centrar la fractura o lograr la proyección pedida en el monitor (K1) dentro del presupuesto de disparos (Yeo 2014). Códigos: `IC_AMBIGUOUS_ORDER`, `IC_WRONG_DIRECTION`, `IC_SHOT_BUDGET`.
 * **M3 MG3 «Navegador del Arco» (`m3_s3`, `Juegos/M3/JuegoNavegadorDelArco` + `Logica/NavegadorDelArco`):** 4 etapas: (1) liberar el freno correcto leyendo la leyenda propia del fabricante del caso (`leyendaFrenos`, sin código de colores universal), (2) rodear la mesa auxiliar estéril en la vista superior (K3) sin chocar, (3) angular el haz para sacar las manos del cono primario (K1), y (4) dictar la orden final en bucle cerrado (K4). Códigos: `KN_WRONG_BRAKE`, `KN_STERILE_COLLISION`, `KN_HANDS_IN_PRIMARY_BEAM`, `KN_AMBIGUOUS_COMMAND`.
 * **Bancos y catálogo:** `m1_s3.json` suma `pacienteCabezaDerecha` y `presupuestoDisparos`; `m3_s3.json` suma `fabricante`, `leyendaFrenos`, `finalMovement`, `finalDirection` y `finalMagnitude` (y retira el modelo 8-DoF del título en `simulatorCatalog.js` y `courseConfig.js`).
+
+### 15.3.7 Etapa F4: los 9 juegos de lectura de imagen (`m2_s2`, `m3_s1`, `m3_s2`, `m4_s1`–`m4_s3`, `m5_s1`–`m5_s3`)
+* **K1 interactivo (`Kit/MonitorFluoroscopico` + `Juegos/MonitorComun`):** el monitor ahora emite `AlTocar(Vector2)` en coordenadas normalizadas `[-1, 1]` para señalar grietas, tornillos o reparos sobre la imagen fluoroscópica.
+* **Lógica pura con pruebas (`Logica/LogicaM2M3.cs`, `Logica/LogicaM4.cs`, `Logica/LogicaM5.cs`, `Pruebas/LecturaImagenTests.cs`):**
+  * `m2_s2` **«Escáner de Blindaje»** (`JuegoEscannerBlindaje`): control de calidad de 4 delantales, protocolo de gestante (desinfección de collar, doble delantal, 2.º dosímetro en abdomen bajo el delantal) y tela DRF (Cha 2020).
+  * `m3_s1` **«Arquitecto del Haz»** (`JuegoArquitectoDelHaz`): 4 bloques funcionales, II vs. FPD, colimación y altura sobre LIH sin fluoro innecesaria.
+  * `m3_s2` **«Maestro de Consola»** (`JuegoMaestroDeConsola`): consola genérica (pps, SSD ≥ 30/20 cm, Metal Mode/retiro de separador, rejilla pediátrica, sin Cine ni Zoom).
+  * `m4_s1` **«Estación Cadera»** (`JuegoEstacionCadera`): entrada en mesa de tracción sin chocar con postes, lado del detector en translateral y medición de TAD (< 25 mm).
+  * `m4_s2` **«Ortogonalidad y Láser»** (`JuegoOrtogonalidadLaser`): láser en rodilla/reparos en cadera, rotación de pierna para superponer cóndilos y vista lateral ortogonal.
+  * `m4_s3` **«Mortaja y Barrido 3D»** (`JuegoMortajaBarrido3D`): mortaja por rotación interna, despeje de radio 3D y lectura de cortes MPR.
+  * `m5_s1` **«Hombro y Codo»** (`JuegoHombroYCodo`): Grashey, rotación dinámica para tornillo calcar y lateral de codo sin colisión.
+  * `m5_s2` **«Muñeca y Manos Fuera del Haz»** (`JuegoMunecaMiniArco`): tangencial dorsal (EPL), oblicua 45° (DRUJ), escafoides y mini arco vertical con pinza > 15 cm sin guante plomado en el haz.
+  * `m5_s3` **«Desafío Espinal»** (`JuegoDesafioEspinal`): paralelaje de platillos, giro de cabeza sostenido + tracción C7–T1 y CBCT axial para invasión medial.
+
+### 15.3.8 Etapa F5: retiro del legado y cierre de la migración
+* Eliminados `Assets/Legado/`, `WebSceneRouter.cs` y las 5 escenas `Modulo01`–`Modulo05` de `EditorBuildSettings.asset`.
+* **47/47** pruebas EditMode en Unity (`ArcoC.Simulador.Pruebas`), **74/74** pruebas unitarias en Node y **14/14** pruebas E2E de integración del simulador en verde.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:

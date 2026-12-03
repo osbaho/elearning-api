@@ -1,5 +1,7 @@
+using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ArcoC.Simulador.Kit
@@ -21,7 +23,11 @@ namespace ArcoC.Simulador.Kit
         private RawImage imagen;
         private TMP_Text rotulo;
         private RectTransform marco;
+        private RectTransform cuadroRect;
         private float revelado;
+
+        /// <summary>Se tocó el monitor; entrega coordenadas normalizadas [-1, 1] respecto al centro de la imagen.</summary>
+        public event Action<Vector2> AlTocar;
 
         public static MonitorFluoroscopico Crear(Transform padre, Vector2 aMin, Vector2 aMax, Vector2 oMin = default, Vector2 oMax = default)
         {
@@ -37,6 +43,7 @@ namespace ArcoC.Simulador.Kit
             var cuadro = new GameObject("Imagen", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage), typeof(AspectRatioFitter));
             cuadro.transform.SetParent(raiz, false);
             var rt = (RectTransform)cuadro.transform;
+            cuadroRect = rt;
             Ui.Anclar(rt, Vector2.zero, Vector2.one, new Vector2(8f, 8f), new Vector2(-8f, -8f));
             var ajuste = cuadro.GetComponent<AspectRatioFitter>();
             ajuste.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -51,7 +58,9 @@ namespace ArcoC.Simulador.Kit
             pixeles = new Color32[Resolucion * Resolucion];
             imagen = cuadro.GetComponent<RawImage>();
             imagen.texture = textura;
-            imagen.raycastTarget = false;
+            imagen.raycastTarget = true;
+            var toque = cuadro.AddComponent<ToqueMonitor>();
+            toque.AlClic += pos => AlTocar?.Invoke(pos);
             Limpiar();
 
             marco = Ui.Rect("MarcoColimacion", rt, Vector2.zero, Vector2.one);
@@ -121,6 +130,23 @@ namespace ArcoC.Simulador.Kit
         private void OnDestroy()
         {
             if (textura != null) Destroy(textura);
+        }
+
+        private sealed class ToqueMonitor : MonoBehaviour, IPointerClickHandler
+        {
+            public event Action<Vector2> AlClic;
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                var rt = (RectTransform)transform;
+                if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rt, eventData.position, eventData.pressEventCamera, out var local))
+                    return;
+                var r = rt.rect;
+                if (r.width <= 0f || r.height <= 0f) return;
+                float nx = (local.x - r.center.x) / (r.width * 0.5f);
+                float ny = (local.y - r.center.y) / (r.height * 0.5f);
+                AlClic?.Invoke(new Vector2(Mathf.Clamp(nx, -1f, 1f), Mathf.Clamp(ny, -1f, 1f)));
+            }
         }
     }
 }
