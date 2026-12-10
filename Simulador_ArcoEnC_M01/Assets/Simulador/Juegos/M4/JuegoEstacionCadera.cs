@@ -25,13 +25,32 @@ namespace ArcoC.Simulador.Juegos.M4
         private Button bLadoIzq, bLadoDer, bAceptar, bReposicionar;
         private bool pausa = true;
         private int toquesTad;
+        private bool? ladoElegido;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
+
+        // Geometría de la imagen: el tornillo entra desde la cortical lateral hacia la cabeza (radio 0,5)
+        private static readonly Vector2 Entrada = new Vector2(-0.65f, -0.25f);
+        private const float RadioCabeza = 0.5f, ToleranciaToque = 0.12f;
+        private float Separacion => (cadera.TadTotal - 14) * 0.015f;
+        private Vector2 Punta => new Vector2(-Separacion, -Separacion * 0.3f);
+
+        /// <summary>Ápex: donde el eje del tornillo corta el borde de la cabeza femoral.</summary>
+        private Vector2 Apex
+        {
+            get
+            {
+                Vector2 d = (Punta - Entrada).normalized, o = Punta;
+                float b = Vector2.Dot(o, d), c = o.sqrMagnitude - RadioCabeza * RadioCabeza;
+                return o + d * (-b + Mathf.Sqrt(Mathf.Max(0f, b * b - c)));
+            }
+        }
 
         public override string Titulo => "Estación Cadera";
         public override string Mision =>
-            "1. Entra con el arco entre las piernas en la mesa de tracción sin golpear los postes.\n" +
-            "2. En axial translateral, ubica al equipo del lado del detector (cadera operada).\n" +
-            "3. Toca la punta del tornillo y el ápex femoral en el monitor para medir el TAD y decide aceptar (< 25 mm) o reposicionar.";
+            "Fractura de cadera en mesa de tracción.\n\n" +
+            "1. Lleva el arco a su posición de trabajo sin golpear el poste.\n" +
+            "2. Decide de qué lado de la mesa se ubica el equipo para la axial translateral.\n" +
+            "3. Mide la guía en la imagen (toca la punta del tornillo y luego el ápex de la cabeza femoral) y decide si se acepta.";
 
         public override int CargarCasos(string json)
         {
@@ -61,12 +80,12 @@ namespace ArcoC.Simulador.Juegos.M4
             bLadoDer = Ui.BotonAnclado("LadoDer", der, "EQUIPO A LA DERECHA", Ui.Boton, () => ElegirLado(true),
                 new Vector2(0.51f, 0.62f), new Vector2(0.96f, 0.78f), Vector2.zero, Vector2.zero, 15);
 
-            Ui.Texto("TitTad", der, "3. MEDICIÓN DE TAD (BAUMGAERTNER < 25 mm)", 16, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0.04f, 0.42f), new Vector2(0.96f, 0.56f), negrita: true);
-            bAceptar = Ui.BotonAnclado("Aceptar", der, "ACEPTAR GUÍA (TAD < 25 mm)", Ui.Accion, () => Decidir(true),
-                new Vector2(0.04f, 0.22f), new Vector2(0.96f, 0.38f), Vector2.zero, Vector2.zero, 16);
-            bReposicionar = Ui.BotonAnclado("Reposicionar", der, "REPOSICIONAR GUÍA (RIESGO CUT-OUT)", Ui.Rojo, () => Decidir(false),
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.20f), Vector2.zero, Vector2.zero, 16);
+            Ui.Texto("TitTad", der, "3. MEDICIÓN DEL TAD Y DECISIÓN", 16, Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0.04f, 0.44f), new Vector2(0.96f, 0.58f), negrita: true);
+            bAceptar = Ui.BotonAnclado("Aceptar", der, "ACEPTAR LA GUÍA", Ui.Boton, () => Decidir(true),
+                new Vector2(0.04f, 0.33f), new Vector2(0.49f, 0.45f), Vector2.zero, Vector2.zero, 16);
+            bReposicionar = Ui.BotonAnclado("Reposicionar", der, "REPOSICIONAR LA GUÍA", Ui.Boton, () => Decidir(false),
+                new Vector2(0.51f, 0.33f), new Vector2(0.96f, 0.45f), Vector2.zero, Vector2.zero, 16);
         }
 
         public override void EmpezarCaso(int indice)
@@ -76,6 +95,7 @@ namespace ArcoC.Simulador.Juegos.M4
             cadera = new EstacionCadera(der, caso.tadApMm, caso.tadLatMm);
             Sesion.IniciarCaso(caso.id, caso.title, EstacionCadera.Referencia());
             toquesTad = 0;
+            ladoElegido = null;
 
             sala.QuitarFichas();
             var fArco = sala.AgregarFicha("arco", "ARCO", "Arco en C", cadera.PosicionArco, Ui.Cian, true);
@@ -120,6 +140,7 @@ namespace ArcoC.Simulador.Juegos.M4
         private void ElegirLado(bool derecha)
         {
             if (pausa) return;
+            ladoElegido = derecha;
             cadera.EquipoLadoDetector = derecha == cadera.CaderaDerecha;
             if (!cadera.EquipoLadoDetector)
             {
@@ -131,9 +152,15 @@ namespace ArcoC.Simulador.Juegos.M4
             Pintar();
         }
 
-        private void TocarMonitor(Vector2 _)
+        private void TocarMonitor(Vector2 p)
         {
-            if (pausa || !cadera.ArcoEntrePiernas) return;
+            if (pausa || !cadera.ArcoEntrePiernas || cadera.MedicionHecha) return;
+            var objetivo = toquesTad == 0 ? Punta : Apex;
+            if (Vector2.Distance(p, objetivo) > ToleranciaToque)
+            {
+                Ctx.Nova.Consecuencia("Medición", new[] { toquesTad == 0 ? "Toca justo en la punta del tornillo." : "Ahora toca el ápex: donde el eje del tornillo corta el borde de la cabeza femoral." }, Tono.Info, 3f);
+                return;
+            }
             toquesTad++;
             Ctx.Audio.Toque();
             if (toquesTad >= 2) cadera.MedicionHecha = true;
@@ -164,19 +191,25 @@ namespace ArcoC.Simulador.Juegos.M4
             }
             else
             {
-                float sep = (cadera.TadTotal - 14) * 0.015f;
+                var punta = Punta; var apex = Apex; bool medido = cadera.MedicionHecha; int toques = toquesTad;
                 MonitorComun.Renderizar(monitor, buffer, (x, y) =>
                 {
-                    float cabeza = (x * x + y * y) < 0.25f ? 0.65f : 0.14f;
-                    float tornillo = MonitorComun.Capsula(x, y, -0.65f, -0.25f, -sep, -sep * 0.3f, 0.045f) < 0f ? 0.95f : 0f;
-                    return Mathf.Max(cabeza, tornillo);
-                }, "AP + LATERAL CADERA");
+                    var q = new Vector2(x, y);
+                    float v = q.sqrMagnitude < RadioCabeza * RadioCabeza ? 0.65f : 0.14f;
+                    if (MonitorComun.Capsula(x, y, Entrada.x, Entrada.y, -1.2f, -0.6f, 0.2f) < 0f) v = Mathf.Max(v, 0.58f); // cuello y diáfisis
+                    if (MonitorComun.Capsula(x, y, Entrada.x, Entrada.y, punta.x, punta.y, 0.045f) < 0f) v = 0.95f;
+                    // Marcas de la medición: un aro en cada punto tocado y la línea entre ambos
+                    if (toques >= 1 && Mathf.Abs(Vector2.Distance(q, punta) - 0.05f) < 0.008f) v = 1f;
+                    if (toques >= 2 && Mathf.Abs(Vector2.Distance(q, apex) - 0.05f) < 0.008f) v = 1f;
+                    if (medido && MonitorComun.Capsula(x, y, punta.x, punta.y, apex.x, apex.y, 0.006f) < 0f) v = 1f;
+                    return v;
+                }, "CADERA AP");
                 txtEstado.text = cadera.MedicionHecha
                     ? $"TAD medido: {cadera.TadApMm} + {cadera.TadLatMm} = {cadera.TadTotal} mm"
-                    : $"Toca la punta del tornillo y el ápex femoral en el monitor ({toquesTad}/2)";
+                    : toquesTad == 0 ? "Toca la punta del tornillo." : "Toca el ápex de la cabeza femoral.";
             }
-            Ui.EtiquetaDe(bLadoIzq, !cadera.CaderaDerecha && cadera.EquipoLadoDetector ? "● IZQUIERDA (DETECTOR)" : "EQUIPO A LA IZQUIERDA");
-            Ui.EtiquetaDe(bLadoDer, cadera.CaderaDerecha && cadera.EquipoLadoDetector ? "● DERECHA (DETECTOR)" : "EQUIPO A LA DERECHA");
+            Ui.EtiquetaDe(bLadoIzq, ladoElegido == false ? "EQUIPO A LA IZQUIERDA · ELEGIDO" : "EQUIPO A LA IZQUIERDA");
+            Ui.EtiquetaDe(bLadoDer, ladoElegido == true ? "EQUIPO A LA DERECHA · ELEGIDO" : "EQUIPO A LA DERECHA");
         }
     }
 }

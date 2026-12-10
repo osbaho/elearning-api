@@ -7,18 +7,6 @@ namespace ArcoC.Simulador.Pruebas
     public class LecturaImagenTests
     {
         [Test]
-        public void ArquitectoDelHaz_ValidaReceptorYPlanificacionLih()
-        {
-            var a = new ArquitectoDelHaz("II", 12);
-            Assert.IsFalse(a.VerificarReceptor("FPD").ok);
-            Assert.IsTrue(a.VerificarReceptor("II").ok);
-            Assert.IsNotEmpty(a.EvaluarLih(disparoVivoInnecesario: true));
-            a.ColimacionLih = 0.5;
-            a.AlturaActualCm = 0;
-            Assert.IsEmpty(a.EvaluarLih(disparoVivoInnecesario: false));
-        }
-
-        [Test]
         public void MaestroDeConsola_ValidaSsdRejillaYMetalMode()
         {
             var m = new MaestroDeConsola(miniArco: false, metalRemovible: false, pediatrico: true);

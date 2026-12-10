@@ -200,11 +200,31 @@ namespace ArcoC.Simulador.Logica
         public int RotacionInternaDeg { get; set; }
         public bool ObstaculoDespejado { get; set; }
         public int CorteMprActual { get; set; } = 1;
-        public int CorteConTornillo => ArticulacionInvadida == "ninguna" ? -1 : 4;
+        public const int Cortes = 6;
+        private readonly int corte;
+        /// <summary>Corte MPR donde se ve el tornillo intraarticular (−1 si no hay). Cambia con el caso.</summary>
+        public int CorteConTornillo => ArticulacionInvadida == "ninguna" ? -1 : corte;
+        public bool[] CortesVistos { get; } = new bool[Cortes + 1];
+        public bool TodosLosCortesVistos { get { for (int i = 1; i <= Cortes; i++) if (!CortesVistos[i]) return false; return true; } }
 
-        public MortajaBarrido3D(string articulacionInvadida)
+        public MortajaBarrido3D(string articulacionInvadida, int corteConTornillo = 4)
         {
             ArticulacionInvadida = articulacionInvadida ?? "ninguna";
+            corte = Math.Max(1, Math.Min(Cortes, corteConTornillo));
+        }
+
+        /// <summary>Corte del tornillo según el id del caso (2 a 5), estable entre plataformas.</summary>
+        public static int CorteDelCaso(string id)
+        {
+            int h = 0;
+            foreach (char c in id ?? "") h = unchecked(h * 31 + c);
+            return 2 + Math.Abs(h % 4);
+        }
+
+        public void VerCorte(int n)
+        {
+            CorteMprActual = Math.Max(1, Math.Min(Cortes, n));
+            CortesVistos[CorteMprActual] = true;
         }
 
         public bool MortajaAbierta => RotacionInternaDeg >= 15 && RotacionInternaDeg <= 22;

@@ -166,7 +166,17 @@ namespace ArcoC.Simulador.Logica
         public static ReferenciaExperta Referencia() => new ReferenciaExperta(4, 4 * DosisPorRadioscopiaMsv);
     }
 
-    /// <summary>M3 MG1 «Arquitecto del Haz» (m3_s1).</summary>
+    /// <summary>
+    /// M3 MG1 «Arquitecto del Haz» (m3_s1; docs/rediseno_minijuegos.md). C# puro y con pruebas.
+    ///
+    /// 1. Bloques: se arrastran las piezas al camino del haz, de abajo arriba (tubo, colimador, paciente,
+    ///    receptor). Hay una pieza que no va en el camino (el monitor).
+    /// 2. II o FPD: dos imágenes de un clavo recto; se toca la del intensificador (campo circular, clavo curvado
+    ///    hacia los bordes). El lado cambia con el caso.
+    /// 3. LIH: sobre la última imagen retenida se cierra el colimador sobre la fractura y se mide el trazo
+    ///    tocando sus dos bordes, sin volver a pisar el pedal.
+    /// La compensación de altura de un arco no isocéntrico quedó fuera (la ficha lo explica).
+    /// </summary>
     public sealed class ArquitectoDelHaz
     {
         public const string ComponenteIncorrecto = "HO_COMPONENT_WRONG";
@@ -174,41 +184,63 @@ namespace ArcoC.Simulador.Logica
         public const string DisparoSinColimar = "HO_UNCOLLIMATED_SHOT";
         public const string FluoroInnecesaria = "HO_UNNECESSARY_LIVE_FLUORO";
 
+        /// <summary>Piezas del camino del haz, de abajo (posición 0) arriba (posición 3).</summary>
+        public static readonly string[] CaminoDelHaz = { "tubo", "colimador", "paciente", "receptor" };
+        public const string PiezaFuera = "monitor";
+        public const double ColimacionMaxima = 0.6d;
+
         public string ReceptorObjetivo { get; }
-        public int AlturaInicialCm { get; }
-        public int AlturaActualCm { get; set; }
+        /// <summary>True si la imagen del intensificador está a la izquierda del monitor.</summary>
+        public bool IntensificadorALaIzquierda => string.Equals(ReceptorObjetivo, "II", StringComparison.OrdinalIgnoreCase);
         public double ColimacionLih { get; set; } = 1.0d;
-        public bool Etapa1Completa { get; set; }
-        public bool Etapa2Completa { get; set; }
+        public bool PedalPisadoEnLih { get; set; }
+        public bool Etapa1Completa { get; private set; }
+        public bool Etapa2Completa { get; private set; }
 
-        public ArquitectoDelHaz(string receptorObjetivo, int alturaInicialCm)
+        public ArquitectoDelHaz(string receptorObjetivo)
         {
-            ReceptorObjetivo = receptorObjetivo;
-            AlturaInicialCm = alturaInicialCm;
-            AlturaActualCm = alturaInicialCm;
+            ReceptorObjetivo = receptorObjetivo ?? "II";
         }
 
-        public (bool ok, string codigo, string mensaje) VerificarReceptor(string elegido)
-        {
-            if (string.Equals(elegido, ReceptorObjetivo, StringComparison.OrdinalIgnoreCase))
-            {
-                Etapa2Completa = true;
-                return (true, null, ReceptorObjetivo == "II"
-                    ? "Correcto: campo circular con distorsión en corsé/S propio del intensificador (II)."
-                    : "Correcto: campo cuadrado sin distorsión geométrica propio del panel plano (FPD).");
-            }
-            return (false, ReceptorIncorrecto, "Observa la forma del campo y si el clavo recto se curva hacia los bordes.");
-        }
-
-        public List<(string codigo, string mensaje)> EvaluarLih(bool disparoVivoInnecesario)
+        /// <summary>Evalúa qué pieza quedó en cada posición ("pos0".."pos3"); las piezas sin colocar no cuentan.</summary>
+        public List<(string codigo, string mensaje)> EvaluarBloques(IDictionary<string, string> piezaPorPosicion)
         {
             var e = new List<(string, string)>();
-            if (disparoVivoInnecesario)
-                e.Add((FluoroInnecesaria, "Ya tienes la última imagen retenida (LIH): colima y planifica sobre ella sin volver a pisar el pedal."));
-            if (ColimacionLih > 0.6d)
-                e.Add((DisparoSinColimar, "Cierra el colimador iris sobre la fractura (≤ 60 %) antes de confirmar."));
-            if (AlturaActualCm != 0)
-                e.Add((ComponenteIncorrecto, $"Ajusta la altura en pasos de 4 cm para centrar la desviación ({AlturaActualCm:+#;-#;0} cm restantes)."));
+            for (int i = 0; i < CaminoDelHaz.Length; i++)
+            {
+                string pieza = piezaPorPosicion != null && piezaPorPosicion.TryGetValue("pos" + i, out var x) ? x : null;
+                if (pieza == CaminoDelHaz[i]) continue;
+                e.Add((ComponenteIncorrecto, pieza == null
+                    ? $"Falta una pieza en la posición {i + 1} del haz."
+                    : pieza == PiezaFuera
+                        ? "El monitor no está en el camino del haz: muestra la imagen, pero el haz no lo atraviesa."
+                        : $"El {pieza} no va en la posición {i + 1}: el haz sale del tubo, pasa por el colimador, atraviesa al paciente y llega al receptor."));
+                break; // un solo mensaje basta: el orden se corrige completo
+            }
+            if (e.Count == 0) Etapa1Completa = true;
+            return e;
+        }
+
+        /// <summary>El estudiante tocó la imagen de la izquierda (true) o de la derecha como la del intensificador.</summary>
+        public (bool ok, string codigo, string mensaje) ElegirIntensificador(bool izquierda)
+        {
+            if (izquierda == IntensificadorALaIzquierda)
+            {
+                Etapa2Completa = true;
+                return (true, null, "Esa es la del intensificador: campo circular y el clavo recto se curva hacia los bordes (distorsión en corsé).");
+            }
+            return (false, ReceptorIncorrecto, "Esa es la del panel plano: campo cuadrado y el clavo recto de borde a borde. El intensificador deforma la periferia.");
+        }
+
+        public List<(string codigo, string mensaje)> EvaluarLih(bool medicionHecha)
+        {
+            var e = new List<(string, string)>();
+            if (PedalPisadoEnLih)
+                e.Add((FluoroInnecesaria, "Volviste a pisar el pedal: la última imagen retenida (LIH) ya servía para colimar y medir."));
+            if (ColimacionLih > ColimacionMaxima + 1e-6)
+                e.Add((DisparoSinColimar, "El próximo disparo saldría con el campo abierto: cierra el colimador sobre la fractura antes de seguir."));
+            if (!medicionHecha)
+                e.Add((ComponenteIncorrecto, "Falta medir el trazo sobre la LIH: toca sus dos bordes."));
             return e;
         }
 

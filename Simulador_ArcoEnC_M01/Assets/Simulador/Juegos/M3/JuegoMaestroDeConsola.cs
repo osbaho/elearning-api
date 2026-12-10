@@ -28,8 +28,9 @@ namespace ArcoC.Simulador.Juegos.M3
 
         public override string Titulo => "Maestro de Consola";
         public override string Mision =>
-            "Configura la consola genérica según el caso: pulsos por segundo, distancia foco-piel (SSD), Metal Mode o retiro de separador, " +
-            "rejilla pediátrica y sin Modo Cine ni zoom innecesario.";
+            "La consola llegó configurada por el turno anterior.\n\n" +
+            "Ajústala para este paciente y dispara la imagen de control: tiene que verse bien y con la menor dosis que permita el caso. " +
+            "La imagen y la dosis del disparo te dirán si quedó bien.";
 
         public override int CargarCasos(string json)
         {
@@ -48,7 +49,7 @@ namespace ArcoC.Simulador.Juegos.M3
             txtSsd = Ui.Texto("SsdEstado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
 
-            var der = Ui.Caja("Consola", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
+            var der = Ui.Caja("Consola", area, Ui.Panel, new Vector2(0.56f, 0.27f), new Vector2(0.98f, 0.98f)).transform;
             pPps = Perilla.Crear(der, "Tasa de pulsos (pps)", 1f, 30f, 15f, 1f, v => $"{v:0} pps",
                 new Vector2(0.04f, 0.76f), new Vector2(0.96f, 0.96f));
             pPps.AlCambiar += v => { consola.PulsosPorSegundo = Mathf.RoundToInt(v); Pintar(); };
@@ -67,7 +68,7 @@ namespace ArcoC.Simulador.Juegos.M3
                 new Vector2(0.51f, 0.32f), new Vector2(0.96f, 0.41f), Vector2.zero, Vector2.zero, 15);
             bRejilla = Ui.BotonAnclado("Rejilla", der, "", Ui.Boton, () => { consola.RejillaPuestaEstado = !consola.RejillaPuestaEstado; Pintar(); },
                 new Vector2(0.04f, 0.20f), new Vector2(0.96f, 0.30f), Vector2.zero, Vector2.zero, 15);
-            bDisparar = Ui.BotonAnclado("Disparar", der, "DISPARAR Y VERIFICAR CONSOLA", Ui.Accion, Disparar,
+            bDisparar = Ui.BotonAnclado("Disparar", der, "DISPARAR", Ui.Accion, Disparar,
                 new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.17f), Vector2.zero, Vector2.zero, 17);
         }
 
@@ -80,6 +81,8 @@ namespace ArcoC.Simulador.Juegos.M3
             pSsd.Fijar(consola.SsdCm);
             pPps.OcultarMeta();
             pSsd.OcultarMeta();
+            ultimoDisparo = null;
+            monitor.Limpiar();
             Pintar();
         }
 
@@ -106,11 +109,27 @@ namespace ArcoC.Simulador.Juegos.M3
             _ => codigo,
         };
 
+        /// <summary>Dosis de entrada relativa del disparo: lo que la consola le cobra al paciente.</summary>
+        private double DosisRelativa()
+        {
+            double d = Mathf.Clamp(consola.PulsosPorSegundo, 1, 30) / 8d;
+            if (consola.ModoCine) d *= 3d;
+            if (consola.ZoomActivo) d *= 1.8d;
+            if (consola.RejillaPuestaEstado && caso.pediatric) d *= 1.6d;
+            if (!consola.MetalMode && (!caso.metalRemovable || !consola.SeparadorRetirado)) d *= 1.5d; // el ABC sube la técnica
+            d *= Math.Pow((double)consola.SsdMinimaCm / Math.Max(10, consola.SsdCm), 2d);
+            return d;
+        }
+
         private void Disparar()
         {
             if (pausa) return;
             Ctx.Disparo();
-            Sesion.SumarDosis(0.00015d, consola.ModoCine ? 3.0d : 0.6d);
+            double rel = DosisRelativa();
+            Sesion.SumarDosis(0.00015d * rel, 0.6d * rel);
+            ultimoDisparo = rel;
+            PintarImagen();
+            Pintar();
             var err = consola.EvaluarDisparo();
             if (err.Count == 0)
             {
@@ -125,20 +144,33 @@ namespace ArcoC.Simulador.Juegos.M3
             Ctx.Nova.Consecuencia("Ajusta la consola", msgs, Tono.Peligro);
         }
 
-        private void Pintar()
+        private void PintarImagen()
         {
             bool satura = !consola.MetalMode && (!caso.metalRemovable || !consola.SeparadorRetirado);
+            bool piel = consola.SsdCm < consola.SsdMinimaCm;
+            float escala = consola.ZoomActivo ? 1.6f : 1f;
+            bool rejillaDeMas = consola.RejillaPuestaEstado && caso.pediatric;
             MonitorComun.Renderizar(monitor, buffer, (x, y) =>
             {
+                x /= escala; y /= escala;
                 float hueso = Mathf.Abs(y) < 0.14f && Mathf.Abs(x) < 0.7f ? 0.65f : 0.15f;
                 float metal = Mathf.Abs(x) < 0.20f && Mathf.Abs(y) < 0.08f ? 0.98f : 0f;
-                return satura ? Mathf.Min(1f, hueso + 0.35f + metal) : Mathf.Max(hueso, metal);
-            }, satura ? "ABC SATURADO" : "CONSOLA OPTIMIZADA");
+                float v = satura ? Mathf.Min(1f, hueso + 0.35f + metal) : Mathf.Max(hueso, metal);
+                if (rejillaDeMas && Mathf.Repeat(x * 40f, 1f) < 0.12f) v *= 0.9f; // líneas de la rejilla en un paciente pequeño
+                if (piel && y < -0.75f / escala) v = Mathf.Max(v, 0.9f);           // piel de entrada sobreexpuesta
+                return v;
+            }, consola.ZoomActivo ? "CONTROL · ZOOM" : "CONTROL");
+        }
 
-            txtSsd.text = consola.SsdCm < consola.SsdMinimaCm
-                ? $"PIEL EN RIESGO: SSD {consola.SsdCm} cm (< {consola.SsdMinimaCm} cm)"
-                : $"SSD segura: {consola.SsdCm} cm";
-            txtSsd.color = consola.SsdCm < consola.SsdMinimaCm ? Ui.Rojo : Ui.Verde;
+        private double? ultimoDisparo;
+
+        private void Pintar()
+        {
+            txtSsd.text = ultimoDisparo == null
+                ? $"Distancia foco-piel: {consola.SsdCm} cm · sin disparos"
+                : $"Distancia foco-piel: {consola.SsdCm} cm · dosis del último disparo: {ultimoDisparo.Value:0.0}× la de un control bien configurado" +
+                  (consola.SsdCm < consola.SsdMinimaCm ? " · ■ PIEL DE ENTRADA SOBREEXPUESTA" : "");
+            txtSsd.color = ultimoDisparo == null ? Ui.Claro : ultimoDisparo.Value > 1.5d ? Ui.Ambar : Ui.Claro;
 
             Ui.EtiquetaDe(bCine, consola.ModoCine ? "MODO CINE: ACTIVO" : "MODO CINE: APAGADO");
             Ui.EtiquetaDe(bZoom, consola.ZoomActivo ? "ZOOM: ACTIVO" : "ZOOM: APAGADO");

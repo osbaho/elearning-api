@@ -118,8 +118,6 @@ test('módulo 2: ráfagas, tareas y equipo en Centinela; delantales y gestación
 
 test('módulo 3: receptor, altura, consola, frenos, lado de las manos y órdenes variables', () => {
   assert.equal(distinct(cases('m3_s1').map((c) => c.receptor)), 2);
-  for (const c of cases('m3_s1')) assert.equal(Math.abs(c.heightOffsetCm % 4), 0, `${c.id}: se corrige en pasos de 4 cm`);
-  assert.ok(distinct(cases('m3_s1').map((c) => c.heightOffsetCm)) >= 4);
   for (const c of cases('m3_s2')) assert.ok(['GE_OEC', 'Philips', 'Siemens', 'Ziehm'].includes(c.brand), c.id);
   for (const field of ['miniCArm', 'metalRemovable', 'pediatric']) assert.equal(distinct(cases('m3_s2').map((c) => c[field])), 2, field);
   const axes = ['OrbitalRotation', 'WigWagSwivel', 'HorizontalExtension', 'VerticalElevation'];
