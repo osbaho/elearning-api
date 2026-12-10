@@ -13,7 +13,7 @@ import { useToast } from '../context/ToastContext';
  *
  * Contrato con el simulador Unity WebGL (servido en el mismo origen, /webgl/):
  *   1. POST /api/simulator/attempts { stepId }        → { attemptId, scene, phase }
- *   2. <iframe src="/webgl/index.html?attempt=…&step=…&scene=…&phase=…">
+ *   2. <iframe src="/webgl/index.html?attempt=…&step=…&scene=…&phase=…[&motion=reduce]">
  *   3. Unity → postMessage { source: 'carm-sim', v: 1, type: 'phase-result', attemptId, stepId, phase,
  *                            score, maxScore, passed, errorCount, doseMsv, timeSeconds }
  *      La API también sorteó los 3 casos clínicos de la partida: cuando Unity avisa 'ready' (o los pide
@@ -104,6 +104,10 @@ function buildSimulatorUrl(attempt, stepId) {
     scene: attempt.scene,
     phase: String(attempt.phase),
   });
+  // Pilar 7 del rediseño: si el estudiante pidió menos movimiento, el simulador apaga partículas y destellos
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    params.set('motion', 'reduce');
+  }
   return `${WEBGL_ENTRY}?${params.toString()}`;
 }
 

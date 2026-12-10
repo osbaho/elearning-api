@@ -22,6 +22,13 @@ namespace CArmSimulator.Web
         public static string SceneName { get; private set; }
         public static int Phase { get; private set; } = -1;
 
+        /// <summary>
+        /// La plataforma pidió menos movimiento (motion=reduce en la URL, cuando el navegador del estudiante
+        /// tiene activado prefers-reduced-motion). Sin partículas, sacudidas ni destellos; la información se
+        /// sigue dando con texto, color fijo y sonido.
+        /// </summary>
+        public static bool ReducedMotion { get; private set; }
+
         /// <summary>True cuando el simulador fue abierto por la plataforma con un intento válido.</summary>
         public static bool IsPlatformLaunch => !string.IsNullOrEmpty(AttemptId) && !string.IsNullOrEmpty(StepId);
 
@@ -32,6 +39,7 @@ namespace CArmSimulator.Web
             StepId = null;
             SceneName = null;
             Phase = -1;
+            ReducedMotion = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -40,7 +48,7 @@ namespace CArmSimulator.Web
             Parse(Application.absoluteURL);
             if (IsPlatformLaunch)
             {
-                Debug.Log($"[WebLaunch] attempt={AttemptId} step={StepId} scene={SceneName} phase={Phase}");
+                Debug.Log($"[WebLaunch] attempt={AttemptId} step={StepId} scene={SceneName} phase={Phase}" + (ReducedMotion ? " motion=reduce" : ""));
             }
         }
 
@@ -80,6 +88,9 @@ namespace CArmSimulator.Web
                         break;
                     case "scene":
                         if (ScenePattern.IsMatch(value)) SceneName = value;
+                        break;
+                    case "motion":
+                        ReducedMotion = value == "reduce";
                         break;
                     case "phase":
                         if (int.TryParse(value, out int phase) && phase >= 1 && phase <= 99) Phase = phase;

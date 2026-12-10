@@ -1,7 +1,7 @@
 # Rediseño de los minijuegos del simulador Arco en C
 
-**Fecha:** 2026-12-02 · **Auditado:** 2026-12-10 (sección 9)
-**Estado:** los 15 pasos ya se juegan en la escena única `Simulador` y el legado 3D se borró (F0–F5 en `main`). **La migración técnica está cerrada; la de diseño no:** 6 de los 15 juegos cumplen su ficha y 9 la cumplen solo en parte (los de lectura de imagen de F4). Varios de esos 9 volvieron al formato de formulario que este rediseño quería eliminar: botones que nombran la respuesta, marcas ● que delatan la opción correcta, misiones que dictan la solución. Falta la etapa **F6** (sección 9.4). Los bancos de casos siguen con `reviewStatus: pendiente_revision_clinica`.
+**Fecha:** 2026-12-02 · **Auditado:** 2026-12-10 (sección 9) · **F6 terminada:** 2026-12-10 (sección 9.5)
+**Estado:** los 15 pasos se juegan en la escena única `Simulador` y el legado 3D se borró (F0–F5). La auditoría del 2026-12-10 encontró que los 9 juegos de lectura de imagen (F4) habían vuelto al formato de formulario; **la etapa F6 los rehízo** con las reglas verificables del pilar 4 y cerró los pendientes de F5 (sección 9.5). Quedan la medición de rendimiento en teléfonos reales y la revisión clínica: los bancos siguen con `reviewStatus: pendiente_revision_clinica`.
 **Antecedente:** [auditoria_game_feel_minijuegos.md](auditoria_game_feel_minijuegos.md)
 **Fuentes del curso revisadas:** guiones `docs/guiones/guion_modulo_[1-5].md`, lecturas `client/public/documents/lectura_parte[1-5].pdf`, `guia_rapida_bolsillo.pdf` y fotogramas de los videos de los módulos 1 a 4.
 
@@ -112,7 +112,7 @@ El simulador enseña con números. Revisé las cifras que usan los minijuegos. *
 
 ## 3. El kit común (se construye una vez y lo usan los 15)
 
-**Dónde está cada pieza:** `Simulador/Kit/MonitorFluoroscopico` (K1, con la imagen en `Logica/ImagenFluoroscopica` y `Juegos/MonitorComun`), `PedalDeExposicion` y `Dosimetro` (K2), `SalaVista` (K3, con el modelo en `Logica/Sala`), `DictadoOrdenes` (K4, con `Logica/Dictado`), `TarjetaNova` (K5) y `Cierre` (K6). Falta la opción para **reducir el movimiento** del pilar 7: la plataforma web respeta `prefers-reduced-motion`, pero el simulador no (ver 9.3).
+**Dónde está cada pieza:** `Simulador/Kit/MonitorFluoroscopico` (K1, con la imagen en `Logica/ImagenFluoroscopica` y `Juegos/MonitorComun`), `PedalDeExposicion` y `Dosimetro` (K2), `SalaVista` (K3, con el modelo en `Logica/Sala`), `DictadoOrdenes` (K4, con `Logica/Dictado`), `TarjetaNova` (K5) y `Cierre` (K6). Desde F6 están también `Kit/Arrastrar` (piezas que se arrastran a zonas y el botón sostenido para gestos como frotar o girar la cabeza) y la opción de **movimiento reducido** del pilar 7: con `prefers-reduced-motion` la plataforma agrega `motion=reduce` a la URL y el simulador apaga partículas, sacudidas, destellos y el parpadeo del pedal.
 
 ### K1. Monitor fluoroscópico procedimental
 
@@ -265,7 +265,7 @@ Formato de cada ficha:
 - **Fuera:** el interruptor "Activar biofeedback" (respuesta regalada) y el botón CONFIRMAR.
 
 #### M2 MG2 · «Escáner de Blindaje»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M2/JuegoEscannerBlindaje`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M2/JuegoEscannerBlindaje`): grieta del banco que hay que tocar, vestir arrastrando, frotar sostenido y tela DRF arrastrada.
 - **Video:** M2 V2 (atenuación del EPP, control de calidad, gestación, telas DRF).
 - **Lección:** inspeccionar el EPP, proteger a una gestante y usar la tela DRF donde corresponde.
 - **Verbo:** **señalar** y **arrastrar**.
@@ -279,6 +279,7 @@ Formato de cada ficha:
   - `SI_HEALTHY_DISCARDED`
   - `SI_THYROID_NOT_SANITIZED`
   - `SI_FETAL_DOSIMETER_MISPLACED`
+  - `SI_PREGNANT_APRON_MISSING` (agregado en F6: el doble delantal era parte de otro código)
   - `SI_DRF_MISPLACED`
 - **Fuera:** "Escanear" con la respuesta escrita en texto e interruptores que nombran la acción correcta.
 
@@ -307,7 +308,7 @@ Formato de cada ficha:
 ### Módulo 3. Anatomía del equipo y cinemática
 
 #### M3 MG1 · «Arquitecto del Haz»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M3/JuegoArquitectoDelHaz`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M3/JuegoArquitectoDelHaz`): piezas arrastradas, tocar el intensificador entre dos imágenes, colimar y medir sobre la LIH.
 - **Video:** M3 V1 (bloques funcionales, colimador, LIH, II frente a FPD, IA).
 - **Etapas:**
   1. **Partes del arco:** arrastrar etiquetas sobre un diagrama 2D (viene de M1).
@@ -321,7 +322,7 @@ Formato de cada ficha:
 - **Fuera:** la compensación de altura en un arco no isocéntrico. Ni el video ni las lecturas la enseñan; se puede reconsiderar si se agrega al material.
 
 #### M3 MG2 · «Maestro de Consola»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M3/JuegoMaestroDeConsola`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M3/JuegoMaestroDeConsola`): la imagen y la dosis del disparo muestran cada ajuste. La piel sobreexpuesta se ve en la imagen y en el texto, no en un diagrama aparte.
 - **Video:** M3 V2 (SSD, zoom, baja dosis, Metal Mode y rejilla).
 - **Consola:** genérica, con conceptos reales (pps, baja dosis, cine, zoom, Metal Mode, rejilla). Los nombres comerciales aparecen **solo** como dato en el cierre, no como trivia que memorizar.
 - **Casos:**
@@ -354,7 +355,7 @@ Formato de cada ficha:
 ### Módulo 4. Pelvis y miembro inferior
 
 #### M4 MG1 · «Estación Cadera»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M4/JuegoEstacionCadera`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M4/JuegoEstacionCadera`): el TAD se mide tocando punta y ápex; botones sin cifras.
 - **Etapas:**
   1. **Entrar con el arco** entre las piernas en la mesa de tracción (vista superior), sin chocar con los postes.
   2. **Axial translateral:** poner al equipo del lado del detector.
@@ -367,9 +368,9 @@ Formato de cada ficha:
   - `HT_GOOD_POSITION_REJECTED`
 
 #### M4 MG2 · «Ortogonalidad y Láser»
-- **Estado (2026-12-10):** ❌ No cumple (`Juegos/M4/JuegoOrtogonalidadLaser`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M4/JuegoOrtogonalidadLaser`), con la etapa 1 replanteada (abajo).
 - **Etapas:**
-  1. **¿Láser o reparos óseos?** Decisión según la articulación (rodilla y tobillo con láser; cadera con reparos), con su costo en disparos.
+  1. **¿Láser o reparos óseos?** La lista trae la rodilla del caso y una cadera (con su IMC en el contexto). Para cada una se elige con qué apuntar el primer disparo: en rodilla el láser centra al primer disparo y los reparos cuestan dos más (sin error, se paga en el bono); en cadera el láser no ahorra nada y, con IMC alto, la deja descentrada (`KL_LASER_ON_HIP`).
   2. **Lateral condilar verdadera:** rotar la **pierna**, no el arco, hasta que los cóndilos se superpongan **en la imagen**.
   3. **Desplazamiento oculto:** solo se ve en el plano lateral. Aprobar con una sola vista es error.
 - **Errores:**
@@ -377,9 +378,10 @@ Formato de cada ficha:
   - `KL_LASER_ON_HIP`
   - `KL_MOVED_WHOLE_ARC`
   - `KL_SINGLE_PLANE`
+  - `KL_NEEDLESS_CORRECTION` (agregado en F6: pedir corrección cuando la lateral verdadera estaba alineada)
 
 #### M4 MG3 · «Mortaja y Barrido 3D»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M4/JuegoMortajaBarrido3D`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M4/JuegoMortajaBarrido3D`): obstáculos arrastrados y el corte del tornillo cambia con el caso.
 - **Etapas:**
   1. **Mortaja:** rotar internamente el tobillo hasta que se abra el espacio claro (no hay número en pantalla).
   2. **Antes del barrido 3D:** verificar el despeje arrastrando los obstáculos fuera del radio de giro.
@@ -393,7 +395,7 @@ Formato de cada ficha:
 ### Módulo 5. Miembro superior y columna
 
 #### M5 MG1 · «Hombro y Codo»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M5/JuegoHombroYCodo`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoHombroYCodo`). La colisión del codo se cuenta en la tarjeta de consecuencia; no hay vista del arco chocando.
 - **Etapas:**
   1. **Grashey:** angular el arco hasta que la interlínea glenohumeral se abra en la imagen.
   2. **Tornillo del calcar:** rotar el húmero; en algún ángulo el tornillo asoma y hay que detenerse y tocarlo.
@@ -404,11 +406,11 @@ Formato de cada ficha:
   - `SE_ELBOW_GANTRY_COLLISION`
 
 #### M5 MG2 · «Muñeca y Manos Fuera del Haz» (con las correcciones de la sección 2)
-- **Estado (2026-12-10):** ❌ No cumple (`Juegos/M5/JuegoMunecaMiniArco`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoMunecaMiniArco`), con la etapa 3 sin vista superior (abajo).
 - **Etapas:**
   1. **Radio distal con placa volar:** elegir la vista para cada pregunta (PA inclinada ~11° o lateral inclinada ~22° para lo articular; tangencial dorsal para los tornillos dorsales; oblicuas a 45° para la radiocubital distal) y **tocar** el tornillo problemático en la imagen.
   2. **Escafoides:** desviación cubital con extensión.
-  3. **Mini arco:** elegir la configuración vertical, ubicarse del lado del detector, manos fuera del haz con pinza larga y nada de guante plomado en el haz.
+  3. **Mini arco:** elegir la configuración vertical, ubicarse del lado del detector, manos fuera del haz con pinza larga y nada de guante plomado en el haz. En F6 se resolvió con cuatro controles de estado (sin marca de acierto) y un disparo cuya imagen muestra los dedos o el guante y cuya dosis cae en un dosímetro de anillo; la vista superior arrastrando mano y pinza queda como mejora.
 - **Errores:**
   - `WM_DORSAL_SCREW_MISSED`
   - `WM_DRUJ_SCREW_MISSED`
@@ -417,7 +419,7 @@ Formato de cada ficha:
   - `WM_LEAD_GLOVE_IN_BEAM`
 
 #### M5 MG3 · «Desafío Espinal»
-- **Estado (2026-12-10):** ⚠ Parcial (`Juegos/M5/JuegoDesafioEspinal`). Ver 9.2.
+- **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoDesafioEspinal`): gesto doble real (cabeza sostenida + pedal o barra espaciadora).
 - **Etapas:**
   1. **Paralelaje:** centrar la vértebra hasta que los platillos dejen de verse dobles.
   2. **Lateral:** en el momento del disparo, **sostener** el giro de cabeza a la vez que el pedal (gesto doble), con gafas y manos fuera.
@@ -432,7 +434,7 @@ Formato de cada ficha:
 
 ## 5. Arquitectura técnica (como quedó)
 
-- **Escena única `Simulador`**, la única en `EditorBuildSettings`. `Nucleo/Cascaron` lee `step=` (de `m1_s1` a `m5_s3`), busca el juego en `Nucleo/RegistroDeJuegos` y lo arma. El parámetro `scene=` que todavía manda la plataforma (`simulatorCatalog.js`, campo `scene: 'Modulo0N'`) ya no se usa.
+- **Escena única `Simulador`**, la única en `EditorBuildSettings`. `Nucleo/Cascaron` lee `step=` (de `m1_s1` a `m5_s3`), busca el juego en `Nucleo/RegistroDeJuegos` y lo arma; un paso no registrado muestra un aviso (el respaldo a escenas antiguas se quitó en F6). El catálogo manda `scene: 'Simulador'` en los 15 pasos; `scene` sigue en la URL y en `simulator_attempts` por compatibilidad.
 - **Carpetas** (bajo `Simulador_ArcoEnC_M01/Assets/`):
   - `Simulador/Nucleo`: `Cascaron`, `JuegoBase`, `RegistroDeJuegos`, `ReportePlataforma`.
   - `Simulador/Kit`: K1 a K6, más `Perilla`, `Ui` y `AudioSimulador`.
@@ -441,9 +443,9 @@ Formato de cada ficha:
   - `Simulador/Pruebas`: pruebas de EditMode de las reglas.
   - `Plataforma/`: contrato web, SCORM, paleta y builder WebGL.
 - **Interfaz:** uGUI con TextMeshPro, construida en código. LiberationSans no trae «…», ✔ ni ✘: se usan ● y ■, y el desborde es `Truncate`.
-- **Lógica separada de la vista:** las reglas viven en clases sin `MonoBehaviour` y tienen pruebas. **Excepción:** en los juegos de F4 parte del juicio quedó en la vista (por ejemplo, dónde está la grieta del delantal o qué toque cuenta como calcar), sin pruebas.
+- **Lógica separada de la vista:** las reglas viven en clases sin `MonoBehaviour` y tienen pruebas. En F6 el juicio de los juegos de lectura de imagen pasó a `Logica/` (grietas, vistas de la muñeca, camino del haz, cortes MPR); quedan en la vista la geometría de algunos toques (punta del tornillo, ápex) y el dibujo de las imágenes.
 - **Casos:** los 15 bancos del servidor (`server/config/simulatorCases/`) tienen los campos que leen los juegos y mantienen `reviewStatus: pendiente_revision_clinica`. La referencia experta de cada caso la calcula el juego con su propia lógica, no viene en el banco.
-- **Rendimiento:** **sin medir desde que se quitó el 3D.** La tabla de `DOCUMENTATION.md` es del simulador 3D. Hay que repetir `npm run profile:webgl` (y en teléfonos reales, decisión del 2026-12-02).
+- **Rendimiento (medido el 2026-12-10 con `npm run profile:webgl`, build de producción):** en PC 1366×768, 56,6–56,7 fps, p95 18,3–18,5 ms y carga de 1,2–2,0 s; en un celular emulado (844×390 táctil, CPU ×6, 4G), 56,7–57,0 fps, p95 18,2–18,3 ms, ≤ 0,3 % de cuadros sobre 33 ms y carga de 11–12,5 s (la descarga por 4G). El simulador 3D daba 28–39 fps en ese mismo perfil. La memoria WASM reservada sigue en 96 MB. **Falta medir en teléfonos y tabletas reales** (decisión del 2026-12-02).
 
 ## 6. Plan de construcción
 
@@ -457,8 +459,8 @@ Una rama por etapa; cada una se compila, se construye en WebGL y se prueba en el
 | **F2** | K3 (sala) más M1 MG1, M2 MG1 y M2 MG3 | ✅ Hecha (`9087176`) |
 | **F3** | K4 (dictado) más M1 MG3 y M3 MG3 | ✅ Hecha (`73bc79f`) |
 | **F4** | M2 MG2, M3 MG1, M3 MG2, M4 MG1 a MG3 y M5 MG1 a MG3 | ⚠ Hecha en código (`04060e0`), **sin cumplir sus fichas**: 7 parciales y 2 que no cumplen (sección 9.2) |
-| **F5** | Bancos nuevos, E2E, perfil de rendimiento, borrado de lo antiguo y DOCUMENTATION | ⚠ Bancos, borrado y documentación hechos. **Faltan:** el perfil de rendimiento (se quitó de la tabla sin hacerse) y el resto de `Cascaron`. La publicación se hizo con esta auditoría |
-| **F6** | Corregir F4 con las reglas del pilar 4 y cerrar los pendientes de F5 | ⏳ Pendiente (sección 9.4) |
+| **F5** | Bancos nuevos, E2E, perfil de rendimiento, borrado de lo antiguo y DOCUMENTATION | ✅ Cerrada en F6 (el perfil y el resto de `Cascaron` quedaron hechos ahí) |
+| **F6** | Corregir F4 con las reglas del pilar 4 y cerrar los pendientes de F5 | ✅ Hecha el 2026-12-10 (sección 9.5). Pendiente: teléfonos reales y la vista superior del mini arco |
 
 ## 7. Lo que necesita al equipo clínico
 
@@ -473,11 +475,12 @@ Una rama por etapa; cada una se compila, se construye en WebGL y se prueba en el
 
 | Aspecto | De dónde venimos (legado 3D) | Dónde estamos (simulador 2D único) |
 |---|---|---|
-| **Escenas en Unity** | 5 escenas 3D (`Modulo01`–`Modulo05`) con `WebSceneRouter` y `CArmRig` | 1 escena 2D (`Simulador.unity`). `Assets/Legado/` y `WebSceneRouter` borrados; queda el respaldo muerto en `Cascaron` |
+| **Escenas en Unity** | 5 escenas 3D (`Modulo01`–`Modulo05`) con `WebSceneRouter` y `CArmRig` | 1 escena 2D (`Simulador.unity`). `Assets/Legado/`, `WebSceneRouter` y el respaldo de `Cascaron` borrados; el catálogo usa `scene: 'Simulador'` |
 | **Interfaz y arquitectura** | `CArmUIController` (2.255 líneas), `CArmSceneSetupWizard` (1.881), `ModuleSceneHudController` y 4 binders mezclando lógica y UI | Núcleo (`Cascaron`, `JuegoBase`, `RegistroDeJuegos`) + kits K1–K6 + 15 vistas |
-| **Diseño de los 15 juegos** | 12 de 15 basados en formularios, metas impresas y escenas 3D estáticas | 6 juegos cumplen su ficha (imagen, sala o dictado; metas solo con el tutor). Los 9 de F4 usan el monitor y perillas, pero conservan rasgos de formulario (sección 9.2) |
+| **Diseño de los 15 juegos** | 12 de 15 basados en formularios, metas impresas y escenas 3D estáticas | Los 15 cumplen su ficha desde F6: la imagen, la sala o el dictado dan la retroalimentación y las metas solo aparecen con el tutor |
 | **Datos clínicos** | Cifras sin fuente o erróneas (`25x` en lateral, `10x` en mini arco, código universal de colores de frenos, `8-DoF`/`CLIK`) | Corregidas según la sección 2 (`leyendaFrenos` por fabricante en `m3_s3`, Cha 2020 en `m2_s2`, Yeo 2014 en `m1_s3`, sin `8-DoF` ni porcentajes por marca). Falta corregir los PDF y los guiones |
-| **Pruebas** | Sin pruebas de EditMode | **47/47** EditMode (`ArcoC.Simulador.Pruebas`) y **74/74** unitarias de Node, comprobadas el 2026-12-10. Las reglas de los juegos de F4 tienen 9 pruebas para 9 juegos (`LecturaImagenTests`), frente a 9 solo para Control del Haz y 11 para los tres juegos de sala. El "14/14 E2E contra el build WebGL real" del cierre anterior no dice qué suites eran; no se pudo reproducir con ese dato |
+| **Pruebas** | Sin pruebas de EditMode | **59/59** EditMode (`ArcoC.Simulador.Pruebas`) y **74/74** unitarias de Node; **26/26** E2E de las suites del simulador (02, 19, 26, 32 y 39) contra el build WebGL de producción, todo el 2026-12-10 |
+| **Rendimiento** | 28–39 fps en el celular emulado (CPU ×6) | ~57 fps y p95 de 18 ms en ese mismo perfil (sección 5) |
 
 ---
 
@@ -510,10 +513,10 @@ Una rama por etapa; cada una se compila, se construye en WebGL y se prueba en el
 
 1. **Pilar 4 roto en F4 por la interfaz** (sección 1, "Cómo se comprueba el pilar 4"): marcas ● como veredicto, botones con la respuesta, rótulos del monitor con el hallazgo y misiones que dictan la solución.
 2. **Pruebas desparejas:** F4 tiene 9 pruebas para 9 juegos y parte del juicio vive en la vista, sin pruebas.
-3. **Resto del legado en `Cascaron`:** `EscenasAntiguas` y `AbrirEscenaAntigua` intentan cargar escenas borradas. Un paso no registrado debería mostrar un aviso, no cargar una escena que no existe.
-4. **`simulatorCatalog.js` todavía manda `scene: 'Modulo0N'`** y conserva `minigameId` antiguos en 13 de los 15 pasos (por ejemplo `M04_MG2_KneeLaserAlignment`). Los `minigameId` pueden quedarse por continuidad de la analítica, pero hay que decidirlo; `scene` sobra.
-5. **Sin opción para reducir el movimiento en el simulador** (pilar 7): las partículas de dispersión, el destello de las fichas y el cartel de cierre no respetan `prefers-reduced-motion`.
-6. **Rendimiento sin medir** desde que se quitó el 3D (sección 5).
+3. **Resto del legado en `Cascaron`** (*resuelto en F6*): `EscenasAntiguas` y `AbrirEscenaAntigua` intentan cargar escenas borradas. Un paso no registrado debería mostrar un aviso, no cargar una escena que no existe.
+4. **`simulatorCatalog.js` todavía manda `scene: 'Modulo0N'`** (*resuelto en F6: `'Simulador'`; los `minigameId` se mantienen por la analítica*) y conserva `minigameId` antiguos en 13 de los 15 pasos (por ejemplo `M04_MG2_KneeLaserAlignment`). Los `minigameId` pueden quedarse por continuidad de la analítica, pero hay que decidirlo; `scene` sobra.
+5. **Sin opción para reducir el movimiento en el simulador** (pilar 7). *Resuelto en F6.*
+6. **Rendimiento sin medir** desde que se quitó el 3D. *Medido en F6 (sección 5); faltan los teléfonos reales.*
 7. **Publicación (resuelto con esta auditoría):** `main` tenía 7 commits sin subir a `origin` y quedaban las ramas `feature/simulador-f2-modulo1`, `-f3-dictado` y `-f4-lectura-imagen` ya fusionadas. Se publicó `main` y se borraron las ramas.
 
 ### 9.4 Etapa F6: qué hay que hacer
@@ -548,3 +551,19 @@ En orden de prioridad. Cada punto se cierra cuando la ficha de la sección 4 se 
    - Medir el rendimiento 2D (`npm run profile:webgl` y teléfonos reales).
    - Agregar la opción de reducir el movimiento.
 7. **Después de F6:** jugar las 15 partidas en el navegador con el build de producción y repetir esta auditoría.
+
+### 9.5 Resultado de F6 (2026-12-10)
+
+Ramas `feature/simulador-f6-pilar4`. Cada juego se jugó en el editor con la CLI de Unity (casos del banco real, errores provocados a propósito y el tutor al tercer error) y el build de producción se probó con las suites E2E del simulador.
+
+| Punto de 9.4 | Qué se hizo |
+|---|---|
+| 1. Muñeca y Ortogonalidad | Rehechos. Ortogonalidad: centrado con costo en disparos, rotar pierna o arco, decisión con la última imagen, error de los dos botones iguales corregido, código `KL_NEEDLESS_CORRECTION`. Muñeca: preguntas respondidas con la proyección y tocando el tornillo, escafoides con perillas, mini arco con imagen y dosímetro de anillo. |
+| 2. Escáner de Blindaje | Grietas del banco que hay que tocar, vestir arrastrando, frotar sostenido, tela DRF arrastrada; código `SI_PREGNANT_APRON_MISSING`. |
+| 3. Veredictos fuera de la interfaz | En los 9: sin ● de acierto, botones con el gesto, rótulos neutros del monitor, misiones con el objetivo y opciones del mismo color. La imagen cambia solo al disparar y cada disparo cuesta dosis. |
+| 4. Etapas que faltaban | Bloques arrastrados y planificación sobre la LIH (Arquitecto), obstáculos arrastrados (Mortaja), gesto doble (Espinal), piel sobreexpuesta y dosis relativa (Consola). La compensación de altura de Arquitecto **se quitó** (la ficha la dejaba fuera). **No se hicieron:** la vista superior del mini arco (Muñeca) ni una vista de la colisión del codo (Hombro); las dos se cuentan con texto. |
+| 5. Juicio en `Logica/` con pruebas | 4 archivos de prueba nuevos (`OrtogonalidadTests`, `MunecaTests`, `EscannerTests`, `F6LecturaTests`): de 47 a 59 pruebas. Una lee el banco real `m2_s2.json`. |
+| 6. Cerrar F5 | Respaldo de `Cascaron` quitado, `scene: 'Simulador'` en el catálogo (suites 19 y 26 al día), movimiento reducido, rendimiento medido y menú de desarrollo en dos columnas. |
+| 7. Jugar las 15 en el navegador | Parcial: el build de producción pasó las suites E2E (que juegan `m1_s1` de punta a punta en el iframe) y abrió los juegos rehechos, pero las 15 partidas completas se jugaron en el editor, no en el navegador con la plataforma. |
+
+**Lo que queda:** medir en teléfonos y tabletas reales; la revisión clínica de los 90 casos y de las imágenes esquemáticas; jugar las 15 partidas completas en el navegador antes del lanzamiento.
