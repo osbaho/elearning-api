@@ -2169,6 +2169,9 @@ Para regenerar los PDFs oficiales tras cualquier modificación en los textos en 
 node public/documents/convert.js
 ```
 El script aplica reglas CSS de paginación para evitar cortes viudos en títulos, formatea tablas médicas con bordes cian de alto contraste y embebe las imágenes clínicas en resolución nativa para impresión profesional.
+* **Se puede ejecutar desde `ArcoC`** (rutas relativas al script). El servidor local de `md-to-pdf` usa `ArcoC` como raíz (`basedir`), así las imágenes `../../client/public/images/...` de los `.md` quedan dentro del PDF. Hasta el 2026-12-10 no se embebían: los PDF mostraban un ícono roto con el texto alternativo (lectura 2 pasó de 0,2 a 8,5 MB al corregirlo).
+* **Sin LaTeX:** `md-to-pdf` no renderiza fórmulas `$…$`; se escriben en texto plano con símbolos Unicode (≥, ≤, μ, ², ₄, ±, →).
+* **Cifras corregidas (2026-12-10):** las lecturas y la guía de bolsillo usan las cifras verificadas de `docs/rediseno_minijuegos.md` (sección 2): dispersión del lado del tubo «varias veces mayor» (2,7–10×) en lugar de 25×; tubo arriba ≈5× a la altura de los ojos en lugar de «triplica»; pulsado sin porcentajes por marca (hasta −72 % en un ensayo); Cine «multiplica la dosis»; rejilla en pediatría 20–47 % y criterio por tamaño; mini arco: salida del equipo 0,7 frente a 10 mGy y cerca del doble de dosis en las manos (no 10×); radio distal con PA ~11°, lateral ~22°, tangencial dorsal y oblicuas a 45°; código de colores de frenos según el fabricante; Yeo et al. 2014; límites de dosis atribuidos a ICRP 103/118 y OIEA GSR Part 3 (la Resolución 1811 de 2025 reglamenta equipos y licencias); sin las cifras no verificadas (88,9 % del collar, giro de cabeza a 90°, 85 % de carcinomas papilares, IMC > 40 en la cadera).
 
 ---
 

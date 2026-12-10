@@ -27,7 +27,7 @@ La radiación ionizante acarrea riesgos estocásticos y determinísticos bien do
 Estudios clínicos demuestran que la estandarización y destreza técnica reducen drásticamente el tiempo de fluoroscopia y la radiación emitida (*Kaplan et al., 2016; Shuler et al., 2013*). En este pilar se fomenta:
 * El conocimiento de los principios cinemáticos del equipo (incluyendo modelado redundante y control de colisiones) para la obtención de proyecciones anatómicas precisas en el primer intento.
 * La reducción del número total de disparos mediante el empleo de fluoroscopia pulsada (1–6 imágenes/segundo frente a 30 imágenes/segundo continuas) y la función de impresión de última imagen (*Last Image Hold*).
-* La estandarización de la terminología de comunicación verbal en quirófano para erradicar órdenes ambiguas, reduciendo tiempos y disparos en más del 50% (*Yeo et al., 2013; Kaplan et al., 2016*).
+* La estandarización de la terminología de comunicación verbal en quirófano para erradicar órdenes ambiguas, reduciendo los disparos a la mitad (de 12 a 6) (*Yeo et al., 2014; Kaplan et al., 2016*).
 
 ### 💼 R - Responsabilidad (Responsibility)
 El equipo fluoroscópico representa una de las inversiones de capital más altas en una sala de cirugía.

@@ -29,10 +29,11 @@ El grosor del tórax obliga al tubo generador a utilizar picos de penetración (
 * **Posicionamiento en Silla de Playa:** El paciente semi-incorporado permite que el Arco en C ingrese perpendicular a la escápula desde la cabecera.
 * **Control de Penetración Articular:** En el enclavado anterógrado o placas bloqueadas de húmero proximal, la fluoroscopia dinámica debe corroborar que los tornillos inferomediales (tornillos de soporte del calcar) no penetren en la articulación glenohumeral, rotando el brazo en abducción y rotación externa/interna bajo visualización continua.
 
-### 4.4. Estándar AO Trauma (Estación 2): Radio Distal, DRUJ y Riesgo del Tendón EPL
+### 2.4. Estándar AO Trauma (Estación 2): Radio Distal, DRUJ y Riesgo del Tendón EPL
 En la fijación con placa volar de radio distal:
-* **Articulación Radiocubital Distal (DRUJ):** Proyecciones oblicuas a 20° de pronación descartan que los tornillos distales penetren en la fosa sigmoidea del radio invadiendo la DRUJ.
-* **Tendón Extensor Largo del Pulgar (EPL):** Vistas laterales estrictas y tangenciales dorsales a 30° de inclinación son obligatorias para verificar que los tornillos bicorticales no sobresalgan más de 1 mm por la cortical dorsal en la corredera del EPL (tubérculo de Lister), lo que causaría la atrición y rotura tardía del tendón del pulgar.
+* **Superficie articular:** la **PA inclinada ~11°** y la **lateral inclinada ~22°** siguen la inclinación natural del radio distal y muestran si algún tornillo distal entra en la articulación radiocarpiana.
+* **Articulación Radiocubital Distal (DRUJ):** las **proyecciones oblicuas a 45°** descartan que los tornillos distales penetren en la escotadura sigmoidea del radio invadiendo la DRUJ.
+* **Tendón Extensor Largo del Pulgar (EPL):** la **vista tangencial dorsal** (*dorsal tangential view*) es obligatoria para verificar que los tornillos no sobresalgan por la cortical dorsal en el tercer y cuarto compartimento extensor (tubérculo de Lister), lo que causaría la atrición y rotura tardía del tendón del pulgar. La lateral no basta: un tornillo largo puede quedar escondido en ella.
 
 ---
 
@@ -50,8 +51,8 @@ La osteosíntesis de olécranon y húmero distal (p. ej., paletas humerales) se 
 
 ### 4.1. Mini-Arco en C: Ventajas y la Paradoja de Dosis en Manos (Vosbikian et al., 2014)
 El Mini-Arco en C (*Mini C-arm*) es muy popular en cirugía de mano y muñeca debido a su portabilidad y reducida emisión de radiación de cuerpo entero. Sin embargo, estudios rigurosos advierten de una paradoja dosimétrica:
-* **Incremento de 10 Veces en Dosis a las Manos:** Vosbikian et al. (2014) demostraron un incremento de **10 veces en la dosis de radiación recibida por la mano no dominante del cirujano** con el mini-arco en comparación con el arco en C estándar (*Kaplan et al., 2016*).
-* **Causas Clínicas:** La falsa sensación de inocuidad provoca que los cirujanos utilicen el intensificador de imágenes como una mesa de apoyo para operar (*table effect*) o mantengan sus manos en el haz durante la reducción.
+* **Más dosis en las manos, no menos:** Vosbikian et al. (2014) encontraron que la **salida del equipo por caso** del mini-arco fue mucho menor (0,7 frente a 10 mGy), pero la dosis en las **manos del cirujano fue cerca del doble** que con el arco en C estándar, porque se usa más y más cerca. En configuración horizontal la mano recibe todavía más.
+* **Causas Clínicas:** La falsa sensación de inocuidad lleva a mantener las manos del cirujano en el haz o cerca del tubo durante la reducción. La mano del paciente sí puede apoyarse sobre el **detector** (lejos del tubo); el cirujano trabaja **del lado del detector** y con la configuración vertical.
 * **Normativa en Quirófano:** Aunque se opere con Mini-Arco, **todo el personal de la sala debe portar su EPP plomado completo**, y las manos deben mantenerse a más de 15 cm del haz (*Kaplan et al., 2016; Giordano et al., 2007*).
 
 ### 4.2. El Mito y Peligro de los Guantes Plomados (Wagner & Mulhern, 1996)
@@ -74,7 +75,7 @@ Para evaluar la longitud del escafoides y el cierre de la fractura sin superposi
 <div align="center">
   <img src="../../client/public/images/modulo5/distal_radius_standard_projections.png" width="48%" alt="Proyecciones en Radio Distal" />
   <img src="../../client/public/images/modulo5/distal_radius_misplaced_screw_check.png" width="48%" alt="Comprobación de Tornillos en Radio Distal" />
-  <p><em>Figura 5.2: Estación AO Trauma en Radio Distal: Inclinación del haz a 11°-15° para tangenciar la superficie articular radiocarpiana y comprobar que ningún tornillo penetre en la articulación o lesione el tendón extensor largo del pulgar (EPL) en la cortical dorsal.</em></p>
+  <p><em>Figura 5.2: Estación AO Trauma en Radio Distal: la PA inclinada ~11° tangencia la superficie articular radiocarpiana para comprobar que ningún tornillo penetre en la articulación; la vista tangencial dorsal comprueba que ninguno sobresalga por la cortical dorsal hacia el tendón extensor largo del pulgar (EPL).</em></p>
 </div>
 
 <div align="center">
