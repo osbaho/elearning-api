@@ -128,10 +128,11 @@ test.describe('Malla de lanzamiento (30 pasos) y examen sin preguntas repetidas'
     expect(minigames).toEqual(COURSE_STEPS.filter((s) => isPracticeStep(s) && !getSimulatorEntry(s).ready));
     expect([...videos, ...minigames].some((s) => s.startsWith('m1_'))).toBe(false);
 
-    // Estándar de nombres: cada módulo es la escena ModuloNN y cada minijuego, una de sus fases
+    // Estándar del simulador 2D: una sola escena («Simulador», que arma el juego según el paso) y la fase es el
+    // número del minijuego dentro del módulo
     for (const step of COURSE_STEPS.filter(isPracticeStep)) {
-      const [, moduleNumber, phase] = /^m(\d+)_s(\d+)$/.exec(step);
-      expect(getSimulatorEntry(step), step).toMatchObject({ scene: `Modulo${moduleNumber.padStart(2, '0')}`, phase: Number(phase) });
+      const [, , phase] = /^m(\d+)_s(\d+)$/.exec(step);
+      expect(getSimulatorEntry(step), step).toMatchObject({ scene: 'Simulador', phase: Number(phase) });
     }
   });
 

@@ -9,30 +9,50 @@ using UnityEngine.UI;
 
 namespace ArcoC.Simulador.Juegos.M5
 {
-    /// <summary>M5 MG2 «Muñeca y Manos Fuera del Haz» (m5_s2).</summary>
+    /// <summary>
+    /// M5 MG2 «Muñeca y Manos Fuera del Haz» (m5_s2; docs/rediseno_minijuegos.md). Reglas en Logica/LogicaM5.
+    ///
+    /// Tres etapas: (1) responder dos preguntas sobre la placa volar disparando la proyección que las muestra y
+    /// tocando el tornillo (o "nada que señalar"); (2) alargar el escafoides con dos perillas; (3) armar el mini
+    /// arco, cuya imagen muestra los dedos o el guante si quedaron en el haz. Ninguna opción viene marcada.
+    ///
+    /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m5_s2.json.
+    /// </summary>
     public class JuegoMunecaMiniArco : JuegoBase
     {
-        [Serializable] private class Caso : CasoBase { public string tangentialFinding; public string obliqueFinding; public bool drujBreach; public bool eplProtrusion; public int[] forcepsOptionsCm; }
+        [Serializable] private class Caso : CasoBase { public bool drujBreach; public bool eplProtrusion; public int[] forcepsOptionsCm; }
         [Serializable] private class Lista { public Caso[] cases; }
+
+        private const double ManoUSvBase = 0.6d;
 
         private Caso[] casos;
         private Caso caso;
-        private MunecaMiniArco muneca;
+        private MunecaMiniArco w;
+        private int etapa; // 0 placa, 1 escafoides, 2 mini arco
 
         private MonitorFluoroscopico monitor;
-        private TMP_Text txtEstado;
-        private Button bVistaDorsal, bVistaDruj, bEscafoides, bMiniVert, bLadoDet, bPinza, bGuante, bConfirmar;
+        private TMP_Text txtEtapa, txtPregunta, txtEstado;
+        private GameObject panelPlaca, panelEscafoides, panelMini;
+        private Perilla pDesviacion, pExtension;
+        private Button bConfig, bLado, bPinza, bGuante;
+        private Dosimetro dosimetro;
         private bool pausa = true;
-        private bool tocoDorsal, tocoDruj, escafoidesOk, miniVert, ladoDet, guantePlomado;
-        private string vistaDorsal = "pa_11", vistaDruj = "pa_11";
         private int idxPinza;
+        private double manoUSv;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
+
+        private static readonly (VistaMuneca v, string rotulo)[] Vistas =
+        {
+            (VistaMuneca.PaInclinada11, "PA INCLINADA 11°"), (VistaMuneca.LateralInclinada22, "LATERAL INCLINADA 22°"),
+            (VistaMuneca.TangencialDorsal, "TANGENCIAL DORSAL"), (VistaMuneca.Oblicua45, "OBLICUA 45°"),
+        };
 
         public override string Titulo => "Muñeca y Manos Fuera del Haz";
         public override string Mision =>
-            "1. En placa volar de radio distal, usa tangencial dorsal para tornillos dorsales y oblicua a 45° para DRUJ; toca el tornillo problemático en el monitor.\n" +
-            "2. Despeja el escafoides con desviación cubital y extensión.\n" +
-            "3. En mini arco: configuración vertical, lado del detector, pinza larga (> 15 cm) y sin guante plomado en el haz.";
+            "Controla una placa volar de radio distal con el mini arco.\n\n" +
+            "1. Responde las dos preguntas del cirujano con la proyección que las muestra: toca el tornillo en la imagen o di que no hay nada que señalar.\n" +
+            "2. Consigue una proyección del escafoides que muestre la cintura completa.\n" +
+            "3. Arma el mini arco para el control final y dispara: la imagen y el dosímetro de la mano te dirán si quedó bien.";
 
         public override int CargarCasos(string json)
         {
@@ -45,99 +65,299 @@ namespace ArcoC.Simulador.Juegos.M5
 
         public override (string titulo, string contexto) DescribirCaso(int i) => (casos[i].title, casos[i].context);
 
+        // ── Pantalla ─────────────────────────────────────────────────────────
+
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
-            txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
+            txtEstado = Ui.Texto("Estado", area, "", 17, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
-            bVistaDorsal = Ui.BotonAnclado("VDorsal", der, "", Ui.Boton, () => { vistaDorsal = vistaDorsal == "pa_11" ? "tangencial_dorsal" : "pa_11"; Pintar(); },
-                new Vector2(0.04f, 0.85f), new Vector2(0.96f, 0.96f), Vector2.zero, Vector2.zero, 14);
-            bVistaDruj = Ui.BotonAnclado("VDruj", der, "", Ui.Boton, () => { vistaDruj = vistaDruj == "pa_11" ? "oblicua_45" : "pa_11"; Pintar(); },
-                new Vector2(0.04f, 0.72f), new Vector2(0.96f, 0.83f), Vector2.zero, Vector2.zero, 14);
-            bEscafoides = Ui.BotonAnclado("Escaf", der, "", Ui.Boton, () => { escafoidesOk = !escafoidesOk; Pintar(); },
-                new Vector2(0.04f, 0.59f), new Vector2(0.96f, 0.70f), Vector2.zero, Vector2.zero, 14);
-            bMiniVert = Ui.BotonAnclado("MiniV", der, "", Ui.Boton, () => { miniVert = !miniVert; Pintar(); },
-                new Vector2(0.04f, 0.46f), new Vector2(0.49f, 0.57f), Vector2.zero, Vector2.zero, 14);
-            bLadoDet = Ui.BotonAnclado("LadoD", der, "", Ui.Boton, () => { ladoDet = !ladoDet; Pintar(); },
-                new Vector2(0.51f, 0.46f), new Vector2(0.96f, 0.57f), Vector2.zero, Vector2.zero, 14);
-            bPinza = Ui.BotonAnclado("Pinza", der, "", Ui.Boton, () => { idxPinza = (idxPinza + 1) % caso.forcepsOptionsCm.Length; Pintar(); },
-                new Vector2(0.04f, 0.33f), new Vector2(0.96f, 0.44f), Vector2.zero, Vector2.zero, 14);
-            bGuante = Ui.BotonAnclado("Guante", der, "", Ui.Boton, () => { guantePlomado = !guantePlomado; Pintar(); },
-                new Vector2(0.04f, 0.20f), new Vector2(0.96f, 0.31f), Vector2.zero, Vector2.zero, 14);
-            bConfirmar = Ui.BotonAnclado("Confirmar", der, "DISPARAR Y VERIFICAR MUÑECA", Ui.Accion, Confirmar,
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.17f), Vector2.zero, Vector2.zero, 16);
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.80f)).transform;
+            txtEtapa = Ui.Texto("Etapa", der, "", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.91f), new Vector2(0.97f, 0.98f), negrita: true);
+
+            // 1. Placa
+            panelPlaca = Ui.Rect("Placa", der, Vector2.zero, new Vector2(1f, 0.90f)).gameObject;
+            txtPregunta = Ui.Texto("Pregunta", panelPlaca.transform, "", 18, Ui.Claro, TextAlignmentOptions.TopLeft,
+                new Vector2(0.03f, 0.74f), new Vector2(0.97f, 0.98f), negrita: true);
+            for (int i = 0; i < Vistas.Length; i++)
+            {
+                var (v, rot) = Vistas[i];
+                float x0 = i % 2 == 0 ? 0.03f : 0.51f, y1 = i < 2 ? 0.70f : 0.52f;
+                Ui.BotonAnclado("Vista_" + v, panelPlaca.transform, "DISPARAR " + rot, Ui.Boton, () => DispararVista(v),
+                    new Vector2(x0, y1 - 0.16f), new Vector2(x0 + 0.46f, y1), Vector2.zero, Vector2.zero, 15);
+            }
+            Ui.Texto("Ayuda", panelPlaca.transform, "Para señalar un tornillo, tócalo en la imagen.", 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.30f));
+            Ui.BotonAnclado("Nada", panelPlaca.transform, "NADA QUE SEÑALAR EN ESTA IMAGEN", Ui.Boton, () => ResponderPlaca(false),
+                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.17f), Vector2.zero, Vector2.zero, 16);
+
+            // 2. Escafoides
+            panelEscafoides = Ui.Rect("Escafoides", der, Vector2.zero, new Vector2(1f, 0.90f)).gameObject;
+            pDesviacion = Perilla.Crear(panelEscafoides.transform, "Desviación (− radial / + cubital)", -20f, 30f, 0f, 5f, v => $"{v:+0;-0;0}°",
+                new Vector2(0.03f, 0.66f), new Vector2(0.97f, 0.96f));
+            pExtension = Perilla.Crear(panelEscafoides.transform, "Muñeca (− flexión / + extensión)", -30f, 30f, 0f, 5f, v => $"{v:+0;-0;0}°",
+                new Vector2(0.03f, 0.34f), new Vector2(0.97f, 0.64f));
+            Ui.BotonAnclado("DispEsc", panelEscafoides.transform, "DISPARAR", Ui.Accion, DispararEscafoides,
+                new Vector2(0.03f, 0.18f), new Vector2(0.97f, 0.31f), Vector2.zero, Vector2.zero, 18);
+            Ui.BotonAnclado("UsarEsc", panelEscafoides.transform, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarEscafoides,
+                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.16f), Vector2.zero, Vector2.zero, 16);
+
+            // 3. Mini arco
+            panelMini = Ui.Rect("MiniArco", der, Vector2.zero, new Vector2(1f, 0.90f)).gameObject;
+            bConfig = Ui.BotonAnclado("Config", panelMini.transform, "", Ui.Boton, () => { w.MiniArcoVertical = !w.MiniArcoVertical; Cambio(); },
+                new Vector2(0.03f, 0.79f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero, 16);
+            bLado = Ui.BotonAnclado("Lado", panelMini.transform, "", Ui.Boton, () => { w.CirujanoLadoDetector = !w.CirujanoLadoDetector; Cambio(); },
+                new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.77f), Vector2.zero, Vector2.zero, 16);
+            bPinza = Ui.BotonAnclado("Pinza", panelMini.transform, "", Ui.Boton, () => { idxPinza = (idxPinza + 1) % caso.forcepsOptionsCm.Length; w.PinzaCm = caso.forcepsOptionsCm[idxPinza]; Cambio(); },
+                new Vector2(0.03f, 0.41f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero, 16);
+            bGuante = Ui.BotonAnclado("Guante", panelMini.transform, "", Ui.Boton, () => { w.GuantePlomado = !w.GuantePlomado; Cambio(); },
+                new Vector2(0.03f, 0.22f), new Vector2(0.97f, 0.39f), Vector2.zero, Vector2.zero, 16);
+            Ui.BotonAnclado("DispMini", panelMini.transform, "DISPARAR CONTROL FINAL", Ui.Accion, DispararMiniArco,
+                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.19f), Vector2.zero, Vector2.zero, 18);
+
+            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO DE ANILLO", new Vector2(0.56f, 0.82f), new Vector2(0.98f, 0.98f));
+            dosimetro.AgregarPersona("mano", "Mano Cx", 10, "µSv");
         }
 
         public override void EmpezarCaso(int indice)
         {
             caso = casos[indice];
-            muneca = new MunecaMiniArco(caso.eplProtrusion, caso.drujBreach, caso.forcepsOptionsCm);
+            w = new MunecaMiniArco(caso.eplProtrusion, caso.drujBreach, caso.forcepsOptionsCm);
             Sesion.IniciarCaso(caso.id, caso.title, MunecaMiniArco.Referencia());
-            tocoDorsal = tocoDruj = escafoidesOk = miniVert = ladoDet = false;
-            guantePlomado = true;
-            vistaDorsal = vistaDruj = "pa_11";
+            // El mini arco llega armado distinto en cada caso: hay que mirarlo
+            int h = 0; foreach (char ch in caso.id ?? "") h = h * 31 + ch; h = Mathf.Abs(h); // estable entre plataformas
+            w.MiniArcoVertical = (h & 1) == 0;
+            w.CirujanoLadoDetector = (h & 2) == 0;
+            w.GuantePlomado = (h & 4) != 0;
             idxPinza = 0;
+            w.PinzaCm = caso.forcepsOptionsCm[0];
+            pDesviacion.Fijar(0f); pExtension.Fijar(0f);
+            pDesviacion.OcultarMeta(); pExtension.OcultarMeta();
+            manoUSv = 0;
+            dosimetro.Reiniciar();
+            etapa = 0;
+            monitor.Limpiar();
             Pintar();
         }
 
         public override void Pausar(bool p) { pausa = p; }
 
-        public override string TextoTutor() =>
-            $"{caso.title}.\n• Dorsal: tangencial dorsal ({(caso.eplProtrusion ? "tocar tornillo arriba" : "sin protrusión")}).\n" +
-            $"• DRUJ: oblicua 45° ({(caso.drujBreach ? "tocar tornillo abajo" : "libre")}).\n• Escafoides: desviación cubital + extensión.\n• Mini arco vertical, lado detector, pinza > 15 cm y sin guante plomado.";
+        // ── Tutor y cierre ───────────────────────────────────────────────────
+
+        public override string TextoTutor() => etapa switch
+        {
+            0 => $"{caso.title}.\n• Tornillos dorsales (3.er y 4.º compartimento, EPL): TANGENCIAL DORSAL.\n• Radiocubital distal: OBLICUA 45°.\n" +
+                 "La PA inclinada 11° y la lateral inclinada 22° muestran la superficie articular, no estas dos preguntas.\n" +
+                 $"En este caso: {(caso.eplProtrusion ? "hay un tornillo dorsal largo" : "no hay tornillo dorsal largo")} y {(caso.drujBreach ? "un tornillo entra en la radiocubital distal" : "la radiocubital distal está libre")}.",
+            1 => $"Escafoides: desviación cubital de {MunecaMiniArco.DesviacionCubitalMinima}° o más y extensión de {MunecaMiniArco.ExtensionMinima}° o más. Las franjas verdes lo marcan.",
+            _ => $"Mini arco en VERTICAL, cirujano del lado del DETECTOR, pinza de más de 15 cm (en este caso: {Largas()}) y SIN guante plomado en el haz.",
+        };
+
+        private string Largas()
+        {
+            var l = new List<string>();
+            foreach (var p in caso.forcepsOptionsCm) if (p >= MunecaMiniArco.PinzaMinimaCm) l.Add(p + " cm");
+            return l.Count > 0 ? string.Join(", ", l) : "ninguna";
+        }
+
+        public override void AlActivarTutor()
+        {
+            if (etapa == 1)
+            {
+                pDesviacion.MostrarMeta(MunecaMiniArco.DesviacionCubitalMinima, 30f);
+                pExtension.MostrarMeta(MunecaMiniArco.ExtensionMinima, 30f);
+            }
+        }
 
         public override string ConceptoDe(string codigo) => codigo switch
         {
-            MunecaMiniArco.VistaIncorrecta => "Radio distal: tangencial dorsal para tornillos dorsales (EPL) y oblicua 45° para DRUJ; escafoides con desviación cubital y extensión.",
-            MunecaMiniArco.TornilloDorsalOmitido => "La vista tangencial dorsal revela tornillos que invaden el 3er/4to compartimento extensor.",
-            MunecaMiniArco.TornilloDrujOmitido => "La oblicua a 45° despeja la articulación radiocubital distal.",
-            MunecaMiniArco.ManoEnElHaz => "Mini arco: usa configuración vertical, lado del detector y pinza > 15 cm.",
-            MunecaMiniArco.GuantePlomadoEnHaz => "Guante plomado en el haz hace que el ABC suba la técnica (Wagner 1996).",
+            MunecaMiniArco.TornilloDorsalOmitido => "Los tornillos dorsales largos (EPL, 3.er y 4.º compartimento) solo se ven en la tangencial dorsal.",
+            MunecaMiniArco.TornilloDrujOmitido => "La radiocubital distal se abre en la oblicua a 45°: ahí se ve el tornillo que la invade.",
+            MunecaMiniArco.VistaIncorrecta => "Cada pregunta tiene su proyección: PA 11° y lateral 22° (articular), tangencial dorsal (dorsal), oblicua 45° (DRUJ); escafoides con cubital y extensión.",
+            MunecaMiniArco.ManoEnElHaz => "Mini arco: vertical, cirujano del lado del detector y pinza larga para sacar los dedos del haz.",
+            MunecaMiniArco.GuantePlomadoEnHaz => "El guante plomado dentro del haz hace subir la técnica automática: más dosis (Wagner 1996).",
             _ => codigo,
         };
 
-        private void TocarMonitor(Vector2 p)
+        // ── Mecánica ─────────────────────────────────────────────────────────
+
+        private void Cobrar(double manoRel)
         {
-            if (pausa) return;
-            if (vistaDorsal == "tangencial_dorsal" && p.y > 0f && caso.eplProtrusion) { tocoDorsal = true; Ctx.Audio.Toque(); }
-            if (vistaDruj == "oblicua_45" && p.y <= 0f && caso.drujBreach) { tocoDruj = true; Ctx.Audio.Toque(); }
+            Sesion.SumarDosis(MunecaMiniArco.DosisPorDisparoMsv, 0.02);
+            Ctx.Disparo();
+            manoUSv += ManoUSvBase * manoRel;
+            dosimetro.FijarDosis("mano", manoUSv);
+        }
+
+        private void DispararVista(VistaMuneca v)
+        {
+            if (pausa || etapa != 0) return;
+            Cobrar(1d);
+            w.Disparar(v);
+            PintarPlaca();
             Pintar();
         }
 
-        private void Confirmar()
+        private void TocarMonitor(Vector2 p)
         {
-            if (pausa) return;
-            Ctx.Disparo();
-            Sesion.SumarDosis(0.0001d, 0.3d);
-            var err = muneca.Evaluar(vistaDorsal, vistaDruj, tocoDorsal, tocoDruj, escafoidesOk, miniVert, ladoDet, caso.forcepsOptionsCm[idxPinza], guantePlomado);
-            if (err.Count == 0) { Ctx.Audio.Acierto(); Ctx.ResolverCaso(); return; }
+            if (pausa || etapa != 0 || w.UltimaVista == null) return;
+            var t = (p.x, p.y);
+            bool tocoTornillo = (w.MuestraTornilloDorsal && MunecaMiniArco.TocaTornillo(t, MunecaMiniArco.PosTornilloDorsal)) ||
+                                (w.MuestraTornilloDruj && MunecaMiniArco.TocaTornillo(t, MunecaMiniArco.PosTornilloDruj));
+            bool sobreLaPlaca = Mathf.Abs(p.x) < 0.65f && Mathf.Abs(p.y) < 0.6f;
+            if (!tocoTornillo && !sobreLaPlaca) return;
+            if (!tocoTornillo && (w.MuestraTornilloDorsal || w.MuestraTornilloDruj))
+            {
+                Ctx.Nova.Consecuencia("Toque fuera del tornillo", new[] { "Toca justo sobre la punta del tornillo que te preocupa." }, Tono.Info, 3f);
+                return;
+            }
+            ResponderPlaca(true);
+        }
+
+        private void ResponderPlaca(bool senalo)
+        {
+            if (pausa || etapa != 0) return;
+            var q = !w.DorsalRespondida ? PreguntaMuneca.TornilloDorsal : PreguntaMuneca.RadiocubitalDistal;
+            var err = w.Responder(q, senalo);
+            if (!Fallo(err, "Respuesta sin sustento en la imagen"))
+            {
+                Ctx.Audio.Toque();
+                Ctx.Nova.Consecuencia("Respuesta registrada", new[] { senalo ? "Tornillo señalado: el cirujano lo cambia por uno más corto." : "Bien leído: en esa proyección no hay nada que corregir." }, Tono.Exito, 2.5f);
+                if (w.PlacaTerminada) { etapa = 1; monitor.Limpiar(); }
+            }
+            Pintar();
+        }
+
+        private void DispararEscafoides()
+        {
+            if (pausa || etapa != 1) return;
+            w.DesviacionDeg = Mathf.RoundToInt(pDesviacion.Valor);
+            w.ExtensionDeg = Mathf.RoundToInt(pExtension.Valor);
+            Cobrar(1d);
+            w.DispararEscafoides();
+            PintarEscafoides(w.UltimoEscafoidesAlargado == true);
+            Pintar();
+        }
+
+        private void UsarEscafoides()
+        {
+            if (pausa || etapa != 1) return;
+            var r = w.UsarProyeccionEscafoides();
+            if (r.ok)
+            {
+                Ctx.Audio.Toque();
+                Ctx.Nova.Consecuencia("Escafoides", new[] { r.mensaje }, Tono.Exito, 2.5f);
+                etapa = 2;
+                monitor.Limpiar();
+            }
+            else Fallo(new List<(string, string)> { (r.codigo, r.mensaje) }, "Esa proyección no sirve");
+            Pintar();
+        }
+
+        private void Cambio()
+        {
+            if (pausa || etapa != 2) return;
+            Ctx.Audio.Toque();
+            Pintar();
+        }
+
+        private void DispararMiniArco()
+        {
+            if (pausa || etapa != 2) return;
+            Cobrar(w.DosisManoRelativa);
+            PintarMini();
+            var err = w.DispararMiniArco();
+            if (Fallo(err, "Control final inseguro")) { Pintar(); return; }
+            Ctx.Audio.Acierto();
+            Ctx.Nova.Consecuencia("Control final limpio", new[] { "Placa revisada en sus proyecciones, escafoides completo y manos fuera del haz." }, Tono.Exito, 2.5f);
+            Ctx.ResolverCaso();
+        }
+
+        private bool Fallo(List<(string codigo, string mensaje)> err, string titulo)
+        {
+            if (err.Count == 0) return false;
+            Ctx.Audio.Error();
             Sesion.AnotarIntentoFallido(err);
             var msgs = new List<string>();
             foreach (var (_, m) in err) msgs.Add(m);
-            Ctx.Nova.Consecuencia("Revisa proyecciones y manos", msgs, Tono.Peligro);
+            Ctx.Nova.Consecuencia(titulo, msgs, Tono.Peligro);
+            return true;
         }
+
+        // ── Pintura ──────────────────────────────────────────────────────────
 
         private void Pintar()
         {
+            panelPlaca.SetActive(etapa == 0);
+            panelEscafoides.SetActive(etapa == 1);
+            panelMini.SetActive(etapa == 2);
+            txtEtapa.text = etapa switch { 0 => "ETAPA 1 DE 3 · PLACA VOLAR", 1 => "ETAPA 2 DE 3 · ESCAFOIDES", _ => "ETAPA 3 DE 3 · MINI ARCO" };
+            txtPregunta.text = !w.DorsalRespondida
+                ? "Pregunta 1 de 2 del cirujano:\n¿algún tornillo protruye por dorsal?"
+                : "Pregunta 2 de 2 del cirujano:\n¿algún tornillo entra en la radiocubital distal?";
+            Ui.EtiquetaDe(bConfig, "Mini arco: " + (w.MiniArcoVertical ? "VERTICAL" : "HORIZONTAL") + "  (tocar para cambiar)");
+            Ui.EtiquetaDe(bLado, "Cirujano: " + (w.CirujanoLadoDetector ? "LADO DEL DETECTOR" : "LADO DEL TUBO") + "  (tocar para cambiar)");
+            Ui.EtiquetaDe(bPinza, $"Pinza en uso: {w.PinzaCm} cm  (tocar para cambiar)");
+            Ui.EtiquetaDe(bGuante, "Guante plomado: " + (w.GuantePlomado ? "PUESTO" : "SIN GUANTE") + "  (tocar para cambiar)");
+            string vista = w.UltimaVista == null ? "sin imagen" : MunecaMiniArco.Nombre(w.UltimaVista.Value);
+            txtEstado.text = etapa == 0 ? $"Última imagen: {vista}" : etapa == 1 ? "Ajusta la muñeca y dispara" : "Revisa el armado y dispara";
+        }
+
+        private void PintarPlaca()
+        {
+            var v = w.UltimaVista.Value;
+            bool dorsal = w.MuestraTornilloDorsal, druj = w.MuestraTornilloDruj;
+            var td = MunecaMiniArco.PosTornilloDorsal; var tr = MunecaMiniArco.PosTornilloDruj;
+            float incl = v switch { VistaMuneca.PaInclinada11 => 0f, VistaMuneca.LateralInclinada22 => 0.25f, VistaMuneca.TangencialDorsal => 0.5f, _ => -0.3f };
             MonitorComun.Renderizar(monitor, buffer, (x, y) =>
             {
-                float placa = Mathf.Abs(x) < 0.45f && Mathf.Abs(y) < 0.12f ? 0.85f : 0.14f;
-                if (vistaDorsal == "tangencial_dorsal" && caso.eplProtrusion && MonitorComun.Capsula(x, y, 0.1f, 0.05f, 0.1f, 0.38f, 0.035f) < 0f) placa = 0.96f;
-                if (vistaDruj == "oblicua_45" && caso.drujBreach && MonitorComun.Capsula(x, y, -0.15f, -0.05f, -0.15f, -0.38f, 0.035f) < 0f) placa = 0.96f;
-                return placa;
-            }, "MINI ARCO · MUÑECA");
+                float val = 0.12f;
+                // Radio distal ensanchado, con la placa volar (blanca) y cinco tornillos distales
+                if (MonitorComun.Capsula(x, y, 0f, -1.1f, 0f, -0.1f, 0.32f - Mathf.Abs(incl) * 0.1f) < 0f) val = 0.58f;
+                if (MonitorComun.Capsula(x, y, -0.35f, 0.05f, 0.35f, 0.05f + incl * 0.2f, 0.22f) < 0f) val = 0.6f;
+                if (v == VistaMuneca.Oblicua45 && MonitorComun.Capsula(x, y, -0.55f, -1.1f, -0.55f, -0.15f, 0.14f) < 0f) val = 0.52f; // cúbito separado
+                if (MonitorComun.Capsula(x, y, -0.06f, -0.9f, -0.06f, -0.15f, 0.06f) < 0f) val = 0.95f;
+                for (int i = 0; i < 5; i++)
+                {
+                    float sx = -0.28f + i * 0.14f;
+                    if (MonitorComun.Capsula(x, y, sx, -0.08f, sx + incl * 0.1f, 0.18f, 0.025f) < 0f) val = 0.97f;
+                }
+                if (dorsal && MonitorComun.Capsula(x, y, td.x - 0.08f, td.y - 0.25f, td.x, td.y, 0.03f) < 0f) val = 0.97f;
+                if (druj && MonitorComun.Capsula(x, y, tr.x + 0.25f, tr.y + 0.02f, tr.x, tr.y, 0.03f) < 0f) val = 0.97f;
+                return val;
+            }, Vistas[(int)v].rotulo);
+        }
 
-            txtEstado.text = $"Dorsal: {(tocoDorsal ? "tocado" : (caso.eplProtrusion ? "tocar arriba" : "libre"))} · DRUJ: {(tocoDruj ? "tocado" : (caso.drujBreach ? "tocar abajo" : "libre"))}";
-            Ui.EtiquetaDe(bVistaDorsal, $"Dorsal (EPL): {(vistaDorsal == "tangencial_dorsal" ? "● Tangencial dorsal" : "PA inclinada 11°")}");
-            Ui.EtiquetaDe(bVistaDruj, $"DRUJ: {(vistaDruj == "oblicua_45" ? "● Oblicua 45°" : "PA inclinada 11°")}");
-            Ui.EtiquetaDe(bEscafoides, escafoidesOk ? "● Escafoides: Desv. cubital + extensión" : "Escafoides: Posición neutra");
-            Ui.EtiquetaDe(bMiniVert, miniVert ? "● Mini arco: VERTICAL" : "Mini arco: HORIZONTAL");
-            Ui.EtiquetaDe(bLadoDet, ladoDet ? "● Lado DETECTOR" : "Lado TUBO");
-            Ui.EtiquetaDe(bPinza, $"Pinza: {caso.forcepsOptionsCm[idxPinza]} cm");
-            Ui.EtiquetaDe(bGuante, guantePlomado ? "■ Guante plomado EN EL HAZ" : "● Sin guante plomado en el haz");
+        private void PintarEscafoides(bool alargado)
+        {
+            float largo = alargado ? 0.34f : 0.14f;
+            MonitorComun.Renderizar(monitor, buffer, (x, y) =>
+            {
+                float val = 0.12f;
+                if (MonitorComun.Capsula(x, y, -0.1f, -1.1f, -0.1f, -0.45f, 0.3f) < 0f) val = 0.56f;
+                if (MonitorComun.Capsula(x, y, 0.05f, -0.15f - largo * 0.3f, 0.12f, -0.15f + largo, 0.12f) < 0f) val = 0.7f;
+                if (MonitorComun.Capsula(x, y, -0.25f, 0.0f, -0.25f, 0.25f, 0.12f) < 0f) val = alargado ? Mathf.Max(val, 0.55f) : 0.75f;
+                if (MonitorComun.Capsula(x, y, -0.3f, 0.45f, 0.3f, 0.45f, 0.14f) < 0f) val = 0.55f;
+                return val;
+            }, "ESCAFOIDES");
+        }
+
+        private void PintarMini()
+        {
+            bool dedos = w.DedosEnElHaz, guante = w.GuantePlomado;
+            MonitorComun.Renderizar(monitor, buffer, (x, y) =>
+            {
+                float val = 0.12f;
+                if (MonitorComun.Capsula(x, y, 0f, -1.1f, 0f, -0.1f, 0.3f) < 0f) val = 0.58f;
+                if (MonitorComun.Capsula(x, y, -0.06f, -0.9f, -0.06f, -0.15f, 0.06f) < 0f) val = 0.95f;
+                if (dedos)
+                    for (int i = 0; i < 3; i++)
+                        if (MonitorComun.Capsula(x, y, 0.95f, 0.35f + i * 0.16f, 0.35f, 0.25f + i * 0.14f, 0.055f) < 0f) val = guante ? 1f : 0.5f;
+                if (guante && !dedos && MonitorComun.Capsula(x, y, 0.95f, 0.6f, 0.55f, 0.5f, 0.12f) < 0f) val = 1f;
+                return guante ? Mathf.Min(1f, val * 0.7f + 0.05f) : val;
+            }, "CONTROL FINAL");
         }
     }
 }

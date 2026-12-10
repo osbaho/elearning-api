@@ -265,6 +265,7 @@ namespace ArcoC.Simulador.Kit
         /// </summary>
         public void EmitirDispersion(ArcoEnSala a, float intensidad)
         {
+            if (CArmSimulator.Web.WebLaunchContext.ReducedMotion) return; // el mapa de dispersión ya lo muestra
             int n = Mathf.RoundToInt(Mathf.Lerp(18f, 70f, Mathf.Clamp01(intensidad)));
             for (int i = 0; i < n; i++)
             {
@@ -414,7 +415,8 @@ namespace ArcoC.Simulador.Kit
         {
             if (golpe <= 0f) return;
             golpe -= Time.unscaledDeltaTime;
-            disco.color = golpe > 0f && Mathf.Repeat(golpe, 0.2f) > 0.1f ? Ui.Rojo : colorBase;
+            bool parpadeo = !CArmSimulator.Web.WebLaunchContext.ReducedMotion;
+            disco.color = golpe > 0f && (!parpadeo || Mathf.Repeat(golpe, 0.2f) > 0.1f) ? Ui.Rojo : colorBase;
         }
 
         public void OnPointerClick(PointerEventData e)

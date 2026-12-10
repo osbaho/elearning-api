@@ -2,7 +2,7 @@
   "stepId": "m2_s2",
   "minigameId": "M02_MG2_ShieldInspector",
   "reviewStatus": "pendiente_revision_clinica",
-  "notes": "aprons: 4 delantales con etiquetas neutras; cracked = fisuras internas (se descarta; los íntegros van a percha curva). pregnantStaff: doble mandil (1,0 mm Pb) y dosímetro fetal bajo el delantal; si no hay gestante no se exigen.",
+  "notes": "aprons: 4 delantales con etiquetas neutras; cracked = fisura en el plomo. crackX/crackY (−1..1, dentro del delantal), crackAngle (grados) y subtle (grieta de bajo contraste): dónde se ve la grieta en la radioscopia y dónde hay que tocar para retirarlo. pregnantStaff: doble delantal y segundo dosímetro en el abdomen bajo el delantal; sin gestación, un solo dosímetro en la solapa.",
   "cases": [
     {
       "id": "m2s2_c1",
@@ -10,10 +10,30 @@
       "context": "El equipo incluye a una residente con 14 semanas de gestación.",
       "pregnantStaff": true,
       "aprons": [
-        { "label": "Delantal A (0,5 mm Pb, talla M)", "cracked": false },
-        { "label": "Delantal B (0,5 mm Pb, talla L)", "cracked": true },
-        { "label": "Delantal C (0,5 mm Pb, talla S)", "cracked": false },
-        { "label": "Delantal D (0,5 mm Pb, talla M)", "cracked": true }
+        {
+          "label": "Delantal A (0,5 mm Pb, talla M)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal B (0,5 mm Pb, talla L)",
+          "cracked": true,
+          "crackX": 0.15,
+          "crackY": 0.25,
+          "crackAngle": 35,
+          "subtle": false
+        },
+        {
+          "label": "Delantal C (0,5 mm Pb, talla S)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal D (0,5 mm Pb, talla M)",
+          "cracked": true,
+          "crackX": -0.18,
+          "crackY": -0.3,
+          "crackAngle": -20,
+          "subtle": true
+        }
       ]
     },
     {
@@ -22,10 +42,26 @@
       "context": "El equipo de hoy no incluye personal gestante.",
       "pregnantStaff": false,
       "aprons": [
-        { "label": "Delantal A (0,5 mm Pb, talla L)", "cracked": true },
-        { "label": "Delantal B (0,5 mm Pb, talla M)", "cracked": false },
-        { "label": "Delantal C (0,5 mm Pb, talla M)", "cracked": false },
-        { "label": "Delantal D (0,5 mm Pb, talla S)", "cracked": false }
+        {
+          "label": "Delantal A (0,5 mm Pb, talla L)",
+          "cracked": true,
+          "crackX": 0.05,
+          "crackY": -0.1,
+          "crackAngle": 70,
+          "subtle": false
+        },
+        {
+          "label": "Delantal B (0,5 mm Pb, talla M)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal C (0,5 mm Pb, talla M)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal D (0,5 mm Pb, talla S)",
+          "cracked": false
+        }
       ]
     },
     {
@@ -34,10 +70,26 @@
       "context": "La instrumentadora informa un embarazo de 20 semanas.",
       "pregnantStaff": true,
       "aprons": [
-        { "label": "Delantal A (0,5 mm Pb, talla S)", "cracked": false },
-        { "label": "Delantal B (0,5 mm Pb, talla M)", "cracked": false },
-        { "label": "Delantal C (0,5 mm Pb, talla L)", "cracked": true },
-        { "label": "Delantal D (0,5 mm Pb, talla M)", "cracked": false }
+        {
+          "label": "Delantal A (0,5 mm Pb, talla S)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal B (0,5 mm Pb, talla M)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal C (0,5 mm Pb, talla L)",
+          "cracked": true,
+          "crackX": -0.22,
+          "crackY": 0.35,
+          "crackAngle": 10,
+          "subtle": true
+        },
+        {
+          "label": "Delantal D (0,5 mm Pb, talla M)",
+          "cracked": false
+        }
       ]
     },
     {
@@ -46,10 +98,30 @@
       "context": "El equipo de hoy no incluye personal gestante.",
       "pregnantStaff": false,
       "aprons": [
-        { "label": "Delantal A (0,5 mm Pb, talla M)", "cracked": false },
-        { "label": "Delantal B (0,5 mm Pb, talla M)", "cracked": true },
-        { "label": "Delantal C (0,5 mm Pb, talla L)", "cracked": true },
-        { "label": "Delantal D (0,5 mm Pb, talla S)", "cracked": false }
+        {
+          "label": "Delantal A (0,5 mm Pb, talla M)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal B (0,5 mm Pb, talla M)",
+          "cracked": true,
+          "crackX": 0.2,
+          "crackY": -0.38,
+          "crackAngle": -55,
+          "subtle": false
+        },
+        {
+          "label": "Delantal C (0,5 mm Pb, talla L)",
+          "cracked": true,
+          "crackX": -0.1,
+          "crackY": 0.05,
+          "crackAngle": 15,
+          "subtle": true
+        },
+        {
+          "label": "Delantal D (0,5 mm Pb, talla S)",
+          "cracked": false
+        }
       ]
     },
     {
@@ -58,10 +130,26 @@
       "context": "Una enfermera circulante con 9 semanas de gestación entrará a la sala.",
       "pregnantStaff": true,
       "aprons": [
-        { "label": "Delantal A (0,5 mm Pb, talla L)", "cracked": false },
-        { "label": "Delantal B (0,5 mm Pb, talla S)", "cracked": false },
-        { "label": "Delantal C (0,5 mm Pb, talla M)", "cracked": false },
-        { "label": "Delantal D (0,5 mm Pb, talla M)", "cracked": true }
+        {
+          "label": "Delantal A (0,5 mm Pb, talla L)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal B (0,5 mm Pb, talla S)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal C (0,5 mm Pb, talla M)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal D (0,5 mm Pb, talla M)",
+          "cracked": true,
+          "crackX": 0.12,
+          "crackY": 0.4,
+          "crackAngle": -30,
+          "subtle": false
+        }
       ]
     },
     {
@@ -70,10 +158,30 @@
       "context": "El equipo de hoy no incluye personal gestante.",
       "pregnantStaff": false,
       "aprons": [
-        { "label": "Delantal A (0,5 mm Pb, talla M)", "cracked": true },
-        { "label": "Delantal B (0,5 mm Pb, talla L)", "cracked": false },
-        { "label": "Delantal C (0,5 mm Pb, talla M)", "cracked": true },
-        { "label": "Delantal D (0,5 mm Pb, talla S)", "cracked": false }
+        {
+          "label": "Delantal A (0,5 mm Pb, talla M)",
+          "cracked": true,
+          "crackX": -0.05,
+          "crackY": -0.42,
+          "crackAngle": 45,
+          "subtle": true
+        },
+        {
+          "label": "Delantal B (0,5 mm Pb, talla L)",
+          "cracked": false
+        },
+        {
+          "label": "Delantal C (0,5 mm Pb, talla M)",
+          "cracked": true,
+          "crackX": 0.15,
+          "crackY": 0.25,
+          "crackAngle": 35,
+          "subtle": false
+        },
+        {
+          "label": "Delantal D (0,5 mm Pb, talla S)",
+          "cracked": false
+        }
       ]
     }
   ]

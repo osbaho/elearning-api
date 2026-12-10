@@ -192,7 +192,7 @@ namespace CArmSimulator.UI
 
         private void Pop(RectTransform rt)
         {
-            if (rt == null) return;
+            if (rt == null || CArmSimulator.Web.WebLaunchContext.ReducedMotion) return;
             if (popRoutine != null) StopCoroutine(popRoutine);
             popRoutine = StartCoroutine(PopRoutine(rt));
         }
@@ -220,7 +220,7 @@ namespace CArmSimulator.UI
 
         private void Shake()
         {
-            if (shakeTarget == null) return;
+            if (shakeTarget == null || CArmSimulator.Web.WebLaunchContext.ReducedMotion) return;
             if (shakeRoutine != null) { StopCoroutine(shakeRoutine); shakeTarget.anchoredPosition = shakeBase; }
             shakeRoutine = StartCoroutine(ShakeRoutine());
         }
@@ -299,6 +299,7 @@ namespace CArmSimulator.UI
 
         private void Burst(Vector2 at, int count, Color a, Color b, float speed, bool gravity, bool confetti = false)
         {
+            if (CArmSimulator.Web.WebLaunchContext.ReducedMotion) return;
             for (int i = 0; i < count; i++)
             {
                 ref Particle p = ref particles[nextParticle];

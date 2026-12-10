@@ -29,7 +29,6 @@ namespace ArcoC.Simulador.Nucleo
     {
         public const string NombreEscena = "Simulador";
         private const float LecturaTutorSegundos = 15f;
-        private static readonly string[] EscenasAntiguas = { "Modulo01", "Modulo02", "Modulo03", "Modulo04", "Modulo05" };
 
         private RectTransform raiz;
         private RectTransform area;
@@ -59,7 +58,7 @@ namespace ArcoC.Simulador.Nucleo
                     ScormBridge.Instance?.ReportInitialize();
                     Lanzar(e);
                 }
-                else AbrirEscenaAntigua(WebLaunchContext.SceneName);
+                else PasoSinMinijuego();
                 return;
             }
             MostrarMenu();
@@ -84,14 +83,13 @@ namespace ArcoC.Simulador.Nucleo
 
         // ── Enrutamiento ─────────────────────────────────────────────────────
 
-        private void AbrirEscenaAntigua(string escena)
+        /// <summary>
+        /// La plataforma pidió un paso que este build no tiene registrado (por ejemplo, un build viejo con una
+        /// malla nueva). Desde F5 no hay escenas antiguas a las que volver: se avisa y no se juega.
+        /// </summary>
+        private void PasoSinMinijuego()
         {
-            if (!string.IsNullOrEmpty(escena) && escena != NombreEscena && Application.CanStreamedLevelBeLoaded(escena))
-            {
-                CArmSimulator.Core.Log.Info($"[Cascaron] {WebLaunchContext.StepId} aún no migró: se abre la escena {escena}.");
-                SceneManager.LoadScene(escena);
-                return;
-            }
+            CArmSimulator.Core.Log.Warn($"[Cascaron] El paso {WebLaunchContext.StepId} no está en RegistroDeJuegos.");
             nova.Modal("No se pudo abrir el minijuego",
                 $"El paso {WebLaunchContext.StepId} no tiene minijuego en este build. Vuelve al curso e inténtalo de nuevo; si sigue igual, avisa a soporte.",
                 "", null, Tono.Peligro);
@@ -112,24 +110,15 @@ namespace ArcoC.Simulador.Nucleo
 
             Ui.Texto("Titulo", menu, "MENÚ DE PRUEBAS (solo editor y builds de desarrollo)", 26, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0.1f, 0.82f), new Vector2(0.9f, 0.92f), negrita: true);
-            float y = 0.74f;
-            foreach (var e in RegistroDeJuegos.Disponibles())
+            // Dos columnas de 8: caben los 15 pasos y el juego de desarrollo
+            var juegos = new System.Collections.Generic.List<RegistroDeJuegos.Entrada>(RegistroDeJuegos.Disponibles());
+            juegos.Sort((a, b) => string.CompareOrdinal(a.Paso, b.Paso));
+            for (int i = 0; i < juegos.Count; i++)
             {
-                var capturada = e;
-                Ui.BotonAnclado("Juego_" + e.Paso, menu, $"{e.Nombre}  ·  {e.Paso}", Ui.Accion, () => Lanzar(capturada),
-                    new Vector2(0.1f, y - 0.07f), new Vector2(0.6f, y), Vector2.zero, Vector2.zero, 22);
-                y -= 0.09f;
-            }
-            Ui.Texto("Antiguas", menu, "Escenas anteriores (pasos aún sin migrar):", 22, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.1f, y - 0.06f), new Vector2(0.9f, y));
-            y -= 0.08f;
-            float x = 0.1f;
-            foreach (var escena in EscenasAntiguas)
-            {
-                string nombre = escena;
-                Ui.BotonAnclado("Escena_" + escena, menu, escena, Ui.Boton, () => SceneManager.LoadScene(nombre),
-                    new Vector2(x, y - 0.07f), new Vector2(x + 0.15f, y), Vector2.zero, Vector2.zero, 20);
-                x += 0.16f;
+                var capturada = juegos[i];
+                float x0 = i < 8 ? 0.05f : 0.52f, y1 = 0.80f - (i % 8) * 0.095f;
+                Ui.BotonAnclado("Juego_" + capturada.Paso, menu, $"{capturada.Paso} · {capturada.Nombre}", Ui.Accion, () => Lanzar(capturada),
+                    new Vector2(x0, y1 - 0.08f), new Vector2(x0 + 0.43f, y1), Vector2.zero, Vector2.zero, 18);
             }
         }
 

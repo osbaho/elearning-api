@@ -9,11 +9,26 @@ using UnityEngine.UI;
 
 namespace ArcoC.Simulador.Juegos.M5
 {
-    /// <summary>M5 MG1 «Hombro y Codo» (m5_s1).</summary>
+    /// <summary>
+    /// M5 MG1 «Hombro y Codo» (m5_s1; docs/rediseno_minijuegos.md). Reglas en Logica/LogicaM5.
+    ///
+    /// 1. Grashey: se angula el arco y se dispara; la interlínea glenohumeral se abre solo en el ángulo del
+    ///    caso. Se usa la proyección de la última imagen.
+    /// 2. Calcar: rotación dinámica del húmero bajo fluoroscopia (cada paso cuesta dosis); si el tornillo asoma,
+    ///    se toca en la imagen; si no, "nada que señalar".
+    /// 3. Lateral de codo: flexionar el codo o retirar la mesa y rotar el arco, según el caso. Las dos opciones
+    ///    tienen el mismo peso.
+    ///
+    /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m5_s1.json.
+    /// </summary>
     public class JuegoHombroYCodo : JuegoBase
     {
         [Serializable] private class Caso : CasoBase { public int glenoidTiltDeg; public bool calcarBreach; public string rotationFinding; public bool elbowCanFlex; }
         [Serializable] private class Lista { public Caso[] cases; }
+
+        private const double DosisDisparoMsv = 0.0001d, DosisPasoRotacionMsv = 0.00002d;
+        private const int RotacionMinimaRevisada = 25;
+        private static readonly Vector2 PuntaCalcar = new Vector2(-0.18f, -0.1f);
 
         private Caso[] casos;
         private Caso caso;
@@ -21,17 +36,20 @@ namespace ArcoC.Simulador.Juegos.M5
 
         private MonitorFluoroscopico monitor;
         private Perilla pGrashey, pRotacion;
-        private Button bGrashey, bCalcarOk, bCalcarBreach, bFlexCodo, bRotarArcoCodo;
         private TMP_Text txtEstado;
         private bool pausa = true;
-        private bool tocoCalcar, grasheyOk, calcarOk;
+        private bool grasheyOk, calcarOk;
+        private int? anguloDisparado;
+        private int rotacionMaxima;
+        private bool silencioPerilla;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
 
         public override string Titulo => "Hombro y Codo";
         public override string Mision =>
-            "1. Angula el arco para lograr una Grashey verdadera (interlínea glenohumeral abierta).\n" +
-            "2. Rota el húmero dinámicamente y toca el tornillo calcar si asoma en la articulación.\n" +
-            "3. En el control lateral de codo, flexiona el codo si la lesión lo permite o retira la mesa auxiliar para rotar el arco.";
+            "Controles de un húmero proximal y de un codo.\n\n" +
+            "1. Consigue una proyección de Grashey verdadera del hombro.\n" +
+            "2. Revisa los tornillos del calcar rotando el húmero y señala en la imagen cualquiera que asome.\n" +
+            "3. Elige cómo tomar la lateral del codo sin chocar con la mesa.";
 
         public override int CargarCasos(string json)
         {
@@ -44,26 +62,28 @@ namespace ArcoC.Simulador.Juegos.M5
 
         public override (string titulo, string contexto) DescribirCaso(int i) => (casos[i].title, casos[i].context);
 
+        // ── Pantalla ─────────────────────────────────────────────────────────
+
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
-            monitor.AlTocar += _ => { if (!pausa && grasheyOk && hc.TornilloVisible) { tocoCalcar = true; Ctx.Audio.Toque(); Pintar(); } };
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
+            monitor.AlTocar += TocarMonitor;
             txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
+                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
-            pGrashey = Perilla.Crear(der, "1. Angulación Grashey", 10f, 50f, 10f, 3f, v => $"{v:0}°", new Vector2(0.04f, 0.76f), new Vector2(0.96f, 0.97f));
-            pGrashey.AlCambiar += v => { hc.AnguloGrasheyDeg = Mathf.RoundToInt(v); Pintar(); };
-            bGrashey = Ui.BotonAnclado("VerGrashey", der, "1. CONFIRMAR GRASHEY", Ui.Boton, ConfirmarGrashey, new Vector2(0.04f, 0.65f), new Vector2(0.96f, 0.74f), Vector2.zero, Vector2.zero, 15);
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
+            pGrashey = Perilla.Crear(der, "1. Angulación del arco", 10f, 50f, 10f, 3f, v => $"{v:0}°", new Vector2(0.03f, 0.78f), new Vector2(0.97f, 0.98f));
+            Ui.BotonAnclado("DispGrashey", der, "DISPARAR", Ui.Accion, DispararGrashey, new Vector2(0.03f, 0.67f), new Vector2(0.49f, 0.77f), Vector2.zero, Vector2.zero, 16);
+            Ui.BotonAnclado("UsarGrashey", der, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarGrashey, new Vector2(0.51f, 0.67f), new Vector2(0.97f, 0.77f), Vector2.zero, Vector2.zero, 15);
 
-            pRotacion = Perilla.Crear(der, "2. Rotación dinámica del húmero", -40f, 40f, 0f, 5f, v => $"{v:+0;-0;0}°", new Vector2(0.04f, 0.43f), new Vector2(0.96f, 0.63f));
-            pRotacion.AlCambiar += v => { hc.RotacionHumeroDeg = Mathf.RoundToInt(v); Pintar(); };
-            bCalcarBreach = Ui.BotonAnclado("CalcarSi", der, "REPORTAR TORNILLO CALCAR", Ui.Rojo, () => ConfirmarCalcar(true), new Vector2(0.04f, 0.31f), new Vector2(0.49f, 0.41f), Vector2.zero, Vector2.zero, 14);
-            bCalcarOk = Ui.BotonAnclado("CalcarNo", der, "CALCAR LIBRE", Ui.Boton, () => ConfirmarCalcar(false), new Vector2(0.51f, 0.31f), new Vector2(0.96f, 0.41f), Vector2.zero, Vector2.zero, 14);
+            pRotacion = Perilla.Crear(der, "2. Rotación del húmero (fluoroscopia en vivo)", -40f, 40f, 0f, 5f, v => $"{v:+0;-0;0}°", new Vector2(0.03f, 0.43f), new Vector2(0.97f, 0.63f));
+            pRotacion.AlCambiar += RotarHumero;
+            Ui.Texto("AyudaCalcar", der, "Si un tornillo asoma, tócalo en la imagen.", 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.35f), new Vector2(0.97f, 0.42f));
+            Ui.BotonAnclado("CalcarNada", der, "NADA QUE SEÑALAR EN LA ROTACIÓN", Ui.Boton, () => ConfirmarCalcar(false), new Vector2(0.03f, 0.25f), new Vector2(0.97f, 0.34f), Vector2.zero, Vector2.zero, 15);
 
-            Ui.Texto("Tit3", der, "3. LATERAL DE CODO", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.04f, 0.19f), new Vector2(0.96f, 0.28f), negrita: true);
-            bFlexCodo = Ui.BotonAnclado("Flex", der, "FLEXIONAR CODO DEL PACIENTE", Ui.Accion, () => ConfirmarCodo(true), new Vector2(0.04f, 0.04f), new Vector2(0.49f, 0.18f), Vector2.zero, Vector2.zero, 14);
-            bRotarArcoCodo = Ui.BotonAnclado("ArcCodo", der, "RETIRAR MESA Y ROTAR ARCO", Ui.Boton, () => ConfirmarCodo(false), new Vector2(0.51f, 0.04f), new Vector2(0.96f, 0.18f), Vector2.zero, Vector2.zero, 14);
+            Ui.Texto("Tit3", der, "3. LATERAL DE CODO", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.16f), new Vector2(0.97f, 0.23f), negrita: true);
+            Ui.BotonAnclado("Flex", der, "FLEXIONAR EL CODO DEL PACIENTE", Ui.Boton, () => ConfirmarCodo(true), new Vector2(0.03f, 0.03f), new Vector2(0.49f, 0.15f), Vector2.zero, Vector2.zero, 14);
+            Ui.BotonAnclado("ArcCodo", der, "RETIRAR LA MESA Y ROTAR EL ARCO", Ui.Boton, () => ConfirmarCodo(false), new Vector2(0.51f, 0.03f), new Vector2(0.97f, 0.15f), Vector2.zero, Vector2.zero, 14);
         }
 
         public override void EmpezarCaso(int indice)
@@ -71,76 +91,147 @@ namespace ArcoC.Simulador.Juegos.M5
             caso = casos[indice];
             hc = new HombroYCodo(caso.glenoidTiltDeg, caso.calcarBreach, caso.elbowCanFlex);
             Sesion.IniciarCaso(caso.id, caso.title, HombroYCodo.Referencia());
-            tocoCalcar = grasheyOk = calcarOk = false;
+            grasheyOk = calcarOk = false;
+            anguloDisparado = null;
+            rotacionMaxima = 0;
+            silencioPerilla = true;
             pGrashey.Fijar(10f);
             pRotacion.Fijar(0f);
+            silencioPerilla = false;
             pGrashey.OcultarMeta();
+            monitor.Limpiar();
             Pintar();
         }
 
         public override void Pausar(bool p) { pausa = p; }
 
+        // ── Tutor y cierre ───────────────────────────────────────────────────
+
         public override string TextoTutor() =>
-            $"{caso.title}.\n1. Grashey a ~{caso.glenoidTiltDeg}°.\n2. Rota ±30°: {caso.rotationFinding}\n3. Codo: {(caso.elbowCanFlex ? "flexionar el codo" : "retirar mesa y rotar el arco")}.";
+            $"{caso.title}.\n1. Grashey: angula a ~{caso.glenoidTiltDeg}° (la franja verde), dispara y usa la proyección cuando la interlínea se vea abierta.\n" +
+            $"2. Rota el húmero al menos ±{RotacionMinimaRevisada}°: {caso.rotationFinding}\n" +
+            $"3. Codo: {(caso.elbowCanFlex ? "se puede flexionar al paciente" : "no se puede flexionar: retira la mesa y rota el arco")}.";
 
         public override void AlActivarTutor() => pGrashey.MostrarMeta(caso.glenoidTiltDeg - 5f, caso.glenoidTiltDeg + 5f);
 
         public override string ConceptoDe(string codigo) => codigo switch
         {
-            HombroYCodo.FalsoApHombro => "Grashey verdadera: angula 30–45° hasta abrir la interlínea glenohumeral.",
-            HombroYCodo.CalcarOmitido => "Rotación dinámica: los tornillos calcar inferomediales se comprueban rotando el húmero.",
-            HombroYCodo.ColisionCodo => "Lateral de codo: flexiona el codo si es seguro; si no, retira la mesa auxiliar antes de rotar el arco.",
+            HombroYCodo.FalsoApHombro => "Grashey verdadera: angula hasta abrir la interlínea glenohumeral (30–45° según la inclinación de la glena).",
+            HombroYCodo.CalcarOmitido => "Rotación dinámica: los tornillos del calcar se comprueban rotando el húmero; el que asoma solo se ve en algún ángulo.",
+            HombroYCodo.ColisionCodo => "Lateral de codo: si es seguro, se flexiona el codo; si no, se retira la mesa auxiliar antes de rotar el arco.",
             _ => codigo,
         };
 
-        private void ConfirmarGrashey()
+        // ── Mecánica ─────────────────────────────────────────────────────────
+
+        private void DispararGrashey()
         {
-            if (pausa) return;
+            if (pausa || grasheyOk) return;
             Ctx.Disparo();
-            Sesion.SumarDosis(0.0001d, 0.5d);
-            var res = hc.VerificarGrashey();
-            if (res.ok) { grasheyOk = true; Ctx.Audio.Toque(); Pintar(); return; }
-            Ctx.Audio.Error();
-            Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
-            Ctx.Nova.Consecuencia("Grashey superpuesta", new[] { res.mensaje }, Tono.Peligro);
+            Sesion.SumarDosis(DosisDisparoMsv, 0.5d);
+            anguloDisparado = Mathf.RoundToInt(pGrashey.Valor);
+            PintarHombro(anguloDisparado.Value, 0);
+            Pintar();
         }
 
-        private void ConfirmarCalcar(bool reporta)
+        private void UsarGrashey()
         {
-            if (pausa || !grasheyOk) return;
+            if (pausa || grasheyOk) return;
+            if (anguloDisparado == null)
+            {
+                Ctx.Nova.Consecuencia("Sin imagen", new[] { "Dispara antes de decidir: la proyección se juzga en la imagen." }, Tono.Info, 3f);
+                return;
+            }
+            hc.AnguloGrasheyDeg = anguloDisparado.Value;
+            var res = hc.VerificarGrashey();
+            if (res.ok) { grasheyOk = true; Ctx.Audio.Toque(); Ctx.Nova.Consecuencia("Grashey", new[] { res.mensaje }, Tono.Exito, 2.5f); Pintar(); return; }
+            Fallo(res.codigo, res.mensaje, "Grashey superpuesta");
+        }
+
+        private void RotarHumero(float v)
+        {
+            if (silencioPerilla || hc == null) return;
+            if (pausa || !grasheyOk || calcarOk) return;
+            hc.RotacionHumeroDeg = Mathf.RoundToInt(v);
+            rotacionMaxima = Mathf.Max(rotacionMaxima, Mathf.Abs(hc.RotacionHumeroDeg));
+            Sesion.SumarDosis(DosisPasoRotacionMsv, 0.1d);
+            PintarHombro(hc.AnguloGrasheyDeg, hc.RotacionHumeroDeg);
+            Pintar();
+        }
+
+        private void TocarMonitor(Vector2 p)
+        {
+            if (pausa || !grasheyOk || calcarOk) return;
+            if (!hc.TornilloVisible || Vector2.Distance(p, PuntaCalcar) > 0.15f)
+            {
+                Ctx.Nova.Consecuencia("Nada señalado", new[] { "Ahí no asoma ningún tornillo. Toca justo sobre la punta que sale de la cabeza humeral." }, Tono.Info, 3f);
+                return;
+            }
+            ConfirmarCalcar(true);
+        }
+
+        private void ConfirmarCalcar(bool senalo)
+        {
+            if (pausa || !grasheyOk || calcarOk) return;
+            if (!senalo && rotacionMaxima < RotacionMinimaRevisada)
+            {
+                Ctx.Nova.Consecuencia("Rotación incompleta", new[] { "Rota el húmero en todo su rango antes de dar por revisado el calcar." }, Tono.Info, 3f);
+                return;
+            }
             Ctx.Disparo();
-            Sesion.SumarDosis(0.0001d, 0.5d);
-            var res = hc.EvaluarCalcar(reporta, tocoCalcar);
-            if (res.ok) { calcarOk = true; Ctx.Audio.Toque(); Pintar(); return; }
-            Ctx.Audio.Error();
-            Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
-            Ctx.Nova.Consecuencia("Tornillo calcar", new[] { res.mensaje }, Tono.Peligro);
+            var res = hc.EvaluarCalcar(senalo, senalo);
+            if (res.ok) { calcarOk = true; Ctx.Audio.Toque(); Ctx.Nova.Consecuencia("Calcar", new[] { res.mensaje }, Tono.Exito, 2.5f); Pintar(); return; }
+            Fallo(res.codigo, res.mensaje, "Tornillo del calcar");
         }
 
         private void ConfirmarCodo(bool flex)
         {
             if (pausa || !calcarOk) return;
             Ctx.Disparo();
-            Sesion.SumarDosis(0.0001d, 0.5d);
+            Sesion.SumarDosis(DosisDisparoMsv, 0.5d);
             var res = hc.EvaluarLateralCodo(flex);
-            if (res.ok) { Ctx.Audio.Acierto(); Ctx.ResolverCaso(); return; }
-            Ctx.Audio.Error();
-            Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
-            Ctx.Nova.Consecuencia("Colisión en lateral de codo", new[] { res.mensaje }, Tono.Peligro);
+            if (res.ok)
+            {
+                Ctx.Audio.Acierto();
+                Ctx.Nova.Consecuencia("Lateral de codo", new[] { res.mensaje }, Tono.Exito, 2.5f);
+                Ctx.ResolverCaso();
+                return;
+            }
+            Fallo(res.codigo, flex ? res.mensaje : "El arco golpeó la mesa auxiliar al rotar: " + res.mensaje, "Lateral de codo");
         }
 
-        private void Pintar()
+        private void Fallo(string codigo, string mensaje, string titulo)
         {
-            float sep = Mathf.Abs(hc.AnguloGrasheyDeg - hc.InclinacionGlenaDeg) <= 5 ? 0.14f : 0.01f;
+            Ctx.Audio.Error();
+            Sesion.AnotarIntentoFallido(new[] { (codigo, mensaje) });
+            Ctx.Nova.Consecuencia(titulo, new[] { mensaje }, Tono.Peligro);
+        }
+
+        // ── Pintura ──────────────────────────────────────────────────────────
+
+        private void PintarHombro(int angulo, int rotacion)
+        {
+            // La interlínea se abre cuando el ángulo coincide con la inclinación de la glena del caso
+            float abierta = Mathf.Clamp01(1f - Mathf.Abs(angulo - hc.InclinacionGlenaDeg) / 12f);
+            float sep = Mathf.Lerp(-0.06f, 0.14f, abierta);
+            bool tornillo = hc.PerforacionCalcar && Mathf.Abs(rotacion) >= 25;
             MonitorComun.Renderizar(monitor, buffer, (x, y) =>
             {
                 float cab = ((x - 0.15f) * (x - 0.15f) + y * y) < 0.18f ? 0.72f : 0.14f;
                 float glena = Mathf.Abs(x + 0.35f + sep) < 0.08f && Mathf.Abs(y) < 0.45f ? 0.68f : 0f;
                 float v = Mathf.Max(cab, glena);
-                if (hc.TornilloVisible && MonitorComun.Capsula(x, y, 0.1f, -0.35f, -0.18f, -0.1f, 0.035f) < 0f) v = 0.96f;
+                if (cab > 0.5f && glena > 0f) v = 0.85f; // superposición: banda más densa
+                for (int i = 0; i < 3; i++)
+                    if (MonitorComun.Capsula(x, y, 0.55f, -0.3f + i * 0.2f, 0.05f + rotacion * 0.002f, -0.2f + i * 0.18f, 0.03f) < 0f) v = 0.95f;
+                if (tornillo && MonitorComun.Capsula(x, y, 0.1f, -0.35f, PuntaCalcar.x, PuntaCalcar.y, 0.035f) < 0f) v = 0.96f;
                 return v;
-            }, grasheyOk ? (calcarOk ? "LISTO PARA CODO" : "ROTACIÓN CALCAR") : "GRASHEY");
-            txtEstado.text = $"1. Grashey: {(grasheyOk ? "OK" : "pendiente")} · 2. Calcar: {(calcarOk ? "OK" : (tocoCalcar ? "señalado" : "rotar"))} · 3. Codo";
+            }, "HOMBRO AP");
+        }
+
+        private void Pintar()
+        {
+            string etapa = !grasheyOk ? "Etapa 1 de 3: Grashey" : !calcarOk ? $"Etapa 2 de 3: calcar (rotación revisada hasta {rotacionMaxima}°)" : "Etapa 3 de 3: lateral de codo";
+            txtEstado.text = etapa + (anguloDisparado != null && !grasheyOk ? $" · última imagen a {anguloDisparado}°" : "");
         }
     }
 }

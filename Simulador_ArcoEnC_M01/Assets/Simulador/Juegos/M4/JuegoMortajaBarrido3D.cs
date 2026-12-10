@@ -9,29 +9,49 @@ using UnityEngine.UI;
 
 namespace ArcoC.Simulador.Juegos.M4
 {
-    /// <summary>M4 MG3 «Mortaja y Barrido 3D» (m4_s3).</summary>
+    /// <summary>
+    /// M4 MG3 «Mortaja y Barrido 3D» (m4_s3; docs/rediseno_minijuegos.md). Reglas en Logica/LogicaM4.
+    ///
+    /// 1. Mortaja: se rota el tobillo con una perilla sin número y se dispara hasta ver el espacio claro abierto.
+    /// 2. Despeje: se arrastran los obstáculos fuera del radio de giro antes del barrido 3D.
+    /// 3. Cortes MPR: se recorren los seis cortes; el tornillo que cruza la línea articular se toca. Hay tornillos
+    ///    subcondrales en todos los cortes, así que tocar cualquiera no sirve, y el corte cambia con el caso.
+    ///
+    /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m4_s3.json.
+    /// </summary>
     public class JuegoMortajaBarrido3D : JuegoBase
     {
         [Serializable] private class Caso : CasoBase { public string mprFinding; public string invadedJoint; }
         [Serializable] private class Lista { public Caso[] cases; }
 
+        private const double DosisDisparoMsv = 0.0001d, DosisBarridoMsv = 0.0002d;
+        private const string FueraDelRadio = "fuera_radio";
+        private static readonly Vector2 PuntaIntraarticular = new Vector2(0.05f, -0.03f);
+
         private Caso[] casos;
         private Caso caso;
         private MortajaBarrido3D mortaja;
+        private int etapa; // 0 mortaja, 1 despeje, 2 MPR
 
         private MonitorFluoroscopico monitor;
+        private GameObject panelDespeje, panelMortaja, panelMpr, sala;
+        private RectTransform capaArrastre;
+        private readonly List<ZonaDeSoltar> zonas = new List<ZonaDeSoltar>();
+        private readonly List<PiezaArrastrable> obstaculos = new List<PiezaArrastrable>();
+        private Transform radioDeGiro;
         private Perilla pRotacion, pCortes;
-        private Button bDespejar, bBarrido, bTornillo, bAprobar;
         private TMP_Text txtEstado;
         private bool pausa = true;
-        private bool tocoTornillo, barridoHecho;
+        private int? rotacionDisparada;
+        private bool silencio;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
 
         public override string Titulo => "Mortaja y Barrido 3D";
         public override string Mision =>
-            "1. Rota internamente el tobillo hasta abrir el espacio claro (mortaja verdadera).\n" +
-            "2. Despeja obstáculos del radio de giro antes del barrido 3D.\n" +
-            "3. Recorre los cortes MPR y toca el tornillo intraarticular si existe, o aprueba si la articulación está libre.";
+            "Fractura de tobillo con control 3D.\n\n" +
+            "1. Consigue una proyección de mortaja verdadera.\n" +
+            "2. Prepara la sala para el barrido 3D.\n" +
+            "3. Revisa los cortes MPR y señala cualquier tornillo que entre en una articulación.";
 
         public override int CargarCasos(string json)
         {
@@ -44,110 +64,232 @@ namespace ArcoC.Simulador.Juegos.M4
 
         public override (string titulo, string contexto) DescribirCaso(int i) => (casos[i].title, casos[i].context);
 
+        // ── Pantalla ─────────────────────────────────────────────────────────
+
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
-            monitor.AlTocar += _ => { if (!pausa && barridoHecho && mortaja.CorteMprActual == mortaja.CorteConTornillo) { tocoTornillo = true; Ctx.Audio.Toque(); Pintar(); } };
+            capaArrastre = Ui.Rect("CapaArrastre", area, Vector2.zero, Vector2.one);
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
+            monitor.AlTocar += TocarMonitor;
             txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
+                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
-            pRotacion = Perilla.Crear(der, "1. Rotación interna del tobillo", 0f, 30f, 0f, 3f, _ => "Ajustar en imagen",
-                new Vector2(0.04f, 0.74f), new Vector2(0.96f, 0.96f));
-            pRotacion.AlCambiar += v => { mortaja.RotacionInternaDeg = Mathf.RoundToInt(v); Pintar(); };
+            // Plano del arco para el barrido: el radio de giro es la bandeja de los obstáculos
+            sala = Ui.Caja("PlanoBarrido", area, new Color(0.04f, 0.12f, 0.16f, 1f), new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f)).gameObject;
+            var radio = Ui.Caja("RadioDeGiro", sala.transform, new Color(Ui.Ambar.r, Ui.Ambar.g, Ui.Ambar.b, 0.12f), new Vector2(0.08f, 0.30f), new Vector2(0.62f, 0.92f));
+            Ui.Texto("RadioT", radio.transform, "RADIO DE GIRO DEL ARCO", 15, Ui.Ambar, TextAlignmentOptions.Top, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -6f), negrita: true);
+            Ui.Caja("Pierna", radio.transform, new Color(0.55f, 0.66f, 0.70f, 0.6f), new Vector2(0.42f, 0.05f), new Vector2(0.58f, 0.80f));
+            radioDeGiro = radio.transform;
+            zonas.Add(ZonaDeSoltar.Crear(sala.transform, FueraDelRadio, "FUERA DEL RADIO DE GIRO", new Color(1f, 1f, 1f, 0.05f), new Vector2(0.66f, 0.30f), new Vector2(0.97f, 0.92f)));
+            var nombres = new[] { "Cable del pedal", "Soporte de pierna", "Mesa de Mayo" };
+            for (int i = 0; i < nombres.Length; i++)
+            {
+                float y1 = 0.70f - i * 0.22f;
+                var p = PiezaArrastrable.Crear(radioDeGiro, capaArrastre, zonas, "obst_" + i, nombres[i],
+                    new Vector2(i % 2 == 0 ? 0.04f : 0.60f, y1 - 0.12f), new Vector2(i % 2 == 0 ? 0.40f : 0.96f, y1));
+                p.FijarBandeja(radioDeGiro);
+                p.AlSoltar += (_, __) => { Ctx.Audio.Toque(); Pintar(); };
+                obstaculos.Add(p);
+            }
 
-            bDespejar = Ui.BotonAnclado("Despejar", der, "2. DESPEJAR CABLES Y SOPORTES", Ui.Boton, () => { mortaja.ObstaculoDespejado = true; Pintar(); },
-                new Vector2(0.04f, 0.60f), new Vector2(0.96f, 0.71f), Vector2.zero, Vector2.zero, 15);
-            bBarrido = Ui.BotonAnclado("Barrido", der, "EJECUTAR BARRIDO 3D", Ui.Boton, EjecutarBarrido,
-                new Vector2(0.04f, 0.47f), new Vector2(0.96f, 0.58f), Vector2.zero, Vector2.zero, 16);
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
+            panelMortaja = Ui.Rect("Mortaja", der, Vector2.zero, Vector2.one).gameObject;
+            pRotacion = Perilla.Crear(panelMortaja.transform, "1. Rotación interna del tobillo", 0f, 30f, 0f, 3f, _ => "ajustar en la imagen",
+                new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.96f));
+            Ui.BotonAnclado("Disp", panelMortaja.transform, "DISPARAR", Ui.Accion, DispararMortaja, new Vector2(0.03f, 0.52f), new Vector2(0.49f, 0.66f), Vector2.zero, Vector2.zero, 16);
+            Ui.BotonAnclado("Usar", panelMortaja.transform, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarMortaja, new Vector2(0.51f, 0.52f), new Vector2(0.97f, 0.66f), Vector2.zero, Vector2.zero, 15);
 
-            pCortes = Perilla.Crear(der, "3. Cortes MPR (1 a 6)", 1f, 6f, 1f, 1f, v => $"Corte {v:0}/6",
-                new Vector2(0.04f, 0.22f), new Vector2(0.96f, 0.44f));
-            pCortes.AlCambiar += v => { mortaja.CorteMprActual = Mathf.RoundToInt(v); Pintar(); };
+            panelDespeje = Ui.Rect("Despeje", der, Vector2.zero, Vector2.one).gameObject;
+            Ui.Texto("TDesp", panelDespeje.transform, "2. ANTES DEL BARRIDO 3D", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.88f), new Vector2(0.97f, 0.97f), negrita: true);
+            Ui.Texto("ADesp", panelDespeje.transform, "El arco gira 190° alrededor de la pierna. Arrastra en el plano lo que haga falta y ejecuta el barrido.", 16, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.62f), new Vector2(0.97f, 0.86f));
+            Ui.BotonAnclado("Barrido", panelDespeje.transform, "EJECUTAR BARRIDO 3D", Ui.Accion, EjecutarBarrido, new Vector2(0.03f, 0.44f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero, 17);
 
-            bTornillo = Ui.BotonAnclado("Reportar", der, "REPORTAR TORNILLO INTRAARTICULAR", Ui.Rojo, () => Cerrar(true),
-                new Vector2(0.04f, 0.04f), new Vector2(0.49f, 0.19f), Vector2.zero, Vector2.zero, 14);
-            bAprobar = Ui.BotonAnclado("Aprobar", der, "APROBAR (LIBRE)", Ui.Accion, () => Cerrar(false),
-                new Vector2(0.51f, 0.04f), new Vector2(0.96f, 0.19f), Vector2.zero, Vector2.zero, 15);
+            panelMpr = Ui.Rect("Mpr", der, Vector2.zero, Vector2.one).gameObject;
+            pCortes = Perilla.Crear(panelMpr.transform, "3. Cortes MPR", 1f, MortajaBarrido3D.Cortes, 1f, 1f, v => $"Corte {v:0}/{MortajaBarrido3D.Cortes}",
+                new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.96f));
+            pCortes.AlCambiar += v => { if (silencio || mortaja == null) return; mortaja.VerCorte(Mathf.RoundToInt(v)); PintarMpr(); Pintar(); };
+            Ui.Texto("AMpr", panelMpr.transform, "Si un tornillo cruza una línea articular, tócalo en la imagen.", 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.68f));
+            Ui.BotonAnclado("Nada", panelMpr.transform, "NADA QUE SEÑALAR EN LOS CORTES", Ui.Boton, () => Cerrar(false, false), new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.54f), Vector2.zero, Vector2.zero, 15);
+
+            capaArrastre.SetAsLastSibling();
         }
 
         public override void EmpezarCaso(int indice)
         {
             caso = casos[indice];
-            mortaja = new MortajaBarrido3D(caso.invadedJoint);
+            mortaja = new MortajaBarrido3D(caso.invadedJoint, MortajaBarrido3D.CorteDelCaso(caso.id));
             Sesion.IniciarCaso(caso.id, caso.title, MortajaBarrido3D.Referencia());
-            tocoTornillo = false;
-            barridoHecho = false;
+            etapa = 0;
+            rotacionDisparada = null;
+            silencio = true;
             pRotacion.Fijar(0f);
             pCortes.Fijar(1f);
+            silencio = false;
             pRotacion.OcultarMeta();
+            foreach (var o in obstaculos)
+            {
+                o.VolverABandeja(radioDeGiro);
+                o.GetComponent<Image>().color = Ui.Boton;
+            }
+            monitor.Limpiar();
             Pintar();
         }
 
-        public override void Pausar(bool p) { pausa = p; }
+        public override void Pausar(bool p)
+        {
+            pausa = p;
+            foreach (var o in obstaculos) o.Habilitada = !p;
+        }
+
+        // ── Tutor y cierre ───────────────────────────────────────────────────
 
         public override string TextoTutor() =>
-            $"{caso.title}.\n1. Rota el tobillo hasta abrir el espacio claro (15–22°).\n2. Despeja cables y ejecuta barrido 3D.\n3. En corte 4/6: {caso.mprFinding}";
+            $"{caso.title}.\n1. Rotación interna de 15 a 20° (la franja verde): el espacio claro tibioperoneo se abre.\n" +
+            "2. Los tres obstáculos están dentro del radio de giro: arrástralos fuera.\n" +
+            $"3. Recorre los {MortajaBarrido3D.Cortes} cortes. {(mortaja.CorteConTornillo > 0 ? $"En el corte {mortaja.CorteConTornillo} un tornillo cruza la línea articular: tócalo." : "Ningún tornillo cruza la línea articular.")} {caso.mprFinding}";
 
         public override void AlActivarTutor() => pRotacion.MostrarMeta(15f, 22f);
 
         public override string ConceptoDe(string codigo) => codigo switch
         {
-            MortajaBarrido3D.MortajaInvalida => "Mortaja verdadera: rota internamente el tobillo hasta abrir el espacio claro tibioperoneo.",
-            MortajaBarrido3D.ColisionBarrido => "Antes de un barrido 3D, verifica el despeje de obstáculos en el radio de giro.",
-            MortajaBarrido3D.TornilloOmitido => "Recorre los cortes MPR para detectar tornillos intraarticulares ocultos.",
-            MortajaBarrido3D.FalsoTornillo => "Verifica el corte antes de reportar invasión: los tornillos subcondrales extraarticulares se aprueban.",
+            MortajaBarrido3D.MortajaInvalida => "Mortaja verdadera: rotación interna del tobillo hasta abrir el espacio claro tibioperoneo.",
+            MortajaBarrido3D.ColisionBarrido => "Antes de un barrido 3D se despeja el radio de giro: cables, soportes y mesas.",
+            MortajaBarrido3D.TornilloOmitido => "Se recorren todos los cortes MPR: un tornillo intraarticular puede verse en uno solo.",
+            MortajaBarrido3D.FalsoTornillo => "Los tornillos subcondrales que no cruzan la línea articular están bien: no se reportan.",
             _ => codigo,
         };
 
-        private void EjecutarBarrido()
+        // ── Mecánica ─────────────────────────────────────────────────────────
+
+        private void DispararMortaja()
         {
-            if (pausa) return;
-            var m = mortaja.VerificarMortaja();
-            if (!m.ok) { Ctx.Audio.Error(); Sesion.AnotarIntentoFallido(new[] { (m.codigo, m.mensaje) }); Ctx.Nova.Consecuencia("Mortaja cerrada", new[] { m.mensaje }, Tono.Peligro); return; }
-            var b = mortaja.IniciarBarrido3D();
-            if (!b.ok) { Ctx.Audio.Error(); Sesion.AnotarIntentoFallido(new[] { (b.codigo, b.mensaje) }); Ctx.Nova.Consecuencia("Colisión en barrido 3D", new[] { b.mensaje }, Tono.Peligro); return; }
+            if (pausa || etapa != 0) return;
             Ctx.Disparo();
-            Sesion.SumarDosis(0.0002d, 1.0d);
-            barridoHecho = true;
+            Sesion.SumarDosis(DosisDisparoMsv, 0.4d);
+            rotacionDisparada = Mathf.RoundToInt(pRotacion.Valor);
+            mortaja.RotacionInternaDeg = rotacionDisparada.Value;
+            bool abierta = mortaja.MortajaAbierta;
+            float claro = abierta ? 0.12f : 0.02f;
+            MonitorComun.Renderizar(monitor, buffer, (x, y) =>
+            {
+                float v = Mathf.Abs(x) < 0.35f && Mathf.Abs(y) < 0.55f ? 0.68f : 0.14f;
+                if (MonitorComun.Capsula(x, y, -0.45f - claro, -0.55f, -0.45f - claro, 0.45f, 0.08f) < 0f) v = 0.6f; // peroné
+                if (Mathf.Abs(x + 0.35f + claro * 0.5f) < claro * 0.5f && y > -0.3f && y < 0.4f) v = 0.10f;      // espacio claro
+                return v;
+            }, "TOBILLO");
             Pintar();
         }
 
-        private void Cerrar(bool reporta)
+        private void UsarMortaja()
         {
-            if (pausa || !barridoHecho) return;
-            var res = mortaja.EvaluarMpr(reporta, tocoTornillo);
-            if (res.ok) { Ctx.Audio.Acierto(); Ctx.ResolverCaso(); return; }
+            if (pausa || etapa != 0) return;
+            if (rotacionDisparada == null) { Ctx.Nova.Consecuencia("Sin imagen", new[] { "Dispara antes de decidir." }, Tono.Info, 3f); return; }
+            var m = mortaja.VerificarMortaja();
+            if (!m.ok) { Fallo(m.codigo, m.mensaje, "Mortaja superpuesta"); return; }
+            Ctx.Audio.Toque();
+            Ctx.Nova.Consecuencia("Mortaja", new[] { m.mensaje }, Tono.Exito, 2.5f);
+            etapa = 1;
+            Pintar();
+        }
+
+        private void EjecutarBarrido()
+        {
+            if (pausa || etapa != 1) return;
+            mortaja.ObstaculoDespejado = obstaculos.TrueForAll(o => o.ZonaActual == FueraDelRadio);
+            var b = mortaja.IniciarBarrido3D();
+            if (!b.ok)
+            {
+                foreach (var o in obstaculos) if (o.ZonaActual != FueraDelRadio) o.GetComponent<Image>().color = Ui.Rojo;
+                Fallo(b.codigo, "El arco golpeó lo que quedó en su radio de giro y el barrido se detuvo. " + b.mensaje, "Colisión en el barrido 3D");
+                return;
+            }
+            Ctx.Disparo();
+            Sesion.SumarDosis(DosisBarridoMsv, 1.0d);
+            etapa = 2;
+            mortaja.VerCorte(1);
+            PintarMpr();
+            Pintar();
+        }
+
+        private void TocarMonitor(Vector2 p)
+        {
+            if (pausa || etapa != 2) return;
+            bool enEsteCorte = mortaja.CorteMprActual == mortaja.CorteConTornillo;
+            bool tocoIntra = enEsteCorte && Vector2.Distance(p, PuntaIntraarticular) <= 0.14f;
+            bool tocoAlgo = tocoIntra || (Mathf.Abs(p.y - 0.2f) < 0.15f && Mathf.Abs(p.x) < 0.6f);
+            if (!tocoAlgo)
+            {
+                Ctx.Nova.Consecuencia("Nada señalado", new[] { "Toca sobre el tornillo que te preocupa." }, Tono.Info, 3f);
+                return;
+            }
+            Cerrar(true, tocoIntra);
+        }
+
+        private void Cerrar(bool reporta, bool tocoIntra)
+        {
+            if (pausa || etapa != 2) return;
+            if (!reporta && !mortaja.TodosLosCortesVistos)
+            {
+                Ctx.Nova.Consecuencia("Faltan cortes", new[] { "Recorre los seis cortes antes de dar la articulación por libre." }, Tono.Info, 3f);
+                return;
+            }
+            var res = mortaja.EvaluarMpr(reporta && tocoIntra, tocoIntra);
+            if (reporta && !tocoIntra && res.ok)
+                res = (false, MortajaBarrido3D.FalsoTornillo, "Ese tornillo queda subcondral, sin cruzar la línea articular.");
+            if (res.ok)
+            {
+                Ctx.Audio.Acierto();
+                Ctx.Nova.Consecuencia("Lectura MPR", new[] { res.mensaje }, Tono.Exito, 2.5f);
+                Ctx.ResolverCaso();
+                return;
+            }
+            Fallo(res.codigo, res.mensaje, "Lectura MPR");
+        }
+
+        private void Fallo(string codigo, string mensaje, string titulo)
+        {
             Ctx.Audio.Error();
-            Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
-            Ctx.Nova.Consecuencia("Lectura MPR", new[] { res.mensaje }, Tono.Peligro);
+            Sesion.AnotarIntentoFallido(new[] { (codigo, mensaje) });
+            Ctx.Nova.Consecuencia(titulo, new[] { mensaje }, Tono.Peligro);
+        }
+
+        // ── Pintura ──────────────────────────────────────────────────────────
+
+        private void PintarMpr()
+        {
+            int corte = mortaja.CorteMprActual;
+            bool intra = corte == mortaja.CorteConTornillo;
+            float desplaz = (corte - 3.5f) * 0.05f;
+            MonitorComun.Renderizar(monitor, buffer, (x, y) =>
+            {
+                float v = Mathf.Abs(y) < 0.35f && Mathf.Abs(x) < 0.65f ? 0.62f : 0.14f;
+                if (Mathf.Abs(y + desplaz * 0.3f) < 0.035f && Mathf.Abs(x) < 0.55f) v = 0.10f; // línea articular
+                // Tornillos subcondrales en todos los cortes (no cruzan la línea)
+                for (int i = 0; i < 2; i++)
+                {
+                    float sx = -0.3f + i * 0.55f + desplaz;
+                    if (MonitorComun.Capsula(x, y, sx, 0.32f, sx + 0.08f, 0.1f, 0.03f) < 0f) v = 0.95f;
+                }
+                if (intra && MonitorComun.Capsula(x, y, -0.25f, 0.3f, PuntaIntraarticular.x, PuntaIntraarticular.y, 0.035f) < 0f) v = 0.96f;
+                return v;
+            }, $"MPR · CORTE {corte}/{MortajaBarrido3D.Cortes}");
         }
 
         private void Pintar()
         {
-            if (!barridoHecho)
+            monitor.gameObject.SetActive(etapa != 1);
+            sala.SetActive(etapa == 1);
+            panelMortaja.SetActive(etapa == 0);
+            panelDespeje.SetActive(etapa == 1);
+            panelMpr.SetActive(etapa == 2);
+            int vistos = 0;
+            for (int i = 1; i <= MortajaBarrido3D.Cortes; i++) if (mortaja.CortesVistos[i]) vistos++;
+            txtEstado.text = etapa switch
             {
-                float claro = mortaja.MortajaAbierta ? 0.14f : 0.02f;
-                MonitorComun.Renderizar(monitor, buffer, (x, y) =>
-                {
-                    if (Mathf.Abs(x + claro) < 0.05f && y > -0.3f && y < 0.4f) return 0.10f;
-                    return Mathf.Abs(x) < 0.35f && Mathf.Abs(y) < 0.55f ? 0.68f : 0.14f;
-                }, mortaja.MortajaAbierta ? "MORTAJA ABIERTA" : "MORTAJA SUPERPUESTA");
-                txtEstado.text = $"1. Mortaja: {(mortaja.MortajaAbierta ? "abierta" : "superpuesta")} · 2. Obstáculos: {(mortaja.ObstaculoDespejado ? "despejados" : "pendiente")}";
-            }
-            else
-            {
-                bool muestraTornillo = mortaja.CorteMprActual == mortaja.CorteConTornillo;
-                MonitorComun.Renderizar(monitor, buffer, (x, y) =>
-                {
-                    float baseH = Mathf.Abs(y) < 0.35f && Mathf.Abs(x) < 0.65f ? 0.62f : 0.14f;
-                    if (Mathf.Abs(y) < 0.04f && Mathf.Abs(x) < 0.55f) baseH = 0.10f;
-                    if (muestraTornillo && MonitorComun.Capsula(x, y, -0.3f, 0.25f, 0.05f, -0.02f, 0.04f) < 0f) baseH = 0.96f;
-                    return baseH;
-                }, $"MPR CORTE {mortaja.CorteMprActual}/6");
-                txtEstado.text = tocoTornillo ? "Tornillo intraarticular señalado." : "Recorre los cortes 1–6 y toca el tornillo si invade la articulación.";
-            }
-            Ui.EtiquetaDe(bDespejar, mortaja.ObstaculoDespejado ? "● 2. OBSTÁCULOS DESPEJADOS" : "2. DESPEJAR CABLES Y SOPORTES");
+                0 => "Etapa 1 de 3: mortaja" + (rotacionDisparada != null ? " · hay una imagen para evaluar" : ""),
+                1 => "Etapa 2 de 3: despeje del radio de giro",
+                _ => $"Etapa 3 de 3: cortes MPR · revisados {vistos} de {MortajaBarrido3D.Cortes}",
+            };
         }
     }
 }
