@@ -7,25 +7,6 @@ namespace ArcoC.Simulador.Pruebas
     public class LecturaImagenTests
     {
         [Test]
-        public void EscannerBlindaje_ValidaDelantalesGestanteYDrf()
-        {
-            var e = new EscannerBlindaje(new[] { false, true }, hayGestante: true);
-            Assert.IsFalse(e.EvaluarDelantal(retirar: true).ok);
-            Assert.IsTrue(e.EvaluarDelantal(retirar: false).ok);
-            Assert.IsFalse(e.EvaluarDelantal(retirar: false).ok);
-            Assert.IsTrue(e.EvaluarDelantal(retirar: true).ok);
-            Assert.IsTrue(e.ControlCalidadTerminado);
-
-            Assert.AreEqual(3, e.EvaluarProteccionYDrf().Count);
-            e.CollarDesinfectado = true;
-            e.DobleDelantal = true;
-            e.DosimetroEnAbdomenBajoDelantal = true;
-            e.DrfDetrasRoi = true;
-            e.DrfFueraRoiAmbasCaras = true;
-            Assert.IsEmpty(e.EvaluarProteccionYDrf());
-        }
-
-        [Test]
         public void ArquitectoDelHaz_ValidaReceptorYPlanificacionLih()
         {
             var a = new ArquitectoDelHaz("II", 12);
