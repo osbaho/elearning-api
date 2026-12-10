@@ -14,7 +14,10 @@ const fs = require('fs');
         for (const file of files) {
             console.log(`Convirtiendo ${file}...`);
             const outPath = path.join(outDir, file.replace('.md', '.pdf'));
-            await mdToPdf({ path: file }, { 
+            // basedir = ArcoC: el servidor local de md-to-pdf sirve desde ahí, así las imágenes
+            // ../../client/public/images/... de los .md se resuelven y quedan dentro del PDF.
+            await mdToPdf({ path: path.join(__dirname, file) }, {
+                basedir: path.join(__dirname, '..', '..'),
                 dest: outPath,
                 pdf_options: { format: 'A4', margin: '20mm' },
                 launch_options: { args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'] }

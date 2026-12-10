@@ -24,7 +24,7 @@ A medida que el grosor anatómico y el índice de masa corporal (BMI) del pacien
 * **Regla de Oro Translateral:** El cirujano y el personal de quirófano deben situarse siempre del **lado del intensificador de imágenes** (detector) y **en el lado opuesto al tubo emisor de rayos X**, donde la radiación dispersa es significativamente menor (*Lee et al., 2012; Kaplan et al., 2016*).
 
 ### 2.3. Comportamiento de la Puntería Láser en Cadera
-La evidencia experimental en pacientes obesos (BMI 43.6) demuestra que **la puntería láser no reduce el tiempo de fluoroscopia en la cadera** (151 s sin láser vs 161 s con láser) ni el número de intentos (*Shuler et al., 2013*). Esto ocurre porque la articulación coxofemoral carece de reparos óseos superficiales palpables que sirvan de referencia externa sobre la piel, por lo que el posicionamiento depende del conocimiento anatómico de las espinas ilíacas y el trocánter mayor.
+La evidencia clínica demuestra que **la puntería láser no reduce el tiempo de fluoroscopia en la cadera** (151 s sin láser vs 161 s con láser) ni el número de intentos (*Shuler et al., 2013*). Esto ocurre porque la articulación coxofemoral carece de reparos óseos superficiales palpables que sirvan de referencia externa sobre la piel, por lo que el posicionamiento depende del conocimiento anatómico de las espinas ilíacas y el trocánter mayor.
 
 ---
 
@@ -39,7 +39,7 @@ En el tratamiento de fracturas extracapsulares de cadera mediante clavos cefalom
 
 Procedimientos como osteotomías, reducción de mesetas tibiales y reemplazos articulares exigen proyecciones ortogonales estrictas:
 * **Condilar Lateral Verdadera:** El criterio de calidad es la superposición concéntrica milimétrica de ambos cóndilos femorales.
-* **Beneficio Comprobado de la Puntería Láser (Shuler et al., 2013):** Gracias a la presencia de reparos óseos superficiales (rótula y cóndilos), el uso de guía láser reduce el tiempo de fluoroscopia en un **39%** (de 126 s a 77 s, $P < 0.0001$) y disminuye el desvío del centro en un **35%** (de 4.95 cm a 3.24 cm).
+* **Beneficio Comprobado de la Puntería Láser (Shuler et al., 2013):** Gracias a la presencia de reparos óseos superficiales (rótula y cóndilos), el uso de guía láser reduce el tiempo de fluoroscopia en un **39%** (de 126 s a 77 s, P < 0.0001) y disminuye el desvío del centro en un **35%** (de 4.95 cm a 3.24 cm).
 * **Dinámica Operatoria:** Para lograr la superposición condilar, el cirujano no debe mover la pesada maquinaria del arco, sino **rotar internamente la extremidad del paciente de forma manual**, ahorrando minutos de quirófano y evitando disparos adicionales.
 
 ---
@@ -48,7 +48,7 @@ Procedimientos como osteotomías, reducción de mesetas tibiales y reemplazos ar
 
 En el tobillo, el volumen tisular es reducido, lo que disminuye la dispersión pero incrementa la necesidad de nitidez para evaluar la sindesmosis y el espacio articular:
 * **Proyección de Mortaja:** Requiere una rotación interna de 15° a 20° de la pierna o un ajuste orbital del arco para compensar la anteversión maleolar natural.
-* **Impacto del Láser (Shuler et al., 2013):** Al contar con reparos palpables prominentes (maléolo medial y lateral), la guía láser disminuye el tiempo de radiación en un **29%** (de 143 s a 101 s, $P < 0.0001$) y reduce la desviación del centro en un **38%** (de 5.75 cm a 3.57 cm).
+* **Impacto del Láser (Shuler et al., 2013):** Al contar con reparos palpables prominentes (maléolo medial y lateral), la guía láser disminuye el tiempo de radiación en un **29%** (de 143 s a 101 s, P < 0.0001) y reduce la desviación del centro en un **38%** (de 5.75 cm a 3.57 cm).
 
 ---
 
