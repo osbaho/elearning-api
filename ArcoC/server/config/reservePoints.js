@@ -6,10 +6,9 @@
  *   intermedia   →  5 pts: aprobó y ≥ 70 %, con errores
  *   no aprobada  →  0 pts: no aprobó, < 70 % o se agotó el tiempo
  *
- * El 70 % coincide con passScorePercent de las MinigameConfig de Unity, así la
- * plataforma y el simulador usan el mismo criterio de aprobación. No se usa el
- * puntaje solo para definir "perfecta": ProtocolZero y BeamMaster recortan a 100
- * sumas brutas mayores, por lo que se puede llegar a 100 con errores.
+ * El 70 % coincide con ReglasDePuntaje.PuntajeAprobacion del simulador (Unity), así la
+ * plataforma y el simulador usan el mismo criterio de aprobación. "Perfecta" no se define
+ * solo por el puntaje: se mira también el detalle de errores que envía la partida.
  */
 export const MAX_RESERVE_POINTS = 500;
 export const PASS_SCORE_PERCENT = 70;
