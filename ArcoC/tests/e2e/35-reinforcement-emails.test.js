@@ -15,7 +15,7 @@ const FAILED = { score: 40, maxScore: 100, passed: false, errorCount: 3 };
 const PASSWORD = 'Refuerzo2026!';
 // Promoción propia y sin fechas: solo aparecen las alertas de minijuego y de examen
 const COHORT = 'Refuerzo E2E';
-const STRUGGLING_SUBJECT = 'Repaso del minijuego «Protocolo Cero: Arquitectura del Arco»';
+const STRUGGLING_SUBJECT = 'Repaso del minijuego «Sala Segura: S.E.R., ALARA y Dispersión»';
 
 /** Con su partida con puntos de m1_s1 no aprobada (alerta «minijuego no aprobado»); devuelve { ctx, id }. */
 async function strugglingStudent(email, reset = {}) {
@@ -63,7 +63,7 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
     expect(Object.keys(SAMPLE_VALUES).sort()).toEqual(Object.keys(TEMPLATE_VARIABLES).sort());
 
     expect(stepDescription('m1_v2')).toBe('el video 2 del módulo 1');
-    expect(stepDescription('m1_s1')).toContain('«Protocolo Cero');
+    expect(stepDescription('m1_s1')).toContain('«Sala Segura');
     expect(stepDescription('exam')).toBe('el examen final');
     const values = reinforcementValues({
       student: { name: 'Ana', cohort: 'P1' },
@@ -72,7 +72,7 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
     });
     expect(values).toMatchObject({
       nombre: 'Ana', promocion: 'P1', avance: 10, pasos_completados: 3, pasos_totales: 30, fecha_cierre: '15/12/2026',
-      partidas: 4, minijuego: expect.stringContaining('Protocolo Cero'), paso_actual: expect.stringContaining('minijuego 2 del módulo 1'),
+      partidas: 4, minijuego: expect.stringContaining('Sala Segura'), paso_actual: expect.stringContaining('minijuego 2 del módulo 1'),
     });
     expect(values.enlace_curso).toMatch(/\/login$/);
 
@@ -102,7 +102,7 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
         success: true, to: email, kind: 'template', open: true, accountActive: true,
         subject: STRUGGLING_SUBJECT, allowance: { allowed: true, sentThisWeek: 0 },
       });
-      expect(preview.text).toContain('Tu partida con puntos del minijuego «Protocolo Cero');
+      expect(preview.text).toContain('Tu partida con puntos del minijuego «Sala Segura');
       expect(preview.text).toContain('práctica libre');
       expect(preview.html).toContain('Ir a mi curso');
       expect((await admin.get('/admin/alerts/999999999/preview')).status()).toBe(404);
@@ -195,7 +195,7 @@ test.describe('Correos de refuerzo aprobados por el admin', () => {
       // El correo de una alerta de ese tipo ya usa el texto editado, con los datos del estudiante
       const [entry] = (await inbox(admin, { search: id })).entries;
       const preview = await (await admin.get(`/admin/alerts/${entry.id}/preview`)).json();
-      expect(preview.subject).toBe('Ánimo con «Protocolo Cero: Arquitectura del Arco», Dra. Refuerzo');
+      expect(preview.subject).toBe('Ánimo con «Sala Segura: S.E.R., ALARA y Dispersión», Dra. Refuerzo');
       expect(preview.text).toContain(`Vas ${ALERT_RULES.STRUGGLING_ATTEMPTS} partidas. ¡Tú puedes!`);
 
       const restored = await admin.ctx.delete(`${API}/admin/reinforcement-templates/${code}`);

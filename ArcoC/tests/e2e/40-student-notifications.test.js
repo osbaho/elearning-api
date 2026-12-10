@@ -34,7 +34,7 @@ test.describe('Avisos del estudiante dentro de la plataforma', () => {
     expect(notificationFor('case_answered', { status: 'resolved', resolution: 'Listo' })).toEqual({ title: 'Respondieron tu reporte', body: 'Listo', link: '/course' });
     expect(notificationFor('case_answered', { status: 'rejected', resolution: 'Sin cambios' }).title).toBe('Revisaron tu reporte');
     expect(notificationFor('step_reopened', { stepId: 'm1_s1', reason: 'Falla' })).toMatchObject({
-      body: expect.stringContaining('Protocolo Cero'), link: '/course/practice/m1_s1',
+      body: expect.stringContaining('Sala Segura'), link: '/course/practice/m1_s1',
     });
     expect(notificationFor('exam_attempt_granted', { reason: 'Corte de luz' })).toMatchObject({ body: 'Motivo: Corte de luz', link: '/course/exam' });
     expect(notificationFor('reinforcement', { subject: 'Hola', text: 'Texto' }).title).toBe('Mensaje de tu coordinador: Hola');

@@ -12,8 +12,7 @@
 //   { "stepId": "m4_s1", "reviewStatus": "pendiente_revision_clinica", "cases": [
 //       { "id": "m4s1_c1", "title": "…", "context": "…", …datos propios del minijuego } ] }
 // Opcionales:
-//   "casesPerGame": 1..3 (por defecto 3). Protocolo Cero juega 1: repetir el reconocimiento del arco
-//                   tres veces no aporta.
+//   "casesPerGame": 1..3 (por defecto 3). Hoy ningún banco lo usa: los 15 minijuegos juegan 3 casos.
 //   "group" en cada caso: se sortea uno por grupo, en el orden en que aparecen los grupos. Comando
 //                   Isocentro lo usa porque cada posición de la partida es un tipo de maniobra.
 import fs from 'fs';

@@ -2159,6 +2159,7 @@ La auditoría del 2026-12-10 (`docs/rediseno_minijuegos.md`, sección 9) encontr
 * **Pendientes de F5 cerrados:** `Cascaron` ya no intenta abrir escenas antiguas (un paso no registrado muestra un aviso); el menú de desarrollo muestra los 16 juegos en dos columnas; `simulatorCatalog.js` usa `scene: 'Simulador'` en los 15 pasos (suites 19 y 26 actualizadas).
 * **Movimiento reducido (pilar 7):** si el navegador del estudiante tiene `prefers-reduced-motion`, `SimulatorView` agrega `motion=reduce` a la URL; `WebLaunchContext.ReducedMotion` apaga partículas, sacudidas, destellos y el parpadeo del pedal. La información sigue en texto, color fijo y sonido.
 * **Pruebas:** 59/59 EditMode (nuevas: `OrtogonalidadTests`, `MunecaTests`, `EscannerTests` —incluye una que lee el banco real `m2_s2.json`— y `F6LecturaTests`), 74/74 unitarias de Node.
+* **CI:** el cambio de título de `m1_s1` en F2 («Protocolo Cero» → «Sala Segura: S.E.R., ALARA y Dispersión») había dejado en rojo las suites 35 (correos de refuerzo) y 40 (avisos), que esperaban el nombre viejo; se actualizaron el 2026-12-10.
 * **E2E y rendimiento:** suites 02, 19, 26, 32 y 39 (26 pruebas) en verde contra el build de producción. `npm run profile:webgl` en m1_s1, m4_s2, m5_s2 y m2_s2: ~57 fps y p95 de 18 ms en PC y en el celular emulado (CPU ×6, 4G; el 3D daba 28–39 fps), carga de 1,2–2 s en PC y 11–12,5 s por 4G. Falta medir en teléfonos reales.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
