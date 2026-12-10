@@ -61,59 +61,131 @@ namespace ArcoC.Simulador.Logica
         public static ReferenciaExperta Referencia() => new ReferenciaExperta(2, 0.0003d);
     }
 
-    /// <summary>M4 MG2 «Ortogonalidad y Láser» (m4_s2).</summary>
+    public enum MetodoDeCentrado { Laser, ReparosOseos }
+    public enum VistaRodilla { AP, Lateral }
+
+    /// <summary>
+    /// M4 MG2 «Ortogonalidad y Láser» (m4_s2; docs/rediseno_minijuegos.md). C# puro y con pruebas.
+    ///
+    /// 1. Centrado: la lista trae la rodilla (este caso) y una cadera. Para cada una se elige con qué apuntar
+    ///    el primer disparo. En rodilla el láser centra al primer disparo y los reparos cuestan más disparos
+    ///    (Shuler 2013: −39 %); en cadera el láser no ayuda y, con IMC alto, desvía el centrado (error).
+    /// 2. Lateral condilar verdadera: se rota la pierna hasta que los cóndilos se superpongan en la imagen.
+    ///    Rotar el arco pierde el centrado (error) y obliga a centrar otra vez.
+    /// 3. Desplazamiento oculto: solo se ve en una lateral verdadera. Se decide con la última imagen.
+    /// </summary>
     public sealed class OrtogonalidadLaser
     {
         public const string DisparoCiego = "KL_BLIND_SHOT";
         public const string LaserEnCadera = "KL_LASER_ON_HIP";
         public const string MovioTodoElArco = "KL_MOVED_WHOLE_ARC";
         public const string UnSoloPlano = "KL_SINGLE_PLANE";
+        public const string CorreccionInnecesaria = "KL_NEEDLESS_CORRECTION";
+
+        public const int PasoDeRotacionDeg = 4;
+        public const int ToleranciaCondilosDeg = 3;
+        public const int DisparosConLaser = 1;
+        public const int DisparosConReparosRodilla = 3;
+        public const int DisparosCadera = 2;
 
         public bool CaderaObesa { get; }
-        public int ErrorCondilarInicialDeg { get; }
         public int ErrorCondilarActualDeg { get; private set; }
         public int DesplazamientoOcultoMm { get; }
-        public bool Etapa1Completa { get; set; }
-        public bool LateralTomada { get; set; }
+
+        public bool RodillaCentrada { get; private set; }
+        public bool CaderaCentrada { get; private set; }
+        public VistaRodilla Vista { get; set; } = VistaRodilla.AP;
+
+        /// <summary>Última imagen tomada (null = ninguna desde el último cambio que la invalida).</summary>
+        public VistaRodilla? UltimaVista { get; private set; }
+        public int UltimoErrorCondilar { get; private set; }
+        public bool HuboLateralVerdadera { get; private set; }
 
         public OrtogonalidadLaser(bool caderaObesa, int errorCondilarInicialDeg, int desplazamientoOcultoMm)
         {
             CaderaObesa = caderaObesa;
-            ErrorCondilarInicialDeg = errorCondilarInicialDeg;
             ErrorCondilarActualDeg = errorCondilarInicialDeg;
             DesplazamientoOcultoMm = desplazamientoOcultoMm;
         }
 
-        public (bool ok, string codigo, string mensaje) DecidirMetodo(bool usarLaserEnRodilla, bool usarLaserEnCadera)
+        public bool CondilosSuperpuestos => Math.Abs(ErrorCondilarActualDeg) <= ToleranciaCondilosDeg;
+        public bool CentradoCompleto => RodillaCentrada && CaderaCentrada;
+
+        /// <summary>Centra la rodilla: devuelve los disparos que costó y un mensaje (nunca es error).</summary>
+        public (int disparos, string mensaje) CentrarRodilla(MetodoDeCentrado m)
         {
-            if (!usarLaserEnRodilla)
-                return (false, DisparoCiego, "En rodilla y tobillo el láser reduce los disparos (Shuler 2013).");
-            if (usarLaserEnCadera && CaderaObesa)
-                return (false, LaserEnCadera, "En cadera (y más aún con IMC alto) el láser no ayuda: usa reparos óseos.");
-            Etapa1Completa = true;
-            return (true, null, "Método de alineación correcto para cada articulación.");
+            RodillaCentrada = true;
+            return m == MetodoDeCentrado.Laser
+                ? (DisparosConLaser, "El láser marcó el centro: rodilla centrada al primer disparo.")
+                : (DisparosConReparosRodilla, $"Con reparos óseos hicieron falta {DisparosConReparosRodilla} disparos para centrar la rodilla; con láser basta uno (Shuler 2013).");
         }
 
-        public void RotarPierna(int deltaDeg) => ErrorCondilarActualDeg += deltaDeg;
-        public bool CondilosSuperpuestos => Math.Abs(ErrorCondilarActualDeg) <= 3;
+        /// <summary>Centra la cadera de la lista. Con IMC alto el láser desvía el centrado: error y sin centrar.</summary>
+        public (int disparos, string codigo, string mensaje) CentrarCadera(MetodoDeCentrado m)
+        {
+            if (m == MetodoDeCentrado.Laser && CaderaObesa)
+                return (DisparosCadera, LaserEnCadera, "Con IMC alto la luz del láser cae lejos del hueso: la cadera salió descentrada. En cadera se centra con reparos óseos.");
+            CaderaCentrada = true;
+            return m == MetodoDeCentrado.Laser
+                ? (DisparosCadera, null, "Cadera centrada, pero el láser no ahorró disparos: en cadera no ayuda (Shuler 2013).")
+                : (DisparosCadera, null, "Cadera centrada con reparos óseos.");
+        }
 
-        public List<(string codigo, string mensaje)> EvaluarCierre(bool aprobarSinCorregir, bool intentoMoverArco)
+        public void RotarPierna(int signo)
+        {
+            ErrorCondilarActualDeg += Math.Sign(signo) * PasoDeRotacionDeg;
+            UltimaVista = null;
+        }
+
+        /// <summary>Rotar el arco entero: pierde el centrado de la rodilla y es error.</summary>
+        public (string codigo, string mensaje) RotarArco()
+        {
+            RodillaCentrada = false;
+            UltimaVista = null;
+            return (MovioTodoElArco, "Rotaste el arco entero: la rodilla quedó fuera del centro y la lateral sigue sin ser verdadera. Para superponer los cóndilos se rota la pierna.");
+        }
+
+        /// <summary>Un disparo en la vista actual: deja la imagen que se juzga al decidir.</summary>
+        public void Disparar()
+        {
+            UltimaVista = Vista;
+            UltimoErrorCondilar = ErrorCondilarActualDeg;
+            if (Vista == VistaRodilla.Lateral && CondilosSuperpuestos) HuboLateralVerdadera = true;
+        }
+
+        /// <summary>Decisión final con la última imagen: aprobar la reducción o pedir corrección.</summary>
+        public List<(string codigo, string mensaje)> Decidir(bool aprobar)
         {
             var e = new List<(string, string)>();
-            if (intentoMoverArco)
-                e.Add((MovioTodoElArco, "Para obtener la lateral condilar verdadera se rota la pierna, no todo el arco."));
-            if (!CondilosSuperpuestos)
-                e.Add((DisparoCiego, $"Los cóndilos siguen desalineados ({ErrorCondilarActualDeg:+#;-#;0}°): rótalos hasta superponerlos."));
-            if (!LateralTomada)
-                e.Add((UnSoloPlano, "Nunca apruebes una reducción en un solo plano: toma la vista lateral ortogonal."));
-            else if (aprobarSinCorregir && DesplazamientoOcultoMm > 0)
-                e.Add((UnSoloPlano, $"La lateral reveló {DesplazamientoOcultoMm} mm de desplazamiento oculto: hay que corregir antes de aprobar."));
-            else if (!aprobarSinCorregir && DesplazamientoOcultoMm == 0)
-                e.Add((DisparoCiego, "La lateral confirma alineación sin desplazamiento oculto: puedes aprobar."));
+            bool ultimaEsLateralVerdadera = UltimaVista == VistaRodilla.Lateral && Math.Abs(UltimoErrorCondilar) <= ToleranciaCondilosDeg;
+            if (UltimaVista == null)
+            {
+                e.Add((UnSoloPlano, "Decidiste sin una imagen actual: dispara antes de aprobar o corregir."));
+                return e;
+            }
+            if (UltimaVista == VistaRodilla.AP)
+            {
+                if (aprobar) e.Add((UnSoloPlano, "Aprobaste con la AP sola. El desplazamiento puede estar en el otro plano: falta la lateral."));
+                else e.Add((UnSoloPlano, "En la AP no se ve desplazamiento: decide con la lateral."));
+                return e;
+            }
+            if (!ultimaEsLateralVerdadera)
+            {
+                e.Add((DisparoCiego, $"Decidiste con una lateral con doble contorno condilar ({UltimoErrorCondilar:+#;-#;0}°): no es una lateral verdadera."));
+                return e;
+            }
+            if (aprobar && DesplazamientoOcultoMm > 0)
+                e.Add((UnSoloPlano, $"La lateral mostraba {DesplazamientoOcultoMm} mm de desplazamiento: había que pedir la corrección."));
+            if (!aprobar && DesplazamientoOcultoMm == 0)
+                e.Add((CorreccionInnecesaria, "La lateral verdadera estaba alineada: la corrección no hacía falta y costó más tiempo y dosis."));
             return e;
         }
 
-        public static ReferenciaExperta Referencia() => new ReferenciaExperta(2, 0.0003d);
+        /// <summary>Referencia: láser en rodilla (1), reparos en cadera (2), una lateral verdadera (1).</summary>
+        /// <summary>Dosis del operador por disparo de control (mSv), igual en todas las vistas.</summary>
+        public const double DosisPorDisparoMsv = 0.00005d;
+
+        public static ReferenciaExperta Referencia() => new ReferenciaExperta(DisparosConLaser + DisparosCadera + 1, (DisparosConLaser + DisparosCadera + 1) * DosisPorDisparoMsv);
     }
 
     /// <summary>M4 MG3 «Mortaja y Barrido 3D» (m4_s3).</summary>

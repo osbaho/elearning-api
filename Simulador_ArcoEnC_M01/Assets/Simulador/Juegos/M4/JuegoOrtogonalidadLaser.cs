@@ -9,7 +9,16 @@ using UnityEngine.UI;
 
 namespace ArcoC.Simulador.Juegos.M4
 {
-    /// <summary>M4 MG2 «Ortogonalidad y Láser» (m4_s2).</summary>
+    /// <summary>
+    /// M4 MG2 «Ortogonalidad y Láser» (m4_s2; docs/rediseno_minijuegos.md). Reglas en Logica/LogicaM4.
+    ///
+    /// Verbo: apuntar, rotar y disparar. El estudiante elige con qué centrar la rodilla y la cadera de la
+    /// lista (el costo se ve en disparos o en una imagen descentrada), rota la pierna hasta que los cóndilos se
+    /// superponen en la lateral y decide con la última imagen. Ningún botón nombra la respuesta y el monitor
+    /// solo dice qué proyección es.
+    ///
+    /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m4_s2.json.
+    /// </summary>
     public class JuegoOrtogonalidadLaser : JuegoBase
     {
         [Serializable] private class Caso : CasoBase { public bool hipPatientObese; public int initialCondylarErrorDeg; public int hiddenDisplacementMm; }
@@ -20,107 +29,249 @@ namespace ArcoC.Simulador.Juegos.M4
         private OrtogonalidadLaser orto;
 
         private MonitorFluoroscopico monitor;
-        private TMP_Text txtEstado;
-        private Button bLaserRodilla, bReparosCadera, bLaserCadera, bRotIzq, bRotDer, bRotArco, bTomarLat, bAprobar, bCorregir;
+        private TMP_Text txtEstado, txtRodilla, txtCadera;
+        private Button bRodLaser, bRodReparos, bCadLaser, bCadReparos, bAP, bLat;
+        private readonly List<Button> controlesFase2 = new List<Button>();
         private bool pausa = true;
-        private bool movioArco;
+        private int disparos;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
 
         public override string Titulo => "Ortogonalidad y Láser";
         public override string Mision =>
-            "1. Elige cuándo usar láser (rodilla/tobillo) frente a reparos óseos (cadera).\n" +
-            "2. Logra la lateral condilar verdadera rotando la pierna (no el arco) hasta superponer los cóndilos.\n" +
-            "3. Toma la proyección lateral ortogonal y detecta si existe desplazamiento oculto antes de aprobar.";
+            "Centra la rodilla y la cadera de la lista con el menor número de disparos.\n\n" +
+            "Después consigue una lateral verdadera de la rodilla y decide, con la imagen, si la reducción se aprueba " +
+            "o necesita corrección.";
 
         public override int CargarCasos(string json)
         {
             var todos = JsonUtility.FromJson<Lista>(json)?.cases ?? Array.Empty<Caso>();
             var validos = new List<Caso>();
-            foreach (var c in todos) if (c != null && c.initialCondylarErrorDeg != 0) validos.Add(c);
+            foreach (var c in todos) if (c != null && c.initialCondylarErrorDeg % OrtogonalidadLaser.PasoDeRotacionDeg == 0 && c.initialCondylarErrorDeg != 0) validos.Add(c);
             casos = validos.ToArray();
             return Mathf.Min(casos.Length, 3);
         }
 
         public override (string titulo, string contexto) DescribirCaso(int i) => (casos[i].title, casos[i].context);
 
+        // ── Pantalla ─────────────────────────────────────────────────────────
+
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
-            txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
+            txtEstado = Ui.Texto("Estado", area, "", 17, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
-            Ui.Texto("Tit1", der, "1. LÁSER O REPAROS ÓSEOS", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.04f, 0.88f), new Vector2(0.96f, 0.97f), negrita: true);
-            bLaserRodilla = Ui.BotonAnclado("LasRod", der, "RODILLA CON LÁSER", Ui.Boton, () => DecidirLaser(true, false), new Vector2(0.04f, 0.77f), new Vector2(0.49f, 0.87f), Vector2.zero, Vector2.zero, 14);
-            bReparosCadera = Ui.BotonAnclado("RepCad", der, "CADERA: REPAROS", Ui.Boton, () => DecidirLaser(true, false), new Vector2(0.51f, 0.77f), new Vector2(0.96f, 0.87f), Vector2.zero, Vector2.zero, 14);
-            bLaserCadera = Ui.BotonAnclado("LasCad", der, "CADERA CON LÁSER", Ui.Boton, () => DecidirLaser(true, true), new Vector2(0.04f, 0.66f), new Vector2(0.96f, 0.75f), Vector2.zero, Vector2.zero, 14);
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.02f), new Vector2(0.98f, 0.98f)).transform;
+            Titulo1(der, "CENTRADO · ¿CON QUÉ APUNTAS EL PRIMER DISPARO?", 0.92f);
+            txtRodilla = Ui.Texto("Rodilla", der, "", 15, Ui.Claro, TextAlignmentOptions.MidlineLeft, new Vector2(0.04f, 0.85f), new Vector2(0.40f, 0.91f), negrita: true);
+            bRodLaser = Boton(der, "LÁSER", () => CentrarRodilla(MetodoDeCentrado.Laser), 0.40f, 0.68f, 0.84f, 0.91f);
+            bRodReparos = Boton(der, "REPAROS ÓSEOS", () => CentrarRodilla(MetodoDeCentrado.ReparosOseos), 0.69f, 0.97f, 0.84f, 0.91f);
+            txtCadera = Ui.Texto("Cadera", der, "", 15, Ui.Claro, TextAlignmentOptions.MidlineLeft, new Vector2(0.04f, 0.76f), new Vector2(0.40f, 0.82f), negrita: true);
+            bCadLaser = Boton(der, "LÁSER", () => CentrarCadera(MetodoDeCentrado.Laser), 0.40f, 0.68f, 0.75f, 0.82f);
+            bCadReparos = Boton(der, "REPAROS ÓSEOS", () => CentrarCadera(MetodoDeCentrado.ReparosOseos), 0.69f, 0.97f, 0.75f, 0.82f);
 
-            Ui.Texto("Tit2", der, "2. LATERAL CONDILAR VERDADERA", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.04f, 0.54f), new Vector2(0.96f, 0.63f), negrita: true);
-            bRotIzq = Ui.BotonAnclado("RotI", der, "ROTAR PIERNA −4°", Ui.Boton, () => { orto.RotarPierna(-4); Pintar(); }, new Vector2(0.04f, 0.43f), new Vector2(0.49f, 0.53f), Vector2.zero, Vector2.zero, 14);
-            bRotDer = Ui.BotonAnclado("RotD", der, "ROTAR PIERNA +4°", Ui.Boton, () => { orto.RotarPierna(4); Pintar(); }, new Vector2(0.51f, 0.43f), new Vector2(0.96f, 0.53f), Vector2.zero, Vector2.zero, 14);
-            bRotArco = Ui.BotonAnclado("RotArc", der, "ROTAR EL ARCO COMPLETO", Ui.Boton, () => { movioArco = true; Ctx.Audio.Error(); }, new Vector2(0.04f, 0.32f), new Vector2(0.96f, 0.41f), Vector2.zero, Vector2.zero, 14);
+            Titulo1(der, "RODILLA · PROYECCIÓN Y POSICIÓN", 0.69f);
+            bAP = Boton(der, "VISTA AP", () => CambiarVista(VistaRodilla.AP), 0.03f, 0.49f, 0.62f, 0.69f);
+            bLat = Boton(der, "VISTA LATERAL", () => CambiarVista(VistaRodilla.Lateral), 0.51f, 0.97f, 0.62f, 0.69f);
+            controlesFase2.Add(bAP); controlesFase2.Add(bLat);
+            controlesFase2.Add(Boton(der, "PIERNA: ROTAR −4°", () => RotarPierna(-1), 0.03f, 0.49f, 0.54f, 0.61f));
+            controlesFase2.Add(Boton(der, "PIERNA: ROTAR +4°", () => RotarPierna(1), 0.51f, 0.97f, 0.54f, 0.61f));
+            controlesFase2.Add(Boton(der, "ARCO: ORBITAR −4°", RotarArco, 0.03f, 0.49f, 0.46f, 0.53f));
+            controlesFase2.Add(Boton(der, "ARCO: ORBITAR +4°", RotarArco, 0.51f, 0.97f, 0.46f, 0.53f));
+            controlesFase2.Add(Ui.BotonAnclado("Disparar", der, "DISPARAR", Ui.Accion, Disparar,
+                new Vector2(0.03f, 0.38f), new Vector2(0.97f, 0.45f), Vector2.zero, Vector2.zero, 20));
 
-            bTomarLat = Ui.BotonAnclado("Lat", der, "3. TOMAR LATERAL ORTOGONAL (90°)", Ui.Boton, () => { orto.LateralTomada = true; Ctx.Disparo(); Pintar(); }, new Vector2(0.04f, 0.19f), new Vector2(0.96f, 0.29f), Vector2.zero, Vector2.zero, 15);
-            bAprobar = Ui.BotonAnclado("Aprobar", der, "APROBAR REDUCCIÓN", Ui.Accion, () => Cerrar(true), new Vector2(0.04f, 0.04f), new Vector2(0.49f, 0.16f), Vector2.zero, Vector2.zero, 15);
-            bCorregir = Ui.BotonAnclado("Corregir", der, "CORREGIR DESPLAZAMIENTO", Ui.Rojo, () => Cerrar(false), new Vector2(0.51f, 0.04f), new Vector2(0.96f, 0.16f), Vector2.zero, Vector2.zero, 14);
+            Titulo1(der, "DECISIÓN CON LA ÚLTIMA IMAGEN", 0.36f);
+            controlesFase2.Add(Boton(der, "APROBAR LA REDUCCIÓN", () => Decidir(true), 0.03f, 0.49f, 0.29f, 0.36f));
+            controlesFase2.Add(Boton(der, "PEDIR CORRECCIÓN", () => Decidir(false), 0.51f, 0.97f, 0.29f, 0.36f));
         }
+
+        private static void Titulo1(Transform t, string texto, float y) =>
+            Ui.Texto("T_" + texto, t, texto, 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, y), new Vector2(0.97f, y + 0.05f), negrita: true);
+
+        private static Button Boton(Transform t, string texto, UnityEngine.Events.UnityAction a, float x0, float x1, float y0, float y1) =>
+            Ui.BotonAnclado($"B_{texto}_{y0:0.00}", t, texto, Ui.Boton, a, new Vector2(x0, y0), new Vector2(x1, y1), Vector2.zero, Vector2.zero, 15);
 
         public override void EmpezarCaso(int indice)
         {
             caso = casos[indice];
             orto = new OrtogonalidadLaser(caso.hipPatientObese, caso.initialCondylarErrorDeg, caso.hiddenDisplacementMm);
             Sesion.IniciarCaso(caso.id, caso.title, OrtogonalidadLaser.Referencia());
-            movioArco = false;
+            disparos = 0;
+            monitor.Limpiar();
             Pintar();
         }
 
         public override void Pausar(bool p) { pausa = p; }
 
+        // ── Tutor y cierre ───────────────────────────────────────────────────
+
         public override string TextoTutor() =>
-            $"{caso.title}.\n1. Rodilla con láser y cadera con reparos óseos.\n2. Rota la pierna hasta superponer los cóndilos.\n3. Toma la lateral: {(caso.hiddenDisplacementMm > 0 ? $"revela {caso.hiddenDisplacementMm} mm de desplazamiento (corregir)." : "sin desplazamiento oculto (aprobar).")}";
+            $"{caso.title}.\n" +
+            "1. Rodilla: apunta con LÁSER (un disparo). Cadera: con REPAROS ÓSEOS; el láser no ayuda en cadera y con IMC alto desvía.\n" +
+            $"2. En VISTA LATERAL rota la PIERNA (no el arco) hasta que los dos cóndilos formen un solo contorno: hoy faltan {-orto.ErrorCondilarActualDeg:+#;-#;0}°.\n" +
+            "3. Dispara la lateral verdadera y decide con esa imagen: " +
+            (caso.hiddenDisplacementMm > 0 ? $"muestra {caso.hiddenDisplacementMm} mm de escalón en el trazo (pedir corrección)." : "el trazo está alineado (aprobar).");
 
         public override string ConceptoDe(string codigo) => codigo switch
         {
-            OrtogonalidadLaser.LaserEnCadera => "Shuler 2013: el láser ayuda en rodilla/tobillo, pero no en cadera.",
-            OrtogonalidadLaser.MovioTodoElArco => "Para la lateral condilar verdadera se rota la extremidad, no el arco.",
-            OrtogonalidadLaser.UnSoloPlano => "Nunca apruebes en un solo plano: la lateral revela desplazamientos ocultos.",
+            OrtogonalidadLaser.LaserEnCadera => "Shuler 2013: el láser ahorra disparos en rodilla (−39 %) y tobillo, pero no en cadera; con IMC alto se centra con reparos óseos.",
+            OrtogonalidadLaser.MovioTodoElArco => "Para la lateral condilar verdadera se rota la extremidad, no el arco: rotar el arco pierde el centrado.",
+            OrtogonalidadLaser.UnSoloPlano => "Nunca se aprueba en un solo plano: la lateral revela desplazamientos que la AP no muestra.",
+            OrtogonalidadLaser.DisparoCiego => "Una lateral con doble contorno condilar no es lateral verdadera: no sirve para decidir.",
+            OrtogonalidadLaser.CorreccionInnecesaria => "Si la lateral verdadera está alineada, se aprueba: corregir sin motivo cuesta tiempo y dosis.",
             _ => codigo,
         };
 
-        private void DecidirLaser(bool rodilla, bool caderaLaser)
+        // ── Mecánica ─────────────────────────────────────────────────────────
+
+        private void Cobrar(int n)
         {
-            if (pausa) return;
-            var res = orto.DecidirMetodo(rodilla, caderaLaser);
-            if (res.ok) { Ctx.Audio.Toque(); Pintar(); return; }
-            Ctx.Audio.Error();
-            Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
-            Ctx.Nova.Consecuencia("Uso del láser", new[] { res.mensaje }, Tono.Peligro);
+            for (int i = 0; i < n; i++)
+            {
+                Sesion.SumarDosis(OrtogonalidadLaser.DosisPorDisparoMsv, 0.05);
+                Ctx.Disparo();
+                disparos++;
+            }
         }
 
-        private void Cerrar(bool aprobar)
+        private void CentrarRodilla(MetodoDeCentrado m)
         {
-            if (pausa) return;
-            var err = orto.EvaluarCierre(aprobar, movioArco);
-            movioArco = false;
-            if (!orto.Etapa1Completa) err.Add((OrtogonalidadLaser.LaserEnCadera, "Define primero el método de láser/reparos."));
-            if (err.Count == 0) { Ctx.Audio.Acierto(); Ctx.ResolverCaso(); return; }
+            if (pausa || orto.RodillaCentrada) return;
+            var r = orto.CentrarRodilla(m);
+            Cobrar(r.disparos);
+            Ctx.Nova.Consecuencia("Rodilla", new[] { r.mensaje }, m == MetodoDeCentrado.Laser ? Tono.Exito : Tono.Info, 4f);
+            orto.Vista = VistaRodilla.AP;
+            orto.Disparar();
+            Pintar(mostrar: true);
+        }
+
+        private void CentrarCadera(MetodoDeCentrado m)
+        {
+            if (pausa || orto.CaderaCentrada) return;
+            var r = orto.CentrarCadera(m);
+            Cobrar(r.disparos);
+            PintarCadera(centrada: r.codigo == null);
+            if (r.codigo != null)
+            {
+                Ctx.Audio.Error();
+                Sesion.AnotarIntentoFallido(new[] { (r.codigo, r.mensaje) });
+                Ctx.Nova.Consecuencia("Cadera descentrada", new[] { r.mensaje }, Tono.Peligro);
+            }
+            else Ctx.Nova.Consecuencia("Cadera", new[] { r.mensaje }, Tono.Info, 4f);
+            Pintar(mostrar: false);
+        }
+
+        private void CambiarVista(VistaRodilla v)
+        {
+            if (pausa || !orto.CentradoCompleto) return;
+            orto.Vista = v;
+            Ctx.Audio.Toque();
+            Pintar(mostrar: false);
+        }
+
+        private void RotarPierna(int signo)
+        {
+            if (pausa || !orto.CentradoCompleto) return;
+            orto.RotarPierna(signo);
+            Ctx.Audio.Toque();
+            Pintar(mostrar: false);
+        }
+
+        private void RotarArco()
+        {
+            if (pausa || !orto.CentradoCompleto) return;
+            var (codigo, mensaje) = orto.RotarArco();
+            Ctx.Audio.Error();
+            Sesion.AnotarIntentoFallido(new[] { (codigo, mensaje) });
+            Ctx.Nova.Consecuencia("El arco se movió entero", new[] { mensaje, "Vuelve a centrar la rodilla." }, Tono.Peligro);
+            Pintar(mostrar: false);
+        }
+
+        private void Disparar()
+        {
+            if (pausa || !orto.CentradoCompleto) return;
+            Cobrar(1);
+            orto.Disparar();
+            Pintar(mostrar: true);
+        }
+
+        private void Decidir(bool aprobar)
+        {
+            if (pausa || !orto.CentradoCompleto) return;
+            var err = orto.Decidir(aprobar);
+            if (err.Count == 0)
+            {
+                Ctx.Audio.Acierto();
+                Ctx.Nova.Consecuencia(aprobar ? "Reducción aprobada en dos planos" : "Corrección pedida a tiempo",
+                    new[] { aprobar ? "AP y lateral verdadera alineadas." : "La lateral verdadera mostró el escalón que la AP escondía." }, Tono.Exito, 2.5f);
+                Ctx.ResolverCaso();
+                return;
+            }
+            Ctx.Audio.Error();
             Sesion.AnotarIntentoFallido(err);
             var msgs = new List<string>();
             foreach (var (_, m) in err) msgs.Add(m);
-            Ctx.Nova.Consecuencia("Revisa la reducción", msgs, Tono.Peligro);
+            Ctx.Nova.Consecuencia("Revisa la decisión", msgs, Tono.Peligro);
         }
 
-        private void Pintar()
+        // ── Pintura ──────────────────────────────────────────────────────────
+
+        private void Pintar(bool mostrar = false)
         {
-            float sep = Mathf.Abs(orto.ErrorCondilarActualDeg) * 0.015f;
-            float desp = orto.LateralTomada ? orto.DesplazamientoOcultoMm * 0.04f : 0f;
+            txtRodilla.text = orto.RodillaCentrada ? "Rodilla: centrada" : "Rodilla (este caso)";
+            txtCadera.text = orto.CaderaCentrada ? "Cadera: centrada" : "Cadera de la lista";
+            bRodLaser.interactable = bRodReparos.interactable = !orto.RodillaCentrada;
+            bCadLaser.interactable = bCadReparos.interactable = !orto.CaderaCentrada;
+            foreach (var b in controlesFase2) b.interactable = orto.CentradoCompleto;
+            Ui.EtiquetaDe(bAP, orto.Vista == VistaRodilla.AP ? "VISTA AP · EN USO" : "VISTA AP");
+            Ui.EtiquetaDe(bLat, orto.Vista == VistaRodilla.Lateral ? "VISTA LATERAL · EN USO" : "VISTA LATERAL");
+            txtEstado.text = $"Disparos: {disparos} · Proyección elegida: {(orto.Vista == VistaRodilla.AP ? "AP" : "lateral")}" +
+                             (orto.UltimaVista == null && disparos > 0 ? " · la imagen ya no corresponde a la posición actual" : "");
+            if (mostrar && orto.UltimaVista != null) PintarRodilla();
+        }
+
+        private void PintarRodilla()
+        {
+            bool lateral = orto.UltimaVista == VistaRodilla.Lateral;
+            float desc = orto.RodillaCentrada ? 0f : 0.45f;
+            float sep = lateral ? orto.UltimoErrorCondilar * 0.014f : 0f;
+            float escalon = lateral ? caso.hiddenDisplacementMm * 0.035f : 0f;
             MonitorComun.Renderizar(monitor, buffer, (x, y) =>
             {
-                float c1 = MonitorComun.Capsula(x, y, -0.35f, -sep, 0.35f, -sep, 0.14f) < 0f ? 0.72f : 0.14f;
-                float c2 = MonitorComun.Capsula(x, y, -0.35f, sep + desp, 0.35f, sep + desp, 0.14f) < 0f ? 0.60f : 0.14f;
-                return Mathf.Max(c1, c2);
-            }, orto.LateralTomada ? (caso.hiddenDisplacementMm > 0 ? "LATERAL: DESPLAZAMIENTO" : "LATERAL: ALINEADA") : "CONDILOS");
-            txtEstado.text = $"Superposición condilar: {(orto.CondilosSuperpuestos ? "ALINEADOS" : "DOBLE CONTORNO")} · Lateral: {(orto.LateralTomada ? "TOMADA" : "PENDIENTE")}";
+                x -= desc; y -= desc * 0.5f;
+                float v = 0.13f;
+                // Diáfisis con el trazo de fractura a la altura y = 0,25; en lateral el fragmento proximal se corre
+                float dx = y > 0.25f ? escalon : 0f;
+                if (MonitorComun.Capsula(x - dx, y, 0f, 0.25f, 0f, 1.1f, 0.17f) < 0f) v = 0.62f;
+                if (MonitorComun.Capsula(x, y, 0f, -0.25f, 0f, 0.25f, 0.19f) < 0f) v = 0.62f;
+                if (Mathf.Abs(y - 0.25f) < 0.012f && Mathf.Abs(x) < 0.25f) v = 0.2f;
+                if (lateral)
+                {
+                    // Dos cóndilos: un solo contorno si la lateral es verdadera
+                    float c1 = Circulo(x, y, 0f, -0.45f, 0.30f), c2 = Circulo(x, y, sep, -0.45f - sep * 0.3f, 0.30f);
+                    if (c1 < 0f || c2 < 0f) v = Mathf.Max(v, c1 < 0f && c2 < 0f ? 0.72f : 0.55f);
+                    if (Mathf.Abs(c1) < 0.012f || Mathf.Abs(c2) < 0.012f) v = 0.85f;
+                }
+                else if (MonitorComun.Capsula(x, y, -0.28f, -0.48f, 0.28f, -0.48f, 0.2f) < 0f) v = 0.64f;
+                return v;
+            }, lateral ? "LATERAL" : "AP");
         }
+
+        private void PintarCadera(bool centrada)
+        {
+            float d = centrada ? 0f : 0.5f;
+            MonitorComun.Renderizar(monitor, buffer, (x, y) =>
+            {
+                x -= d; y += d * 0.6f;
+                float v = 0.13f;
+                if (Circulo(x, y, -0.15f, 0.25f, 0.27f) < 0f) v = 0.66f;
+                if (MonitorComun.Capsula(x, y, -0.05f, 0.15f, 0.25f, -0.15f, 0.13f) < 0f) v = 0.62f;
+                if (MonitorComun.Capsula(x, y, 0.28f, -0.1f, 0.3f, -1.1f, 0.18f) < 0f) v = 0.62f;
+                return v;
+            }, "CADERA AP");
+        }
+
+        private static float Circulo(float x, float y, float cx, float cy, float r) => Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
     }
 }

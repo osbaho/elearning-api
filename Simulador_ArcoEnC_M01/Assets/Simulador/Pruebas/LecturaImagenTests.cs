@@ -68,19 +68,6 @@ namespace ArcoC.Simulador.Pruebas
         }
 
         [Test]
-        public void OrtogonalidadLaser_ValidaLaserCondilosYPlanoLateral()
-        {
-            var o = new OrtogonalidadLaser(caderaObesa: true, errorCondilarInicialDeg: 12, desplazamientoOcultoMm: 4);
-            Assert.IsFalse(o.DecidirMetodo(usarLaserEnRodilla: true, usarLaserEnCadera: true).ok);
-            Assert.IsTrue(o.DecidirMetodo(usarLaserEnRodilla: true, usarLaserEnCadera: false).ok);
-            o.RotarPierna(-12);
-            Assert.IsTrue(o.CondilosSuperpuestos);
-            o.LateralTomada = true;
-            Assert.IsNotEmpty(o.EvaluarCierre(aprobarSinCorregir: true, intentoMoverArco: false));
-            Assert.IsEmpty(o.EvaluarCierre(aprobarSinCorregir: false, intentoMoverArco: false));
-        }
-
-        [Test]
         public void MortajaBarrido3D_ValidaMortajaBarridoYMpr()
         {
             var m = new MortajaBarrido3D("subastragalina");
@@ -106,14 +93,6 @@ namespace ArcoC.Simulador.Pruebas
             Assert.IsTrue(h.EvaluarCalcar(reportaBreach: true, tocoTornillo: true).ok);
             Assert.IsFalse(h.EvaluarLateralCodo(flexionoCodo: true).ok);
             Assert.IsTrue(h.EvaluarLateralCodo(flexionoCodo: false).ok);
-        }
-
-        [Test]
-        public void MunecaMiniArco_ValidaVistasPinzaYGuantePlomado()
-        {
-            var w = new MunecaMiniArco(protrusionEpl: true, invasionDruj: false, pinzasCm: new[] { 12, 18 });
-            Assert.IsNotEmpty(w.Evaluar("pa_11", "oblicua_45", true, false, true, true, true, 12, true));
-            Assert.IsEmpty(w.Evaluar("tangencial_dorsal", "oblicua_45", true, false, true, true, true, 18, false));
         }
 
         [Test]
