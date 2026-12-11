@@ -206,36 +206,14 @@ Locución exacta:
 
 ---
 
-## Especificación de Minijuegos del Módulo 4 (Unity WebGL — `Modulo04`)
+## Minijuegos del Módulo 4 (simulador 2D, escena `Simulador`)
 
-### 1. `m4_s1` — Minijuego 1: Estación Cadera (AO 3) (`M04_MG1_HipTractionAO3`, `Modulo04`, Fase 1)
-* **Premisa clínica:** Enclavado cefalomedular de fémur proximal en mesa de tracción ortopédica (Estación 3 AO Trauma).
-* **Mecánica en Unity (3 pasos):**
-  1. **Montaje de mesa y acceso:** Colocar el Arco en C entrando entre las piernas a 45° con tubo debajo de la mesa y fijar el detector pegado al muslo (respetando $\text{SSD} \ge 30\text{ cm}$).
-  2. **Transición AP → Axial Translateral:** Rotar hacia la vista axial (~15° del suelo) asegurándose de trasladar al equipo quirúrgico del lado del intensificador (*Hug the Intensifier*).
-  3. **Colocación Centro-Centro:** Ajustar trayectoria y longitud de la clavija/tornillo cefálico evaluando AP (centro-inferior) y Lateral (centro geométrico de la cabeza femoral) evitando la zona superior de *cut-out*.
-* **Códigos de error (`RecordError`):**
-  * `HT_TABLE_POST_COLLISION`: Ingresó el arco con ángulo incorrecto chocando con los postes de tracción.
-  * `HT_TRANSLATERAL_TUBE_SIDE`: Permaneció del lado del tubo emisor durante la proyección axial de cadera.
-  * `HT_CUTOUT_RISK`: Ubicó el tornillo cefálico excéntrico o superior con alto riesgo de *cut-out*.
+La especificación detallada de cada juego (lección, verbo, pantalla, casos, éxito, errores y lo que quedó fuera) está en [`docs/rediseno_minijuegos.md`](../rediseno_minijuegos.md), sección 4. Esta sección es un resumen para el equipo de producción de videos: cada video debe preparar lo que su juego pide hacer. Los juegos se arman en la escena única `Simulador` de Unity (ya no hay escenas `ModuloNN`) y los casos vienen del banco del servidor (`server/config/simulatorCases/`).
 
-### 2. `m4_s2` — Minijuego 2: Ortogonalidad y Láser (`M04_MG2_KneeLaserAlignment`, `Modulo04`, Fase 2)
-* **Premisa clínica:** Aplicación selectiva de puntería láser (Shuler 2013) y obtención de lateral condilar verdadera en rodilla/diáfisis femoral.
-* **Mecánica en Unity (3 fases):**
-  1. **Decisión de puntería láser:** Usar la cruz láser sin irradiar sobre rótula/cóndilos en rodilla, y decidir NO confiar ciegamente en el láser cuando se presenta un caso de cadera en paciente con alto IMC.
-  2. **Superposición condilar:** Corregir una lateral oblicua de rodilla eligiendo rotar manualmente la extremidad del paciente en lugar de desplazar todo el brazo en C.
-  3. **Validación ortogonal a 90°:** Descubrir en el plano lateral un desplazamiento oculto en la vista AP y corregir la reducción en $\le 4$ disparos.
-* **Códigos de error (`RecordError`):**
-  * `KL_BLIND_SHOT_NO_LASER`: Disparó tanteando en rodilla sin aprovechar el centrado con puntería láser.
-  * `KL_RELIED_ON_LASER_OBESE_HIP`: Confiaba únicamente en referencia externa láser en cadera obesa ignorando reparos anatómicos.
-  * `KL_SINGLE_PLANE_ERROR`: Dio por aprobada una reducción verificando únicamente la vista AP sin lateral a 90°.
+> Actualizado el 2026-12-10: la versión anterior describía los juegos del simulador 3D (borrados en la etapa F5), con otros códigos de error y cifras que la sección 2 de `rediseno_minijuegos.md` corrigió.
 
-### 3. `m4_s3` — Minijuego 3: Mortaja y Barrido 3D (`M04_MG3_AnkleMortise3D`, `Modulo04`, Fase 3)
-* **Premisa clínica:** Osteosíntesis de tobillo, sindesmosis (AO Estación 4) y fracturas articulares de pilón tibial/calcáneo con control 3D CBCT.
-* **Mecánica en Unity (3 pasos):**
-  1. **Centrado láser + Mortaja:** Centrar el haz entre los maléolos con láser y rotar internamente el tobillo entre 15° y 20° para abrir el espacio claro sindesmótico y detectar una diástasis oculta en AP simple.
-  2. **Escaneo CBCT 3D:** Ante una fractura de calcáneo/pilón tibial que luce aceptable en 2D, iniciar el barrido rotacional 3D (180°–200°) verificando despeje de obstáculos.
-  3. **Detección en cortes MPR:** Revisar los cortes axiales/coronales para señalar y retirar el tornillo que perfora la articulación subastragalina antes de cerrar piel.
-* **Códigos de error (`RecordError`):**
-  * `AM_INVALID_MORTISE_ANGLE`: Evaluó la sindesmosis con AP pura (0°) o rotación fuera del rango 15°–20°.
-  * `AM_MISSED_3D_SCREW`: Confiaba en 2D o no señaló el tornillo intraarticular en el volumen CBCT.
+| Paso | Juego | Qué hace el estudiante | Códigos de error |
+|---|---|---|---|
+| `m4_s1` | **Estación Cadera** | Lleva el arco entre las piernas en la mesa de tracción sin golpear el poste, decide de qué lado se ubica el equipo para la axial translateral y mide el TAD tocando la punta del tornillo y el ápex de la cabeza femoral antes de aceptar o reposicionar la guía. | `HT_TABLE_POST_COLLISION`, `HT_TRANSLATERAL_TUBE_SIDE`, `HT_CUTOUT_RISK`, `HT_GOOD_POSITION_REJECTED` |
+| `m4_s2` | **Ortogonalidad y Láser** | Centra la rodilla y la cadera de la lista con láser o reparos óseos (el láser ahorra disparos en rodilla y no ayuda en cadera; Shuler 2013), rota la pierna —no el arco— hasta superponer los cóndilos y decide con una lateral verdadera si hay desplazamiento oculto. | `KL_LASER_ON_HIP`, `KL_BLIND_SHOT`, `KL_MOVED_WHOLE_ARC`, `KL_SINGLE_PLANE`, `KL_NEEDLESS_CORRECTION` |
+| `m4_s3` | **Mortaja y Barrido 3D** | Rota internamente el tobillo (15–20°, por confirmar con el equipo clínico) hasta abrir el espacio claro, arrastra los obstáculos fuera del radio de giro antes del barrido 3D y recorre los cortes MPR para tocar el tornillo que cruza una línea articular. | `AM_INVALID_MORTISE`, `AM_SWEEP_COLLISION`, `AM_MISSED_3D_SCREW`, `AM_FALSE_SCREW` |

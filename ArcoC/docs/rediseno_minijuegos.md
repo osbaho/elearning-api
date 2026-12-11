@@ -106,7 +106,7 @@ El simulador enseña con números. Revisé las cifras que usan los minijuegos. *
 
 **Por confirmar con el equipo clínico** (son estándares de enseñanza, pero conviene validarlos): entrada del arco a ~45° entre las piernas en la mesa de tracción; TAD < 25 mm (Baumgaertner); mortaja a 15–20° de rotación interna; Grashey a 30–45°; perímetro de 2 m como referencia operativa.
 
-> **Nota sobre los videos y las lecturas.** El video M2 V3 (ya publicado) repite el 25x; corregirlo requiere volver a producirlo. **Las cinco lecturas y la guía de bolsillo se corrigieron el 2026-12-10** con las cifras de esta tabla (fuentes `.md` en `ArcoC/public/documents/`, PDF regenerados). Falta corregir los guiones de los videos que faltan por producir (módulo 4 V3 y módulo 5: `guion_modulo_5.md` todavía trae el «Table Effect = 10x»).
+> **Nota sobre los videos y las lecturas.** El video M2 V3 (ya publicado) repite el 25x; corregirlo requiere volver a producirlo. **Las cinco lecturas y la guía de bolsillo se corrigieron el 2026-12-10** con las cifras de esta tabla (fuentes `.md` en `ArcoC/public/documents/`, PDF regenerados). **Los guiones de los videos por producir también se corrigieron el 2026-12-10:** `guion_modulo_5.md` (vistas de radio distal, paradoja del mini arco sin el «10x», giro de cabeza sin «90°», dosis directa en manos ≥ 20 veces la dispersa, excepción del codo que no se puede flexionar) y la especificación de minijuegos de `guion_modulo_4.md` y `guion_modulo_5.md`, que describía los juegos 3D borrados. El video 3 del módulo 4 no tenía cifras por corregir.
 
 ---
 
