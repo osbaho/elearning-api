@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* global window */
 // Juega los 15 minijuegos en el navegador, con la plataforma real, como un estudiante nuevo que recorre el
 // curso en orden: marca cada video, abre la práctica, juega la partida con puntos dentro del iframe de Unity y
 // finaliza el paso. Comprueba que el resultado llegue a la API (nivel, puntos, errores, dosis y casos).
@@ -73,7 +74,7 @@ async function playStep(page, step, logs) {
   return {
     step,
     cases: (attempt.cases || []).map((c) => c.id).join(' '),
-    unity: fin.replace(/^.*\[Puente\] fin /, ''),
+    unity: fin.replace(/^.*\[Puente\] fin /, '').trim(),
     level: result.tier ?? '',
     points: result.pointsAwarded ?? '',
     finalized: finalize.ok(),
@@ -84,10 +85,9 @@ async function playStep(page, step, logs) {
 function waitForLog(logs, match, timeout) {
   const test = typeof match === 'string' ? (l) => l.includes(match) : match;
   return new Promise((resolve, reject) => {
-    const start = logs.length ? 0 : 0;
     const started = Date.now();
     const timer = setInterval(() => {
-      const hit = logs.slice(start).find(test);
+      const hit = logs.find(test);
       if (hit) { clearInterval(timer); resolve(hit); }
       else if (Date.now() - started > timeout) { clearInterval(timer); reject(new Error(`sin respuesta de Unity (${typeof match === 'string' ? match : 'fin de partida'})`)); }
     }, 250);
@@ -102,7 +102,8 @@ const login = await page.request.post(`${API_ORIGIN}/api/login`, { data: credent
 if (!login.ok()) throw new Error(`login respondió ${login.status()}`);
 
 let logs = [];
-page.on('console', (msg) => { const t = msg.text(); if (t.includes('[Puente]')) { logs.push(t); console.log(`   ${t}`); } });
+// Unity termina cada mensaje con un salto de línea
+page.on('console', (msg) => { const t = msg.text().trim(); if (t.includes('[Puente]')) { logs.push(t); console.log(`   ${t}`); } });
 
 const rows = [];
 for (const step of COURSE_STEPS) {

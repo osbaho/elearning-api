@@ -109,6 +109,7 @@ ArcoC/
 │   ├── prepare-module-videos.ps1  # Masters de un módulo → videos web (H.264 ~4 Mbps, faststart)
 │   ├── load-test.mjs              # Prueba de carga básica: latencias y solicitudes por segundo (§12.9)
 │   ├── profile-webgl.mjs          # Perfil del simulador WebGL: carga, cuadros y memoria en PC y móvil emulado
+│   ├── jugar-minijuegos.mjs       # Juega los 15 minijuegos en el navegador con la plataforma (build de desarrollo, §15.3.11)
 │   └── pg-test/                   # PostgreSQL 16 desechable para la suite E2E (npm run test:pg)
 │
 ├── server/
@@ -2161,6 +2162,51 @@ La auditoría del 2026-12-10 (`docs/rediseno_minijuegos.md`, sección 9) encontr
 * **Pruebas:** 59/59 EditMode (nuevas: `OrtogonalidadTests`, `MunecaTests`, `EscannerTests` —incluye una que lee el banco real `m2_s2.json`— y `F6LecturaTests`), 74/74 unitarias de Node.
 * **CI:** el cambio de título de `m1_s1` en F2 («Protocolo Cero» → «Sala Segura: S.E.R., ALARA y Dispersión») había dejado en rojo las suites 35 (correos de refuerzo) y 40 (avisos), que esperaban el nombre viejo; se actualizaron el 2026-12-10.
 * **E2E y rendimiento:** suites 02, 19, 26, 32 y 39 (26 pruebas) en verde contra el build de producción. `npm run profile:webgl` en m1_s1, m4_s2, m5_s2 y m2_s2: ~57 fps y p95 de 18 ms en PC y en el celular emulado (CPU ×6, 4G; el 3D daba 28–39 fps), carga de 1,2–2 s en PC y 11–12,5 s por 4G. Falta medir en teléfonos reales.
+
+### 15.3.11 Las 15 partidas en el navegador con la plataforma (2026-12-11)
+Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en el navegador solo `m1_s1`, dentro de las suites E2E. Ahora un estudiante nuevo recorre el curso en Chromium con la plataforma real y juega las 15 partidas con puntos dentro del iframe.
+* **Script:** [`scripts/jugar-minijuegos.mjs`](scripts/jugar-minijuegos.mjs) (`npm run play:webgl`). Crea un estudiante con `/api/test-reset` (ya con el onboarding hecho) y recorre los 30 pasos en orden:
+  * **Videos:** los marca con `POST /api/progress/:step`.
+  * **Prácticas:** abre `/course/practice/<paso>`, pulsa «Empezar» (y la confirmación si aparece) y espera la instancia de Unity del iframe. Luego le pide jugar con `SendMessage('PuenteDePruebas', 'Jugar', '')`.
+  * **Comprobación:** espera `[Puente] fin` en la consola, toma una captura y lee la respuesta de `POST /api/simulator/attempts/:id/result` (nivel y puntos). Después finaliza el paso.
+  * **Salida:** `test-results/jugar-minijuegos/` (`resultado.json` y una captura por paso) y una tabla en Markdown en la consola. Sale con código 1 si alguna partida falla.
+* **Requisitos:**
+  * Backend con `ENABLE_TEST_ENDPOINTS=1` y el frontend corriendo.
+  * En `client/public/webgl`, un build de **desarrollo** (menú **CArm → Build WebGL de desarrollo (Profiler)**, que sale en `Simulador_ArcoEnC_M01/Builds/WebGL-Dev`): solo ese build trae el puente y expone `window.__carmUnity`. El de producción no se puede automatizar.
+  * Opciones: `--steps m1_s1,m4_s2` (los pasos anteriores se cierran con una partida abandonada), `--out <carpeta>` y `--headed`. Orígenes en `E2E_API_ORIGIN` / `E2E_WEB_ORIGIN`; secreto en `TEST_RESET_SECRET`.
+* **Cómo se corrió:**
+  1. Copia del build de producción y build de desarrollo en `client/public/webgl`.
+  2. Backend en el puerto 5100 con `SQLITE_PATH` apuntando a una copia de `database.sqlite`, para no dejar el estudiante de prueba en la base de desarrollo. Frontend en el 3100.
+  3. `E2E_API_ORIGIN=http://localhost:5100 E2E_WEB_ORIGIN=http://localhost:3100 npm run play:webgl`.
+  4. Al terminar, la carpeta `client/public/webgl` vuelve a como estaba.
+* **El puente (`Assets/Simulador/Nucleo/PuenteDePruebas.cs`):**
+  * **Solo en desarrollo:** `Cascaron` lo crea únicamente en el editor o en un *Development Build* (`Debug.isDebugBuild`). El build de producción no lo trae, y la plantilla `CArmEmbed` expone `window.__carmUnity` solo con `DEVELOPMENT_PLAYER`.
+  * **Qué hace:** pulsa los modales de la Dra. Nova. En cada caso sin resolver llama a `IJugableEnPruebas.JugarCaso` del juego, que juega como un experto con los controles del propio juego: perillas, pedal, toques en el monitor, fichas, piezas arrastradas, botones sostenidos y dictado. Son los mismos eventos que dispara un jugador, sin atajos al puntaje.
+  * **Límites:** hasta 3 intentos por caso y 600 s por partida. Escribe `[Puente] …` en la consola.
+  * **Simulación de gestos en el Kit:** `Perilla.SimularValor`, `PedalDeExposicion.SimularPresionar/SimularSoltar`, `MonitorFluoroscopico.SimularToque`, `Ficha.SimularArrastre`, `TarjetaNova.SimularBotonModal` y `DictadoOrdenes.SimularDictado`.
+* **Resultado (2026-12-11):** las 15 partidas llegaron a la API con nivel *perfect* (+10 Puntos de Reserva cada una) y los 15 pasos quedaron finalizados. Las 15 duraron 475 s en total, con la carga del build incluida. El estudiante terminó con 300 puntos (150 iniciales de `/api/test-reset` + 15 × 10).
+
+| Paso | Juego | Casos sorteados | Puntaje | Errores | Disparos | Nivel |
+| :--- | :--- | :--- | ---: | ---: | ---: | :--- |
+| `m1_s1` | Sala Segura | c1, c5, c2 | 100 | 0 | 3 | perfect |
+| `m1_s2` | Control del Haz | c5, c3, c4 | 97 | 0 | 3 | perfect |
+| `m1_s3` | Comando Isocentro | iso_b, ang_b, obl_a | 100 | 0 | 3 | perfect |
+| `m2_s1` | Centinela Dosimétrico | c2, c6, c1 | 100 | 0 | 17 | perfect |
+| `m2_s2` | Escáner de Blindaje | c3, c5, c1 | 100 | 0 | 12 | perfect |
+| `m2_s3` | Zona Segura 5-P | c6, c3, c5 | 86 | 0 | 3 | perfect |
+| `m3_s1` | Arquitecto del Haz | c1, c3, c6 | 100 | 0 | 3 | perfect |
+| `m3_s2` | Maestro de Consola | c4, c2, c1 | 100 | 0 | 3 | perfect |
+| `m3_s3` | Navegador del Arco | c5, c3, c4 | 100 | 0 | 6 | perfect |
+| `m4_s1` | Estación Cadera | c3, c6, c4 | 100 | 0 | 3 | perfect |
+| `m4_s2` | Ortogonalidad y Láser | c4, c2, c1 | 100 | 0 | 12 | perfect |
+| `m4_s3` | Mortaja y Barrido 3D | c1, c6, c4 | 100 | 0 | 6 | perfect |
+| `m5_s1` | Hombro y Codo | c2, c5, c1 | 100 | 0 | 9 | perfect |
+| `m5_s2` | Muñeca y Manos Fuera del Haz | c4, c2, c6 | 100 | 0 | 12 | perfect |
+| `m5_s3` | Desafío Espinal | c5, c4, c2 | 100 | 0 | 6 | perfect |
+
+* **Lo que no cubre:**
+  * **Un jugador experto, no uno real:** comprueba que cada juego se puede ganar con sus controles y que el resultado viaja hasta la API. Los errores, el tutor al tercer error y las partidas abandonadas los cubren las pruebas de EditMode y las suites E2E.
+  * **No reemplaza la medición en teléfonos reales.**
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
