@@ -135,7 +135,7 @@ namespace ArcoC.Simulador.Juegos.M3
             if (err.Count == 0)
             {
                 Ctx.Audio.Acierto();
-                Ctx.Nova.Consecuencia("Consola optimizada", new[] { $"Configuración segura (referencia comercial en sala: {caso.brand})." }, Tono.Exito, 2.2f);
+                Ctx.Nova.Consecuencia("Consola optimizada", new[] { $"Configuración segura (referencia comercial en sala: {caso.brand.Replace('_', ' ')})." }, Tono.Exito, 2.2f);
                 Ctx.ResolverCaso();
                 return;
             }
