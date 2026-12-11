@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { courseModules, ALL_STEPS } from '../../lib/courseConfig';
-import { apiRequest, formatDateTime } from '../../lib/api';
+import { apiRequest, downloadFromApi, formatDateTime } from '../../lib/api';
+import { DEFAULT_COHORT, cohortOf } from '../../lib/cohorts';
 import CohortManagerModal from './_components/CohortManagerModal';
 import StudentManageModal from './_components/StudentManageModal';
 import ImportStudentsModal from './_components/ImportStudentsModal';
@@ -25,7 +26,7 @@ const EMPTY_REG_FORM = {
   id_number: '',
   id_type: 'CC',
   institution: '',
-  cohort: 'Promoción 1',
+  cohort: DEFAULT_COHORT,
   customCohort: '',
   // Vacía = acceso según las fechas de la promoción
   start_date: '',
@@ -88,45 +89,25 @@ export default function AdminPage() {
   const [emailLogsLoading, setEmailLogsLoading] = useState(false);
 
   const fetchCohortsAndStudents = useCallback((cohort = selectedCohort, search = searchQuery, status = statusFilter) => {
-    const request = async () => {
-      const cohortParam = cohort !== 'all' ? `&cohort=${encodeURIComponent(cohort)}` : '';
-      const searchParam = search ? `&search=${encodeURIComponent(search)}` : '';
-      const statusParam = status !== 'all' ? `&status=${encodeURIComponent(status)}` : '';
-
-      return Promise.all([
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/students?limit=100${cohortParam}${searchParam}${statusParam}`, {
-          credentials: 'include'
-        }),
-        fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/cohorts`, {
-          credentials: 'include'
-        })
-      ]);
-    };
+    const cohortParam = cohort !== 'all' ? `&cohort=${encodeURIComponent(cohort)}` : '';
+    const searchParam = search ? `&search=${encodeURIComponent(search)}` : '';
+    const statusParam = status !== 'all' ? `&status=${encodeURIComponent(status)}` : '';
 
     // El estado cambia solo en los callbacks, cuando responde la API: el efecto que carga el panel
     // puede invocarla sin llamar a setState de forma síncrona (react-hooks/set-state-in-effect).
-    return request()
-      .then(async ([resStudents, resCohorts]) => {
-        if (resStudents.ok) {
-          const data = await resStudents.json();
-          setStudents(data.students || []);
-          setStudentsLoadedAt(Date.now());
-        } else {
-          setError('No se pudieron cargar los estudiantes.');
-        }
-
-        if (resCohorts.ok) {
-          const cohortData = await resCohorts.json();
-          setCohorts(cohortData.cohorts || []);
-        }
-      })
-      .catch((err) => {
-        console.error(err);
-        setError('Error de conexión con el servidor.');
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+    return Promise.all([
+      apiRequest(`/admin/students?limit=100${cohortParam}${searchParam}${statusParam}`),
+      apiRequest('/admin/cohorts'),
+    ]).then(([resStudents, resCohorts]) => {
+      if (resStudents.ok) {
+        setStudents(resStudents.data?.students || []);
+        setStudentsLoadedAt(Date.now());
+      } else {
+        // status 0 = sin conexión: apiRequest ya trae ese mensaje
+        setError(resStudents.status ? 'No se pudieron cargar los estudiantes.' : resStudents.error);
+      }
+      if (resCohorts.ok) setCohorts(resCohorts.data?.cohorts || []);
+    }).finally(() => setLoading(false));
   }, [selectedCohort, searchQuery, statusFilter]);
 
   useEffect(() => {
@@ -181,58 +162,24 @@ export default function AdminPage() {
     setSearchQuery(val);
   };
 
-  // Descarga de Certificado Individual PDF
-  const downloadCert = async (studentId, studentName) => {
+  // Constancia de un estudiante (PDF); el nombre del archivo lo pone el servidor
+  const downloadCert = async (studentId) => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/certificate/${studentId}`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `certificado_${studentName?.replace(/\s+/g, '_') || studentId}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        addToast('Certificado oficial descargado con éxito.', 'success');
-      } else {
-        const data = await res.json();
-        addToast(`No se puede generar certificado: ${data.error}`, 'error');
-      }
+      await downloadFromApi(`/admin/certificate/${studentId}`, 'Constancia_CArmMaster.pdf');
+      addToast('Certificado oficial descargado con éxito.', 'success');
     } catch (err) {
-      console.error(err);
-      addToast('Error al descargar el certificado.', 'error');
+      addToast(`No se puede generar certificado: ${err.message}`, 'error');
     }
   };
 
-  // Descarga de Acta Colectiva y Libro de Calificaciones IES (PDF)
+  // Acta colectiva y libro de calificaciones de la promoción (PDF)
   const downloadCohortActa = async (cohortName) => {
+    const target = cohortName === 'all' ? (distinctCohorts[0] || DEFAULT_COHORT) : cohortName;
     try {
-      const target = cohortName === 'all' ? (distinctCohorts[0] || 'Promoción 1') : cohortName;
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/cohort-acta/${encodeURIComponent(target)}`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Acta_Oficial_IES_${target.replace(/\s+/g, '_')}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        addToast(`📑 Acta oficial de "${target}" descargada con éxito.`, 'success');
-      } else {
-        const data = await res.json();
-        addToast(`Error al generar acta: ${data.error}`, 'error');
-      }
+      await downloadFromApi(`/admin/cohort-acta/${encodeURIComponent(target)}`, 'Acta_Oficial_IES.pdf');
+      addToast(`📑 Acta oficial de "${target}" descargada con éxito.`, 'success');
     } catch (err) {
-      console.error(err);
-      addToast('Error al descargar acta oficial de la promoción.', 'error');
+      addToast(`Error al generar acta: ${err.message}`, 'error');
     }
   };
 
@@ -245,57 +192,32 @@ export default function AdminPage() {
     if (!window.confirm(`¿Confirmas el cierre y sellado legal de la "${cohortName}"?\n\nEsta acción calculará una huella criptográfica SHA-256 inmutable de las calificaciones para fines de auditoría ministerial e IES.`)) {
       return;
     }
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/cohorts/${encodeURIComponent(cohortName)}/close`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-      const data = await res.json();
-      if (res.ok) {
-        addToast(`🔒 Promoción "${cohortName}" cerrada y sellada formalmente.`, 'success');
-        fetchCohortsAndStudents(selectedCohort, searchQuery);
-      } else {
-        addToast(`Error: ${data.error}`, 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      addToast('Error de conexión al cerrar la promoción.', 'error');
+    const res = await apiRequest(`/admin/cohorts/${encodeURIComponent(cohortName)}/close`, { method: 'POST' });
+    if (res.ok) {
+      addToast(`🔒 Promoción "${cohortName}" cerrada y sellada formalmente.`, 'success');
+      fetchCohortsAndStudents(selectedCohort, searchQuery);
+    } else {
+      addToast(res.status ? `Error: ${res.error}` : 'Error de conexión al cerrar la promoción.', 'error');
     }
   };
 
   // Reenvío de credenciales y guía de inducción
   const handleResendEmail = async (studentId, studentEmail) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/resend-email/${studentId}`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-      if (res.ok) {
-        addToast(`✉️ Credenciales y guía de inducción reenviadas a ${studentEmail}.`, 'success');
-      } else {
-        addToast('No se pudo reenviar el correo de inducción.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      addToast('Error al conectar con el servidor para reenviar correo.', 'error');
+    const res = await apiRequest(`/admin/resend-email/${studentId}`, { method: 'POST' });
+    if (res.ok) {
+      addToast(`✉️ Credenciales y guía de inducción reenviadas a ${studentEmail}.`, 'success');
+    } else {
+      addToast(res.status ? 'No se pudo reenviar el correo de inducción.' : 'Error al conectar con el servidor para reenviar correo.', 'error');
     }
   };
 
   // Envío de recordatorio académico anti-rezago
   const handleSendReminder = async (studentId, studentEmail) => {
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/send-reminder/${studentId}`, {
-        method: 'POST',
-        credentials: 'include'
-      });
-      if (res.ok) {
-        addToast(`🔔 Recordatorio de avance académico enviado a ${studentEmail}.`, 'success');
-      } else {
-        addToast('No se pudo enviar el recordatorio.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      addToast('Error al conectar con el servidor para enviar recordatorio.', 'error');
+    const res = await apiRequest(`/admin/send-reminder/${studentId}`, { method: 'POST' });
+    if (res.ok) {
+      addToast(`🔔 Recordatorio de avance académico enviado a ${studentEmail}.`, 'success');
+    } else {
+      addToast(res.status ? 'No se pudo enviar el recordatorio.' : 'Error al conectar con el servidor para enviar recordatorio.', 'error');
     }
   };
 
@@ -313,69 +235,36 @@ export default function AdminPage() {
     setComplianceStudent(student);
     setComplianceLoading(true);
     setComplianceData(null);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/compliance/${student.id}`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setComplianceData(data);
-      } else {
-        addToast('Error al obtener la evaluación del estándar.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      addToast('Error de conexión al evaluar estándar.', 'error');
-    } finally {
-      setComplianceLoading(false);
+    const res = await apiRequest(`/admin/compliance/${student.id}`);
+    if (res.ok) {
+      setComplianceData(res.data);
+    } else {
+      addToast(res.status ? 'Error al obtener la evaluación del estándar.' : 'Error de conexión al evaluar estándar.', 'error');
     }
+    setComplianceLoading(false);
   };
 
   // Apertura de la bitácora de correos
   const openEmailLogsModal = async () => {
     setIsEmailLogsModalOpen(true);
     setEmailLogsLoading(true);
-    try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/email-logs`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setEmailLogs(data.logs || []);
-      }
-    } catch (err) {
-      console.error(err);
+    const res = await apiRequest('/admin/email-logs');
+    if (res.ok) {
+      setEmailLogs(res.data?.logs || []);
+    } else {
       addToast('Error al consultar bitácora de correos.', 'error');
-    } finally {
-      setEmailLogsLoading(false);
     }
+    setEmailLogsLoading(false);
   };
 
   // Exportar auditoría CSV
   const handleExportCsv = async () => {
+    const cohortParam = selectedCohort !== 'all' ? `?cohort=${encodeURIComponent(selectedCohort)}` : '';
     try {
-      const cohortParam = selectedCohort !== 'all' ? `?cohort=${encodeURIComponent(selectedCohort)}` : '';
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/export-audit${cohortParam}`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        const filename = `auditoria_ies_${selectedCohort === 'all' ? 'todas_promociones' : selectedCohort.replace(/\s+/g, '_')}_${Date.now()}.csv`;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        addToast('Reporte oficial de auditoría descargado en formato CSV.', 'success');
-      } else {
-        addToast('Error al exportar reporte de auditoría.', 'error');
-      }
+      await downloadFromApi(`/admin/export-audit${cohortParam}`, 'auditoria_ies.csv');
+      addToast('Reporte oficial de auditoría descargado en formato CSV.', 'success');
     } catch (err) {
-      console.error(err);
-      addToast('Error al descargar archivo de auditoría.', 'error');
+      addToast(`Error al exportar reporte de auditoría: ${err.message}`, 'error');
     }
   };
 
@@ -406,14 +295,8 @@ export default function AdminPage() {
         isTest: regForm.isTest === true
       };
 
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/admin/students`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(payload)
-      });
-
-      const data = await res.json();
+      const res = await apiRequest('/admin/students', { method: 'POST', body: payload });
+      const data = res.data;
       if (res.ok) {
         addToast(`✅ Estudiante matriculado en "${finalCohort}". Le llegará un correo para activar su cuenta.`, 'success');
         setIsRegisterModalOpen(false);
@@ -428,7 +311,7 @@ export default function AdminPage() {
         setRegForm({ ...EMPTY_REG_FORM, cohort: finalCohort });
         reloadPanel();
       } else {
-        addToast(`Error: ${data.error || 'No se pudo matricular al estudiante.'}`, 'error');
+        addToast(res.status ? `Error: ${data?.error || 'No se pudo matricular al estudiante.'}` : 'Error al conectar con el servidor para matricular al estudiante.', 'error');
       }
     } catch (err) {
       console.error(err);
@@ -470,7 +353,7 @@ export default function AdminPage() {
   // Extraer nombres de promociones únicas
   const distinctCohorts = Array.from(new Set([
     ...cohorts.map(c => c.name),
-    ...studentList.map(s => s.cohort || 'Promoción 1')
+    ...studentList.map(s => cohortOf(s.cohort))
   ])).filter(Boolean);
   const COHORT_SEARCH_THRESHOLD = 10;
   const showCohortSearch = distinctCohorts.length > COHORT_SEARCH_THRESHOLD;
@@ -612,7 +495,7 @@ export default function AdminPage() {
               Todas las Promociones ({studentList.length})
             </button>
             {visibleCohorts.map(cohortName => {
-              const countInCohort = studentList.filter(s => (s.cohort || 'Promoción 1') === cohortName).length;
+              const countInCohort = studentList.filter(s => cohortOf(s.cohort) === cohortName).length;
               const cObj = cohorts.find(c => c.name === cohortName);
               const isClosed = cObj?.isClosed;
               return (
@@ -802,7 +685,7 @@ export default function AdminPage() {
               const account = accountStatus(s);
 
               return (
-                <tr key={s.id} data-student-id={s.id} data-student-email={s.email} data-cohort={s.cohort || 'Promoción 1'} data-account-status={account.key} data-test-student={s.isTest ? 'true' : undefined}>
+                <tr key={s.id} data-student-id={s.id} data-student-email={s.email} data-cohort={cohortOf(s.cohort)} data-account-status={account.key} data-test-student={s.isTest ? 'true' : undefined}>
                   <td>
                     <div className="font-bold">{s.name}</div>
                     <div className="text-xs text-muted">{s.email}</div>
@@ -812,7 +695,7 @@ export default function AdminPage() {
                     )}
                   </td>
                   <td>
-                    <span className="badge-admin py-2 px-8 text-xs">{s.cohort || 'Promoción 1'}</span>
+                    <span className="badge-admin py-2 px-8 text-xs">{cohortOf(s.cohort)}</span>
                     <div className="text-xs text-muted mt-4">
                       {s.startDate ? `Desde: ${s.startDate}` : 'Acceso inmediato'}
                     </div>
@@ -887,7 +770,7 @@ export default function AdminPage() {
                       <button
                         id={`btn-cert-${s.id}`}
                         className="btn btn-primary text-xs px-8 py-4"
-                        onClick={() => downloadCert(s.id, s.name)}
+                        onClick={() => downloadCert(s.id)}
                         disabled={!passed}
                         title={!passed ? 'Requiere ≥90% para generar certificado' : 'Descargar certificado con QR'}
                       >
@@ -986,7 +869,7 @@ export default function AdminPage() {
                       {cohorts.filter(c => !c.isClosed).map(c => (
                         <option key={c.id ?? c.name} value={c.name}>{c.name}</option>
                       ))}
-                      {!cohorts.some(c => c.name === 'Promoción 1') && <option value="Promoción 1">Promoción 1</option>}
+                      {!cohorts.some(c => c.name === DEFAULT_COHORT) && <option value={DEFAULT_COHORT}>{DEFAULT_COHORT}</option>}
                       <option value="OTRA">+ Crear Nueva Promoción...</option>
                     </select>
                   </div>
@@ -1101,7 +984,7 @@ export default function AdminPage() {
                   Auditoría de Conformidad del Estándar Institucional IES
                 </h3>
                 <div className="text-xs text-secondary mt-4">
-                  Estudiante: <strong>{complianceStudent.name}</strong> ({complianceStudent.email}) — Promoción: <strong>{complianceStudent.cohort || 'Promoción 1'}</strong>
+                  Estudiante: <strong>{complianceStudent.name}</strong> ({complianceStudent.email}) — Promoción: <strong>{cohortOf(complianceStudent.cohort)}</strong>
                 </div>
               </div>
               <button 
@@ -1172,7 +1055,7 @@ export default function AdminPage() {
                     {complianceData.allMet && (
                       <button 
                         className="btn btn-primary text-xs px-12 py-6"
-                        onClick={() => downloadCert(complianceStudent.id, complianceStudent.name)}
+                        onClick={() => downloadCert(complianceStudent.id)}
                       >
                         📄 Descargar Certificado IES
                       </button>
@@ -1239,7 +1122,7 @@ export default function AdminPage() {
                           <td className="font-mono text-cyan">{log.recipient_email}</td>
                           <td>
                             <div>{log.student_name || 'Estudiante'}</div>
-                            <span className="badge-admin text-xs">{log.cohort || 'Promoción 1'}</span>
+                            <span className="badge-admin text-xs">{cohortOf(log.cohort)}</span>
                           </td>
                           <td>{log.subject}</td>
                           <td className="font-mono text-muted">{formatDateTime(log.sent_at)}</td>
@@ -1287,7 +1170,7 @@ export default function AdminPage() {
       {isImportOpen && (
         <ImportStudentsModal
           cohorts={cohorts}
-          defaultCohort={selectedCohort !== 'all' ? selectedCohort : 'Promoción 1'}
+          defaultCohort={selectedCohort !== 'all' ? selectedCohort : DEFAULT_COHORT}
           onClose={() => setIsImportOpen(false)}
           onImported={reloadPanel}
           addToast={addToast}

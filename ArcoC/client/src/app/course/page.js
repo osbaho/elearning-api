@@ -10,6 +10,7 @@ import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 
 import { courseModules, ALL_STEPS } from '../../lib/courseConfig';
+import { useCertificateDownload } from '../../hooks/useCertificateDownload';
 
 function moduleIdOfStep(stepKey) {
   return courseModules.find(m => m.items.some(i => i.key === stepKey))?.id ?? null;
@@ -100,36 +101,7 @@ export default function Course() {
     }
   };
 
-  const [downloadingCert, setDownloadingCert] = useState(false);
-
-  const handleDownloadCert = async () => {
-    try {
-      setDownloadingCert(true);
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/certificate`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Certificado_CArmMaster_${user?.name?.replace(/\s+/g, '_') || 'Estudiante'}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        addToast('Certificado descargado exitosamente', 'success');
-      } else {
-        const data = await res.json();
-        addToast(data.error || 'No se pudo generar el certificado.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      addToast('Error de conexión al descargar el certificado.', 'error');
-    } finally {
-      setDownloadingCert(false);
-    }
-  };
+  const [downloadingCert, handleDownloadCert] = useCertificateDownload(addToast);
 
   // Recorrido guiado de bienvenida: solo estudiantes que no lo han visto (nunca en modo revisión).
   // Con el aviso de renovación de la autorización abierto (Fase 7), espera a que acepte.

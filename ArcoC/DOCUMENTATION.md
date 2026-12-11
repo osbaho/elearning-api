@@ -153,7 +153,11 @@ ArcoC/
 │   │   ├── certificate.js         # Generación de PDF (PDFKit) y validación pública
 │   │   ├── cohortActa.js          # Acta colectiva y libro de calificaciones por promoción (PDF)
 │   │   ├── crypto.js              # Cifrado autenticado AES-256-GCM (biometría y cola de correo)
-│   │   └── csv.js                 # Lectura del CSV de importación de estudiantes y plantilla
+│   │   ├── csv.js                 # Lectura del CSV de importación de estudiantes y plantilla
+│   │   ├── dbErrors.js            # Clave única duplicada (isUniqueViolation) en SQLite y PostgreSQL
+│   │   ├── filenames.js           # Nombre de los archivos descargados (sin tildes) para Content-Disposition
+│   │   ├── ids.js                 # Identificadores numéricos de la URL (idParam)
+│   │   └── integrity.js           # Firmas HMAC: código de verificación de la constancia y sello de las promociones
 │   ├── services/
 │   │   ├── emailService.js        # Plantillas: bienvenida con activación, restablecimiento, recordatorio
 │   │   ├── mailer.js              # Cola de correo (email_logs), SMTP o modo simulado, reintentos
@@ -241,10 +245,12 @@ ArcoC/
 │       │   ├── AuthContext.js     # Estado reactivo global de usuario
 │       │   └── ToastContext.js    # Notificaciones accesibles (ARIA live)
 │       ├── hooks/
-│       │   └── useProctoring.js   # Hook para cámara, face-api y WebSockets
+│       │   ├── useProctoring.js   # Hook para cámara, face-api y WebSockets
+│       │   └── useCertificateDownload.js # Descarga de la constancia desde el curso y el examen
 │       └── lib/
 │           ├── courseConfig.js    # Configuración de los 30 pasos del curso (títulos, videos, íconos)
-│           ├── api.js             # Llamadas al API con sesión, descargas y formato de fechas
+│           ├── api.js             # Llamadas al API con sesión, descargas y formato de fechas (sección 2.2)
+│           ├── cohorts.js         # Promoción por defecto del cliente (la misma del servidor)
 │           ├── legal.js           # Documentos legales de GET /api/legal (una petición por página)
 │           ├── proctoringFrames.js # Qué hace cada ciclo de supervisión con el cuadro (worker, espera o hilo principal)
 │           └── supportCases.js    # Categorías y estados de los reportes (curso y panel)
@@ -293,6 +299,15 @@ No hay Tailwind ni CSS por componente: todo el estilo vive en [`client/src/app/g
   * Los formularios en dos columnas (matrícula, gestión, onboarding) pasan a una columna en móvil: los campos salían cortados.
   * Los enlaces de la barra lateral del curso ya no salen subrayados unos sí y otros no.
 * **Contenedor ancho:** `.container-wide` (1440 px) para las páginas del admin, que tienen tablas anchas. `.container` no fija `z-index`: así no crea un contexto de apilamiento, y los modales (`z-index` 1050) quedan sobre el encabezado fijo (100).
+
+### 2.2 Acceso al API desde el cliente ([`client/src/lib/api.js`](client/src/lib/api.js))
+* **`apiRequest(path, { method, body })`:** llamada con la cookie de sesión. Nunca lanza: devuelve `{ ok, status, data, error }`, con el mensaje del servidor en `error`. Sin conexión, `status` es 0 y `error` dice «Error de conexión con el servidor.».
+* **`downloadFromApi(path, fallbackName)`:** descarga un PDF o un CSV con la sesión. **El nombre del archivo lo pone el servidor** en `Content-Disposition` (`server.js` expone esa cabecera por CORS: en desarrollo el cliente y el API son orígenes distintos). `fallbackName` es solo para una respuesta sin nombre. Si falla, lanza un `Error` con el mensaje del servidor o el de conexión.
+* **Deuda técnica corregida (2026-12-11):**
+  * El panel del admin, el curso y el examen repetían a mano la descarga (`fetch` → `blob` → enlace temporal) cinco veces, y cada copia inventaba su nombre de archivo. La constancia se bajaba como «Certificado_CArmMaster_…» o «certificado_…», contra la revisión legal L-03 (sección 9). Ahora todas pasan por `downloadFromApi`; las del curso y el examen, por el hook `useCertificateDownload`.
+  * El panel del admin mezclaba `apiRequest` con `fetch` directos (listado, cierre de promoción, reenvíos, estándar IES, bitácora de correos, matrícula). Ahora usa solo los dos ayudantes, con los mismos mensajes.
+  * «Promoción 1» estaba escrita 11 veces en el panel; ahora sale de [`client/src/lib/cohorts.js`](client/src/lib/cohorts.js). Se borró `client/src/utils/auth.js`, que nadie importaba.
+* **`fetch` directos que quedan, a propósito:** la posición del video al salir de la página (`keepalive`, que `apiRequest` no tiene), el aviso de inicio del video (sin esperar respuesta), la sesión (`AuthContext`) y los flujos con estados de error propios: inicio, comodines y envío del examen, ingreso, onboarding y las partidas del simulador.
 
 ---
 
@@ -894,7 +909,8 @@ Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` e
   * la **intensidad horaria**, `COURSE_HOURS` en [`server/config/curriculum.js`](server/config/curriculum.js): 8 horas, 6 en línea y 2 de práctica presencial en el simulador de VR, con la fecha de la práctica aprobada. El cálculo de las 6 horas está en el comentario de `COURSE_HOURS`;
   * **quién la expide**: `LEGAL_ENTITY_NAME` y `LEGAL_ENTITY_ID`;
   * una **nota de alcance** (`CERTIFICATE_SCOPE_NOTE`): no es un título ni un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exige la Resolución 1811 de 2025 del Ministerio de Salud.
-  * El archivo se descarga como `Constancia_CArmMaster_<nombre>.pdf`; la de un estudiante de prueba dice «CONSTANCIA DE PRUEBA — SIN VALIDEZ».
+  * El archivo se descarga como `Constancia_CArmMaster_<nombre>.pdf`, con el nombre sin tildes (`filenamePart` en [`server/utils/filenames.js`](server/utils/filenames.js): «José Peña» → `Jose_Pena`). La de un estudiante de prueba dice «CONSTANCIA DE PRUEBA — SIN VALIDEZ».
+  * El cliente usa el nombre que manda el servidor (sección 2.2). Hasta el 2026-12-11 lo cambiaba: el curso y el examen la bajaban como «Certificado_CArmMaster_…» y el panel del admin como «certificado_…». La suite 17 descarga la constancia desde el panel y comprueba el nombre.
 * Se transmite vía *streaming* directo al navegador sin almacenar archivos temporales en el disco duro del servidor.
 
 ### Hash Criptográfico y Código de Verificación
@@ -954,7 +970,7 @@ graph TD
   * *Cerrada*: después del cierre entra en **modo consulta**: ve su avance y descarga su certificado, pero el API rechaza con `403 COHORT_CLOSED` el registro de videos, partidas del simulador e intentos de examen. El curso muestra un aviso.
   * Las fechas son de calendario en `APP_TIMEZONE` (por defecto `America/Bogota`). `students.start_date` (opcional) reemplaza el inicio de la promoción para un estudiante concreto; vacía, rige la promoción.
 * **Selladas:** una promoción cerrada y sellada (10.8) ya no se edita, no admite matrículas y nadie entra ni sale de ella.
-* **Promoción por defecto ([`server/config/cohorts.js`](server/config/cohorts.js)):** «Promoción 1». La tienen las cuentas anteriores a las promociones y la recibe una matrícula sin promoción. Las consultas filtran con `cohortSql(alias)` y las filas y los correos usan `cohortOf(cohort)`. Antes el texto estaba copiado en 22 lugares del servidor (deuda técnica, 2026-12-11). Las migraciones conservan su propio texto.
+* **Promoción por defecto ([`server/config/cohorts.js`](server/config/cohorts.js)):** «Promoción 1». La tienen las cuentas anteriores a las promociones y la recibe una matrícula sin promoción. Las consultas filtran con `cohortSql(alias)` y las filas y los correos usan `cohortOf(cohort)`. Antes el texto estaba copiado en 22 lugares del servidor (deuda técnica, 2026-12-11). Las migraciones conservan su propio texto. El cliente tiene la suya en [`client/src/lib/cohorts.js`](client/src/lib/cohorts.js) (`DEFAULT_COHORT`, `cohortOf`); la prueba unitaria `tests/unit/cliente-servidor.test.js` exige que las dos digan lo mismo.
 * **Métricas y KPIs Dinámicos:** por promoción, total de matriculados, pendientes de activación, desactivados, estudiantes con Aval IES aprobado ($\ge 90\%$), en instrucción, promedio de calificación e incidentes de integridad. Las promociones sin estudiantes también aparecen.
 * **Filtrado Reactivo y Búsqueda:** por promoción, por estado de la cuenta (activas, pendientes de activación, desactivadas: `?status=`) y búsqueda en tiempo real por nombre, correo o documento.
 
@@ -1748,7 +1764,7 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
 El proyecto cuenta con un conjunto integral de **239 pruebas E2E automatizadas** organizadas en **59 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 

@@ -14,6 +14,7 @@ import { cohortSealPayload, sealOf } from '../utils/integrity.js';
 import { csvCell } from '../utils/csv.js';
 import { listStudents } from '../services/adminStudentList.js';
 import { idParam } from '../utils/ids.js';
+import { filenamePart } from '../utils/filenames.js';
 import { cohortOf, cohortSql } from '../config/cohorts.js';
 import { realStudentsOnly } from '../services/testStudents.js';
 
@@ -297,7 +298,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
       csvLines.push(values.join(';'));
     }
 
-    const filename = `auditoria_ies_${(cohortFilter || 'todas_promociones').replace(/[^a-zA-Z0-9_-]/g, '_')}_${Date.now()}.csv`;
+    const filename = `auditoria_ies_${filenamePart(cohortFilter, 'todas_promociones')}_${Date.now()}.csv`;
     
     // UTF-8 BOM (\uFEFF) para compatibilidad total con Microsoft Excel en español
     const csvContent = '\uFEFF' + csvLines.join('\r\n');

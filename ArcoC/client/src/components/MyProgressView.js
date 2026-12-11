@@ -115,7 +115,7 @@ export default function MyProgressView() {
   const downloadCertificate = async () => {
     setDownloadError(null);
     try {
-      await downloadFromApi('/certificate', 'Certificado_C-Arm_Master.pdf');
+      await downloadFromApi('/certificate', 'Constancia_CArmMaster.pdf');
     } catch (err) {
       setDownloadError(err.message);
     }
