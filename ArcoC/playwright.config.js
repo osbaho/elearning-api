@@ -67,7 +67,9 @@ export default defineConfig({
     {
       command: `npm --workspace=client run dev -- -p ${WEB_PORT}`,
       url: WEB_ORIGIN,
-      env: { NEXT_PUBLIC_API_URL: `${API_ORIGIN}/api` },
+      // También el socket de la supervisión: sin esto, Next toma NEXT_PUBLIC_SOCKET_URL de client/.env.local
+      // (puerto 5000) y, con E2E_API_PORT, el examen intenta conectarse a otro backend (o a ninguno)
+      env: { NEXT_PUBLIC_API_URL: `${API_ORIGIN}/api`, NEXT_PUBLIC_SOCKET_URL: API_ORIGIN },
       reuseExistingServer,
       stdout: 'pipe',
       stderr: 'pipe',

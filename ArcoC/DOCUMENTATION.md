@@ -256,10 +256,17 @@ ArcoC/
 │           └── supportCases.js    # Categorías y estados de los reportes (curso y panel)
 │
 └── tests/
+    ├── global-setup.js            # Corta la suite si el backend reutilizado no tiene los endpoints de prueba
     ├── helpers/
     │   ├── loginHelper.js         # Utilidad de login y reset para tests
     │   ├── simulatorHelper.js     # Partidas del simulador y avance de pasos vía API
-    │   └── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
+    │   ├── adminHelper.js         # Sesión de admin en contexto propio, promociones y matrículas vía API
+    │   ├── apiRoutes.js           # Rutas leídas de server.js y server/routes/ (suites de ataque 56–59)
+    │   ├── practicalHelper.js     # Práctica presencial aprobada, registrada como coordinador
+    │   ├── proctoringHelper.js    # Supervisión real por socket para el examen por API
+    │   ├── questionBank.js        # Respuestas del banco, solo lectura (suites 15 y 16)
+    │   └── urls.js                # Orígenes del backend y del frontend (E2E_API_PORT / E2E_WEB_PORT)
+    ├── unit/                      # 16 archivos de pruebas unitarias, node --test (npm run test:unit)
     └── e2e/                       # 59 suites Playwright (ver sección 13)
 ```
 
@@ -307,6 +314,9 @@ No hay Tailwind ni CSS por componente: todo el estilo vive en [`client/src/app/g
   * El panel del admin, el curso y el examen repetían a mano la descarga (`fetch` → `blob` → enlace temporal) cinco veces, y cada copia inventaba su nombre de archivo. La constancia se bajaba como «Certificado_CArmMaster_…» o «certificado_…», contra la revisión legal L-03 (sección 9). Ahora todas pasan por `downloadFromApi`; las del curso y el examen, por el hook `useCertificateDownload`.
   * El panel del admin mezclaba `apiRequest` con `fetch` directos (listado, cierre de promoción, reenvíos, estándar IES, bitácora de correos, matrícula). Ahora usa solo los dos ayudantes, con los mismos mensajes.
   * «Promoción 1» estaba escrita 11 veces en el panel; ahora sale de [`client/src/lib/cohorts.js`](client/src/lib/cohorts.js). Se borró `client/src/utils/auth.js`, que nadie importaba.
+  * **`client/public`:** se borraron los 5 SVG de la plantilla de create-next-app (`file`, `globe`, `next`, `vercel`, `window`) y un `subtitles.vtt` de muestra («Bienvenido a Arco C.»). Nada los usaba: los subtítulos de cada video van en `captionsSrc` del paso.
+    * Las 3 imágenes del módulo 3 que no salen en el atlas sí se usan: `scripts/enrich_lecturas_with_images.py` las pone en las lecturas.
+    * Los modelos (`/models`) y el worker de face-api se cargan por su ruta.
 * **`fetch` directos que quedan, a propósito:** la posición del video al salir de la página (`keepalive`, que `apiRequest` no tiene), el aviso de inicio del video (sin esperar respuesta), la sesión (`AuthContext`) y los flujos con estados de error propios: inicio, comodines y envío del examen, ingreso, onboarding y las partidas del simulador.
 
 ---
@@ -1584,6 +1594,14 @@ GitHub (Dependabot) revisa **tres** lockfiles en `ArcoC/`, y cada uno se instala
   * `cross-spawn` 7.0.6 → 7.1.2 (crítica, inyección de comandos en Windows al lanzar `.bat`). Llega por ESLint: solo afecta a las herramientas de desarrollo.
   * `engine.io` 6.6.10 → 6.6.13 y `socket.io-adapter` 2.5.8 → 2.5.9 (alta, denegación de servicio por un *upgrade* fallido). Son del servidor de supervisión del examen (Socket.IO).
   * `ws` 8.21.3 → 8.23.1 (alta, memoria agotada con respuestas *pong* sin límite). `engine.io-client` 6.6.8, la última versión de `socket.io-client` 4.8.4, todavía fija `ws ~8.21.0`, así que `npm audit fix` no podía corregirlo (proponía bajar a `socket.io-client` 4.2.0). Por eso `package.json` lleva `"overrides": { "ws": "^8.23.1" }`, que mantiene la serie 8.x. En el navegador `socket.io-client` usa el WebSocket nativo; `ws` solo corre en Node. **Quitar el override** cuando `engine.io-client` acepte `ws >= 8.23.1` (comprobar con `npm view engine.io-client dependencies.ws`). Revisado el 2026-12-02: la última versión (6.6.8) sigue fijando `ws ~8.21.0`, así que el override se mantiene.
+* **Revisión del 2026-12-11 (deuda técnica):**
+  * `npm audit fix` corrigió el único aviso: `minimatch` 11.0.6–11.0.9, de severidad baja. Llegaba por ESLint, solo en las herramientas de desarrollo.
+  * `npm update` subió dentro de sus rangos `driver.js` 1.8 → 1.14 y `jose` 6.2.12 → 6.3.1, y refrescó dependencias transitivas.
+  * Las 3 lockfiles quedan con `npm audit` en 0.
+  * **Quedan para una rama propia, con sus notas leídas:** Next 16.5 y React 19.3 (están fijados con la versión exacta) y ESLint 10 (salto mayor). `embedded-postgres` 19 (`scripts/pg-test/`) cambiaría la versión de PostgreSQL de las pruebas. `puppeteer` 26 (`public/documents/`) también queda pendiente.
+  * El *override* de `ws` sigue: `engine.io-client` 6.6.8 aún es la última versión.
+  * `express-rate-limit` 8.7.6 marca como obsoleto su export por defecto (`WRN_ERL_DEPRECATED_DEFAULT_EXPORT`). Lo quitará en la próxima versión mayor. [`server/middleware/rateLimiter.js`](server/middleware/rateLimiter.js) ya importa `{ rateLimit }` con nombre.
+  * Playwright se quedó en 1.63.0, ahora con la versión exacta (sección 13: cada versión pide su propio Chromium).
 * **Revisión periódica:** `npm audit` en `ArcoC/`, y en `public/documents/` y `scripts/pg-test/` (`npm audit --package-lock-only`). Prefiere `npm audit fix` y versiones menores o de parche. Antes de un salto mayor, lee sus notas; para Next, la guía de `node_modules/next/dist/docs/` (ver `client/AGENTS.md`).
 
 ### 7. Requisitos de Infraestructura: Servidor, Dominio y Correo
@@ -1792,7 +1810,20 @@ npx playwright test tests/e2e/15-student-single-sitting-flow.test.js
 npx playwright test tests/e2e/16-student-spaced-interaction-flow.test.js
 ```
 
+**Versión de Playwright fijada (`1.63.0`, sin `^`):** `@playwright/test` y `playwright` llevan la versión exacta en `package.json`.
+* Cada versión de Playwright usa su propio build de Chromium. Con 1.63 es `chromium_headless_shell-1243`, que está en `%LOCALAPPDATA%\ms-playwright` de esta máquina.
+* El 2026-12-11, `npm update` subió Playwright a 1.66, dentro de `^1.40.0`. La suite se quedó sin navegador: «Executable doesn't exist … chromium_headless_shell-1259». Solo corrieron las pruebas de API.
+* Para subir de versión, cambia las dos entradas a la vez. Luego corre `npx playwright install chromium` en cada máquina, una descarga de unos 150 MB. El CI ya lo hace en cada corrida (`npx playwright install --with-deps chromium`).
+* `@axe-core/playwright` usa la misma copia de `playwright-core` (dependencia *peer*). `npm ls playwright-core` debe mostrar una sola versión.
+
 **Base de datos para la suite:** basta con una BD recién creada con `npm run seed`, que crea al administrador. Los estudiantes de prueba los crea `POST /api/test-reset` cuando se necesitan (`server.js`, solo con `ENABLE_TEST_ENDPOINTS=1` fuera de producción y con el header `x-test-secret`). No hay que activarlo en el `.env`: `npm test` y `npm run test:pg` lo habilitan solos en el backend que levantan (`webServer.env` en [`playwright.config.js`](playwright.config.js)). Si Playwright reutiliza un backend de desarrollo que ya estaba corriendo sin los endpoints de prueba, [`tests/global-setup.js`](tests/global-setup.js) corta la suite al empezar y explica cómo seguir (detener ese servidor o arrancarlo con `ENABLE_TEST_ENDPOINTS=1`). Las pruebas que presentan el examen por la API abren una supervisión real por socket con `startProctoringSession` ([`tests/helpers/proctoringHelper.js`](tests/helpers/proctoringHelper.js)). Un estudiante recién creado queda en el mismo estado que uno existente reiniciado: onboarding completo, 150 Puntos de Reserva y sin progreso ni intentos de examen. Las pruebas que necesitan otro punto de partida lo piden explícitamente: los recorridos 15 y 16 empiezan con `is_onboarded: 0` y `reserve_points: 0`. Así, la primera pasada sobre una BD nueva da el mismo resultado que las siguientes. No hay un script para sembrar estudiantes: se retiraron `npm run seed:student` y `npm run clear`, que apuntaban a archivos inexistentes. La corrida sobre PostgreSQL y el CI agregan `npm run seed:questions` (banco oficial con ids 1–50). La base de desarrollo acumula estudiantes de cada corrida (las suites 23 y 24 crean los suyos con correos únicos) y el listado del admin trae los 100 más recientes: por eso las pruebas buscan a un estudiante por correo y no por su posición en la lista.
+
+**Las pruebas no escriben en el archivo del backend:** las suites 15 y 16 leen las respuestas del banco con [`tests/helpers/questionBank.js`](tests/helpers/questionBank.js).
+* Con SQLite, el helper carga en memoria una copia del mismo archivo y nunca la guarda.
+* Con PostgreSQL usa la conexión del servidor (`initDb()`), porque esa base admite varios procesos a la vez.
+* **Hasta el 2026-12-11:** las suites llamaban a `initDb()` en el proceso de Playwright, que corre las migraciones y la retención. Cada escritura programa un guardado, así que 500 ms después ese proceso volcaba su copia al archivo del backend.
+  * Competía con el guardado del servidor por el mismo `.tmp`. En el registro del backend se veía como `Error saving DB: ENOENT … rename`.
+  * Además podía dejar en disco una copia más vieja que la del servidor.
 
 **Si la base de desarrollo está dañada:** el servidor no arranca y lo dice («La base SQLite … está dañada»). Para recuperarte:
 1. Aparta el archivo sin borrarlo; por ejemplo, renómbralo a `database.danada-AAAA-MM-DD.sqlite`, que git ignora.
@@ -1832,8 +1863,12 @@ Las suites 01–55 nacieron con cada funcionalidad y prueban sobre todo que el c
 ### Pruebas sobre PostgreSQL (`npm run test:pg`)
 [`scripts/pg-test/run-e2e.mjs`](scripts/pg-test/run-e2e.mjs) levanta un **PostgreSQL 16 desechable** con el paquete `embedded-postgres` (la primera vez lo instala en `scripts/pg-test/node_modules`; no requiere Docker ni instalar nada en el sistema). Luego crea una base vacía, aplica migraciones y seeds (administrador y banco de 50 preguntas), corre Playwright con `DATABASE_URL` apuntando a ella y al terminar lo borra todo. Con `TEST_DATABASE_URL` usa otra base en lugar de levantar una.
 * Los servidores de desarrollo deben estar detenidos: con `DATABASE_URL` definida (y en CI), `playwright.config.js` nunca reutiliza servidores ya abiertos, que usarían la base SQLite de desarrollo.
+* También corre en otros puertos: `E2E_API_PORT=5300 E2E_WEB_PORT=3300 npm run test:pg`. El script revisa que estén libres los mismos puertos que usará Playwright. Hasta el 2026-12-11 revisaba siempre 5000 y 3000. El PostgreSQL desechable usa el 54329, o `TEST_PG_PORT`.
 * Va en una carpeta aparte, con su propio `package.json`, para no sumar los binarios de PostgreSQL a las dependencias de la aplicación ni a sus imágenes Docker.
 * La base se crea en UTF8 (como en producción) y su contraseña se genera al azar en cada ejecución: no hay credenciales fijas en el repositorio (GitGuardian marcaba la anterior, `postgres/postgres`).
+* Al terminar, el script deja el código de salida en `process.exitCode` y no llama a `process.exit()`. `embedded-postgres` registra un cierre asíncrono con `exit-hook`, que imprime «SYNCHRONOUS TERMINATION NOTICE» ante una salida explícita.
+  * Ese aviso salía al final de cada corrida hasta el 2026-12-11, aunque PostgreSQL ya se había detenido y borrado en el `finally` de `main()`.
+  * Si algo quedara abierto, un temporizador sin retener el proceso (`unref`) sale igual a los 10 s.
 
 ### Integración Continua ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml))
 En cada push a `main` y en cada pull request:
@@ -2247,6 +2282,10 @@ Regla general: **cada rama tiene una sola función y desaparece cuando la cumple
    * `npm run test:pg` (PostgreSQL)
 
    Si hay otras sesiones trabajando, tomar antes el cerrojo compartido `%TEMP%\arcoc-e2e.lock`. O correr la suite en otros puertos: `E2E_API_PORT=5100 E2E_WEB_PORT=3100 npx playwright test` levanta su propio backend y frontend en esos puertos, con su base, sin chocar con la otra corrida. Los helpers leen los orígenes de [`tests/helpers/urls.js`](tests/helpers/urls.js); ningún test usa `localhost:5000` ni `localhost:3000` fijos.
+   * **El frontend recibe también `NEXT_PUBLIC_SOCKET_URL`:** `playwright.config.js` lo apunta al backend de la corrida.
+     * **El problema (corregido el 2026-12-11):** Next toma las variables del proceso antes que las de `client/.env.local`. Antes solo se pasaba `NEXT_PUBLIC_API_URL`, así que el socket de la supervisión seguía en el puerto 5000 del `.env.local`.
+     * **El síntoma:** en otros puertos, la página del examen fallaba al conectarse. La suite 55 (axe) lo veía como errores de consola. El CI no lo notaba porque usa el puerto 5000 y no tiene `.env.local`.
+   * **Suite 43, en la misma revisión:** comparaba la URL por defecto de `scripts/load-test.mjs` con el backend de la corrida. Ese valor es fijo (`http://localhost:5000`), así que la prueba fallaba en otros puertos. Ahora compara con el valor fijo del script. La corrida real ya pasaba `--url` con el backend de la suite.
 4. Fusionar en `main` (PR en GitHub o `git merge --no-ff` local) y subir.
 5. **Podar:** borrar la rama local (`git branch -d`) y la remota (`git push origin --delete <rama>`), y quitar su worktree (`git worktree remove`, luego `git worktree prune`).
 

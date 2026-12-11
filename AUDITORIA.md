@@ -11,6 +11,13 @@ Los hallazgos marcados **[verificado]** se reprodujeron con solicitudes reales a
 
 > **Estado de las correcciones (2026-11-30):** S-01 (con un límite conocido), S-02, S-03, S-04 y A-04 quedaron corregidos en la rama `claude/gallant-lovelace-sblatb`. El detalle está en cada hallazgo («✅ Corregido») y en `ArcoC/DOCUMENTATION.md` (secciones 7, 8, 11 y 13). Las pruebas están en `ArcoC/tests/e2e/44-audit-launch-fixes.test.js`. El resto de los hallazgos sigue abierto.
 >
+> **Estado al 2026-12-11:** todos los hallazgos de la sección 3 están cerrados.
+> - **Corregidos:** S-02 a S-12, A-02 a A-04, Q-02 y Q-04. S-01 tiene un límite conocido (ver el hallazgo).
+> - **Aceptado o documentado:** S-13 es un riesgo aceptado y A-01 queda documentado: una sola instancia.
+> - **En parte:** Q-01 y Q-03.
+> - **Contexto que cambió desde esta auditoría:** los 15 minijuegos se rehicieron en un simulador 2D nuevo, con una sola escena (`ArcoC/docs/rediseno_minijuegos.md`). El 2026-12-11 se hizo una pasada de deuda técnica sobre la API, el cliente y Unity (`ArcoC/DOCUMENTATION.md` §2.2 y §15.3.12).
+> - **Tablas desactualizadas:** las cifras de §1.2 y §1.4 son del 2026-11-30. Las filas del simulador, los minijuegos y las pruebas dicen qué cambió.
+>
 > **Despliegue (2026-11-30):**
 > - La migración 15 exime de la supervisión registrada a los intentos que estaban abiertos al actualizar (los abrió la versión anterior) y les da 30 min desde ese momento. Así se puede desplegar aunque haya exámenes en curso.
 > - La suite E2E habilita sola los endpoints de prueba en el backend que levanta, así que `.env.example` los deja apagados (`ENABLE_TEST_ENDPOINTS=0`), seguro para copiar a producción.
@@ -40,8 +47,8 @@ Los hallazgos marcados **[verificado]** se reprodujeron con solicitudes reales a
 | Backend | Node (ESM), Express 4, Socket.IO 4, JWT, bcryptjs, helmet, express-rate-limit, PDFKit, nodemailer | ~10 000 líneas (`server.js` + `server/`) |
 | Persistencia | PostgreSQL 16 (`pg`) en producción · SQLite en memoria con `sql.js` en desarrollo y pruebas · 13 migraciones versionadas | — |
 | Frontend | Next.js 16.4 (App Router, salida *standalone*), React 19.2, SWR, driver.js, face-api | ~8 900 líneas (`client/src`) |
-| Simulador | Unity 6000.6 (URP, Input System, Cinemachine, glTFast, UniTask), 5 escenas, puente `.jslib` (SCORM 2004 y `postMessage`) | ~13 900 líneas de C# |
-| Pruebas | Playwright E2E: 43 archivos y 167 casos, sobre SQLite y PostgreSQL en CI | ~6 400 líneas |
+| Simulador | Unity 6000.6 (URP, Input System, Cinemachine, glTFast, UniTask), 5 escenas, puente `.jslib` (SCORM 2004 y `postMessage`). **Hoy:** una sola escena 2D (`Simulador`, uGUI + TextMeshPro) para los 15 minijuegos, sin Cinemachine, glTFast ni UniTask. El puente es `PuentePlataforma` + `ArcoEnC_Plataforma.jslib`, solo con `postMessage`: el camino SCORM se retiró el 2026-12-11 | ~13 900 líneas de C# |
+| Pruebas | Playwright E2E: 43 archivos y 167 casos, sobre SQLite y PostgreSQL en CI. **Hoy (2026-12-11):** 59 archivos y 239 casos E2E en ambos motores, más 78 pruebas unitarias de Node (16 archivos) y 59 pruebas EditMode del simulador | ~6 400 líneas (hoy ~10 300: 8 800 E2E, 1 100 unitarias y 360 de ayudas) |
 | Infra | Docker (backend y frontend en Node 26 Alpine), `docker-compose.prod.yml` con Caddy (HTTPS automático y `forward_auth` para los medios), scripts de respaldo y restauración, GitHub Actions | — |
 | Docs | `ArcoC/DOCUMENTATION.md` (1 712 líneas), guiones de video por módulo y justificación comercial | — |
 
@@ -71,7 +78,7 @@ Esto es lo que reporta el propio sistema (`GET /api/admin/launch-readiness`) con
 | Verificación | Estado |
 | :--- | :--- |
 | Videos del curso | **3 de 15** publicados (solo el módulo 1). **Actualización:** **11 de 15** desde el PR #19 (módulos 1–3 y los videos 1 y 2 del módulo 4); faltan `m4_v3` y los 3 del módulo 5 |
-| Minijuegos en el simulador | **3 de 15** con `ready: true`. Los módulos 2 a 5 tienen código y escenas, pero no están probados ni en el build WebGL |
+| Minijuegos en el simulador | **3 de 15** con `ready: true`. Los módulos 2 a 5 tienen código y escenas, pero no están probados ni en el build WebGL. **Actualización:** **15 de 15** con `ready: true` desde el 2026-12-02. Se rehicieron en el simulador nuevo (F0–F6) y el 2026-12-11 se jugaron enteros en el navegador con la plataforma |
 | Banco de preguntas | 50 de 50 ✅ |
 | Documentos legales | **Borrador** (`2026-11-30-borrador`) sin revisión legal y sin los datos del responsable |
 | Configuración del servidor | Depende del `.env.production` (el ejemplo cubre todo lo necesario). Paso a paso en `ArcoC/GUIA_DEL_SERVIDOR.md` |
@@ -381,6 +388,8 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** separar un límite propio y más alto para `/progress/:id/position` y para los latidos, o subir el global (por ejemplo, a 600) y vigilar las métricas.
 
 ### A-04 🟡 Doble envío concurrente del examen
+**✅ Corregido:** la fila del estudiante y el intento abierto se leen dentro de la transacción del envío, con `FOR UPDATE` en PostgreSQL (`server/routes/exam.js`). La suite 58 manda el examen 5 veces a la vez: espera una sola respuesta 200, ningún error 500 y un solo intento usado.
+
 **Dónde:** `exam.js:290-345`.
 
 **Problema:** `getOpenAttempt` se lee fuera de la transacción y sin bloqueo. Dos envíos simultáneos se califican ambos y generan dos `EXAM_SUBMITTED`. La nota final usa `MAX`, así que el impacto es bajo, pero la bitácora queda inconsistente.

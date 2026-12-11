@@ -124,14 +124,6 @@ export function drawCases(stepId, count, randomInt = crypto.randomInt) {
   return cases.slice(0, n);
 }
 
-/** Casos de un intento a partir de los ids guardados (en ese orden); omite ids que ya no existan. */
-export function casesByIds(stepId, ids) {
-  const pool = getCasePool(stepId);
-  if (!pool || !Array.isArray(ids)) return [];
-  const byId = new Map(pool.cases.map((c) => [c.id, c]));
-  return ids.map((id) => byId.get(id)).filter(Boolean);
-}
-
 /** Lee los ids guardados en simulator_attempts.case_ids. */
 export function readCaseIds(stored) {
   if (!stored) return [];

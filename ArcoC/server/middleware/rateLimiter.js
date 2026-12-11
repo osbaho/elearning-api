@@ -1,4 +1,5 @@
-import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
+// Export con nombre: el export por defecto está obsoleto desde express-rate-limit 8.7 (WRN_ERL_DEPRECATED_DEFAULT_EXPORT)
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
 import jwt from 'jsonwebtoken';
 import { hasValidTestSecret } from '../config/testEndpoints.js';
 

@@ -11,8 +11,9 @@ const { Pool, types } = pg;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 // Raíz del proyecto: dos niveles arriba de server/config. SQLITE_PATH permite usar otro archivo
-// (p. ej. una base desechable para pruebas) sin tocar la de desarrollo.
-const DB_PATH = process.env.SQLITE_PATH
+// (p. ej. una base desechable para pruebas) sin tocar la de desarrollo. Se exporta para que las
+// pruebas lean el mismo archivo sin abrirlo con initDb() (tests/helpers/questionBank.js).
+export const DB_PATH = process.env.SQLITE_PATH
   ? path.resolve(process.env.SQLITE_PATH)
   : path.join(__dirname, '../../database.sqlite');
 const DATABASE_URL = process.env.DATABASE_URL;
