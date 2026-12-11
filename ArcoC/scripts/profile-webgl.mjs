@@ -20,8 +20,9 @@
 //
 // Para comparar dos builds: --webgl con la carpeta de cada uno (el script lo pone en la plataforma y al terminar
 // deja el que había) y --out para guardar el resultado. El JSON trae los archivos del build y sus tamaños.
-// --shots guarda dos capturas de cada fase, al llegar «ready» y un segundo después: lo que ve el estudiante al
-// cargar (p. ej., si el splash de Unity tapa el juego). Se toman durante la espera previa a la medición.
+// --shots guarda dos capturas del simulador (el iframe) en cada fase, al llegar «ready» y un segundo después: lo
+// que ve el estudiante al cargar (p. ej., si el splash de Unity tapa el juego). Se toman durante la espera previa
+// a la medición.
 // Variables: E2E_API_ORIGIN / E2E_WEB_ORIGIN (por defecto localhost:5000 / localhost:3000; con --start-servers
 // se usan los puertos propios), TEST_RESET_SECRET.
 import { chromium } from '@playwright/test';
@@ -211,9 +212,12 @@ async function runProfile(browser, name, credentials) {
     // Escena, casos y primer dibujado del HUD: 5 s, con las capturas de --shots al principio
     if (shotsDir) {
       fs.mkdirSync(shotsDir, { recursive: true });
-      await page.screenshot({ path: path.join(shotsDir, `${name}-${step}-ready.png`) });
+      // Del iframe y no de la página: en el celular el juego puede quedar fuera de la vista. Centrado, para que
+      // la cabecera fija de la plataforma no tape la barra superior del juego
+      await frameHandle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await frameHandle.screenshot({ path: path.join(shotsDir, `${name}-${step}-ready.png`) });
       await page.waitForTimeout(1000);
-      await page.screenshot({ path: path.join(shotsDir, `${name}-${step}-1s.png`) });
+      await frameHandle.screenshot({ path: path.join(shotsDir, `${name}-${step}-1s.png`) });
       await page.waitForTimeout(4000);
     } else {
       await page.waitForTimeout(5000);
