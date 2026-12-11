@@ -6,9 +6,13 @@ import { performLogin } from '../helpers/loginHelper';
  * Resumen diario para el admin (services/adminDigest.js). El backend de pruebas no lo envía solo
  * (ADMIN_DIGEST_ENABLED=0 en playwright.config.js): /api/test-digest lo prepara para un día dado,
  * y la suite usa días lejanos y distintos en cada corrida para no chocar con otros.
+ *
+ * La base de desarrollo guarda los días de todas las corridas anteriores, y un día repetido responde
+ * already_done. Con 3000 días posibles los choques llegaban (54 días usados el 2026-12-11, cerca de un 2 %
+ * por día); entre los años 2100 y 9999 son unos 2,8 millones.
  */
 const farDay = () => {
-  const n = Math.floor(Math.random() * 3000);
+  const n = Math.floor(Math.random() * 2_800_000);
   const d = new Date(Date.UTC(2100, 0, 1) + n * 86400000);
   return d.toISOString().slice(0, 10);
 };
