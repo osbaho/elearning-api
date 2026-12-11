@@ -44,8 +44,11 @@ namespace ArcoC.Simulador.Juegos
             }
         }
 
-        /// <summary>Tasa "caliente" del mapa: AP en continuo, a medio metro.</summary>
-        public static double TasaCaliente => Dispersion.Tasa(new ArcoEnSala { Pulsado = false, Colimacion = 1 }, new Pos(0, 0.5));
+        /// <summary>
+        /// Tasa "caliente" del mapa: AP en continuo, a medio metro. Es constante, así que se calcula una sola vez
+        /// (antes creaba un ArcoEnSala en cada repintado del mapa y en cada ráfaga de partículas).
+        /// </summary>
+        public static double TasaCaliente { get; } = Dispersion.Tasa(new ArcoEnSala { Pulsado = false, Colimacion = 1 }, new Pos(0, 0.5));
 
         /// <summary>Dosis del paciente por segundo de haz (mGy/s) para una técnica de referencia.</summary>
         public static double TasaPacienteMGy(ArcoEnSala a) =>
