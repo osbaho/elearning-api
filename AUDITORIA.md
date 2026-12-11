@@ -398,8 +398,8 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 
 ### Q-01 🟡 Peso del repositorio
 **✅ Corregido en parte:** las macros de `Simulador_ArcoEnC_M01/.gitattributes` quedan expandidas en cada línea, así que los atributos de Unity se aplican (escenas y assets con LF y `unityyamlmerge`, binarios sin conversión) y desaparece el aviso de Git. La renormalización no cambió ningún archivo. Las imágenes duplicadas también se resolvieron (ver abajo). **Git LFS: no se adopta (decisión del 2026-12-01).** El repositorio pesa unos 23 MB y ningún archivo versionado supera los 5 MB. Los videos y el build WebGL siguen fuera de git, con sus originales respaldados aparte.
-- **Imágenes duplicadas:** se retira `ArcoC/public/images` (12 MB, idéntica a `client/public/images`). Las lecturas en Markdown y `scripts/enrich_lecturas_with_images.py` apuntan a `../../client/public/images/`. Se regeneraron los 6 PDF con `convert.js` y sus imágenes son idénticas a las publicadas: mismas dimensiones, tipo y tamaño (24, 30, 0, 8, 12 y 0).
-- `public/screenshots` (3,8 MB) se mantiene: son las capturas versionadas a propósito del recorrido del estudiante (`DOCUMENTATION.md` §13).
+- **Imágenes duplicadas:** se retira `ArcoC/public/images` (12 MB, idéntica a `client/public/images`). Las lecturas en Markdown apuntan a `../../client/public/images/` (también `scripts/enrich_lecturas_with_images.py`, un script de un solo uso que se borró el 2026-12-11). Se regeneraron los 6 PDF con `convert.js` y sus imágenes son idénticas a las publicadas: mismas dimensiones, tipo y tamaño (24, 30, 0, 8, 12 y 0).
+- `public/screenshots` (3,8 MB) se mantuvo entonces como capturas versionadas del recorrido del estudiante. **Se borró el 2026-12-11:** eran del recorrido anterior y nada las enlazaba (`DOCUMENTATION.md` §15.3.13).
 
 **Problemas:**
 - `ArcoC/public/images` y `ArcoC/client/public/images` son copias idénticas (12 MB cada una).
