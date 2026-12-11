@@ -690,7 +690,7 @@ Decisión del 2026-12-02: como cada fase se juega una sola vez con puntos, compa
 3. Unity no arranca la partida sin casos: `Cascaron` los pide con `CaseSession.Require` (`Web/CaseSession.cs`) y muestra «Preparando los casos…» hasta recibirlos.
 4. Cada minijuego los lee en `CargarCasos` con su propio tipo, derivado de `CasoBase` (`Nucleo/JuegoBase.cs`: `id`, `title`, `context` y `referencia`, leídos con `JsonUtility`), y los juega en orden. Cada error que anota lleva el id del caso (`ErrorEntry.caseId`). La API lo guarda en el detalle de errores, y la ficha del admin muestra los `caseIds` de cada partida.
 
-**El build no trae casos.** Abierto fuera de la plataforma (`/webgl/index.html?phase=3` a mano) muestra «Abre el simulador desde el curso» y no deja jugar. Así no se pueden ver las fases siguientes por adelantado. En el editor (QA), `CaseSession` lee el mismo banco del monorepo (`ArcoC/server/config/simulatorCases/<paso>.json`) y elige 3 casos al azar.
+**El build no trae casos.** Abierto fuera de la plataforma (`/webgl/index.html?phase=3` a mano) muestra «Abre el simulador desde el curso» y no deja jugar. Así no se pueden ver las fases siguientes por adelantado. En el editor (QA), `CaseSession` lee el mismo banco del monorepo (`ArcoC/server/config/simulatorCases/<paso>.json`) y elige 3 casos al azar. Cada partida del menú de pruebas sortea los suyos. Hasta el 2026-12-11, la segunda partida después de «Volver» recibía los casos de la primera, que eran de otro banco.
 
 **Bancos** ([`server/config/simulatorCases/`](server/config/simulatorCases)): un JSON por paso con `stepId`, `reviewStatus` y `cases` (cada caso con `id`, `title`, `context` y sus datos). Un banco inválido detiene el arranque del servidor con el motivo. Opcionales:
 * `casesPerGame`: de 1 a 3 (por defecto 3). Hoy ningún banco lo usa: los 15 minijuegos juegan 3 casos. Hasta F2 lo usaba Protocolo Cero (1 caso por partida); su reemplazo, Sala Segura, juega 3.
@@ -2175,15 +2175,18 @@ Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en 
   * **Prácticas:** abre `/course/practice/<paso>`, pulsa «Empezar» (y la confirmación si aparece) y espera la instancia de Unity del iframe. Luego le pide jugar con `SendMessage('PuenteDePruebas', 'Jugar', '')`.
   * **Comprobación:** espera `[Puente] fin` en la consola, toma una captura y lee la respuesta de `POST /api/simulator/attempts/:id/result` (nivel y puntos). Después finaliza el paso.
   * **Salida:** `test-results/jugar-minijuegos/` (`resultado.json` y una captura por paso) y una tabla en Markdown en la consola. Sale con código 1 si alguna partida falla.
-* **Requisitos:**
-  * Backend con `ENABLE_TEST_ENDPOINTS=1` y el frontend corriendo.
-  * En `client/public/webgl`, un build de **desarrollo** (menú **CArm → Build WebGL de desarrollo (Profiler)**, que sale en `Simulador_ArcoEnC_M01/Builds/WebGL-Dev`): solo ese build trae el puente y expone `window.__carmUnity`. El de producción no se puede automatizar.
-  * Opciones: `--steps m1_s1,m4_s2` (los pasos anteriores se cierran con una partida abandonada), `--out <carpeta>` y `--headed`. Orígenes en `E2E_API_ORIGIN` / `E2E_WEB_ORIGIN`; secreto en `TEST_RESET_SECRET`.
-* **Cómo se corrió:**
-  1. Copia del build de producción y build de desarrollo en `client/public/webgl`.
-  2. Backend en el puerto 5100 con `SQLITE_PATH` apuntando a una copia de `database.sqlite`, para no dejar el estudiante de prueba en la base de desarrollo. Frontend en el 3100.
-  3. `E2E_API_ORIGIN=http://localhost:5100 E2E_WEB_ORIGIN=http://localhost:3100 npm run play:webgl`.
-  4. Al terminar, la carpeta `client/public/webgl` vuelve a como estaba.
+* **Requisitos:** un build de **desarrollo** (menú **CArm → Build WebGL de desarrollo (Profiler)**, que sale en `Simulador_ArcoEnC_M01/Builds/WebGL-Dev`): solo ese build trae el puente y expone `window.__carmUnity`. El de producción no se puede automatizar.
+* **Todo en un comando (desde el 2026-12-11):**
+
+  ```powershell
+  npm run play:webgl -- --start-servers --webgl ../Simulador_ArcoEnC_M01/Builds/WebGL-Dev
+  ```
+
+  * `--webgl <carpeta>`: copia el build a `client/public/webgl` y, al terminar, deja el que había. Mientras tanto, el build anterior queda en una carpeta temporal del sistema (el script dice cuál).
+  * `--start-servers`: levanta el backend y el frontend de Next en los puertos 5100 y 3100 (`--api-port`, `--web-port`). El backend usa una base SQLite vacía y temporal (`SQLITE_PATH`), así que el estudiante de prueba no queda en la base de desarrollo. Si un puerto está ocupado, se detiene antes de empezar.
+  * Al terminar, o con un error o Ctrl+C, cierra los servidores, borra la base temporal y repone el build.
+* **Con servidores propios:** sin `--start-servers`, usa un backend con `ENABLE_TEST_ENDPOINTS=1` y un frontend ya corriendo, en `E2E_API_ORIGIN` / `E2E_WEB_ORIGIN` (por defecto 5000 y 3000). El build de desarrollo tiene que estar en `client/public/webgl`, o se pasa con `--webgl`.
+* **Otras opciones:** `--steps m1_s1,m4_s2` (los pasos anteriores se cierran con una partida abandonada), `--out <carpeta>` y `--headed`. Secreto en `TEST_RESET_SECRET`.
 * **El puente (`Assets/Simulador/Nucleo/PuenteDePruebas.cs`):**
   * **Solo en desarrollo:** `Cascaron` lo crea únicamente en el editor o en un *Development Build* (`Debug.isDebugBuild`). El build de producción compila la clase, pero nunca la crea. La plantilla `CArmEmbed` expone `window.__carmUnity` solo con `DEVELOPMENT_PLAYER`.
   * **Qué hace:** pulsa los modales de la Dra. Nova. En cada caso sin resolver llama a `IJugableEnPruebas.JugarCaso` del juego, que juega como un experto con los controles del propio juego: perillas, pedal, toques en el monitor, fichas, piezas arrastradas, botones sostenidos y dictado. Son los mismos eventos que dispara un jugador, sin atajos al puntaje.
@@ -2209,6 +2212,7 @@ Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en 
 | `m5_s2` | Muñeca y Manos Fuera del Haz | c4, c2, c6 | 100 | 0 | 12 | perfect |
 | `m5_s3` | Desafío Espinal | c5, c4, c2 | 100 | 0 | 6 | perfect |
 
+* **Segunda corrida (2026-12-11, después de la segunda auditoría, ya con `--start-servers` y `--webgl`):** otra vez las 15 *perfect*, +10 cada una y los 15 pasos finalizados, en 488 s. Al terminar, `client/public/webgl` volvió a tener el build de producción y los puertos 5100 y 3100 quedaron libres.
 * **Lo que no cubre:**
   * **Un jugador experto, no uno real:** comprueba que cada juego se puede ganar con sus controles y que el resultado viaja hasta la API. Los errores, el tutor al tercer error y las partidas abandonadas los cubren las pruebas de EditMode y las suites E2E.
   * **No reemplaza la medición en teléfonos reales.**
