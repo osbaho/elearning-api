@@ -19,7 +19,7 @@
 | `m5_v2` | Video 2 | Radio Distal, Escafoides y la Trampa del Mini C-Arm | 3:20 min | Prepara para `m5_s2` (**Muñeca y Manos Fuera del Haz**) |
 | `m5_s2` | Minijuego 2 | Muñeca y Manos Fuera del Haz (`M05_MG2_WristMiniCArmSafety`) | — | Oblicuas DRUJ/EPL, escafoides, Mini C-Arm y pinzas largas |
 | `m5_v3` | Video 3 | Columna Vertebral, Paralelaje, Dosimetría Espinal y Cierre | 3:25 min | Prepara para `m5_s3` (**Desafío Espinal 3D**) + Examen Final |
-| `m5_s3` | Minijuego 3 | Desafío Espinal 3D (`M05_MG3_SpineParallax3D`) | — | Paralelaje central, giro cefálico 90° y control 3D de pedículos |
+| `m5_s3` | Minijuego 3 | Desafío Espinal 3D (`M05_MG3_SpineParallax3D`) | — | Paralelaje central, giro cefálico y control 3D de pedículos |
 
 ---
 
@@ -59,10 +59,10 @@ Locución exacta:
 "Al fijar una placa bloqueada o un clavo en el hombro, el momento crítico es comprobar los tornillos inferiores internos, llamados tornillos del calcar, que sostienen la cabeza del húmero para que no colapse. Mediante pulsos cortos mientras el cirujano rota suavemente el brazo hacia adentro y hacia afuera, todo el equipo confirma que ningún tornillo haya perforado la superficie de la articulación."
 
 ESCENA 4 — Codo y húmero distal: gira el brazo, no el Arco en C
-Visual: Comparativa en dos mitades: izquierda (X roja) intentando rotar 90 grados el pesado arco y chocando con la mesa auxiliar; derecha (check verde) flexionando el codo a 90 grados con el pulgar hacia arriba bajo haz vertical.
+Visual: Comparativa en dos mitades: izquierda (X roja) intentando rotar 90 grados el pesado arco con la mesa auxiliar puesta y chocando con ella; derecha (check verde) flexionando el codo a 90 grados con el pulgar hacia arriba bajo haz vertical.
 Texto en pantalla: "CODO LATERAL: Flexionar codo a 90° (pulgar arriba) con haz vertical -> Sin colisiones"
 Locución exacta:
-"Y al bajar hacia el codo o la parte distal del húmero, recuerda una regla de oro que ahorra minutos y evita accidentes en mesa auxiliar radiolúcida. Para obtener la proyección lateral pura del codo, jamás intentes girar noventa grados todo el brazo mecánico del Arco en C alrededor de la camilla, porque arriesgas chocar contra los soportes y contaminar el campo estéril. La técnica correcta es mucho más simple: deja el arco quieto disparando en vertical, flexiona suavemente el codo del paciente a noventa grados apoyando el borde interno del antebrazo con el pulgar apuntando al techo, y dispara en un segundo."
+"Y al bajar hacia el codo o la parte distal del húmero, recuerda una regla de oro que ahorra minutos y evita accidentes en mesa auxiliar radiolúcida. Para obtener la proyección lateral pura del codo, jamás intentes girar noventa grados todo el brazo mecánico del Arco en C alrededor de la camilla, porque arriesgas chocar contra los soportes y contaminar el campo estéril. La técnica correcta es mucho más simple: deja el arco quieto disparando en vertical, flexiona suavemente el codo del paciente a noventa grados apoyando el borde interno del antebrazo con el pulgar apuntando al techo, y dispara en un segundo. Solo si una lesión asociada impide flexionar el codo, primero se retira la mesa auxiliar y después se rota el arco. Solo si una lesión asociada impide flexionar el codo, primero se retira la mesa auxiliar y después se rota el arco."
 
 ESCENA 5 — Cierre y llamado al Minijuego 1
 Visual: Dra. Nova mirando a cámara con entusiasmo, invitando al primer minijuego del módulo.
@@ -87,8 +87,9 @@ Locución exacta:
 # VIDEO 2 (`m5_v2`): Radio Distal, Escafoides y la Trampa del Mini C-Arm
 * **Archivo destino:** `M05_V02_Muneca_MiniCArm.mp4`
 * **Duración estimada:** ~3:20 minutos (~495 palabras)
-* **Objetivo pedagógico:** Enseñar las proyecciones clave de muñeca con placa volar de radio distal (AO Estación 2: inclinación 11°–15°, oblicuas a 20°–30° para proteger DRUJ y tendón EPL) y escafoides, y transmitir dos alertas críticas de bioseguridad en manos: el riesgo x10 al usar el detector del Mini C-Arm como mesa (*table effect*) y el mito peligroso de los guantes plomados dentro del haz.
-* **Siglas y términos en inglés explicados:** `DRUJ`, `EPL`, `Mini C-Arm`, `Table Effect`, `ABC`.
+* **Objetivo pedagógico:** Enseñar las proyecciones clave de muñeca con placa volar de radio distal (AO Estación 2: PA inclinada ~11° y lateral inclinada ~22° para la articulación, oblicuas a 45° para la DRUJ y vista tangencial dorsal para el tendón EPL) y escafoides, y transmitir dos alertas críticas de bioseguridad en manos: la paradoja del Mini C-Arm (el equipo emite menos, pero las manos del cirujano reciben cerca del doble; Vosbikian 2014) y el mito peligroso de los guantes plomados dentro del haz.
+* **Siglas y términos en inglés explicados:** `PA`, `DRUJ`, `EPL`, `Mini C-Arm`, `ABC`.
+* **Cifras corregidas el 2026-12-10** según `docs/rediseno_minijuegos.md` (sección 2): la versión anterior decía «inclinación 11°–15° + oblicuas 20°–30°» y «Table Effect = 10x».
 
 ## Prompt Maestro Listo para Copiar y Pegar en HeyGen Video Agent
 
@@ -102,10 +103,10 @@ REGLA CRÍTICA DE LOCUCIÓN: Lee únicamente el texto que aparece dentro de "Loc
 ---
 
 ESCENA 1 — Radio distal: proteger la DRUJ y el tendón EPL (AO Estación 2)
-Visual: Plano medio de Dra. Nova seguido de una animación anatómica de muñeca con placa volar y tornillos: primero vista tangencial de 11–15° mostrando la articulación radiocubital, luego vista oblicua dorsal a 20–30° detectando un tornillo largo rozando un tendón en el dorso.
-Texto en pantalla: "AO ESTACIÓN 2 (Radio Distal): Inclinación 11°–15° + Oblicuas 20°–30° | Proteger DRUJ y tendón EPL"
+Visual: Plano medio de Dra. Nova seguido de una animación anatómica de muñeca con placa volar y tornillos: primero la PA inclinada ~11° y la lateral inclinada ~22° mostrando la superficie articular, luego una oblicua a 45° abriendo la articulación radiocubital distal y por último la vista tangencial dorsal detectando un tornillo largo que sobresale bajo un tendón en el dorso (invisible en la lateral).
+Texto en pantalla: "AO ESTACIÓN 2 (Radio Distal): PA 11° y lateral 22° (articulación) · Oblicua 45° (DRUJ) · Tangencial dorsal (tendón EPL)"
 Locución exacta:
-"En este segundo video bajamos a la muñeca y la mano, donde un milímetro marca la diferencia entre una mano funcional o una lesión crónica. En fracturas de radio distal fijadas con placa volar —Estación dos de AO Trauma—, además de inclinar el haz de once a quince grados para seguir la caída natural de la muñeca, son obligatorias las proyecciones oblicuas girando el antebrazo veinte y treinta grados. ¿Qué buscamos descartar? Dos complicaciones graves. Primero, que un tornillo invada la DRUJ... siglas en inglés de Distal Radioulnar Joint, o articulación radiocubital distal, lo que bloquearía el giro de la muñeca. Y segundo, que un tornillo demasiado largo sobresalga por la parte dorsal cerca del tubérculo de Lister, rozando hasta romper el tendón EPL —Extensor Pollicis Longus, el tendón extensor largo del pulgar—."
+"En este segundo video bajamos a la muñeca y la mano, donde un milímetro marca la diferencia entre una mano funcional o una lesión crónica. En fracturas de radio distal fijadas con placa volar —Estación dos de AO Trauma—, cada pregunta tiene su proyección. La PA inclinada unos once grados y la lateral inclinada unos veintidós grados siguen la caída natural de la muñeca y muestran si un tornillo entra en la articulación. Para la DRUJ... siglas en inglés de Distal Radioulnar Joint, o articulación radiocubital distal, usamos oblicuas a cuarenta y cinco grados: un tornillo dentro de ella bloquearía el giro de la muñeca. Y para el dorso usamos la vista tangencial dorsal, la única que muestra si un tornillo demasiado largo sobresale cerca del tubérculo de Lister, rozando hasta romper el tendón EPL —Extensor Pollicis Longus, el tendón extensor largo del pulgar—. Ojo: en la lateral, ese tornillo puede quedar escondido."
 
 ESCENA 2 — Proyección especial de escafoides
 Visual: Gráfico animado limpio de una mano girada hacia el lado del meñique (desviación cubital) y ligeramente inclinada hacia atrás a 30 grados, mostrando el hueso escafoides completamente estirado sin superposición.
@@ -113,11 +114,11 @@ Texto en pantalla: "ESCAFOIDES: Desviación cubital extrema + Extensión dorsal 
 Locución exacta:
 "Y cuando operamos el hueso escafoides de la muñeca, los huesecillos del carpo tienden a montarse entre sí en una toma normal. Para ver el escafoides largo y despejado, coloca la muñeca en desviación cubital máxima —inclinada hacia el dedo meñique— con una ligera extensión dorsal de treinta grados, y cierra el colimador sobre ese punto exacto."
 
-ESCENA 3 — Alerta máxima: la trampa del Mini C-Arm (Vosbikian et al., 2014)
-Visual: Animación de advertencia en rojo: una mano apoyada directamente sobre el receptor del Mini Arco en C como si fuera una mesa (marcado con X roja y "10X dosis a manos"), comparada con una mesa quirúrgica independiente y pinzas largas (check verde).
-Texto en pantalla: "ALERTA MINI C-ARM: Apoyar la mano sobre el detector (Table Effect) = 10x dosis directa"
+ESCENA 3 — Alerta máxima: la paradoja del Mini C-Arm (Vosbikian et al., 2014)
+Visual: Animación en dos columnas: a la izquierda, el Mini Arco emite mucho menos por caso que el arco grande (0,7 frente a 10 mGy); a la derecha, las manos del cirujano reciben cerca del doble (alerta roja) porque trabajan más tiempo y más cerca. Luego, la mano del cirujano dentro del haz o junto al tubo (X roja) frente al cirujano del lado del detector, con el equipo vertical y pinzas largas (check verde). La mano del paciente apoyada sobre el detector se muestra como correcta.
+Texto en pantalla: "PARADOJA MINI C-ARM: el equipo emite menos... tus manos reciben ~2x | Lado del detector · vertical · manos fuera del haz"
 Locución exacta:
-"Ahora escucha una de las alertas de bioseguridad más urgentes de todo el curso. En cirugía de mano es muy común usar un equipo portátil llamado Mini C-Arm... es decir, Mini Arco en C. Por ser pequeño, muchos creen que casi no irradia. ¡Error grave! Los estudios de Vosbikian y Kaplan demostraron que apoyar la mano del paciente sobre el receptor del Mini Arco para usarlo como mesa operatoria —lo que en inglés llaman table effect, o efecto mesa— multiplica por diez veces la dosis directa sobre las manos del cirujano. Incluso con Mini Arco, todo el personal debe vestir equipo plomado completo, respetar veinte centímetros mínimos de distancia foco-piel y operar siempre sobre una mesa de mano independiente."
+"Ahora escucha una de las alertas de bioseguridad más urgentes de todo el curso. En cirugía de mano es muy común usar un equipo portátil llamado Mini C-Arm... es decir, Mini Arco en C. Por ser pequeño, muchos creen que casi no irradia. ¡Error grave! Es cierto que el equipo emite mucha menos radiación por caso, pero el estudio de Vosbikian encontró que las manos del cirujano reciben cerca del doble de dosis que con el arco grande... porque se usa más tiempo y muy cerca del haz. El peligro no es que la mano del paciente descanse sobre el detector: eso está bien. El peligro son tus manos dentro del haz o cerca del tubo. Trabaja del lado del detector, con el equipo en posición vertical, viste equipo plomado completo y respeta veinte centímetros mínimos de distancia foco-piel."
 
 ESCENA 4 — El mito peligroso de los guantes plomados y uso de pinzas largas
 Visual: Gráfico animado de un guante plomado metido en el haz haciendo que el sensor ABC dispare la potencia al máximo (alerta ámbar), reemplazado por una pinza de Kocher larga sosteniendo el fragmento óseo con los dedos a >15 cm del cono de rayos.
@@ -133,11 +134,11 @@ Locución exacta:
 ```
 
 ### Solo Locución Limpia (`m5_v2`)
-> En este segundo video bajamos a la muñeca y la mano, donde un milímetro marca la diferencia entre una mano funcional o una lesión crónica. En fracturas de radio distal fijadas con placa volar —Estación dos de AO Trauma—, además de inclinar el haz de once a quince grados para seguir la caída natural de la muñeca, son obligatorias las proyecciones oblicuas girando el antebrazo veinte y treinta grados. ¿Qué buscamos descartar? Dos complicaciones graves. Primero, que un tornillo invada la DRUJ... siglas en inglés de Distal Radioulnar Joint, o articulación radiocubital distal, lo que bloquearía el giro de la muñeca. Y segundo, que un tornillo demasiado largo sobresalga por la parte dorsal cerca del tubérculo de Lister, rozando hasta romper el tendón EPL —Extensor Pollicis Longus, el tendón extensor largo del pulgar—.
+> En este segundo video bajamos a la muñeca y la mano, donde un milímetro marca la diferencia entre una mano funcional o una lesión crónica. En fracturas de radio distal fijadas con placa volar —Estación dos de AO Trauma—, cada pregunta tiene su proyección. La PA inclinada unos once grados y la lateral inclinada unos veintidós grados siguen la caída natural de la muñeca y muestran si un tornillo entra en la articulación. Para la DRUJ... siglas en inglés de Distal Radioulnar Joint, o articulación radiocubital distal, usamos oblicuas a cuarenta y cinco grados: un tornillo dentro de ella bloquearía el giro de la muñeca. Y para el dorso usamos la vista tangencial dorsal, la única que muestra si un tornillo demasiado largo sobresale cerca del tubérculo de Lister, rozando hasta romper el tendón EPL —Extensor Pollicis Longus, el tendón extensor largo del pulgar—. Ojo: en la lateral, ese tornillo puede quedar escondido.
 >
 > Y cuando operamos el hueso escafoides de la muñeca, los huesecillos del carpo tienden a montarse entre sí en una toma normal. Para ver el escafoides largo y despejado, coloca la muñeca en desviación cubital máxima —inclinada hacia el dedo meñique— con una ligera extensión dorsal de treinta grados, y cierra el colimador sobre ese punto exacto.
 >
-> Ahora escucha una de las alertas de bioseguridad más urgentes de todo el curso. En cirugía de mano es muy común usar un equipo portátil llamado Mini C-Arm... es decir, Mini Arco en C. Por ser pequeño, muchos creen que casi no irradia. ¡Error grave! Los estudios de Vosbikian y Kaplan demostraron que apoyar la mano del paciente sobre el receptor del Mini Arco para usarlo como mesa operatoria —lo que en inglés llaman table effect, o efecto mesa— multiplica por diez veces la dosis directa sobre las manos del cirujano. Incluso con Mini Arco, todo el personal debe vestir equipo plomado completo, respetar veinte centímetros mínimos de distancia foco-piel y operar siempre sobre una mesa de mano independiente.
+> Ahora escucha una de las alertas de bioseguridad más urgentes de todo el curso. En cirugía de mano es muy común usar un equipo portátil llamado Mini C-Arm... es decir, Mini Arco en C. Por ser pequeño, muchos creen que casi no irradia. ¡Error grave! Es cierto que el equipo emite mucha menos radiación por caso, pero el estudio de Vosbikian encontró que las manos del cirujano reciben cerca del doble de dosis que con el arco grande... porque se usa más tiempo y muy cerca del haz. El peligro no es que la mano del paciente descanse sobre el detector: eso está bien. El peligro son tus manos dentro del haz o cerca del tubo. Trabaja del lado del detector, con el equipo en posición vertical, viste equipo plomado completo y respeta veinte centímetros mínimos de distancia foco-piel.
 >
 > Y atención a otro mito peligroso: pensar que unos guantes quirúrgicos plomados te autorizan a meter los dedos dentro del rayo directo. Si colocas un guante con plomo en el centro de la imagen, el sensor ABC —Automatic Brightness Control, Control Automático de Brillo— detecta esa densidad y dispara la potencia al máximo, aumentando la radiación y generando rebotes internos contra tu propia piel. La regla es absoluta: manos fuera del haz primario siempre... usa pinzas de Kocher largas o sujetadores radiolúcidos para mantener los dedos a más de quince centímetros del rayo.
 >
@@ -148,7 +149,7 @@ Locución exacta:
 # VIDEO 3 (`m5_v3`): Columna Vertebral, Paralelaje, Dosimetría Espinal y Cierre
 * **Archivo destino:** `M05_V03_Columna_Cierre.mp4`
 * **Duración estimada:** ~3:25 minutos (~505 palabras)
-* **Objetivo pedagógico:** Enseñar los principios fluoroscópicos críticos en cirugía de columna (paralelaje vertebral, criterios de AP verdadera y reto lateral C7–T1), los hallazgos dosimétricos de Lee et al. (2012, *Spine*: mama, manos >20x y giro de cabeza a 90°), el control tomográfico 3D / O-Arm en tornillos pediculares, y realizar el cierre integral del curso conectando con el último minijuego y el Examen Final de Certificación (90%).
+* **Objetivo pedagógico:** Enseñar los principios fluoroscópicos críticos en cirugía de columna (paralelaje vertebral, criterios de AP verdadera y reto lateral C7–T1), los hallazgos dosimétricos de Lee et al. (2012, *Spine*: mama, dosis directa en manos ≥ 20 veces la dispersa y giro de cabeza al disparar; sin cifra de ángulo ni de porcentaje, que no se pudieron verificar), el control tomográfico 3D / O-Arm en tornillos pediculares, y realizar el cierre integral del curso conectando con el último minijuego y el Examen Final de Certificación (90%).
 * **Siglas y términos en inglés explicados:** `AP`, `O-Arm`, `CBCT`.
 
 ## Prompt Maestro Listo para Copiar y Pegar en HeyGen Video Agent
@@ -157,7 +158,7 @@ Locución exacta:
 INSTRUCCIONES PARA HEYGEN VIDEO AGENT:
 Crea un video educativo médico completo en español, en formato horizontal 16:9, de aproximadamente 3 minutos y 25 segundos.
 Presentadora única: usa mi Custom Avatar "Dra. Nova" comenzando con máxima precisión técnica para cirugía de columna y cerrando con un tono cálido, inspirador y de orgullo profesional dirigido a todo el equipo de quirófano (instrumentadores, auxiliares de enfermería, tecnólogos y médicos).
-Estilo visual: quirófano moderno en azul marino oscuro, cian médico y acentos dorados hacia el cierre final. Alterna a la Dra. Nova con animaciones anatómicas limpias de columna vertebral (paralelaje central, pedículos simétricos, giro de cabeza a 90 grados, corte axial 3D pedicular) y clips de archivo libres de copyright.
+Estilo visual: quirófano moderno en azul marino oscuro, cian médico y acentos dorados hacia el cierre final. Alterna a la Dra. Nova con animaciones anatómicas limpias de columna vertebral (paralelaje central, pedículos simétricos, giro de cabeza al disparar, corte axial 3D pedicular) y clips de archivo libres de copyright.
 REGLA CRÍTICA DE LOCUCIÓN: Lee únicamente el texto que aparece dentro de "Locución exacta" en cada escena. No leas en voz alta títulos, indicaciones visuales ni textos en pantalla. Respeta pausas breves donde aparezcan puntos suspensivos (...).
 
 ---
@@ -168,11 +169,11 @@ Texto en pantalla: "COLUMNA VERTEBRAL: Centrar la vértebra evita el paralelaje 
 Locución exacta:
 "Llegamos al video final de nuestro entrenamiento con el territorio más delicado de todos: la cirugía de columna vertebral. Aquí un milímetro de desviación en un tornillo transpedicular puede comprometer la médula o los nervios, y el Arco en C es literalmente la brújula del equipo. Debes recordar una regla física clave: el efecto paralelaje. Como los rayos salen del tubo abriéndose en forma de cono, solo los rayos del centro viajan perfectamente rectos. Por eso, la vértebra exacta que estás operando debe quedar siempre en el centro de la pantalla. En una AP —anteroposterior— verdadera, sus bordes superior e inferior se ven como una sola línea nítida sin doble sombra, y la apófisis espinosa queda centrada entre ambos pedículos... y en la vista lateral de cuello bajo, entre la séptima vértebra cervical y la primera torácica, suele requerirse tracción suave de los hombros para despejar el hueso."
 
-ESCENA 2 — Dosimetría espinal y giro de cabeza a 90° (Lee et al., 2012 en Spine)
-Visual: Gráfico animado mostrando tasas en columna: manos en alerta roja (>20x directa), pecho protegido, y una demostración limpia de la regla de girar la cabeza 90 grados en dirección contraria al paciente durante el disparo.
-Texto en pantalla: "ESTUDIO LEE (Spine 2012): Manos >20x dosis · Mama mayor scatter · Girar cabeza 90° al disparar"
+ESCENA 2 — Dosimetría espinal y giro de cabeza (Lee et al., 2012 en Spine)
+Visual: Gráfico animado mostrando tasas en columna: manos en el haz en alerta roja (dosis directa ≥ 20 veces la dispersa), pecho protegido, y una demostración limpia de la regla de girar la cabeza en dirección contraria al paciente durante el disparo.
+Texto en pantalla: "ESTUDIO LEE (Spine 2012): Manos en el haz ≥ 20x la dispersa · Mama mayor scatter · Girar la cabeza al disparar"
 Locución exacta:
-"En columna se usan energías altas y disparos frecuentes. El estudio de Lee y colaboradores en la revista Spine demostró dos datos críticos: el tejido mamario es el que más radiación dispersa absorbe en el tronco, y las manos reciben más de veinte veces la dosis de cualquier órgano interno. Pero también descubrieron una maniobra sencilla que no cuesta nada: si en una emergencia estás sin gafas plomadas, girar la cabeza noventa grados hacia el lado opuesto al paciente en el segundo exacto del disparo reduce de inmediato la radiación que llega a tus ojos y tiroides."
+"En columna se usan energías altas y disparos frecuentes. El estudio de Lee y colaboradores en la revista Spine demostró dos datos críticos: el tejido mamario es el que más radiación dispersa absorbe en el tronco, y la dosis directa en las manos que entran al haz es al menos veinte veces la radiación dispersa. Pero también descubrieron una maniobra sencilla que no cuesta nada: con o sin gafas plomadas, girar la cabeza hacia el lado opuesto al paciente en el segundo exacto del disparo reduce la radiación que llega a tus ojos y tiroides."
 
 ESCENA 3 — Control 3D con Arco CBCT y sistema O-Arm
 Visual: Animación limpia de un equipo rotando 3D alrededor de la columna y proyectando un corte axial donde un tornillo pedicular roza el canal medular, permitiendo corregirlo antes de terminar la cirugía.
@@ -184,7 +185,7 @@ ESCENA 4 — Síntesis de los pilares S.E.R. y despedida del curso
 Visual: Dra. Nova en primer plano cálido y luminoso con íconos elegantes de los 5 módulos y las letras S.E.R. (Seguridad, Eficiencia, Responsabilidad) iluminándose suavemente a su lado.
 Texto en pantalla: "FILOSOFÍA S.E.R.: Seguridad · Eficiencia · Responsabilidad | Guardián invisible del quirófano"
 Locución exacta:
-"Colegas de todo el equipo quirúrgico: han recorrido un camino completo desde los fundamentos de la física y los pilares S.E.R. —Seguridad, Eficiencia y Responsabilidad—, pasando por el blindaje ALARA, la consola, los ocho grados de libertad y las proyecciones reales de miembro inferior, superior y columna. Dominar el Arco en C te convierte en el guardián invisible de la salud de tus compañeros y del paciente que confía en nosotros."
+"Colegas de todo el equipo quirúrgico: han recorrido un camino completo desde los fundamentos de la física y los pilares S.E.R. —Seguridad, Eficiencia y Responsabilidad—, pasando por el blindaje ALARA, la consola, la cinemática del arco y las proyecciones reales de miembro inferior, superior y columna. Dominar el Arco en C te convierte en el guardián invisible de la salud de tus compañeros y del paciente que confía en nosotros."
 
 ESCENA 5 — Reto final: Minijuego 3 y Examen de Certificación
 Visual: Dra. Nova sonriendo con orgullo, señalando la tarjeta de cierre hacia el último minijuego y el Examen Final con sello dorado de 90%.
@@ -196,47 +197,24 @@ Locución exacta:
 ### Solo Locución Limpia (`m5_v3`)
 > Llegamos al video final de nuestro entrenamiento con el territorio más delicado de todos: la cirugía de columna vertebral. Aquí un milímetro de desviación en un tornillo transpedicular puede comprometer la médula o los nervios, y el Arco en C es literalmente la brújula del equipo. Debes recordar una regla física clave: el efecto paralelaje. Como los rayos salen del tubo abriéndose en forma de cono, solo los rayos del centro viajan perfectamente rectos. Por eso, la vértebra exacta que estás operando debe quedar siempre en el centro de la pantalla. En una AP —anteroposterior— verdadera, sus bordes superior e inferior se ven como una sola línea nítida sin doble sombra, y la apófisis espinosa queda centrada entre ambos pedículos... y en la vista lateral de cuello bajo, entre la séptima vértebra cervical y la primera torácica, suele requerirse tracción suave de los hombros para despejar el hueso.
 >
-> En columna se usan energías altas y disparos frecuentes. El estudio de Lee y colaboradores en la revista Spine demostró dos datos críticos: el tejido mamario es el que más radiación dispersa absorbe en el tronco, y las manos reciben más de veinte veces la dosis de cualquier órgano interno. Pero también descubrieron una maniobra sencilla que no cuesta nada: si en una emergencia estás sin gafas plomadas, girar la cabeza noventa grados hacia el lado opuesto al paciente en el segundo exacto del disparo reduce de inmediato la radiación que llega a tus ojos y tiroides.
+> En columna se usan energías altas y disparos frecuentes. El estudio de Lee y colaboradores en la revista Spine demostró dos datos críticos: el tejido mamario es el que más radiación dispersa absorbe en el tronco, y la dosis directa en las manos que entran al haz es al menos veinte veces la radiación dispersa. Pero también descubrieron una maniobra sencilla que no cuesta nada: con o sin gafas plomadas, girar la cabeza hacia el lado opuesto al paciente en el segundo exacto del disparo reduce la radiación que llega a tus ojos y tiroides.
 >
 > Por esa exigencia milimétrica, hoy las cirugías complejas de columna se apoyan en arcos tres D de tipo CBCT —Cone-Beam Computed Tomography, tomografía de haz cónico— o en sistemas O-Arm... que en inglés significa brazo en forma de O, un anillo cerrado que gira alrededor de la mesa. Sus cortes tomográficos confirman en vivo que ningún tornillo haya invadido el canal medular antes de cerrar la herida.
 >
-> Colegas de todo el equipo quirúrgico: han recorrido un camino completo desde los fundamentos de la física y los pilares S.E.R. —Seguridad, Eficiencia y Responsabilidad—, pasando por el blindaje ALARA, la consola, los ocho grados de libertad y las proyecciones reales de miembro inferior, superior y columna. Dominar el Arco en C te convierte en el guardián invisible de la salud de tus compañeros y del paciente que confía en nosotros.
+> Colegas de todo el equipo quirúrgico: han recorrido un camino completo desde los fundamentos de la física y los pilares S.E.R. —Seguridad, Eficiencia y Responsabilidad—, pasando por el blindaje ALARA, la consola, la cinemática del arco y las proyecciones reales de miembro inferior, superior y columna. Dominar el Arco en C te convierte en el guardián invisible de la salud de tus compañeros y del paciente que confía en nosotros.
 >
 > Para cerrar la fase práctica, entra ahora al último minijuego: Desafío Espinal tres D, donde corregirás el paralelaje vertebral, aplicarás el giro de cabeza y revisarás tornillos en tres dimensiones. Al completarlo, se abrirá tu Examen Final de Certificación, que exige un noventa por ciento para obtener tu diploma verificable. ¡Mucho éxito en tu examen y nos vemos en quirófano!
 
 ---
 
-## Especificación de Minijuegos del Módulo 5 (Unity WebGL — `Modulo05`)
+## Minijuegos del Módulo 5 (simulador 2D, escena `Simulador`)
 
-### 1. `m5_s1` — Minijuego 1: Hombro y Codo Ortogonal (`M05_MG1_ShoulderElbowViews`, `Modulo05`, Fase 1)
-* **Premisa clínica:** Posicionamiento de miembro superior en silla de playa y mesa auxiliar de mano (Estación 1 AO Trauma).
-* **Mecánica en Unity (3 casos):**
-  1. **Proyección de Grashey (AP verdadera de hombro):** Desde la cabecera en silla de playa, angular el arco 30°–45° hasta despejar por completo la interlínea articular glenohumeral sin superposición.
-  2. **Control dinámico de tornillos calcar:** Rotar suavemente el húmero en pantalla para detectar si un tornillo inferomedial invade el cartílago glenoideo.
-  3. **Lateral de codo sin colisiones:** Elegir flexionar el codo del paciente a 90° (pulgar hacia arriba) sobre el soporte radiolúcido manteniendo el haz vertical, en lugar de rotar 90° el gantry contra la mesa.
-* **Códigos de error (`RecordError`):**
-  * `SE_FALSE_AP_SHOULDER`: Aceptó una AP paralela a la camilla sin alinear los 30°–45° de la glena (Grashey).
-  * `SE_CALCAR_BREACH_MISSED`: Pasó por alto un tornillo calcar penetrando la articulación glenohumeral.
-  * `SE_ELBOW_GANTRY_COLLISION`: Intentó rotar 90° la maquinaria pesada en codo en lugar de flexionar la extremidad.
+La especificación detallada de cada juego (lección, verbo, pantalla, casos, éxito, errores y lo que quedó fuera) está en [`docs/rediseno_minijuegos.md`](../rediseno_minijuegos.md), sección 4. Esta sección es un resumen para el equipo de producción de videos: cada video debe preparar lo que su juego pide hacer. Los juegos se arman en la escena única `Simulador` de Unity (ya no hay escenas `ModuloNN`) y los casos vienen del banco del servidor (`server/config/simulatorCases/`).
 
-### 2. `m5_s2` — Minijuego 2: Muñeca y Manos Fuera del Haz (`M05_MG2_WristMiniCArmSafety`, `Modulo05`, Fase 2)
-* **Premisa clínica:** Osteosíntesis de radio distal (AO Estación 2), escafoides y bioseguridad con Mini C-Arm (Vosbikian 2014).
-* **Mecánica en Unity (3 retos):**
-  1. **Radio distal (DRUJ y EPL):** Aplicar inclinación tangencial de 11°–15° y oblicuas de pronosupinación a 20°–30° para detectar un tornillo que entra a la articulación radiocubital distal (DRUJ) y otro que protruye dorsalmente sobre el tendón EPL.
-  2. **Escafoides:** Colocar la muñeca en desviación cubital máxima y extensión dorsal de 30° con colimación cerrada.
-  3. **Trampa del Mini C-Arm y guante plomado:** Rechazar apoyar la mano sobre el detector (*table effect* x10) y rechazar meter el guante plomado en el haz (over-driving del ABC); seleccionar mesa independiente, EPP completo para el equipo y pinza larga de Kocher (>15 cm fuera del haz).
-* **Códigos de error (`RecordError`):**
-  * `WM_DRUJ_EPL_MISSED`: No identificó la invasión de la DRUJ o el tornillo dorsal amenazando al tendón EPL.
-  * `WM_MINI_CARM_TABLE_EFFECT`: Apoyó la mano del paciente sobre el receptor del Mini C-Arm (10x dosis a manos).
-  * `WM_LEAD_GLOVE_IN_BEAM`: Metió la mano con guante plomado dentro del haz disparando el ABC, en vez de usar pinzas largas (>15 cm).
+> Actualizado el 2026-12-10: la versión anterior describía los juegos del simulador 3D (borrados en la etapa F5), con otros códigos de error y cifras que la sección 2 de `rediseno_minijuegos.md` corrigió.
 
-### 3. `m5_s3` — Minijuego 3: Desafío Espinal 3D (`M05_MG3_SpineParallax3D`, `Modulo05`, Fase 3)
-* **Premisa clínica:** Instrumentación pedicular en columna vertebral, control del paralelaje y dosimetría espinal (Lee 2012).
-* **Mecánica en Unity (3 pasos):**
-  1. **Corrección de paralelaje:** Desplazar longitudinalmente la mesa/arco hasta ubicar la vértebra instrumentada exactamente en el centro del monitor, eliminando el doble contorno de platillos y logrando pedículos simétricos equidistantes de la apófisis espinosa.
-  2. **Protección conductual (Lee 2012):** En proyección lateral de columna (con tracción de hombros en C7–T1 si aplica), activar el giro de cabeza a 90° en sentido opuesto al paciente al momento del disparo y retirar las manos del haz (>20x directa).
-  3. **Auditoría 3D (CBCT / O-Arm):** Inspeccionar los cortes axiales intraoperatorios y marcar el tornillo transpedicular que invade la cortical medial del canal medular antes de cerrar piel.
-* **Códigos de error (`RecordError`):**
-  * `SP_PARALLAX_ERROR`: Disparó con la vértebra desplazada al borde de la pantalla (doble contorno de platillos).
-  * `SP_NO_HEAD_TURN_90`: Expuso al cristalino y tiroides sin gafas ni giro cefálico de 90° en disparo lateral espinal.
-  * `SP_PEDICLE_BREACH_MISSED`: Aprobó la instrumentación sin detectar la perforación medial del canal en el corte 3D.
+| Paso | Juego | Qué hace el estudiante | Códigos de error |
+|---|---|---|---|
+| `m5_s1` | **Hombro y Codo** | Angula el arco y dispara hasta abrir la interlínea glenohumeral (Grashey, 30–45° según la glena; por confirmar con el equipo clínico), rota el húmero bajo fluoroscopia y toca el tornillo del calcar si asoma, y elige cómo tomar la lateral del codo sin chocar con la mesa. | `SE_FALSE_AP_SHOULDER`, `SE_CALCAR_BREACH_MISSED`, `SE_ELBOW_GANTRY_COLLISION` |
+| `m5_s2` | **Muñeca y Manos Fuera del Haz** | Responde las preguntas del cirujano sobre la placa volar con la proyección que las muestra (PA ~11° y lateral ~22° para la articulación, oblicua a 45° para la DRUJ, tangencial dorsal para el tendón EPL) tocando el tornillo en la imagen; alarga el escafoides con desviación cubital y extensión; arma el mini arco (vertical, cirujano del lado del detector, pinza de más de 15 cm, sin guante plomado en el haz). | `WM_DORSAL_SCREW_MISSED`, `WM_DRUJ_SCREW_MISSED`, `WM_WRONG_VIEW`, `WM_HAND_IN_BEAM`, `WM_LEAD_GLOVE_IN_BEAM` |
+| `m5_s3` | **Desafío Espinal** | Centra la vértebra hasta que los platillos se vean como una sola línea, toma la lateral con el gesto doble (mantener el giro de cabeza a la vez que el pedal), gafas, manos fuera y tracción de hombros en C7–T1, y toca en el CBCT axial el tornillo que entra al canal. | `SP_PARALLAX_ERROR`, `SP_NO_HEAD_TURN`, `SP_HANDS_IN_BEAM`, `SP_PEDICLE_BREACH_MISSED` |
