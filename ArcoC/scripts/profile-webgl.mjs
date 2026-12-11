@@ -11,18 +11,30 @@
 // (chrome://inspect) o Safari; este script sirve de línea base y para comparar antes/después.
 //
 // Requisitos: backend con ENABLE_TEST_ENDPOINTS=1 (crea un estudiante de perfil con el curso completo) y
-// frontend en marcha. Corre con navegador visible: en modo headless Chromium dibuja WebGL por software.
+// frontend en marcha, o --start-servers para que el script los levante. Corre con navegador visible: en modo
+// headless Chromium dibuja WebGL por software.
 //
 //   node scripts/profile-webgl.mjs [--steps m1_s1,m2_s1] [--profiles pc,celular] [--seconds 15] [--out perfil.json]
+//                                  [--start-servers [--api-port 5100] [--web-port 3100]] [--webgl carpeta]
+//                                  [--shots carpeta]
 //
-// Variables: E2E_API_ORIGIN / E2E_WEB_ORIGIN (por defecto localhost:5000 / localhost:3000), TEST_RESET_SECRET.
+// Para comparar dos builds: --webgl con la carpeta de cada uno (el script lo pone en la plataforma y al terminar
+// deja el que había) y --out para guardar el resultado. El JSON trae los archivos del build y sus tamaños.
+// --shots guarda dos capturas de cada fase, al llegar «ready» y un segundo después: lo que ve el estudiante al
+// cargar (p. ej., si el splash de Unity tapa el juego). Se toman durante la espera previa a la medición.
+// Variables: E2E_API_ORIGIN / E2E_WEB_ORIGIN (por defecto localhost:5000 / localhost:3000; con --start-servers
+// se usan los puertos propios), TEST_RESET_SECRET.
 import { chromium } from '@playwright/test';
 import crypto from 'crypto';
 import fs from 'fs';
+import path from 'path';
+import { describePublicBuild, prepareEnvironment, readEnvironmentOptions, runCleanups } from './lib/entorno-local.mjs';
 
-const API_ORIGIN = process.env.E2E_API_ORIGIN || 'http://localhost:5000';
-const WEB_ORIGIN = process.env.E2E_WEB_ORIGIN || 'http://localhost:3000';
-const TEST_SECRET = process.env.TEST_RESET_SECRET || 'test-reset-secret-local';
+// --webgl, --start-servers, --api-port y --web-port: scripts/lib/entorno-local.mjs
+const environment = readEnvironmentOptions(process.argv.slice(2));
+const API_ORIGIN = environment.apiOrigin;
+const WEB_ORIGIN = environment.webOrigin;
+const TEST_SECRET = environment.testSecret;
 
 const PROFILES = {
   pc: { label: 'PC 1366×768', viewport: { width: 1366, height: 768 }, cpu: 1 },
@@ -50,6 +62,7 @@ function arg(name, fallback) {
 
 const steps = arg('steps', 'm1_s1,m2_s1,m3_s1,m4_s1,m5_s1').split(',');
 const profileNames = arg('profiles', 'pc,pc-fhd,tableta,celular').split(',');
+const shotsDir = arg('shots', '');
 const seconds = Number(arg('seconds', '15'));
 const outFile = arg('out', null);
 
@@ -195,7 +208,16 @@ async function runProfile(browser, name, credentials) {
     const readyAt = await page.evaluate(() => window.__simReadyAt);
     const frameHandle = await page.waitForSelector('iframe');
     const frame = await frameHandle.contentFrame();
-    await page.waitForTimeout(5000); // escena, casos y primer dibujado del HUD
+    // Escena, casos y primer dibujado del HUD: 5 s, con las capturas de --shots al principio
+    if (shotsDir) {
+      fs.mkdirSync(shotsDir, { recursive: true });
+      await page.screenshot({ path: path.join(shotsDir, `${name}-${step}-ready.png`) });
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: path.join(shotsDir, `${name}-${step}-1s.png`) });
+      await page.waitForTimeout(4000);
+    } else {
+      await page.waitForTimeout(5000);
+    }
     const stats = await measureFrames(frame, seconds * 1000);
     const row = { profile: profile.label, step, loadSec: (readyAt - t0) / 1000, ...stats };
     results.push(row);
@@ -208,22 +230,37 @@ async function runProfile(browser, name, credentials) {
   return results;
 }
 
-const browser = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist'] });
+let exitCode = 1;
 try {
-  const ctx = await browser.newContext();
-  const credentials = await createProfileStudent(ctx.request);
-  await ctx.close();
-  const all = [];
-  for (const name of profileNames) all.push(...(await runProfile(browser, name, credentials)));
+  await prepareEnvironment(environment);
+  const build = describePublicBuild();
+  const buildBytes = build.reduce((s, f) => s + f.bytes, 0);
+  console.log(`📐 Build: ${(buildBytes / 1048576).toFixed(2)} MB (`
+    + `${build.map((f) => `${f.file.replace(/^[0-9a-f]{32}\./, '')} ${(f.bytes / 1024).toFixed(0)} KB`).join(', ')})`);
 
-  console.log('\n| Perfil | Fase | Carga (s) | FPS | p95 (ms) | >33 ms | Tareas largas | Heap JS (MB) | WASM (MB) | Canvas |');
-  console.log('|---|---|---|---|---|---|---|---|---|---|');
-  for (const r of all) {
-    console.log(`| ${r.profile} | ${r.step} | ${r.loadSec.toFixed(1)} | ${r.fps.toFixed(1)} | ${r.p95Ms.toFixed(1)} | `
-      + `${(r.over33 * 100).toFixed(1)} % | ${r.longTasks} (máx ${r.longTaskMaxMs.toFixed(0)} ms) | `
-      + `${r.jsHeapMB ? r.jsHeapMB.toFixed(0) : 'n/d'} | ${r.wasmMB ? r.wasmMB.toFixed(0) : 'n/d'} | ${r.canvas} |`);
+  const browser = await chromium.launch({ headless: false, args: ['--ignore-gpu-blocklist'] });
+  try {
+    const ctx = await browser.newContext();
+    const credentials = await createProfileStudent(ctx.request);
+    await ctx.close();
+    const all = [];
+    for (const name of profileNames) all.push(...(await runProfile(browser, name, credentials)));
+
+    console.log('\n| Perfil | Fase | Carga (s) | FPS | p95 (ms) | >33 ms | Tareas largas | Heap JS (MB) | WASM (MB) | Canvas |');
+    console.log('|---|---|---|---|---|---|---|---|---|---|');
+    for (const r of all) {
+      console.log(`| ${r.profile} | ${r.step} | ${r.loadSec.toFixed(1)} | ${r.fps.toFixed(1)} | ${r.p95Ms.toFixed(1)} | `
+        + `${(r.over33 * 100).toFixed(1)} % | ${r.longTasks} (máx ${r.longTaskMaxMs.toFixed(0)} ms) | `
+        + `${r.jsHeapMB ? r.jsHeapMB.toFixed(0) : 'n/d'} | ${r.wasmMB ? r.wasmMB.toFixed(0) : 'n/d'} | ${r.canvas} |`);
+    }
+    if (outFile) fs.writeFileSync(outFile, JSON.stringify({ build, buildBytes, rows: all }, null, 2));
+  } finally {
+    await browser.close();
   }
-  if (outFile) fs.writeFileSync(outFile, JSON.stringify(all, null, 2));
+  exitCode = 0;
+} catch (err) {
+  console.error(`✘ ${err.message || err}`);
 } finally {
-  await browser.close();
+  runCleanups();
 }
+process.exit(exitCode);
