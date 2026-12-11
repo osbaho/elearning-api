@@ -6,6 +6,7 @@ import { formatDate } from './access.js';
 import { inboxSummary, syncAlertInbox } from './alertInbox.js';
 import { toIso } from './progressTracking.js';
 import { PRACTICAL_RESULTS } from './practicalAssessment.js';
+import { realStudentsOnly } from './testStudents.js';
 
 /**
  * Resumen diario para el admin (2026-12-01). Cada mañana llega un correo con lo que necesita
@@ -69,7 +70,7 @@ export async function digestRecipients(env = process.env, db = { all }) {
 }
 
 // Estudiantes reales: ni admins, ni de prueba, ni anonimizados
-const REAL_STUDENT = `s.role != 'admin' AND COALESCE(s.is_test, 0) = 0 AND s.anonymized_at IS NULL`;
+const REAL_STUDENT = `s.role != 'admin' AND ${realStudentsOnly('s')} AND s.anonymized_at IS NULL`;
 
 /**
  * Reúne lo que necesita atención el día `day` (por defecto, hoy en APP_TIMEZONE). Revisa antes la
@@ -103,7 +104,7 @@ export async function collectDigest({ now = new Date(), day = localDay(now) } = 
 
   const openCases = await all(
     `SELECT c.created_at FROM support_cases c JOIN students s ON s.id = c.student_id
-      WHERE c.status = 'open' AND COALESCE(s.is_test, 0) = 0`
+      WHERE c.status = 'open' AND ${realStudentsOnly('s')}`
   );
   const openCaseDates = openCases.map((c) => toIso(c.created_at)).filter(Boolean).sort();
 

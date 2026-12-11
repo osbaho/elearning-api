@@ -8,6 +8,8 @@
 // cuentan los estudiantes de prueba.
 import { all as dbAll } from '../config/db.js';
 import { PRACTICE_STEPS } from '../config/curriculum.js';
+import { cohortSql } from '../config/cohorts.js';
+import { realStudentsOnly } from './testStudents.js';
 import { getSimulatorEntry } from '../config/simulatorCatalog.js';
 import { getCasePool, readCaseIds } from './simulatorCases.js';
 import { readErrorDetail } from './simulatorErrors.js';
@@ -81,9 +83,9 @@ export function summarizeCaseAnalytics(attempts, { steps = PRACTICE_STEPS, poolO
 export async function loadCaseAnalytics({ cohort = null } = {}, db = { all: dbAll }) {
   const params = [];
   let where = `a.voided_at IS NULL AND COALESCE(a.practice, 0) = 0 AND a.status IN ('completed', 'abandoned')
-               AND s.role = 'student' AND COALESCE(s.is_test, 0) = 0`;
+               AND s.role = 'student' AND ${realStudentsOnly('s')}`;
   if (cohort) {
-    where += ` AND COALESCE(s.cohort, 'Promoción 1') = ?`;
+    where += ` AND ${cohortSql('s')} = ?`;
     params.push(cohort);
   }
   const attempts = await db.all(

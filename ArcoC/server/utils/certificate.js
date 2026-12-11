@@ -6,6 +6,7 @@ import { hmacHex } from './integrity.js';
 import { latestPractical, practicalApprovedSql, PRACTICAL_ERRORS } from '../services/practicalAssessment.js';
 import { COURSE_HOURS } from '../config/curriculum.js';
 import { controllerFromEnv } from '../config/legalDocuments.js';
+import { realStudentsOnly } from '../services/testStudents.js';
 
 /** Nota de alcance impresa en la constancia (revisión legal 2026-12-01, L-03). */
 export const CERTIFICATE_SCOPE_NOTE =
@@ -252,7 +253,7 @@ export async function verifyCertificateCode(code) {
     FROM course_progress cp
     JOIN students s ON s.id = cp.student_id
     WHERE cp.module_id = 'exam' AND cp.status = 'completed' AND cp.certificate_code = ? AND s.exam_score >= ?
-      AND COALESCE(s.is_test, 0) = 0 AND ${practicalApprovedSql('s')}
+      AND ${realStudentsOnly('s')} AND ${practicalApprovedSql('s')}
   `, [cleanCode, EXAM_PASS_SCORE_PERCENT]);
 
   if (fastMatch) {

@@ -120,6 +120,7 @@ ArcoC/
 │   │   ├── curriculum.js          # Malla de 30 pasos: fuente única de verdad del servidor
 │   │   ├── examRules.js           # Reglas del examen: preguntas por intento, nota mínima, intentos, comodín
 │   │   ├── appUrls.js             # URL pública del frontend para los enlaces de correos (APP_PUBLIC_URL)
+│   │   ├── cohorts.js             # Promoción por defecto («Promoción 1»): constante, expresión SQL y respaldo de las filas
 │   │   ├── simulatorCatalog.js    # Minijuego → escena y fase del simulador Unity, y si ya está en el build
 │   │   ├── reinforcementTemplates.js # Textos originales de los correos de refuerzo y sus variables
 │   │   ├── legalDocuments.js      # Política de datos, términos de uso y textos de la autorización (versión y borrador)
@@ -1001,6 +1002,7 @@ graph TD
   * *Cerrada*: después del cierre entra en **modo consulta**: ve su avance y descarga su certificado, pero el API rechaza con `403 COHORT_CLOSED` el registro de videos, partidas del simulador e intentos de examen. El curso muestra un aviso.
   * Las fechas son de calendario en `APP_TIMEZONE` (por defecto `America/Bogota`). `students.start_date` (opcional) reemplaza el inicio de la promoción para un estudiante concreto; vacía, rige la promoción.
 * **Selladas:** una promoción cerrada y sellada (10.8) ya no se edita, no admite matrículas y nadie entra ni sale de ella.
+* **Promoción por defecto ([`server/config/cohorts.js`](server/config/cohorts.js)):** «Promoción 1». La tienen las cuentas anteriores a las promociones y la recibe una matrícula sin promoción. Las consultas filtran con `cohortSql(alias)` y las filas y los correos usan `cohortOf(cohort)`. Antes el texto estaba copiado en 22 lugares del servidor (deuda técnica, 2026-12-11). Las migraciones conservan su propio texto.
 * **Métricas y KPIs Dinámicos:** por promoción, total de matriculados, pendientes de activación, desactivados, estudiantes con Aval IES aprobado ($\ge 90\%$), en instrucción, promedio de calificación e incidentes de integridad. Las promociones sin estudiantes también aparecen.
 * **Filtrado Reactivo y Búsqueda:** por promoción, por estado de la cuenta (activas, pendientes de activación, desactivadas: `?status=`) y búsqueda en tiempo real por nombre, correo o documento.
 
@@ -1172,6 +1174,9 @@ Son cuentas para que el admin reproduzca lo que reporta un estudiante, por ejemp
 * El resumen del seguimiento (`summary.testStudents` dice cuántos se dejaron fuera).
 * Las métricas de las promociones.
 * El acta colectiva, el CSV de auditoría y el sello de la promoción.
+* El análisis por caso clínico, el resumen diario del admin y la verificación pública del certificado.
+
+Todas esas consultas usan la misma condición, `realStudentsOnly(alias)` de `testStudents.js`. Antes cada consulta la escribía a mano (deuda técnica, 2026-12-11). El texto SQL no cambió, así que los sellos ya emitidos siguen verificando.
 
 **Certificados:** su certificado lleva la marca «CERTIFICADO DE PRUEBA — SIN VALIDEZ» y su código no se valida en `/api/verify/:code`.
 

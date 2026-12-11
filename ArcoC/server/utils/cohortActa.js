@@ -3,6 +3,8 @@ import QRCode from 'qrcode';
 import { get, all } from '../config/db.js';
 import { TOTAL_COURSE_STEPS, countCompletedCourseSteps } from '../config/curriculum.js';
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';
+import { cohortOf, cohortSql } from '../config/cohorts.js';
+import { realStudentsOnly } from '../services/testStudents.js';
 
 /**
  * Genera el Acta Oficial Colectiva de Acreditación y Libro de Calificaciones IES (PDF)
@@ -11,14 +13,14 @@ import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules
  * @param {import('express').Response} res Objeto Response de Express
  */
 export async function generateCohortActaPDF(cohortName, res) {
-  const targetCohort = cohortName || 'Promoción 1';
+  const targetCohort = cohortOf(cohortName);
 
   // 1. Obtener estudiantes de la cohorte
   const students = await all(`
     SELECT id, name, email, id_type, id_number, institution, 
            exam_score, exam_attempts, is_onboarded, start_date, created_at
     FROM students 
-    WHERE COALESCE(cohort, 'Promoción 1') = ? AND role != 'admin' AND COALESCE(is_test, 0) = 0
+    WHERE ${cohortSql()} = ? AND role != 'admin' AND ${realStudentsOnly()}
     ORDER BY name ASC
   `, [targetCohort]);
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DEFAULT_COHORT } from '../config/cohorts.js';
 
 /**
  * Validación declarativa de las solicitudes (PLAN_DE_MEJORAS.md A4).
@@ -10,7 +11,6 @@ import { z } from 'zod';
  */
 
 export const ID_TYPES = ['CC', 'CE', 'Pasaporte'];
-export const DEFAULT_COHORT = 'Promoción 1';
 export const VALID_ANSWERS = ['a', 'b', 'c', 'd'];
 export const INCIDENT_TYPES = ['FOCUS_LOSS', 'PROCTORING_GRACE', 'PROCTORING_EXPIRED', 'AI_TRAP'];
 

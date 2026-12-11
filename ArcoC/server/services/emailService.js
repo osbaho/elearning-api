@@ -5,6 +5,7 @@ import { appUrl } from '../config/appUrls.js';
 import { queueEmail } from './mailer.js';
 import { formatDate } from './access.js';
 import { getSimulatorEntry } from '../config/simulatorCatalog.js';
+import { cohortOf } from '../config/cohorts.js';
 
 /**
  * Correos institucionales de C-Arm Master. Se encolan en email_logs (ver mailer.js): la
@@ -91,7 +92,7 @@ export function buildInductionEmail({ name, email, cohort, startDate, activation
   const loginUrl = appUrl('/login');
   const forgotUrl = appUrl('/recuperar');
   const access = startDate ? `desde el ${formatDate(startDate)}` : 'desde hoy';
-  const subject = `🏥 Bienvenido a C-Arm Master: Confirmación de Matrícula - ${cohort || 'Promoción 1'}`;
+  const subject = `🏥 Bienvenido a C-Arm Master: Confirmación de Matrícula - ${cohortOf(cohort)}`;
 
   const accessBox = activationUrl
     ? `
@@ -115,7 +116,7 @@ export function buildInductionEmail({ name, email, cohort, startDate, activation
 
   const html = layout({
     title: 'Bienvenido a C-Arm Master',
-    badge: `Promoción: ${cohort || 'Promoción 1'}`,
+    badge: `Promoción: ${cohortOf(cohort)}`,
     bodyHtml: `
       <p>Estimado(a) <strong>${escapeHtml(name)}</strong>,</p>
       <p>Te confirmamos tu matrícula en el programa de certificación clínica con Arco en C.</p>
@@ -125,7 +126,7 @@ export function buildInductionEmail({ name, email, cohort, startDate, activation
 
   const text = [
     'BIENVENIDO A C-ARM MASTER - CONFIRMACIÓN DE MATRÍCULA',
-    `Promoción: ${cohort || 'Promoción 1'}`,
+    `Promoción: ${cohortOf(cohort)}`,
     '',
     `Estimado(a) ${name},`,
     'Te confirmamos tu matrícula en el programa de certificación clínica con Arco en C.',
@@ -182,10 +183,10 @@ export async function sendPasswordResetEmail({ studentId, name, email, resetUrl,
 export async function sendProgressReminderEmail({ studentId, name, email, cohort, completedSteps = 0, adminId = null }) {
   const loginUrl = appUrl('/login');
   const percent = Math.round((completedSteps / TOTAL_COURSE_STEPS) * 100);
-  const subject = `🔔 Recordatorio Académico: Continúa tu Certificación en C-Arm Master - ${cohort || 'Promoción 1'}`;
+  const subject = `🔔 Recordatorio Académico: Continúa tu Certificación en C-Arm Master - ${cohortOf(cohort)}`;
   const html = layout({
     title: 'Recordatorio Académico - C-Arm Master',
-    badge: `Promoción: ${cohort || 'Promoción 1'}`,
+    badge: `Promoción: ${cohortOf(cohort)}`,
     bodyHtml: `
       <p>Estimado(a) <strong>${escapeHtml(name)}</strong>,</p>
       <p>Tu proceso de certificación en Arco en C y Radioprotección Quirúrgica sigue activo. Para habilitar la evaluación final necesitas completar el 100% de la ruta.</p>

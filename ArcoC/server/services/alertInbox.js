@@ -2,6 +2,7 @@ import { all, get, getPgPool, withTransaction } from '../config/db.js';
 import { logAdminAction } from './adminActions.js';
 import { todayIso } from './access.js';
 import { loadProgressRows, toIso } from './progressTracking.js';
+import { cohortOf, cohortSql } from '../config/cohorts.js';
 
 /**
  * Bandeja de alertas (Fase 5). Las alertas del seguimiento (computeAlerts) llegan a una bandeja
@@ -187,7 +188,7 @@ function entryFilter({ statuses = null, cohort = null, code = null, search = nul
     params.push(...statuses);
   }
   if (cohort && cohort !== 'all') {
-    where.push(`COALESCE(s.cohort, 'Promoción 1') = ?`);
+    where.push(`${cohortSql('s')} = ?`);
     params.push(cohort);
   }
   if (code) {
@@ -220,7 +221,7 @@ function entryDto(e, row) {
   return {
     id: Number(e.id),
     studentId: Number(e.student_id),
-    student: { name: e.student_name, email: e.student_email, cohort: e.student_cohort || 'Promoción 1' },
+    student: { name: e.student_name, email: e.student_email, cohort: cohortOf(e.student_cohort) },
     code: e.alert_code,
     key: e.alert_key,
     status: e.status,

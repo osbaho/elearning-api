@@ -12,6 +12,7 @@ import { buildInductionEmail, buildReinforcementEmail } from './emailService.js'
 import { queueEmail } from './mailer.js';
 import { loadProgressRows, toIso } from './progressTracking.js';
 import { stepDescription } from './stepLabels.js';
+import { cohortOf } from '../config/cohorts.js';
 import { notifyStudent } from './studentNotifications.js';
 
 export { stepDescription };
@@ -77,7 +78,7 @@ export async function reinforcementAllowance(studentId, now = new Date()) {
 export function reinforcementValues({ student, row = null, alert = null }) {
   return {
     nombre: student.name,
-    promocion: student.cohort || 'Promoción 1',
+    promocion: cohortOf(student.cohort),
     avance: row?.percent ?? null,
     pasos_completados: row?.completedSteps ?? null,
     pasos_totales: row?.totalSteps ?? TOTAL_COURSE_STEPS,
@@ -172,7 +173,7 @@ export async function reinforcementEmailFor({ code, alert = null, student, row =
     const email = buildInductionEmail({
       name: student.name,
       email: student.email,
-      cohort: student.cohort || 'Promoción 1',
+      cohort: cohortOf(student.cohort),
       startDate: student.start_date || null,
       activationUrl,
     });

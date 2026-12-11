@@ -14,6 +14,8 @@ import { cohortSealPayload, sealOf } from '../utils/integrity.js';
 import { csvCell } from '../utils/csv.js';
 import { listStudents } from '../services/adminStudentList.js';
 import { idParam } from '../utils/ids.js';
+import { cohortOf, cohortSql } from '../config/cohorts.js';
+import { realStudentsOnly } from '../services/testStudents.js';
 
 // Promociones (crear/editar/listar), matrícula, edición y estado de las cuentas viven en
 // adminManagement.js; aquí quedan el listado, la auditoría IES, los PDF y los correos.
@@ -152,7 +154,7 @@ router.get('/compliance/:studentId', authenticateToken, checkAdmin, async (req, 
         id: student.id,
         name: student.name,
         email: student.email,
-        cohort: student.cohort || 'Promoción 1',
+        cohort: cohortOf(student.cohort),
         startDate: student.start_date || 'Inmediato',
         institution: student.institution || 'Sin asignar'
       },
@@ -209,11 +211,11 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
              (SELECT p.assessed_on FROM practical_assessments p WHERE p.student_id = s.id ORDER BY p.id DESC LIMIT 1) AS practical_on
       FROM students s
       LEFT JOIN course_progress cp ON cp.student_id = s.id AND cp.module_id = 'exam' AND cp.status = 'completed'
-      WHERE s.role != 'admin' AND COALESCE(s.is_test, 0) = 0
+      WHERE s.role != 'admin' AND ${realStudentsOnly('s')}
     `;
     const params = [];
     if (cohortFilter) {
-      query += ` AND COALESCE(s.cohort, 'Promoción 1') = ?`;
+      query += ` AND ${cohortSql('s')} = ?`;
       params.push(cohortFilter);
     }
     query += ` ORDER BY s.id ASC`;
@@ -280,7 +282,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
         r.id_type || 'CC',
         r.id_number || 'Sin registrar',
         r.institution || 'Sin asignar',
-        r.cohort || 'Promoción 1',
+        cohortOf(r.cohort),
         r.start_date || 'Inmediato',
         `${steps}/${TOTAL_COURSE_STEPS}`,
         score,
@@ -419,7 +421,7 @@ router.post('/resend-email/:studentId', authenticateToken, checkAdmin, async (re
       studentId: student.id,
       name: student.name,
       email: student.email,
-      cohort: student.cohort || 'Promoción 1',
+      cohort: cohortOf(student.cohort),
       startDate: student.start_date || null,
       activationUrl,
       adminId: req.user.id
@@ -460,7 +462,7 @@ router.post('/send-reminder/:studentId', authenticateToken, checkAdmin, async (r
       studentId: student.id,
       name: student.name,
       email: student.email,
-      cohort: student.cohort || 'Promoción 1',
+      cohort: cohortOf(student.cohort),
       completedSteps,
       adminId: req.user.id
     });

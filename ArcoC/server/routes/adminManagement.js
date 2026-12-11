@@ -12,9 +12,10 @@ import { parseStudentsCsv, STUDENTS_CSV_TEMPLATE, idNumberError, formulaTextErro
 import { getLaunchReadiness } from '../services/launchReadiness.js';
 import { parseInput } from '../validation/index.js';
 import {
-  newStudentSchema, cleanTextValue as cleanText, optionalDateValue as optionalDate, ID_TYPES, DEFAULT_COHORT,
+  newStudentSchema, cleanTextValue as cleanText, optionalDateValue as optionalDate, ID_TYPES,
 } from '../validation/schemas.js';
 import { getSealedCohorts } from '../services/cohorts.js';
+import { DEFAULT_COHORT } from '../config/cohorts.js';
 import { idParam } from '../utils/ids.js';
 import { isUniqueViolation } from '../utils/dbErrors.js';
 
