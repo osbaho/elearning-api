@@ -49,6 +49,7 @@ namespace ArcoC.Simulador.Juegos.M1
 
         private bool pausa = true;
         private float avisoRestante;
+        private int avisoMostrado = -1; // segundos que dice el texto del aviso (0 = sin aviso)
         private double tasaOperador;
 
         public override string Titulo => "Sala Segura";
@@ -272,8 +273,12 @@ namespace ArcoC.Simulador.Juegos.M1
 
         private void PintarAviso()
         {
-            textoAviso.text = avisoRestante > 0f ? $"Aviso dado: dispara en los próximos {Mathf.CeilToInt(avisoRestante)} s" : "Sin aviso";
-            textoAviso.color = avisoRestante > 0f ? Ui.Verde : Ui.TextoTenue;
+            // Update la llama en cada cuadro de la cuenta: el texto se rehace solo cuando cambia el segundo
+            int segundos = avisoRestante > 0f ? Mathf.CeilToInt(avisoRestante) : 0;
+            if (segundos == avisoMostrado) return;
+            avisoMostrado = segundos;
+            textoAviso.text = segundos > 0 ? $"Aviso dado: dispara en los próximos {segundos} s" : "Sin aviso";
+            textoAviso.color = segundos > 0 ? Ui.Verde : Ui.TextoTenue;
         }
 
         // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──

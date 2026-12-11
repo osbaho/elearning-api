@@ -26,16 +26,28 @@ namespace ArcoC.Simulador.Kit
             public TMP_Text valor;
             public TMP_Text estado;
             public string unidad;
+            // El número que muestra «valor», redondeado como se lee: el texto se rehace solo si cambia
+            public long valorMostrado = long.MinValue;
+            public float proximoValor;
+            public bool valorPendiente;
         }
 
         public const double FraccionAlerta = 0.5d;
         public const double FraccionAlta = 0.8d;
+
+        /// <summary>
+        /// Con el haz abierto la dosis cambia en cada cuadro. La barra la sigue cada cuadro; el número se rehace a
+        /// lo sumo cada 0,1 s y solo si cambia lo que se lee. Antes cada cuadro creaba dos textos nuevos por fila
+        /// (2026-12-11, medición de la memoria por cuadro en el editor).
+        /// </summary>
+        public const float IntervaloValor = 0.1f;
 
         private readonly List<Fila> filas = new List<Fila>();
         private RectTransform contenedor;
         private string idPropio;
         private double tasaReferenciaClics = 1d;
         private double proximoClic;
+        private bool hayValoresPendientes;
 
         public static Dosimetro Crear(Transform padre, string titulo, Vector2 aMin, Vector2 aMax, Vector2 oMin = default, Vector2 oMax = default)
         {
@@ -71,7 +83,7 @@ namespace ArcoC.Simulador.Kit
                 idPropio = id;
                 this.tasaReferenciaClics = tasaReferenciaClics;
             }
-            Pintar(f);
+            Pintar(f, valorAhora: true);
         }
 
         /// <summary>Cambia de quién son los clics que suenan (p. ej., la ficha que se está arrastrando).</summary>
@@ -107,11 +119,16 @@ namespace ArcoC.Simulador.Kit
 
         public void Reiniciar()
         {
-            foreach (var f in filas) { f.dosis = 0; f.tasa = 0; Pintar(f); }
+            foreach (var f in filas) { f.dosis = 0; f.tasa = 0; Pintar(f, valorAhora: true); }
         }
 
         private void Update()
         {
+            if (hayValoresPendientes)
+            {
+                hayValoresPendientes = false;
+                foreach (var f in filas) if (f.valorPendiente) PintarValor(f, false);
+            }
             var propia = idPropio != null ? Buscar(idPropio) : null;
             if (propia == null || propia.tasa <= 0d || AudioSimulador.Instancia == null) return;
             if (Time.unscaledTimeAsDouble < proximoClic) return;
@@ -127,7 +144,7 @@ namespace ArcoC.Simulador.Kit
             return null;
         }
 
-        private static void Pintar(Fila f)
+        private void Pintar(Fila f, bool valorAhora = false)
         {
             double frac = f.umbral > 0 ? f.dosis / f.umbral : 0d;
             f.relleno.anchorMax = new Vector2(Mathf.Clamp01((float)frac), 1f);
@@ -138,10 +155,33 @@ namespace ArcoC.Simulador.Kit
             f.rellenoImg.color = c;
             f.estado.color = c;
             f.estado.text = estado;
-            // Dosis pequeñas en mSv se leen mejor en µSv (0,0033 mSv → 3,3 µSv)
-            f.valor.text = f.unidad == "mSv" && f.dosis < 0.1 ? $"{Formato(f.dosis * 1000d)} µSv" : $"{Formato(f.dosis)} {f.unidad}";
+            PintarValor(f, valorAhora);
         }
 
-        private static string Formato(double v) => v >= 10 ? v.ToString("0") : v >= 1 ? v.ToString("0.0") : v.ToString("0.00");
+        private void PintarValor(Fila f, bool ahora)
+        {
+            // Dosis pequeñas en mSv se leen mejor en µSv (0,0033 mSv → 3,3 µSv)
+            bool enMicro = f.unidad == "mSv" && f.dosis < 0.1;
+            double v = enMicro ? f.dosis * 1000d : f.dosis;
+            int decimales = v >= 10 ? 0 : v >= 1 ? 1 : 2;
+            double escala = decimales == 0 ? 1d : decimales == 1 ? 10d : 100d;
+            double redondeado = System.Math.Round(v * escala, System.MidpointRounding.AwayFromZero);
+            long mostrado = (long)redondeado * 8 + decimales * 2 + (enMicro ? 1 : 0);
+            if (mostrado == f.valorMostrado) { f.valorPendiente = false; return; }
+            float ahoraT = Time.unscaledTime;
+            if (!ahora && ahoraT < f.proximoValor)
+            {
+                f.valorPendiente = true;
+                hayValoresPendientes = true;
+                return;
+            }
+            f.valorMostrado = mostrado;
+            f.valorPendiente = false;
+            f.proximoValor = ahoraT + IntervaloValor;
+            // Se escribe el valor ya redondeado: así el texto cambia justo cuando cambia «mostrado»
+            double r = redondeado / escala;
+            string numero = decimales == 0 ? r.ToString("0") : decimales == 1 ? r.ToString("0.0") : r.ToString("0.00");
+            f.valor.text = numero + " " + (enMicro ? "µSv" : f.unidad);
+        }
     }
 }

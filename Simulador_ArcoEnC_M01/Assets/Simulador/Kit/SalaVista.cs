@@ -31,6 +31,12 @@ namespace ArcoC.Simulador.Kit
         private Button botonArco;
         private readonly Dictionary<string, Ficha> fichas = new Dictionary<string, Ficha>();
         private readonly List<Particula> particulas = new List<Particula>();
+        // Partículas apagadas para reusar: antes cada disparo creaba y destruía hasta 70 objetos
+        private readonly Stack<Particula> particulasLibres = new Stack<Particula>();
+        // Lo último que se dibujó (Centinela pinta en cada cuadro y el arco casi nunca cambia)
+        private (bool lateral, bool tuboPositivo, double detectorCm, double colimacion, bool tuboArriba)? arcoDibujado;
+        private Image alcanceImagen;
+        private int alcanceDibujado = -1;
 
         private static Sprite circulo, anillo;
 
@@ -158,6 +164,9 @@ namespace ArcoC.Simulador.Kit
         /// <summary>Dibuja el arco según su estado: en AP el tubo va bajo la mesa (o sobre ella); en lateral, a un lado.</summary>
         public void PintarArco(ArcoEnSala a)
         {
+            var estado = (a.Lateral, a.LadoTubo >= 0, a.DetectorCm, a.Colimacion, a.TuboArriba);
+            if (arcoDibujado.HasValue && arcoDibujado.Value.Equals(estado)) return;
+            arcoDibujado = estado;
             if (a.Lateral)
             {
                 int lado = a.LadoTubo >= 0 ? 1 : -1;
@@ -175,8 +184,9 @@ namespace ArcoC.Simulador.Kit
                 Colocar(detector, new Pos(0, 0), 0.40f + (float)(a.DetectorCm / 200d), 0.40f + (float)(a.DetectorCm / 200d));
                 Colocar(haz, new Pos(0, 0), 0.10f + 0.30f * (float)a.Colimacion, 0.10f + 0.30f * (float)a.Colimacion);
                 // Orden de dibujo: lo de abajo primero; el haz siempre encima de lo que está bajo la mesa
-                var orden = a.TuboArriba ? new[] { detector, haz, tubo } : new[] { tubo, detector, haz };
-                for (int i = 0; i < orden.Length; i++) orden[i].transform.SetSiblingIndex(i);
+                (a.TuboArriba ? detector : tubo).transform.SetSiblingIndex(0);
+                (a.TuboArriba ? haz : detector).transform.SetSiblingIndex(1);
+                (a.TuboArriba ? tubo : haz).transform.SetSiblingIndex(2);
                 tubo.color = a.TuboArriba ? Ui.Rojo : new Color(0.85f, 0.55f, 0.20f, 0.35f);
                 rotuloArco.text = a.TuboArriba ? "AP · TUBO ARRIBA" : "AP · TUBO ABAJO";
             }
@@ -199,8 +209,12 @@ namespace ArcoC.Simulador.Kit
 
         public void MostrarAlcance(bool si, bool resaltado = false)
         {
+            int estado = (si ? 2 : 0) + (resaltado ? 1 : 0);
+            if (estado == alcanceDibujado) return;
+            alcanceDibujado = estado;
             alcance.gameObject.SetActive(si);
-            alcance.GetComponent<Image>().color = resaltado ? Ui.Verde : new Color(Ui.Verde.r, Ui.Verde.g, Ui.Verde.b, 0.35f);
+            if (alcanceImagen == null) alcanceImagen = alcance.GetComponent<Image>();
+            alcanceImagen.color = resaltado ? Ui.Verde : new Color(Ui.Verde.r, Ui.Verde.g, Ui.Verde.b, 0.35f);
         }
 
         // ── Mapa de dispersión ───────────────────────────────────────────────
@@ -265,22 +279,42 @@ namespace ArcoC.Simulador.Kit
         {
             if (CArmSimulator.Web.WebLaunchContext.ReducedMotion) return; // el mapa de dispersión ya lo muestra
             int n = Mathf.RoundToInt(Mathf.Lerp(18f, 70f, Mathf.Clamp01(intensidad)));
+            Color color = !a.Lateral && a.TuboArriba ? Ui.Rojo : Ui.Ambar;
             for (int i = 0; i < n; i++)
             {
                 float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
                 var dir = new Vector2(Mathf.Cos(ang), Mathf.Sin(ang));
                 if (a.Lateral && UnityEngine.Random.value < 0.6f) dir.y = Mathf.Abs(dir.y) * (a.LadoTubo >= 0 ? 1f : -1f);
                 float vel = UnityEngine.Random.Range(1.2f, 2.6f);
-                var go = new GameObject("Particula", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-                go.transform.SetParent(capaParticulas, false);
-                var img = go.GetComponent<Image>();
-                img.sprite = Circulo;
-                img.raycastTarget = false;
-                img.color = !a.Lateral && a.TuboArriba ? Ui.Rojo : Ui.Ambar;
-                var rt = (RectTransform)go.transform;
-                rt.sizeDelta = new Vector2(7f, 7f);
-                particulas.Add(new Particula { rt = rt, img = img, posM = dir * 0.2f, velM = dir * vel, vida = 0f, total = UnityEngine.Random.Range(0.7f, 1.3f) });
+                var p = particulasLibres.Count > 0 ? particulasLibres.Pop() : CrearParticula();
+                p.posM = dir * 0.2f;
+                p.velM = dir * vel;
+                p.vida = 0f;
+                p.total = UnityEngine.Random.Range(0.7f, 1.3f);
+                p.img.color = color;
+                Ubicar(p); // una reutilizada no debe verse un cuadro donde quedó la vez anterior
+                p.img.enabled = true;
+                particulas.Add(p);
             }
+        }
+
+        private Particula CrearParticula()
+        {
+            var go = new GameObject("Particula", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            go.transform.SetParent(capaParticulas, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = Circulo;
+            img.raycastTarget = false;
+            var rt = (RectTransform)go.transform;
+            rt.sizeDelta = new Vector2(7f, 7f);
+            return new Particula { rt = rt, img = img };
+        }
+
+        private static void Ubicar(Particula p)
+        {
+            var a = AUi(new Pos(p.posM.x, p.posM.y));
+            p.rt.anchorMin = p.rt.anchorMax = a;
+            p.rt.anchoredPosition = Vector2.zero;
         }
 
         private void Update()
@@ -291,14 +325,17 @@ namespace ArcoC.Simulador.Kit
                 p.vida += Time.unscaledDeltaTime;
                 if (p.vida >= p.total)
                 {
-                    Destroy(p.rt.gameObject);
-                    particulas.RemoveAt(i);
+                    // Se apaga y queda para el próximo disparo; la última ocupa su lugar (el orden no importa y
+                    // ya se recorrió en este cuadro)
+                    p.img.enabled = false;
+                    particulasLibres.Push(p);
+                    int ultima = particulas.Count - 1;
+                    particulas[i] = particulas[ultima];
+                    particulas.RemoveAt(ultima);
                     continue;
                 }
                 p.posM += p.velM * Time.unscaledDeltaTime;
-                var a = AUi(new Pos(p.posM.x, p.posM.y));
-                p.rt.anchorMin = p.rt.anchorMax = a;
-                p.rt.anchoredPosition = Vector2.zero;
+                Ubicar(p);
                 var c = p.img.color;
                 c.a = 1f - p.vida / p.total;
                 p.img.color = c;
