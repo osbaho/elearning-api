@@ -28,12 +28,12 @@
 
 | Pieza | Dónde quedó y para qué |
 |---|---|
-| `Plataforma/Web/WebLaunchContext`, `Plataforma/Web/CaseSession`, `Plataforma/Scorm/ScormBridge` | Contrato con la plataforma: intento, paso, casos sorteados, `phase-result` con `score`, `errors`, `doseMsv` y `timeSeconds`, y `phase-ack`. **El contrato no cambió.** |
-| `Plataforma/Comun/Log`, `Plataforma/Comun/SessionData` (`ErrorEntry`) | Registro y detalle de errores por caso. |
+| `Plataforma/Web/WebLaunchContext`, `Plataforma/Web/CaseSession`, `Plataforma/Web/PuentePlataforma` (antes `Plataforma/Scorm/ScormBridge`) | Contrato con la plataforma: intento, paso, casos sorteados, `phase-result` con `score`, `errors`, `doseMsv` y `timeSeconds`, y `phase-ack`. **El contrato no cambió.** |
+| `Plataforma/Comun/Log`, `Plataforma/Comun/ErrorEntry` | Registro y detalle de errores por caso. |
 | Reglas de `MinigameBase` (puntaje con deuda, errores, tutor al tercer error, tiempo congelado) | Reescritas en C# puro y con pruebas: `Simulador/Logica/SesionDeJuego` y `ReglasDePuntaje`. `MinigameBase` se borró. |
 | Modelos de `Domain/` (ánodo, dosis, dosímetro, órdenes) | Reescritos con los números de la sección 2: `Logica/ControlDelHaz`, `FisicaDeDosis`, `Sala`, `Dictado`. Los originales se borraron. |
 | `Plataforma/UI/HudJuice` | Cartel de cierre proporcional al resultado. |
-| `Plataforma/Audio/AudioSFXManager` | Síntesis sin assets; el simulador usa su propio `Kit/AudioSimulador` (pitido de exposición, clics del dosímetro). |
+| ~~`Plataforma/Audio/AudioSFXManager`~~ | No se reutilizó: el simulador tiene su propio `Kit/AudioSimulador` (síntesis sin assets: pitido de exposición, clics del dosímetro). Se borró el 2026-12-11, junto con el camino SCORM 2004 de `ScormBridge`, que tampoco se usaba. |
 | `Plataforma/UI/CyanNeonUiFactory` | Paleta y fábrica TMP. |
 | `Plataforma/Editor/ArcoCWebGLBuilder`, plantilla `CArmEmbed`, Brotli y DPR limitado | Build y entrega web. |
 | Bancos de casos del servidor (6 por fase, se juegan 3) y la analítica por caso | Se reescribieron **los datos**. El formato y el sorteo no cambiaron. |
@@ -323,6 +323,7 @@ Formato de cada ficha:
 
 #### M3 MG2 · «Maestro de Consola»
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M3/JuegoMaestroDeConsola`): la imagen y la dosis del disparo muestran cada ajuste. La piel sobreexpuesta se ve en la imagen y en el texto, no en un diagrama aparte.
+- **Baja dosis (2026-12-11):** la consola no tiene un botón de baja dosis: la dosis se baja con la tasa de pulsos (1–8 pps). `MaestroDeConsola.BajaDosis`, una propiedad que ningún control ni regla usaba, se retiró. Agregar el botón sería una decisión de contenido.
 - **Video:** M3 V2 (SSD, zoom, baja dosis, Metal Mode y rejilla).
 - **Consola:** genérica, con conceptos reales (pps, baja dosis, cine, zoom, Metal Mode, rejilla). Los nombres comerciales aparecen **solo** como dato en el cierre, no como trivia que memorizar.
 - **Casos:**
@@ -441,7 +442,7 @@ Formato de cada ficha:
   - `Simulador/Logica` (ensamblado sin motor, `noEngineReferences`): reglas de cada juego y física de dosis.
   - `Simulador/Juegos/M1..M5`: una vista por juego; `Juegos/Dev` solo en el editor y en builds de desarrollo.
   - `Simulador/Pruebas`: pruebas de EditMode de las reglas.
-  - `Plataforma/`: contrato web, SCORM, paleta y builder WebGL.
+  - `Plataforma/`: contrato web (`PuentePlataforma`), paleta y builder WebGL.
 - **Interfaz:** uGUI con TextMeshPro, construida en código. LiberationSans no trae «…», ✔ ni ✘: se usan ● y ■, y el desborde es `Truncate`.
 - **Lógica separada de la vista:** las reglas viven en clases sin `MonoBehaviour` y tienen pruebas. En F6 el juicio de los juegos de lectura de imagen pasó a `Logica/` (grietas, vistas de la muñeca, camino del haz, cortes MPR); quedan en la vista la geometría de algunos toques (punta del tornillo, ápex) y el dibujo de las imágenes.
 - **Casos:** los 15 bancos del servidor (`server/config/simulatorCases/`) tienen los campos que leen los juegos y mantienen `reviewStatus: pendiente_revision_clinica`. La referencia experta de cada caso la calcula el juego con su propia lógica, no viene en el banco.

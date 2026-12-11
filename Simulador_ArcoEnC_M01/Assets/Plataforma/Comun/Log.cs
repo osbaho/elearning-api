@@ -11,7 +11,7 @@ namespace CArmSimulator.Core
     /// definido UNITY_EDITOR ni DEVELOPMENT_BUILD (2026-12-02).
     ///
     /// Los errores (Debug.LogError) se mantienen en producción. También se mantienen, con Debug.Log, los
-    /// pocos mensajes del contrato con la plataforma ([WebLaunch], [SCORM], [WebBridge], [CaseSession]):
+    /// pocos mensajes del contrato con la plataforma ([WebLaunch], [WebBridge], [CaseSession]):
     /// ocurren una vez por partida y la prueba del build real (suite 19) los lee.
     /// </summary>
     public static class Log

@@ -65,7 +65,7 @@ namespace CArmSimulator.Web
             if (WebLaunchContext.IsPlatformLaunch)
             {
                 pendingReady = onReady;
-                CArmSimulator.Scorm.ScormBridge.Instance?.RequestCases();
+                PuentePlataforma.Instance?.RequestCases();
                 return;
             }
 

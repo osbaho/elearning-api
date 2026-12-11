@@ -1,5 +1,4 @@
 using System.Collections;
-using CArmSimulator.Audio;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -7,13 +6,14 @@ using TMPro;
 namespace CArmSimulator.UI
 {
     /// <summary>
-    /// Respuesta visible y audible a lo que hace el estudiante (craft-game-floors: game-feel + vfx).
+    /// Respuesta visible a lo que hace el estudiante (craft-game-floors: game-feel + vfx). Los sonidos
+    /// los pone Simulador/Kit/AudioSimulador (Ctx.Audio en cada juego y Cascaron).
     ///
-    /// - Acierto (sube el puntaje): el puntaje cuenta hacia arriba, salta, sale un «+30» flotante,
-    ///   una ráfaga de partículas verdes y un tono de confirmación.
-    /// - Error (baja el puntaje): «-10» rojo, destello rojo en el borde de la pantalla, sacudida corta
-    ///   del panel de trabajo y el aviso sonoro.
-    /// - Fase terminada: destello, acorde, cartel «FASE SUPERADA» con rebote y confeti.
+    /// - Acierto (sube el puntaje): el puntaje cuenta hacia arriba, salta, sale un «+30» flotante y
+    ///   una ráfaga de partículas verdes.
+    /// - Error (baja el puntaje): «-10» rojo, destello rojo en el borde de la pantalla y sacudida corta
+    ///   del panel de trabajo.
+    /// - Fase terminada: destello, cartel «FASE SUPERADA» con rebote y confeti.
     /// - Disparo de rayos X: chispas cian sobre el monitor de fluoroscopia.
     ///
     /// Todo usa la paleta de CyanNeonUiFactory, dura menos de un segundo (el cartel, 1,5 s) y sale de
@@ -116,7 +116,6 @@ namespace CArmSimulator.UI
                 Pop(scoreText != null ? scoreText.rectTransform : null);
                 FloatText($"+{delta}", CyanNeonUiFactory.GreenSuccess, at);
                 Burst(at, burstCount, CyanNeonUiFactory.GreenSuccess, CyanNeonUiFactory.CyanNeon, 260f, gravity: false);
-                if (AudioSFXManager.Instance != null) AudioSFXManager.Instance.PlaySuccess();
             }
             // Las bajas las responde ErrorRecorded: con el puntaje en 0 el descuento queda como deuda
             // y el puntaje no cambia, pero el error igual debe notarse
@@ -255,11 +254,6 @@ namespace CArmSimulator.UI
         private IEnumerator BannerMoment(bool passed, int score, int max)
         {
             Color accent = passed ? CyanNeonUiFactory.GreenSuccess : CyanNeonUiFactory.AmberTutor;
-            if (AudioSFXManager.Instance != null)
-            {
-                if (passed) AudioSFXManager.Instance.PlayPhasePassed();
-                else AudioSFXManager.Instance.PlayPhaseFailed();
-            }
 
             if (fullFlash != null)
             {

@@ -32,8 +32,9 @@
       // servido desde el mismo origen (/webgl/). Protocolo de mensajes:
       //   build → plataforma: { source: "carm-sim", v: 1, type: "ready" | "load-error" | "phase-result", ... }
       //   plataforma → build: { source: "carm-host", v: 1, type: "phase-ack" | "phase-ack-error", ... }
-      // Los mensajes de la plataforma se reenvían a ScormBridge.OnHostMessage dentro de Unity.
-      var HOST_OBJECT = "ScormBridge";
+      // Los mensajes de la plataforma se reenvían a PuentePlataforma.OnHostMessage dentro de Unity
+      // (Plataforma/Web/PuentePlataforma.cs; el nombre debe coincidir con su HostObjectName).
+      var HOST_OBJECT = "PuentePlataforma";
       var embedded = window.parent && window.parent !== window;
 
       function notifyHost(message) {

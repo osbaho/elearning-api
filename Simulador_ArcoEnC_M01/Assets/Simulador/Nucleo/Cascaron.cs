@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using ArcoC.Simulador.Kit;
 using ArcoC.Simulador.Logica;
-using CArmSimulator.Scorm;
 using CArmSimulator.UI;
 using CArmSimulator.Web;
 using TMPro;
@@ -59,11 +58,7 @@ namespace ArcoC.Simulador.Nucleo
             if (WebLaunchContext.IsPlatformLaunch)
             {
                 var e = RegistroDeJuegos.Buscar(WebLaunchContext.StepId);
-                if (e != null)
-                {
-                    ScormBridge.Instance?.ReportInitialize();
-                    Lanzar(e);
-                }
+                if (e != null) Lanzar(e);
                 else PasoSinMinijuego();
                 return;
             }
@@ -72,7 +67,7 @@ namespace ArcoC.Simulador.Nucleo
 
         private void OnDestroy()
         {
-            if (ScormBridge.Instance != null) ScormBridge.Instance.PhaseAcknowledged -= AlConfirmarPlataforma;
+            if (PuentePlataforma.Instance != null) PuentePlataforma.Instance.PhaseAcknowledged -= AlConfirmarPlataforma;
         }
 
         private void Update()
@@ -265,7 +260,7 @@ namespace ArcoC.Simulador.Nucleo
                 ultimoEstado = ("Modo local: el resultado no se registra en la plataforma.", Tono.Info);
                 return;
             }
-            var bridge = ScormBridge.Instance;
+            var bridge = PuentePlataforma.Instance;
             if (bridge == null)
             {
                 ultimoEstado = ("No se pudo contactar a la plataforma: el resultado no se registró.", Tono.Peligro);

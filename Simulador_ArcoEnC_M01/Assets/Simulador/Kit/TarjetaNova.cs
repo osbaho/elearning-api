@@ -141,12 +141,6 @@ namespace ArcoC.Simulador.Kit
 
         public string TextoModal => ModalAbierto ? modalTitulo.text : "";
 
-        public void CerrarModal()
-        {
-            modalAccion = null;
-            modal.SetActive(false);
-        }
-
         /// <summary>Tutor: lectura obligatoria con cuenta atrás; el botón se habilita al terminar.</summary>
         public void Tutor(string titulo, string cuerpo, float segundosLectura, Action alTerminar)
         {

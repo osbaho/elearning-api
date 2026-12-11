@@ -33,11 +33,6 @@ namespace ArcoC.Simulador.Logica
         public double LentePorSegundoMsv = 0.4;
         /// <summary>Dosis máxima del tramo para cada persona del equipo, en µSv.</summary>
         public double UmbralPersonaUSv = 20;
-
-        public double SegundosDeHaz
-        {
-            get { double s = 0; foreach (var r in Rafagas) s += r.Segundos; return s; }
-        }
     }
 
     /// <summary>

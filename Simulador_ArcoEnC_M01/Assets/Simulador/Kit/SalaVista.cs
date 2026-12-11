@@ -227,8 +227,6 @@ namespace ArcoC.Simulador.Kit
             mapa.color = new Color(1, 1, 1, opacidad);
         }
 
-        public void OcultarDispersion() => mapa.color = new Color(1, 1, 1, 0);
-
         // ── Fichas ───────────────────────────────────────────────────────────
 
         public Ficha AgregarFicha(string id, string iniciales, string nombre, Pos posicion, Color color, bool arrastrable)

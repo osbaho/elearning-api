@@ -1,7 +1,7 @@
 <!--
   Recorte de código del build WebGL (managed stripping «Medium», PLAN_DE_MEJORAS.md U6).
-  El código del simulador se conserva entero: se usa por reflexión (JsonUtility en SessionData y
-  ScormBridge, y SendMessage(HOST_OBJECT, "OnHostMessage") desde la plantilla CArmEmbed), y el
+  El código del simulador se conserva entero: se usa por reflexión (JsonUtility en los mensajes de
+  PuentePlataforma, y SendMessage(HOST_OBJECT, "OnHostMessage") desde la plantilla CArmEmbed), y el
   enlazador no ve esos usos. Solo se recortan el motor y las bibliotecas.
 -->
 <linker>

@@ -3,7 +3,8 @@ using UnityEngine;
 namespace ArcoC.Simulador.Kit
 {
     /// <summary>
-    /// Sonidos del simulador, sintetizados en memoria (sin archivos de audio, como el AudioSFXManager anterior).
+    /// Sonidos del simulador, sintetizados en memoria (sin archivos de audio). Es la única fuente de sonido:
+    /// el AudioSFXManager del HUD 3D se retiró el 2026-12-11 (nunca se instanciaba en la escena nueva).
     ///
     /// - Exposición: tono continuo mientras el pedal está presionado. En pulsado se oye entrecortado, en
     ///   continuo es un tono sostenido: la diferencia se escucha (pilar «la dosis es la moneda»).

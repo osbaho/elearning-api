@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using ArcoC.Simulador.Kit;
 using ArcoC.Simulador.Logica;
 using CArmSimulator.Data;
-using CArmSimulator.Scorm;
 using CArmSimulator.Web;
 
 namespace ArcoC.Simulador.Nucleo

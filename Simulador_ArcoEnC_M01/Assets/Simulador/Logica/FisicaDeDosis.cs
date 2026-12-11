@@ -21,13 +21,6 @@ namespace ArcoC.Simulador.Logica
             return tasaReferencia * k * k;
         }
 
-        /// <summary>Dosis de una exposición: tasa (por segundo) × segundos de haz.</summary>
-        public static double DosisDeExposicion(double tasaPorSegundo, double segundosDeHaz)
-        {
-            if (tasaPorSegundo < 0d || segundosDeHaz < 0d) return 0d;
-            return tasaPorSegundo * segundosDeHaz;
-        }
-
         /// <summary>
         /// Intervalo medio entre clics del dosímetro para una tasa dada (más tasa, clics más seguidos).
         /// <paramref name="tasaReferencia"/> es la tasa que suena a <paramref name="clicsPorSegundoReferencia"/>.
