@@ -26,6 +26,10 @@ namespace CArmSimulator.EditorTools
     ///     Assets/link.xml preserva entero el código del simulador (Assembly-CSharp), que se usa por
     ///     reflexión (JsonUtility, SendMessage desde la página): solo se recortan motor y bibliotecas.
     ///   - Nombres de archivo con hash (ProjectSettings, U7): Caddy los sirve como inmutables.
+    ///
+    /// Cada build conserva el otro (producción o desarrollo): Unity borra los archivos de Build/ del build
+    /// WebGL anterior aunque esté en otra carpeta, y un build de desarrollo dejaba la plataforma sin el de
+    /// producción (2026-12-11). Se copia el otro build antes y se reponen los archivos que falten.
     /// </summary>
     public static class ArcoCWebGLBuilder
     {
@@ -60,21 +64,16 @@ namespace CArmSimulator.EditorTools
         private static void Build(bool development, bool exitWhenDone)
         {
             string projectRoot = Directory.GetParent(Application.dataPath).FullName;
-            string outputDir;
-            if (development)
+            string publicDir = Path.GetFullPath(Path.Combine(projectRoot, ArcoCPublicRelativePath));
+            string developmentDir = Path.Combine(projectRoot, DevelopmentOutputRelativePath);
+            string productionDir = Path.Combine(publicDir, OutputFolderName);
+            if (!development && !Directory.Exists(publicDir))
             {
-                outputDir = Path.Combine(projectRoot, DevelopmentOutputRelativePath);
+                Fail($"No se encontró {publicDir}. Abre el proyecto Unity desde el monorepo elearning-api (carpeta Simulador_ArcoEnC_M01).", exitWhenDone);
+                return;
             }
-            else
-            {
-                string publicDir = Path.GetFullPath(Path.Combine(projectRoot, ArcoCPublicRelativePath));
-                if (!Directory.Exists(publicDir))
-                {
-                    Fail($"No se encontró {publicDir}. Abre el proyecto Unity desde el monorepo elearning-api (carpeta Simulador_ArcoEnC_M01).", exitWhenDone);
-                    return;
-                }
-                outputDir = Path.Combine(publicDir, OutputFolderName);
-            }
+            string outputDir = development ? developmentDir : productionDir;
+            string otherDir = development ? productionDir : developmentDir;
 
             string[] scenes = EditorBuildSettings.scenes
                 .Where(s => s.enabled && File.Exists(s.path))
@@ -133,9 +132,11 @@ namespace CArmSimulator.EditorTools
             PlayerSettings.SetManagedCodeVariant(NamedBuildTarget.WebGL,
                 development ? ManagedCodeVariant.Instrumented : ManagedCodeVariant.Release);
 
+            string otherBackup = null;
             BuildReport report;
             try
             {
+                otherBackup = BackUpOtherBuild(otherDir, projectRoot);
                 Debug.Log($"[ArcoCWebGLBuilder] {(development ? "Desarrollo" : "Producción")} · stripping {PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL)} · escenas: {string.Join(", ", scenes)} → {outputDir}");
                 report = BuildPipeline.BuildPlayer(options);
             }
@@ -149,6 +150,7 @@ namespace CArmSimulator.EditorTools
                 // BuildPlayer guarda ProjectSettings.asset con los valores del build; sin esto el archivo
                 // queda con ellos (Brotli, Optimize Size, sin pilas) hasta el próximo guardado del editor
                 AssetDatabase.SaveAssets();
+                RestoreOtherBuild(otherBackup, otherDir);
             }
 
             BuildSummary summary = report.summary;
@@ -178,6 +180,52 @@ namespace CArmSimulator.EditorTools
                 Debug.Log($"[ArcoCWebGLBuilder]   {Path.GetFileName(file)}: {bytes / 1024f:F0} KB");
             }
             return total;
+        }
+
+        /// <summary>
+        /// Copia el otro build (si existe) a Temp/ antes de compilar: Unity borra los archivos de Build/ del
+        /// build WebGL anterior aunque esté en otra carpeta. Devuelve la carpeta de la copia, o null.
+        /// </summary>
+        private static string BackUpOtherBuild(string otherDir, string projectRoot)
+        {
+            if (!Directory.Exists(Path.Combine(otherDir, "Build"))) return null;
+            string backup = Path.Combine(projectRoot, "Temp", "ArcoCWebGLBuilder-otro-build");
+            if (Directory.Exists(backup)) Directory.Delete(backup, true);
+            CopyMissingFiles(otherDir, backup);
+            return backup;
+        }
+
+        /// <summary>Repone los archivos del otro build que el build borró, y quita la copia.</summary>
+        private static void RestoreOtherBuild(string backup, string otherDir)
+        {
+            if (backup == null) return;
+            try
+            {
+                int restored = CopyMissingFiles(backup, otherDir);
+                if (restored > 0)
+                    Debug.Log($"[ArcoCWebGLBuilder] Repuestos {restored} archivo(s) del otro build en {otherDir}: Unity los borra al compilar en otra carpeta.");
+                Directory.Delete(backup, true);
+            }
+            catch (IOException e)
+            {
+                // No tapa el resultado del build: la copia queda en Temp/ para reponerla a mano
+                Debug.LogError($"[ArcoCWebGLBuilder] No se pudo reponer el otro build en {otherDir} ({e.Message}). La copia está en {backup}.");
+            }
+        }
+
+        /// <summary>Copia de origen a destino los archivos que no estén en destino. Devuelve cuántos copió.</summary>
+        private static int CopyMissingFiles(string source, string destination)
+        {
+            int copied = 0;
+            foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            {
+                string target = Path.Combine(destination, Path.GetRelativePath(source, file));
+                if (File.Exists(target)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(target));
+                File.Copy(file, target);
+                copied++;
+            }
+            return copied;
         }
 
         private static void Fail(string message, bool exitWhenDone)
