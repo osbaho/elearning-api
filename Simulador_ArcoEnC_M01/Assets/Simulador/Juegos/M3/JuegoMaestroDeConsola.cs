@@ -135,7 +135,7 @@ namespace ArcoC.Simulador.Juegos.M3
             if (err.Count == 0)
             {
                 Ctx.Audio.Acierto();
-                Ctx.Nova.Consecuencia("Consola optimizada", new[] { $"Configuración segura (referencia comercial en sala: {caso.brand})." }, Tono.Exito, 2.2f);
+                Ctx.Nova.Consecuencia("Consola optimizada", new[] { $"Configuración segura (referencia comercial en sala: {caso.brand.Replace('_', ' ')})." }, Tono.Exito, 2.2f);
                 Ctx.ResolverCaso();
                 return;
             }
@@ -177,7 +177,7 @@ namespace ArcoC.Simulador.Juegos.M3
             Ui.EtiquetaDe(bZoom, consola.ZoomActivo ? "ZOOM: ACTIVO" : "ZOOM: APAGADO");
             Ui.EtiquetaDe(bMetal, consola.MetalMode ? "METAL MODE: ON" : "METAL MODE: OFF");
             bRetirar.gameObject.SetActive(caso.metalRemovable);
-            Ui.EtiquetaDe(bRetirar, consola.SeparadorRetirado ? "SEPARADOR: RETIRADO" : "RETIRAR SEPARADOR");
+            Ui.EtiquetaDe(bRetirar, consola.SeparadorRetirado ? "SEPARADOR: RETIRADO" : "SEPARADOR: EN EL HAZ");
             Ui.EtiquetaDe(bRejilla, consola.RejillaPuestaEstado ? "REJILLA: PUESTA" : "REJILLA: RETIRADA");
         }
 

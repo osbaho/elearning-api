@@ -1,7 +1,7 @@
 # Rediseño de los minijuegos del simulador Arco en C
 
-**Fecha:** 2026-12-02 · **Auditado:** 2026-12-10 (sección 9) · **F6 terminada:** 2026-12-10 (sección 9.5)
-**Estado:** los 15 pasos se juegan en la escena única `Simulador` y el legado 3D se borró (F0–F5). La auditoría del 2026-12-10 encontró que los 9 juegos de lectura de imagen (F4) habían vuelto al formato de formulario; **la etapa F6 los rehízo** con las reglas verificables del pilar 4 y cerró los pendientes de F5 (sección 9.5). Quedan la medición de rendimiento en teléfonos reales y la revisión clínica: los bancos siguen con `reviewStatus: pendiente_revision_clinica`.
+**Fecha:** 2026-12-02 · **Auditado:** 2026-12-10 (sección 9) · **F6 terminada:** 2026-12-10 (sección 9.5) · **Segunda auditoría:** 2026-12-11 (sección 10)
+**Estado:** los 15 pasos se juegan en la escena única `Simulador` y el legado 3D se borró (F0–F5). La auditoría del 2026-12-10 encontró que los 9 juegos de lectura de imagen (F4) habían vuelto al formato de formulario; **la etapa F6 los rehízo** con las reglas verificables del pilar 4 y cerró los pendientes de F5 (sección 9.5). La auditoría del 2026-12-11 comparó el resultado con los dos documentos de origen, corrigió los defectos de interfaz y de juego que quedaban y retiró lo que no cumplía ninguna función (sección 10). Quedan las decisiones de diseño de la sección 10.5, la medición en teléfonos reales y la revisión clínica: los bancos siguen con `reviewStatus: pendiente_revision_clinica`.
 **Antecedente:** [auditoria_game_feel_minijuegos.md](auditoria_game_feel_minijuegos.md)
 **Fuentes del curso revisadas:** guiones `docs/guiones/guion_modulo_[1-5].md`, lecturas `client/public/documents/lectura_parte[1-5].pdf`, `guia_rapida_bolsillo.pdf` y fotogramas de los videos de los módulos 1 a 4.
 
@@ -189,6 +189,7 @@ Formato de cada ficha:
 
 #### M1 MG1 · «Sala Segura» (reemplaza a Protocolo Cero)
 - **Estado (2026-12-10):** ✅ Cumple (`Juegos/M1/JuegoSalaSegura`, reglas en `Logica/SalaSegura`). Detalle menor: el panel «Tu equipo» marca ●/■ según lo que llevas puesto; es estado visible, pero la ■ ámbar señala el peligro sin que el estudiante lo busque.
+- **Auditoría (2026-12-11):** el equipo del operador ya no pinta en ámbar la prenda que falta: señalaba el peligro antes de buscarlo. Sigue siendo una lista de tres prendas; la silueta que proponía la auditoría de origen no se hizo (sección 10.5).
 - **Video:** M1 V1 (S.E.R., ALARA: tiempo, distancia y blindaje; tubo abajo; cultura de seguridad).
 - **Lección:** antes del primer disparo, la sala debe estar segura.
 - **Verbo:** **señalar los peligros** y corregirlos.
@@ -233,6 +234,7 @@ Formato de cada ficha:
 
 #### M1 MG3 · «Comando Isocentro» (se conserva la idea y se le agrega consecuencia)
 - **Estado (2026-12-10):** ✅ Cumple (`Juegos/M1/JuegoComandoIsocentro`, K4).
+- **Auditoría (2026-12-11):** el monitor ya no se rotula «CENTRADA» o «DESCENTRADA» (ahora «IMAGEN PREVIA AL AJUSTE» y «LIH · ÚLTIMA IMAGEN») y el título del dictado ya no muestra el código interno «(K4)».
 - **Video:** M1 V3 (lenguaje espacial, traslaciones longitudinal, horizontal y vertical, rotación orbital, angulación, isocentro y orden en bucle cerrado).
 - **Lección:** dictar órdenes exactas centra la imagen en menos disparos (Yeo 2014: de 12 a 6).
 - **Verbo:** **dictar** (K4).
@@ -285,6 +287,7 @@ Formato de cada ficha:
 
 #### M2 MG3 · «Zona Segura 5-P»
 - **Estado (2026-12-10):** ✅ Cumple (`Juegos/M2/JuegoZonaSegura`, `Logica/ZonaSegura`), con dos diferencias anotadas abajo.
+- **Auditoría (2026-12-11):** la lista 5-P ya no se marca sola en verde cuando la sala está bien: era un veredicto en vivo (pilar 4). Sus marcas aparecen solo con el tutor.
 - **Video:** M2 V3 (dispersión, *Hug the Intensifier*, perímetro de 2 m, Protocolo 5-P).
 - **Lección:** el 5-P **como en el video y la guía**: Posición, Proximidad, Precisión, Pulsado y Proclamación.
 - **Verbo:** **arrastrar** y **ajustar en la sala**. Cada P se cumple **haciéndola en la escena**:
@@ -294,7 +297,7 @@ Formato de cada ficha:
   - **Pulsado:** elegirlo en la consola.
   - **Proclamación:** tocar «AVISAR ¡DISPARO!»; el aviso vale 6 s y se gasta con el disparo. (La ficha original pedía mantenerlo presionado; se dejó en un toque con ventana para no exigir dos dedos en un teléfono.)
 
-  La lista se marca sola cuando la sala está bien.
+  La lista nombra las cinco P sin marcarlas: comprobar que la sala las cumple es el trabajo del estudiante. Las marcas ● cumplida / ■ pendiente aparecen solo con el tutor.
 - **Casos:** AP y lateral, IMC alto, columna lateral, y si hay personal sin EPP.
 - **Errores:**
   - `SZ_TUBE_SIDE_EXPOSURE`
@@ -309,6 +312,7 @@ Formato de cada ficha:
 
 #### M3 MG1 · «Arquitecto del Haz»
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M3/JuegoArquitectoDelHaz`): piezas arrastradas, tocar el intensificador entre dos imágenes, colimar y medir sobre la LIH.
+- **Auditoría (2026-12-11):** el trazo de la etapa 3 cambia de lugar y de ancho con el caso y se ve como un hueco oblicuo entre dos fragmentos. Hay que tocar sus dos bordes: antes dos toques en el centro, o dos en el mismo borde, completaban la medición.
 - **Video:** M3 V1 (bloques funcionales, colimador, LIH, II frente a FPD, IA).
 - **Etapas:**
   1. **Partes del arco:** arrastrar etiquetas sobre un diagrama 2D (viene de M1).
@@ -323,6 +327,7 @@ Formato de cada ficha:
 
 #### M3 MG2 · «Maestro de Consola»
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M3/JuegoMaestroDeConsola`): la imagen y la dosis del disparo muestran cada ajuste. La piel sobreexpuesta se ve en la imagen y en el texto, no en un diagrama aparte.
+- **Auditoría (2026-12-11):** el botón del separador dice su estado («SEPARADOR: EN EL HAZ» o «RETIRADO»), no la orden «RETIRAR SEPARADOR».
 - **Baja dosis (2026-12-11):** la consola no tiene un botón de baja dosis: la dosis se baja con la tasa de pulsos (1–8 pps). `MaestroDeConsola.BajaDosis`, una propiedad que ningún control ni regla usaba, se retiró. Agregar el botón sería una decisión de contenido.
 - **Video:** M3 V2 (SSD, zoom, baja dosis, Metal Mode y rejilla).
 - **Consola:** genérica, con conceptos reales (pps, baja dosis, cine, zoom, Metal Mode, rejilla). Los nombres comerciales aparecen **solo** como dato en el cierre, no como trivia que memorizar.
@@ -340,6 +345,7 @@ Formato de cada ficha:
 
 #### M3 MG3 · «Navegador del Arco»
 - **Estado (2026-12-10):** ✅ Cumple (`Juegos/M3/JuegoNavegadorDelArco`, cuatro etapas).
+- **Auditoría (2026-12-11):** los frenos se nombran por su color («FRENO ROJO», «FRENO AZUL»…). Antes cada botón traía también el eje, y la leyenda del fabricante sobraba. El dictado ya no muestra «(K4)» y sus flechas se ven (◄ ►).
 - **Video:** M3 V3 (palancas y frenos, colisiones, protección de manos, protocolo verbal).
 - **Etapas:**
   1. **Liberar el freno correcto.** El movimiento pedido se busca **en la leyenda del equipo del caso**: cada caso trae un equipo con otros colores. Es la corrección de la sección 2.
@@ -397,6 +403,7 @@ Formato de cada ficha:
 
 #### M5 MG1 · «Hombro y Codo»
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoHombroYCodo`). La colisión del codo se cuenta en la tarjeta de consecuencia; no hay vista del arco chocando.
+- **Auditoría (2026-12-11):** el aviso de un toque fuera ya no afirma que hay una punta. Tocar la imagen sigue sin costar: falta decidir una falsa alarma (sección 10.5).
 - **Etapas:**
   1. **Grashey:** angular el arco hasta que la interlínea glenohumeral se abra en la imagen.
   2. **Tornillo del calcar:** rotar el húmero; en algún ángulo el tornillo asoma y hay que detenerse y tocarlo.
@@ -408,6 +415,7 @@ Formato de cada ficha:
 
 #### M5 MG2 · «Muñeca y Manos Fuera del Haz» (con las correcciones de la sección 2)
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoMunecaMiniArco`), con la etapa 3 sin vista superior (abajo).
+- **Auditoría (2026-12-11):** el aviso de un toque fuera del tornillo sale siempre igual. Antes salía solo cuando había un tornillo con problema, y eso delataba el hallazgo.
 - **Etapas:**
   1. **Radio distal con placa volar:** elegir la vista para cada pregunta (PA inclinada ~11° o lateral inclinada ~22° para lo articular; tangencial dorsal para los tornillos dorsales; oblicuas a 45° para la radiocubital distal) y **tocar** el tornillo problemático en la imagen.
   2. **Escafoides:** desviación cubital con extensión.
@@ -440,10 +448,10 @@ Formato de cada ficha:
   - `Simulador/Nucleo`: `Cascaron`, `JuegoBase`, `RegistroDeJuegos`, `ReportePlataforma`.
   - `Simulador/Kit`: K1 a K6, más `Perilla`, `Ui` y `AudioSimulador`.
   - `Simulador/Logica` (ensamblado sin motor, `noEngineReferences`): reglas de cada juego y física de dosis.
-  - `Simulador/Juegos/M1..M5`: una vista por juego; `Juegos/Dev` solo en el editor y en builds de desarrollo.
+  - `Simulador/Juegos/M1..M5`: una vista por juego. El juego de prueba `Juegos/Dev` se borró el 2026-12-11.
   - `Simulador/Pruebas`: pruebas de EditMode de las reglas.
   - `Plataforma/`: contrato web (`PuentePlataforma`), paleta y builder WebGL.
-- **Interfaz:** uGUI con TextMeshPro, construida en código. LiberationSans no trae «…», ✔ ni ✘: se usan ● y ■, y el desborde es `Truncate`.
+- **Interfaz:** uGUI con TextMeshPro, construida en código. LiberationSans no trae «…», ✔, ✘, ◀ ni ▶: se usan ●, ■, ◄ y ►, y el desborde es `Truncate`.
 - **Lógica separada de la vista:** las reglas viven en clases sin `MonoBehaviour` y tienen pruebas. En F6 el juicio de los juegos de lectura de imagen pasó a `Logica/` (grietas, vistas de la muñeca, camino del haz, cortes MPR); quedan en la vista la geometría de algunos toques (punta del tornillo, ápex) y el dibujo de las imágenes.
 - **Casos:** los 15 bancos del servidor (`server/config/simulatorCases/`) tienen los campos que leen los juegos y mantienen `reviewStatus: pendiente_revision_clinica`. La referencia experta de cada caso la calcula el juego con su propia lógica, no viene en el banco.
 - **Rendimiento (medido el 2026-12-10 con `npm run profile:webgl`, build de producción):** en PC 1366×768, 56,6–56,7 fps, p95 18,3–18,5 ms y carga de 1,2–2,0 s; en un celular emulado (844×390 táctil, CPU ×6, 4G), 56,7–57,0 fps, p95 18,2–18,3 ms, ≤ 0,3 % de cuadros sobre 33 ms y carga de 11–12,5 s (la descarga por 4G). El simulador 3D daba 28–39 fps en ese mismo perfil. La memoria WASM reservada sigue en 96 MB. **Falta medir en teléfonos y tabletas reales** (decisión del 2026-12-02).
@@ -479,8 +487,8 @@ Una rama por etapa; cada una se compila, se construye en WebGL y se prueba en el
 | **Escenas en Unity** | 5 escenas 3D (`Modulo01`–`Modulo05`) con `WebSceneRouter` y `CArmRig` | 1 escena 2D (`Simulador.unity`). `Assets/Legado/`, `WebSceneRouter` y el respaldo de `Cascaron` borrados; el catálogo usa `scene: 'Simulador'` |
 | **Interfaz y arquitectura** | `CArmUIController` (2.255 líneas), `CArmSceneSetupWizard` (1.881), `ModuleSceneHudController` y 4 binders mezclando lógica y UI | Núcleo (`Cascaron`, `JuegoBase`, `RegistroDeJuegos`) + kits K1–K6 + 15 vistas |
 | **Diseño de los 15 juegos** | 12 de 15 basados en formularios, metas impresas y escenas 3D estáticas | Los 15 cumplen su ficha desde F6: la imagen, la sala o el dictado dan la retroalimentación y las metas solo aparecen con el tutor |
-| **Datos clínicos** | Cifras sin fuente o erróneas (`25x` en lateral, `10x` en mini arco, código universal de colores de frenos, `8-DoF`/`CLIK`) | Corregidas según la sección 2 (`leyendaFrenos` por fabricante en `m3_s3`, Cha 2020 en `m2_s2`, Yeo 2014 en `m1_s3`, sin `8-DoF` ni porcentajes por marca). Falta corregir los PDF y los guiones |
-| **Pruebas** | Sin pruebas de EditMode | **59/59** EditMode (`ArcoC.Simulador.Pruebas`) y **74/74** unitarias de Node; **26/26** E2E de las suites del simulador (02, 19, 26, 32 y 39) contra el build WebGL de producción, todo el 2026-12-10 |
+| **Datos clínicos** | Cifras sin fuente o erróneas (`25x` en lateral, `10x` en mini arco, código universal de colores de frenos, `8-DoF`/`CLIK`) | Corregidas según la sección 2 (`leyendaFrenos` por fabricante en `m3_s3`, Cha 2020 en `m2_s2`, Yeo 2014 en `m1_s3`, sin `8-DoF` ni porcentajes por marca). Las lecturas, la guía de bolsillo y los guiones usan esas cifras desde el 2026-12-10; el video M2 V3 publicado sigue diciendo 25x |
+| **Pruebas** | Sin pruebas de EditMode | **59/59** EditMode (`ArcoC.Simulador.Pruebas`), **78/78** unitarias de Node y **238/239** E2E contra el build WebGL de producción (la que faltó era un choque de fechas de la suite 53, ya corregido), todo el 2026-12-11 |
 | **Rendimiento** | 28–39 fps en el celular emulado (CPU ×6) | ~57 fps y p95 de 18 ms en ese mismo perfil (sección 5) |
 
 ---
@@ -568,3 +576,88 @@ Ramas `feature/simulador-f6-pilar4`. Cada juego se jugó en el editor con la CLI
 | 7. Jugar las 15 en el navegador | ✅ Hecho el 2026-12-11 (`DOCUMENTATION.md` §15.3.11): un estudiante nuevo recorrió el curso en Chromium con la plataforma real y jugó las 15 partidas con puntos dentro del iframe, con un build WebGL de desarrollo que trae el puente de pruebas. Las 15 llegaron a la API con nivel *perfect* (+10 puntos cada una) y cada paso quedó finalizado. Antes (2026-12-10) solo `m1_s1` se había jugado completo en el navegador, en las suites E2E. |
 
 **Lo que queda:** medir en teléfonos y tabletas reales; la revisión clínica de los 90 casos y de las imágenes esquemáticas. Las 15 partidas completas ya se jugaron en el navegador con la plataforma (2026-12-11).
+
+---
+
+## 10. Auditoría del 2026-12-11
+
+### 10.1 Qué se revisó
+
+- Los 15 juegos contra los dos documentos que iniciaron el trabajo: esta ficha (pilares de la sección 1 y fichas de la sección 4) y [auditoria_game_feel_minijuegos.md](auditoria_game_feel_minijuegos.md): errores E1–E6, sistemas S1–S3, reglas R1–R5, propuestas por juego, lo que no había que tocar y el plan P0–P5.
+- **Cómo:** se leyó el código de cada vista, de `Kit/` y de `Logica/`, y los 15 bancos. Los juegos corregidos se jugaron en el editor con la CLI de Unity: casos del banco real, el tutor provocado con tres errores, toques fuera del blanco y capturas de pantalla. Después se compiló el build WebGL de producción y se corrió contra él la suite E2E completa: 238 de 239. La que falló no era del simulador: la suite 53 eligió al azar un día del resumen diario ya usado en la base de desarrollo. Se amplió el rango de días y pasó 4/4.
+- **Comprobaciones de todo el conjunto:**
+  - Los códigos de error de la sección 4 coinciden con los del código, sin faltantes en ningún sentido.
+  - Cada `MostrarMeta` está dentro de `AlActivarTutor`.
+  - Los 15 bancos tienen 6 casos y varían el dato que decide. En `m3_s1` el banco solo varía el receptor; el trazo de la etapa 3 sale del id del caso (10.3). `m1_s3` deja fijo el presupuesto de disparos y `m1_s2` la colimación, que no deciden esos casos.
+
+### 10.2 La auditoría de origen, punto por punto
+
+| Punto | Estado | Cómo quedó |
+|---|---|---|
+| E1 Textos del tutor fijos por posición | ✅ | El tutor de cada juego se arma con los datos del caso sorteado. |
+| E2 Puntos por tocar un control | ✅ | Solo puntúan los casos resueltos (`SesionDeJuego`). |
+| E3 El tercer error no se registraba | ✅ | `SesionDeJuego` registra cada fallo, descuenta y activa el tutor en los 15. |
+| E4 Anatomía equivocada en el monitor | ✅ | Cada juego dibuja la anatomía de su caso y rotula la proyección (TOBILLO, VÉRTEBRA, LATERAL, CADERA AP, HOMBRO AP, ESCAFOIDES). |
+| E5 El monitor «dispara» antes de validar | ✅ | El destello y la imagen nueva salen de `Ctx.Disparo()`. Cada juego lo llama solo cuando el disparo ocurre, y el disparo cobra su dosis. |
+| E6 Nomenclatura del 5-P | ✅ | Las cinco P del video, sin números ni orden que memorizar. Desde esta auditoría la lista tampoco se marca sola (10.3). |
+| S1 Monitor que responde | ✅ | K1 en 12 juegos: ruido, lavado, colimación, doble contorno, implantes que se tocan y brillo que cambia con el metal. |
+| S2 Dosis visible y audible | ✅ Completada en esta auditoría | Ya había pedal sostenido con pitido (4 juegos), clics del dosímetro según la tasa (6 juegos) y un cierre con «TU DOSIS» frente a la referencia. **Faltaba:** 7 juegos no mostraban la dosis durante la partida y los disparos de un toque no sonaban (10.3). |
+| S3 Sala vista desde arriba | ✅ | K3 en Sala Segura, Centinela, Zona Segura, Estación Cadera y Navegador. |
+| R1 Metas solo con el tutor | ✅ | Comprobado en los 15. |
+| R2 Rótulos neutros | ✅ | Quedaban rótulos y colores que delataban la respuesta en 5 juegos, y avisos de toque que delataban el hallazgo en 2; se corrigieron (10.3). |
+| R3 Todos los errores juntos | ✅ | Una sola tarjeta de la Dra. Nova con todos los errores del intento. |
+| R4 Primero la consecuencia | ✅ | La imagen, la sala o el dosímetro cambian antes de la tarjeta. |
+| R5 Juice de puntaje separado del clínico | ⚠ Aceptable | El «+N» y su ráfaga verde salen junto al puntaje, en pequeño. Las chispas cian salen en cada disparo, acierte o no, así que no premian nada. El momento grande es la imagen y el cierre del caso. |
+| Propuestas por juego (§6 de origen) | ⚠ Casi todas | **No se hicieron:** la silueta del operador (Sala Segura), el esquema del arco con las palancas (Navegador), la colisión del codo (Hombro) y la vista superior del mini arco (Muñeca). Comando muestra el resultado de la orden con la imagen que se desplaza, no con el arco animado; la ficha no lo pide. Maestro de Consola usa una consola genérica y no el aspecto de cada marca: lo decidió la ficha (sección 4). |
+| Lo que no había que tocar (§7 de origen) | ✅ | Bancos de 6 casos, tutor al tercer error con lectura obligatoria, presión en tiempo real (Centinela), presupuesto de disparos (Navegador), constructor de órdenes, `HudJuice` y el cian de los videos. |
+| P0–P4 | ✅ | Hechos entre F0 y F6; P2 se completó en esta auditoría. |
+| P5 Voz de la Dra. Nova | ❌ | No se hizo: requiere producir el audio y decidir cada línea. |
+| «Cómo medir» | ⏳ | La analítica por caso ya registra los errores por código y el tutor. Falta la línea de base con estudiantes reales. |
+| Revisión clínica | ⏳ | Los 15 bancos siguen en `pendiente_revision_clinica`. Las imágenes esquemáticas también esperan revisión. |
+| Presentador del video M3 V3 (§3.6 de origen) | ❓ Sin decidir | Lo presenta otro médico; en el juego toda la guía es de la Dra. Nova. Es una decisión de contenido. |
+
+### 10.3 Defectos encontrados y corregidos
+
+| Juego o pieza | Defecto | Corrección |
+|---|---|---|
+| Zona Segura 5-P | La lista 5-P se marcaba sola en verde cuando la sala estaba bien: un veredicto en vivo (pilar 4). | Sin tutor, la lista solo nombra las cinco P. Las marcas ● cumplida / ■ pendiente aparecen con el tutor. La misión y el texto del tutor lo dicen. |
+| Sala Segura | La prenda que faltaba se pintaba en ámbar: señalaba el peligro antes de que el estudiante lo buscara. | Mismo color con la prenda puesta o sin ella; solo se pone rojo lo que el estudiante marcó. |
+| Maestro de Consola | El botón del separador decía «RETIRAR SEPARADOR», una orden. | Dice el estado: «SEPARADOR: EN EL HAZ» o «RETIRADO». |
+| Navegador del Arco | Cada botón de freno traía el color y el eje que libera, así que la leyenda del fabricante sobraba. | Los botones dicen «FRENO ROJO», «FRENO AZUL»…, y el eje se busca en la leyenda. («Freno» concuerda con todos los colores; «palanca roja» no.) |
+| Comando Isocentro | El monitor decía «LIH · CENTRADA» o «DESCENTRADA»: el hallazgo escrito. | «IMAGEN PREVIA AL AJUSTE» o «LIH · ÚLTIMA IMAGEN». |
+| Hombro y Codo | El aviso de un toque fuera decía «Toca justo sobre la punta que sale», que afirma que hay una punta. | «Ahí no asoma ningún tornillo. Si ves una punta salir de la cabeza humeral, tócala justo encima.» |
+| Muñeca y Manos | El aviso de un toque fuera del tornillo salía solo cuando había un tornillo con problema: delataba el hallazgo. | Todo toque sobre un tornillo se juzga, y todo toque fuera, sobre la placa, recibe el mismo aviso. |
+| Arquitecto del Haz | El trazo de la etapa 3 era el mismo en todos los casos (pilar 6). Además, las puntas redondeadas de los fragmentos tapaban el hueco: la fractura no se veía, y dos toques en el centro, o dos en el mismo borde, completaban la medición. | El trazo cambia de lugar y de ancho con el caso. Los fragmentos se dibujan con un trazo oblicuo entre ellos. Cada toque mide el borde más cercano si cae a menos de 3/8 del ancho, y hay que medir los dos. |
+| Dictado (Comando y Navegador) | El título mostraba «(K4)», el código interno del kit. Las flechas ◀ ▶ salían como cuadros: la fuente no las trae. | Sin el código; flechas ◄ ►. |
+| Maestro de Consola | Al resolver un caso, la marca del equipo salía como en el banco: «GE_OEC». | «GE OEC». |
+| Dosis (los 15) | 7 juegos no mostraban la dosis durante la partida, y los disparos de un toque no sonaban. | La barra superior muestra la dosis y los disparos en los 15 («Tu dosis: 2,4 µSv · 3 disparos»): se actualiza 4 veces por segundo y rebota con cada disparo. Cada disparo de un toque suena con un pitido corto; el pedal sostenido conserva el suyo. |
+| Movimiento reducido (pilar 7) | El destello del borde, el destello de pantalla completa y el rebote del cartel de cierre no respetaban la opción. | Los tres la respetan. |
+
+### 10.4 Limpieza
+
+- **Unity:**
+  - El juego de prueba `Juegos/Dev` y su entrada en `RegistroDeJuegos` (con `SoloDesarrollo`).
+  - `Assets/Settings/InputSystem_Actions`, que nada usaba: la escena usa las acciones por defecto del paquete.
+  - Dos entradas colgantes de `EditorBuildSettings` (`com.unity.dt.app-ui` y la de esas acciones).
+  - La configuración del AI Assistant, sin el paquete instalado.
+  - El paquete `com.unity.2d.sprite`, sin uso.
+- **Unity 6.6:** `Log.Info` y `Log.Warn` dependían de `DEVELOPMENT_BUILD`, un símbolo obsoleto (aviso UAC0009). Ahora dependen de `UNITY_INCLUDE_INSTRUMENTATION`.
+  - El builder fija la variante del código administrado: Release en producción, Instrumented en desarrollo.
+  - En el build de producción el texto de `Log.Warn` no está y el de `[WebLaunch]` sí.
+  - El builder guarda los ajustes al terminar. Antes, `ProjectSettings.asset` quedaba con los valores temporales del build.
+- **ArcoC:**
+  - Los 4 scripts de Python de un solo uso (`scripts/enrich_lecturas*.py`, `generate_rich_scripts.py`, `update_all_guiones.py`). Tenían rutas de otra máquina y el contenido anterior a las cifras corregidas: ejecutarlos habría revertido las lecturas.
+  - Las 3 imágenes de `client/public/images/modulo3/` que solo usaba uno de esos scripts.
+  - `server/scripts/check_db.js` y `reset_onboarding.js`, de depuración, con un correo de prueba fijo.
+  - `public/styles/main.css`, la hoja de estilos anterior a Next.js.
+  - Las 18 capturas de `public/screenshots/`, del recorrido anterior y sin enlaces. Las suites 15 y 16 ya no las copian.
+  - `COPY public ./public` de `Dockerfile.backend`: el backend no lee esa carpeta.
+
+### 10.5 Lo que queda: decisiones de diseño o de contenido
+
+1. **Objetivos táctiles en teléfono (pilar 8).** Estimado con las anclas de cada control en un teléfono horizontal de 844×390: al menos 45 de 67 controles miden menos de 44 px (alto típico de 12 a 36 px). Los peores son Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Sala Segura. En una tableta o un portátil miden el doble y casi todos pasan. Corregirlo pide un diseño para teléfono, no un ajuste.
+2. **Las vistas que proponía la auditoría de origen:** silueta del operador (Sala Segura), esquema del arco con las palancas (Navegador), colisión del codo (Hombro) y vista superior del mini arco (Muñeca).
+3. **Hombro y Codo:** tocar la imagen nunca cuesta, porque no hay código de falsa alarma: se puede tocar por todas partes hasta acertar. Agregar la falsa alarma cambia el puntaje.
+4. **Voz de la Dra. Nova (P5)** y el presentador del video M3 V3.
+5. **Medir:** la duración real de las partidas (pilar 8: de 3 a 5 minutos), el rendimiento en teléfonos reales y la línea de base de «Cómo medir».
+6. **Revisión clínica** de los 90 casos y de las imágenes esquemáticas.

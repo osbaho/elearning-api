@@ -165,7 +165,7 @@ namespace ArcoC.Simulador.Juegos.M5
             if (pausa || !grasheyOk || calcarOk) return;
             if (!hc.TornilloVisible || Vector2.Distance(p, PuntaCalcar) > 0.15f)
             {
-                Ctx.Nova.Consecuencia("Nada señalado", new[] { "Ahí no asoma ningún tornillo. Toca justo sobre la punta que sale de la cabeza humeral." }, Tono.Info, 3f);
+                Ctx.Nova.Consecuencia("Nada señalado", new[] { "Ahí no asoma ningún tornillo. Si ves una punta salir de la cabeza humeral, tócala justo encima." }, Tono.Info, 3f);
                 return;
             }
             ConfirmarCalcar(true);

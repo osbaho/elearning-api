@@ -13,7 +13,7 @@ RUN npm ci --omit=dev --workspaces=false
 
 COPY server.js ./
 COPY server ./server
-COPY public ./public
+# public/ (fuentes de las lecturas) no se copia: el backend no lee nada de ahí
 
 ENV NODE_ENV=production
 ENV PORT=5000

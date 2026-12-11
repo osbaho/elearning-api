@@ -15,20 +15,14 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
   const STUDENT_PASS = 'Spaced2026!';
   const STUDENT_NAME = 'Dr. Alejandro Rojas';
   const SCREENSHOT_DIR = path.resolve('tests/screenshots/student-journey');
-  const PUBLIC_SCREENSHOT_DIR = path.resolve('public/screenshots/student-journey');
 
   test.beforeAll(async () => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-    fs.mkdirSync(PUBLIC_SCREENSHOT_DIR, { recursive: true });
   });
 
   const saveScreenshot = async (page, filename) => {
     const targetPath = path.join(SCREENSHOT_DIR, filename);
-    const publicPath = path.join(PUBLIC_SCREENSHOT_DIR, filename);
     await page.screenshot({ path: targetPath, fullPage: true });
-    // Las capturas publicadas solo se renuevan a pedido (UPDATE_PUBLIC_SCREENSHOTS=1): así una
-    // corrida normal no modifica archivos versionados
-    if (process.env.UPDATE_PUBLIC_SCREENSHOTS === '1') fs.copyFileSync(targetPath, publicPath);
   };
 
   const loginUser = async (page) => {

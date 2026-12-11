@@ -5,12 +5,8 @@ using UnityEngine;
 namespace ArcoC.Simulador.Nucleo
 {
     /// <summary>
-    /// Qué pasos del curso ya tienen su minijuego nuevo. Mientras dura la migración (docs/rediseno_minijuegos.md,
-    /// etapas F1–F5), un paso que no está aquí se abre en su escena antigua (ModuloNN), así la plataforma
-    /// nunca se queda sin minijuego.
-    ///
-    /// Los juegos de desarrollo (pruebas del núcleo) solo existen en el editor y en builds de desarrollo, y
-    /// sus ids no siguen el patrón mX_sY, así que no se pueden pedir desde la URL de la plataforma.
+    /// El minijuego de cada paso del curso (docs/rediseno_minijuegos.md). Un paso que no está aquí no se juega:
+    /// el Cascarón muestra un aviso (el respaldo a las escenas antiguas ModuloNN se quitó en F6).
     /// </summary>
     public static class RegistroDeJuegos
     {
@@ -18,7 +14,6 @@ namespace ArcoC.Simulador.Nucleo
         {
             public string Paso;
             public string Nombre;
-            public bool SoloDesarrollo;
             public Func<GameObject, JuegoBase> Crear;
         }
 
@@ -69,22 +64,9 @@ namespace ArcoC.Simulador.Nucleo
             new Entrada { Paso = "m5_s1", Nombre = "Hombro y Codo", Crear = go => go.AddComponent<Juegos.M5.JuegoHombroYCodo>() },
             new Entrada { Paso = "m5_s2", Nombre = "Muñeca y Manos Fuera del Haz", Crear = go => go.AddComponent<Juegos.M5.JuegoMunecaMiniArco>() },
             new Entrada { Paso = "m5_s3", Nombre = "Desafío Espinal", Crear = go => go.AddComponent<Juegos.M5.JuegoDesafioEspinal>() },
-            new Entrada
-            {
-                Paso = "dev_nucleo",
-                Nombre = "Prueba del núcleo (desarrollo)",
-                SoloDesarrollo = true,
-                Crear = go => go.AddComponent<Juegos.Dev.JuegoPruebaNucleo>(),
-            },
         };
 
-        private static bool DesarrolloPermitido => Application.isEditor || Debug.isDebugBuild;
-
-        public static IEnumerable<Entrada> Disponibles()
-        {
-            foreach (var e in entradas)
-                if (!e.SoloDesarrollo || DesarrolloPermitido) yield return e;
-        }
+        public static IEnumerable<Entrada> Disponibles() => entradas;
 
         public static Entrada Buscar(string paso)
         {

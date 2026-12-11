@@ -105,7 +105,6 @@ ArcoC/
 │   └── documents/                 # Fuentes en Markdown (Lecturas 1-5, Guía Rápida de Bolsillo, convert.js); no se publican por HTTP
 │
 ├── scripts/
-│   ├── enrich_lecturas_with_images.py # Script de automatización de inyección de imágenes clínicas
 │   ├── prepare-module-videos.ps1  # Masters de un módulo → videos web (H.264 ~4 Mbps, faststart)
 │   ├── load-test.mjs              # Prueba de carga básica: latencias y solicitudes por segundo (§12.9)
 │   ├── profile-webgl.mjs          # Perfil del simulador WebGL: carga, cuadros y memoria en PC y móvil emulado
@@ -186,9 +185,7 @@ ArcoC/
 │   │   └── simulatorErrors.js     # Detalle de errores de cada partida que envía Unity (validación y lectura)
 │   └── scripts/
 │       ├── seed.js                # Inicialización de cuenta de Administrador
-│       ├── seed_50_questions.js   # Banco oficial de 50 preguntas médicas (Res. 1811 de 2025; ACHS como guía de referencia)
-│       ├── check_db.js            # Utilidad de inspección de base de datos
-│       └── reset_onboarding.js    # Utilidad de pruebas de onboarding
+│       └── seed_50_questions.js   # Banco oficial de 50 preguntas médicas (Res. 1811 de 2025; ACHS como guía de referencia)
 │
 ├── client/
 │   ├── package.json               # Dependencias del cliente Next.js
@@ -315,7 +312,7 @@ No hay Tailwind ni CSS por componente: todo el estilo vive en [`client/src/app/g
   * El panel del admin mezclaba `apiRequest` con `fetch` directos (listado, cierre de promoción, reenvíos, estándar IES, bitácora de correos, matrícula). Ahora usa solo los dos ayudantes, con los mismos mensajes.
   * «Promoción 1» estaba escrita 11 veces en el panel; ahora sale de [`client/src/lib/cohorts.js`](client/src/lib/cohorts.js). Se borró `client/src/utils/auth.js`, que nadie importaba.
   * **`client/public`:** se borraron los 5 SVG de la plantilla de create-next-app (`file`, `globe`, `next`, `vercel`, `window`) y un `subtitles.vtt` de muestra («Bienvenido a Arco C.»). Nada los usaba: los subtítulos de cada video van en `captionsSrc` del paso.
-    * Las 3 imágenes del módulo 3 que no salen en el atlas sí se usan: `scripts/enrich_lecturas_with_images.py` las pone en las lecturas.
+    * Las 3 imágenes del módulo 3 que no salen en el atlas (`articular_depression_ct_reconstruction`, `kwire_joint_penetration_2d_carm` y `tibial_plateau_complex_ct_3d`) tampoco se usaban: solo las nombraba `scripts/enrich_lecturas_with_images.py`, y ninguna lectura las incluye. Esta línea decía lo contrario por error. Se borraron con ese script en la auditoría de los minijuegos (sección 15.3.13).
     * Los modelos (`/models`) y el worker de face-api se cargan por su ruta.
 * **`fetch` directos que quedan, a propósito:** la posición del video al salir de la página (`keepalive`, que `apiRequest` no tiene), el aviso de inicio del video (sin esperar respuesta), la sesión (`AuthContext`) y los flujos con estados de error propios: inicio, comodines y envío del examen, ingreso, onboarding y las partidas del simulador.
 
@@ -740,7 +737,7 @@ La regla es una función pura, `attemptBlockReason(stepId, { production })`, que
 6. **Pruebas y documentación:** ejecutar la suite y actualizar este documento. La tarjeta «Preparación del lanzamiento» del panel deja de listar el módulo.
 
 ### Interfaz del Simulador (uGUI) ([`Simulador/Kit/Ui.cs`](../Simulador_ArcoEnC_M01/Assets/Simulador/Kit/Ui.cs))
-La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en la escena. Al arrancar, el `Cascaron` crea un solo lienzo (`Canvas` *Screen Space - Overlay*, `CanvasScaler` *Scale With Screen Size* con referencia 1920×1080 y `match` 0,5) con la barra superior, la tarjeta de la Dra. Nova y el área del minijuego.
+La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en la escena. Al arrancar, el `Cascaron` crea un solo lienzo (`Canvas` *Screen Space - Overlay*, `CanvasScaler` *Scale With Screen Size* con referencia 1920×1080 y `match` 0,5) con la barra superior, la tarjeta de la Dra. Nova y el área del minijuego. La barra superior muestra el título, el caso, la dosis con los disparos («Tu dosis: 2,4 µSv · 3 disparos», en los 15 juegos desde el 2026-12-11), el tiempo y el puntaje.
 * **Kit (`Assets/Simulador/Kit`):** piezas que comparten los 15 minijuegos, colocadas por anclas y sin grupos de layout:
   * `Ui`: atajos de paneles, textos y botones.
   * `TarjetaNova`: misiones, consecuencias y tutor con lectura obligatoria.
@@ -754,6 +751,7 @@ La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en l
 * **Respuesta a cada acción (`Plataforma/UI/HudJuice.cs`, skill craft-game-floors):**
   * Acierto: el puntaje cuenta hacia el valor nuevo y salta, con un «+N» flotante y partículas verdes.
   * Error: «-10» rojo, destello del borde y sacudida corta.
+  * Disparo: chispas cian sobre el monitor y la dosis de la barra superior, que rebota. El disparo de un toque suena con un pitido corto de exposición (`AudioSimulador.DisparoCorto`, desde el 2026-12-11); el pedal sostenido suena mientras dura.
   * Fin de partida: destello, cartel con rebote y confeti.
   * El sonido lo pone `AudioSimulador`.
 * **Texto:** TextMeshPro con LiberationSans SDF, la fuente predeterminada de TMP Settings. Su atlas de respaldo, `LiberationSans SDF - Fallback`, es dinámico y tiene *Clear Dynamic Data On Build*: se versiona vacío y, si aparece modificado en `git status`, no es un cambio para subir.
@@ -1505,7 +1503,7 @@ Sin el mismo `JWT_SECRET`, el proxy de Next rechaza la cookie: toda ruta protegi
 ### 3. Docker Compose
 El archivo [`docker-compose.yml`](docker-compose.yml) compila e interconecta, con `ArcoC/` como contexto de build:
 * **carm-db:** PostgreSQL 16. El backend se conecta por la red interna **sin SSL** (`DATABASE_SSL=disable`, valor por defecto en el compose). Antes intentaba SSL y no podía arrancar contra este contenedor («The server does not support SSL connections»). Con una base externa define `DATABASE_SSL=require` o `sslmode` en `DATABASE_URL`.
-* **carm-backend:** basado en `Dockerfile.backend` (Node.js Alpine). Instala solo las dependencias de producción del backend con `npm ci --omit=dev --workspaces=false`: el workspace `client` queda fuera aunque `client/` llegue al contexto.
+* **carm-backend:** basado en `Dockerfile.backend` (Node.js Alpine). Instala solo las dependencias de producción del backend con `npm ci --omit=dev --workspaces=false`: el workspace `client` queda fuera aunque `client/` llegue al contexto. No copia `public/`: el backend no lee nada de esa carpeta (2026-12-11).
 * **carm-frontend:** basado en `Dockerfile.frontend`, un build multi-etapa de Next.js. Instala el workspace con `npm ci --workspace=client` desde el `package-lock.json` de `ArcoC/`, el mismo que usan el desarrollo y las pruebas E2E. La salida `standalone` conserva la estructura del workspace (raíz en `/app`, la app en `client/`), así que la imagen arranca con `node client/server.js`.
 * **`.dockerignore`:** deja fuera del contexto los `node_modules` y el `.next` del host, los `.env*`, las bases SQLite y los medios (`client/public/videos/modulo*` y `client/public/webgl`, más de 1 GB). Las dependencias se instalan dentro de la imagen y los secretos llegan en tiempo de ejecución.
 * **Medios:** el frontend los monta como volumen de solo lectura desde `client/public`. Next.js lee esa carpeta al arrancar: después de agregar videos o un build nuevo, `docker compose restart frontend`.
@@ -1541,6 +1539,7 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
   ```
   * **Ajustes del build de producción (diciembre de 2026, `PLAN_DE_MEJORAS.md` U4–U7):**
     * `Debug.Log` y `Debug.LogWarning` salen sin pila de llamadas (el builder lo fija durante el build y lo restaura; el Editor y el build de desarrollo la conservan). Error, Assert y Exception la mantienen.
+    * **Ajustes temporales:** pila de llamadas, compresión, generación de código IL2CPP y variante del código administrado. `BuildPlayer` guarda `ProjectSettings.asset` con ellos. Desde el 2026-12-11 el builder los restaura y guarda (`AssetDatabase.SaveAssets`); antes el archivo quedaba con los valores del build hasta el siguiente guardado del editor.
     * Recorte de código *Medium* para WebGL. [`Assets/link.xml`](../Simulador_ArcoEnC_M01/Assets/link.xml) conserva entero `Assembly-CSharp`, que se usa por reflexión (`JsonUtility`, `SendMessage` de la plantilla): solo se recortan el motor y las bibliotecas.
     * Fuera los paquetes y módulos sin uso: Cinemachine, glTFast, UniTask, Cloth, Terrain, Vehicles, Wind, XR, AndroidJNI, Tilemap, Analytics, Adaptive Performance y Vector Graphics. Ninguno aparecía en escenas, *prefabs* ni código, y ningún otro paquete depende de ellos.
     * Nombres de archivo con el *hash* de su contenido (`Build/3036b1….wasm`). Caddy sirve `/webgl/Build/*` con `Cache-Control: private, max-age=31536000, immutable` y el resto de `/webgl` se revalida: tras un build nuevo, `index.html` apunta a los archivos nuevos y el navegador no vuelve a preguntar por los que ya tiene. La suite 42 comprueba la regla de Caddy y el ajuste de Unity.
@@ -1548,7 +1547,7 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
   * **Brotli, tamaño y mensajes de diagnóstico (2026-12-02):**
     * **Brotli precomprimido.** `ArcoCWebGLBuilder` compila con `WebGLCompressionFormat.Brotli` y descompresión de respaldo, y con IL2CPP *Optimize Size* en producción (fija los valores durante el build y los restaura). Antes el build salía sin comprimir y Caddy lo volvía a comprimir con gzip en cada descarga. Lo que descarga el navegador pasó de **40,6 a 8,3 MB**: `.wasm` 33,2 → 5,9 MB, `.data` 9,1 → 2,4 MB.
     * **Cómo se sirve.** Los archivos quedan como `Build/<hash>.wasm.unityweb`, `.data.unityweb` y `.framework.js.unityweb`. En producción Caddy los entrega con `Content-Encoding: br` y su tipo real (`application/wasm` permite compilar en streaming), y el navegador los descomprime de forma nativa. `encode` no los vuelve a comprimir. Donde nadie envía la cabecera (el servidor de desarrollo de Next), el loader los descomprime en JavaScript: funciona igual, solo carga más lento. Se verificaron los dos caminos: suite 19 con el build real, y un servidor con las cabeceras de Caddy. La suite 42 exige las reglas del Caddyfile.
-    * **Mensajes de diagnóstico.** Los mensajes del juego pasan por `CArmSimulator.Core.Log` (`Log.Info`, `Log.Warn`), que lleva `[Conditional("UNITY_EDITOR"), Conditional("DEVELOPMENT_BUILD")]`: en el build de producción el compilador quita la llamada completa, incluido el armado del texto (40 llamadas). Se mantienen con `Debug.Log` los mensajes del contrato con la plataforma (`[WebLaunch]`, `[SCORM]`, `[WebBridge]`, `[CaseSession]`), que ocurren una vez por partida y que lee la prueba del build real. `Debug.LogError` también se mantiene.
+    * **Mensajes de diagnóstico.** Los mensajes del juego pasan por `CArmSimulator.Core.Log` (`Log.Info`, `Log.Warn`), que lleva `[Conditional("UNITY_EDITOR"), Conditional("UNITY_INCLUDE_INSTRUMENTATION")]`: en el build de producción el compilador quita la llamada completa, incluido el armado del texto. Unity 6.6 dejó obsoleto `DEVELOPMENT_BUILD` (aviso UAC0009) y ahora decide la variante del código administrado: `ArcoCWebGLBuilder` compila producción en Release, sin el símbolo, y desarrollo en Instrumented, con él (2026-12-11). Queda una sola llamada, un `Log.Warn` del `Cascaron`. Comprobado en el build: su texto no está y el de `[WebLaunch]` sí. Se mantienen con `Debug.Log` los mensajes del contrato con la plataforma (`[WebLaunch]`, `[SCORM]`, `[WebBridge]`, `[CaseSession]`), que ocurren una vez por partida y que lee la prueba del build real. `Debug.LogError` también se mantiene.
   * **Perfil de rendimiento en el navegador (2026-12-02):** [`scripts/profile-webgl.mjs`](scripts/profile-webgl.mjs) (`npm run profile:webgl`) abre la fase 1 de cada módulo como práctica libre, dentro de la plataforma y con el build real. Mide la carga (del clic en «Iniciar» al mensaje `ready`), la duración de los cuadros durante 15 s (promedio, p95, % sobre 33 ms), las tareas largas y la memoria de JavaScript y de WebAssembly. Necesita el backend con `ENABLE_TEST_ENDPOINTS=1` (crea un estudiante de perfil) y corre con el navegador visible, porque en modo headless Chromium dibuja WebGL por software. Perfiles: `pc` (1366×768), `pc-fhd`, `tableta` (1024×768 táctil, DPR 2, CPU ×4) y `celular` (844×390 horizontal táctil, DPR 3, CPU ×6). Los dos móviles se miden con red 4G emulada (9 Mbit/s, 60 ms) y sin caché.
     * **Resultados con el build de 8,4 MB (servidor de desarrollo, descompresión de Brotli en JavaScript):**
 
@@ -1833,10 +1832,7 @@ Desde que el guardado es atómico (sección 3), detener el servidor ya no deber�
 
 **Tamaño del banco de preguntas:** la prueba de intentos sin repetir de la suite 26 lee el tamaño del banco desde `/api/admin/launch-readiness` y espera solo las repeticiones inevitables. Con el banco oficial (CI y `npm run test:pg`), los 3 intentos no comparten ninguna pregunta. Con las 5 preguntas iniciales de una base local, cada intento repite todas, que es lo correcto.
 
-**Capturas de los recorridos 15 y 16:** se guardan en `tests/screenshots/`, que git ignora. Las de `public/screenshots/student-journey/` (versionadas, del recorrido anterior) ya no se modifican en cada corrida. Para renovarlas hay que pedirlo:
-```powershell
-$env:UPDATE_PUBLIC_SCREENSHOTS = '1'; npx playwright test tests/e2e/15-student-single-sitting-flow.test.js tests/e2e/16-student-spaced-interaction-flow.test.js
-```
+**Capturas de los recorridos 15 y 16:** se guardan en `tests/screenshots/`, que git ignora. Hasta el 2026-12-11 también podían copiarse a `public/screenshots/student-journey/` (con `UPDATE_PUBLIC_SCREENSHOTS=1`). Esa carpeta se borró: era del recorrido anterior y nada la enlazaba.
 
 ### Suites de ataque (56–59): buscar el fallo, no confirmar el flujo
 
@@ -1936,7 +1932,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **50** | **`50-video-call-exam.test.js`** | **Examen por videollamada sin dato biométrico** (sección 10.18): registro sin vector ni autorización biométrica (y `400` si se pide videollamada autorizando el dato, o verificación facial sin autorizarlo), plazo de 30 días; `start-exam` responde `403 VIDEO_CALL_NOT_OPEN` sin videollamada abierta; validación de la programación (auditor, fecha inválida o pasada, estudiante con verificación facial `409`, abrir sin programar `409`); aviso al estudiante; con la videollamada abierta el intento se califica sin latidos de la cámara y la videollamada queda usada; bitácora; renovación de la autorización sin el dato biométrico; la bandeja avisa cuando faltan 5 días para el plazo de 30 (no con una solicitud reciente), la alerta tiene su correo de refuerzo y se resuelve al programar la videollamada. |
 | **51** | **`51-data-retention.test.js`** | **Plazos de conservación** (sección 11): con un «ahora» simulado, el vector facial sigue a los 29 días y se borra a los 31 (el que aprobó conserva su registro; el que no, vuelve al registro), de forma idempotente y solo sobre los estudiantes indicados; a los 2 años del cierre se borra la actividad, la constancia se sigue verificando y la identidad sin constancia se anonimiza; a los 10 años la constancia deja de verificarse. |
 | **52** | **`52-public-verification-page.test.js`** | **Página pública de verificación** (sección 9): sin sesión, `/verificar/CARM-…` muestra la constancia válida (titular, documento enmascarado, código, nota de alcance) sin la nota del examen, y acepta el código en minúsculas; un código mal formado o inexistente se explica; el formulario de `/verificar` lleva a la página del código. |
-| **53** | **`53-admin-daily-digest.test.js`** | **Resumen diario para el admin** (sección 10.19): con un estudiante que espera la práctica presencial, el resumen de un día sale a los destinatarios indicados, no se repite ese día y queda en la bitácora de correos; un intento que falla tras encolar a un destinatario, o la reserva vieja de un proceso cortado, se retoma sin repetirle el correo a nadie; un día mal escrito da `400`; la vista previa es solo para el admin (`401` sin sesión, `403` para un estudiante) y el panel muestra el resumen, los destinatarios y que el envío está apagado en el servidor de pruebas. |
+| **53** | **`53-admin-daily-digest.test.js`** | **Resumen diario para el admin** (sección 10.19): con un estudiante que espera la práctica presencial, el resumen de un día sale a los destinatarios indicados, no se repite ese día y queda en la bitácora de correos; un intento que falla tras encolar a un destinatario, o la reserva vieja de un proceso cortado, se retoma sin repetirle el correo a nadie; un día mal escrito da `400`; la vista previa es solo para el admin (`401` sin sesión, `403` para un estudiante) y el panel muestra el resumen, los destinatarios y que el envío está apagado en el servidor de pruebas. Cada corrida usa días al azar entre 2100 y 9999: la base de desarrollo guarda los de corridas anteriores, y un día repetido responde `already_done` (antes el rango era de 3000 días y chocaba, 2026-12-11). |
 | **54** | **`54-accessibility-ux.test.js`** | **Accesibilidad y experiencia** (sección 2.1): la página permite ampliar (sin `maximum-scale`), el primer Tab enfoca «Saltar al contenido» y lleva el foco a `main#contenido`; en el login, «Mostrar» cambia la contraseña a texto sin perder lo escrito (`aria-pressed`); en el curso, la barra lateral dice cuántos pasos lleva cada módulo (nombre accesible «Módulo 1 1/6 pasos completados»), hay un solo `<main>` y los pasos bloqueados no ofrecen «Reportar un problema»; los modales son diálogos con nombre, el foco entra al primer campo, 40 Tab y 40 Shift+Tab no lo sacan, Escape cierra y el foco vuelve al botón (también en un modal sin campos); con más de 10 promociones aparece el buscador, filtra, dice cuando nada coincide y mantiene visible la seleccionada (`aria-pressed`). |
 | **55** | **`55-accessibility-axe.test.js`** | **Revisión automática con axe-core** (WCAG 2.0/2.1/2.2 A y AA, sección 2.1): 40 pantallas y modales en escritorio y móvil. Visitante: portada, login (también con error), recuperar, activar y restablecer sin enlace, verificar (vacío y código inexistente), privacidad, términos y 404. Estudiante: onboarding, curso, módulo bloqueado, avisos, «Reportar un problema», «Mis reportes», «Mi progreso», preguntas frecuentes, práctica sin build WebGL y examen antes de empezar (cámara apagada y sin recuadro vacío). Recorrido guiado: aparece, sus 4 pasos señalan elementos reales, al terminar queda visto y no vuelve al recargar. Admin: panel, seguimiento, alertas, buscador de promociones, plantillas de refuerzo, matrícula, promociones, importar CSV, bitácoras de acciones y de correos, reportes, resumen diario, gestionar estudiante, ficha y curso en modo revisión. Falla con cualquier violación o error de consola (salvo los esperados, documentados en la prueba). |
 | **56** | **`56-attack-authorization-matrix.test.js`** | **Ataque: matriz de autorización** sobre todas las rutas leídas del código: ninguna ruta es pública sin estar declarada; sin sesión toda ruta protegida responde `401`; con sesión de estudiante toda ruta de admin responde `403`; la cookie de una sesión cerrada con logout no sirve en ninguna ruta; tokens manipulados (firma alterada, rol admin con la firma original, algoritmo `none`, vacío, basura) por cookie y por header responden `401`; los endpoints de prueba no responden sin el secreto. |
@@ -2059,7 +2055,7 @@ El directorio `docs/guiones/` contiene los libretos de producción técnica:
 * **Módulos 2–5 (`guion_modulo_2.md`–`guion_modulo_5.md`):** Rebalanceados en **3 videos por módulo** (~3:05 a 3:25 min cada uno, sin video recopilatorio) y redactados como **prompts maestros listos para copiar y pegar en HeyGen Video Agent** (`16:9`, presentadora única *Custom Avatar* **Dra. Nova**, recursos de archivo sin copyright y *motion graphics* limpios, dirigidos a todo el equipo de quirófano y explicando cada sigla en inglés primero en inglés y luego en español), junto con la especificación mecánica y de códigos de error de los 12 minijuegos (`m2_s1`–`m5_s3`).
 
 ### 15.3.1 Auditoría y rediseño de los minijuegos (2026-12-02)
-* **[`docs/auditoria_game_feel_minijuegos.md`](docs/auditoria_game_feel_minijuegos.md):** auditoría de game feel y juice de los 15 minijuegos frente a los guiones y videos. Hallazgos principales: 12 de 15 son formularios, el monitor no responde a las decisiones, las metas están impresas en los controles y hay errores concretos (textos del tutor de Beam Master fijos por posición, anatomía equivocada en el monitor, 5-P distinto al del video).
+* **[`docs/auditoria_game_feel_minijuegos.md`](docs/auditoria_game_feel_minijuegos.md):** auditoría de game feel y juice de los 15 minijuegos frente a los guiones y videos. Hallazgos principales: 12 de 15 son formularios, el monitor no responde a las decisiones, las metas están impresas en los controles y hay errores concretos (textos del tutor de Beam Master fijos por posición, anatomía equivocada en el monitor, 5-P distinto al del video). Sus enlaces al código apuntan al commit `644546f`, el último con `Assets/Legado/` (borrado en F5). El estado de cada punto está en la sección 10.2 de `docs/rediseno_minijuegos.md`.
 * **[`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md):** rediseño desde cero en una sola escena 2D, con 8 pilares, un kit común (monitor fluoroscópico procedimental, dosis como recurso, sala vista desde arriba, dictado de órdenes, tutor y cierre), una ficha por minijuego y un plan por etapas (F0–F5). **Sección 2: datos del material verificados en internet**; varias cifras de los guiones y lecturas están mal (mini arco "10x" en manos, ángulos de radio distal, colores de palancas "universales", porcentajes de rejilla y de pulsado, ubicación de la tela DRF). Conviene corregirlas también en los PDF y en los guiones de los videos pendientes. Estado: **migración técnica cerrada (F0–F5), migración de diseño pendiente.** Los 15 pasos se juegan en la escena `Simulador` y el legado 3D se borró. **Auditoría del 2026-12-10 (sección 9 del documento):** 6 juegos cumplen su ficha; los 9 de lectura de imagen (F4) la cumplen en parte y conservan rasgos de formulario (botones que nombran la respuesta, marcas ● que delatan la opción correcta, misiones que dictan la solución). La sección 1 agrega reglas para comprobar el pilar «recuperar, no reconocer», y la 9.4 define la etapa **F6**. Sigue pendiente la validación clínica.
 
 ### 15.3.2 Simulador nuevo: núcleo (etapa F0)
@@ -2075,7 +2071,7 @@ Código en [`Simulador_ArcoEnC_M01/Assets/Simulador/`](../Simulador_ArcoEnC_M01/
   * `Pruebas/` — ensamblado de pruebas EditMode (14 pruebas de la lógica en F0; 59 el 2026-12-11).
   * `Kit/` — piezas comunes: `Ui` (UI anclada y paleta), `AudioSimulador` (sonidos sintetizados), `PedalDeExposicion` (mantener para disparar, puntero o barra espaciadora), `Dosimetro` (K2: barras por persona, estados ● BAJO / ▲ ALERTA / ■ ALTO y clics tipo Geiger), `TarjetaNova` (K5: tarjeta de consecuencia no modal, modal y tutor con cuenta atrás), `Cierre` (K6: tabla por caso frente a la referencia experta y conceptos «para repasar»).
   * `Nucleo/` — `JuegoBase` (clase base de cada minijuego), `Cascaron` (barra superior, flujo misión → caso → juego → cierre, informe a la plataforma), `RegistroDeJuegos` (paso → juego), `ReportePlataforma`.
-  * `Juegos/Dev/JuegoPruebaNucleo` — juego técnico «Prueba del núcleo»; solo en el editor y builds de desarrollo, **no es contenido del curso**.
+  * `Juegos/Dev/JuegoPruebaNucleo` — juego técnico «Prueba del núcleo» de F0. **Se borró el 2026-12-11** (sección 15.3.13): el menú de desarrollo lista solo los 15 pasos.
   * `Editor/ConstructorEscenaSimulador` — menú **ArcoC → Simulador → Construir escena única** (o batch `-executeMethod ArcoC.Simulador.EditorTools.ConstructorEscenaSimulador.Construir`): crea la escena y la pone primera en Build Settings.
 * **Reglas de puntaje** (`ReglasDePuntaje`, iguales para todos los minijuegos nuevos):
   * 25 puntos por caso resuelto + bono de eficiencia de 0 a 8 frente a la referencia experta del caso (lineal hasta 0 al doble de la referencia; se toma la peor medida entre disparos y dosis).
@@ -2116,7 +2112,7 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 | `Simulador/` | Simulador nuevo: escena única `Simulador.unity`, `Nucleo/`, `Kit/`, `Logica/` (C# puro), `Juegos/M#/`, `Pruebas/`, `Editor/` | Crece en cada etapa F2–F5 |
 | `Plataforma/` | Contrato con la plataforma y piezas compartidas: `Web/` (PuentePlataforma, CaseSession, WebLaunchContext), `Comun/` (Log, ErrorEntry), `UI/` (CyanNeonUiFactory, HudJuice), `Editor/` (ArcoCWebGLBuilder, menú *CArm/Build WebGL…*). Hasta el 2026-12-11 también tenía `Scorm/` (ScormBridge, con un camino SCORM 2004 que nunca se usó) y `Audio/` (AudioSFXManager, que no se instanciaba) | Se queda |
 | ~~`Legado/`~~ | Escenas `Modulo01–05` y sus scripts 3D | **Borrado en F5** |
-| `Plugins/WebGL/`, `WebGLTemplates/`, `Settings/` (incluye `InputSystem_Actions`), `TextMesh Pro/`, `link.xml` | Infraestructura de Unity | Se queda |
+| `Plugins/WebGL/`, `WebGLTemplates/`, `Settings/` (ajustes de URP), `TextMesh Pro/`, `link.xml` | Infraestructura de Unity. `Settings/InputSystem_Actions` se borró el 2026-12-11: la escena usa las acciones por defecto del paquete | Se queda |
 
 * **Por qué ya no hay escenas `ModuloNN`:** los 15 pasos (`m1_s1`–`m5_s3`) corren íntegramente en `Assets/Simulador/Simulador.unity` mediante `RegistroDeJuegos`; `Assets/Legado/` y `WebSceneRouter.cs` fueron eliminados en F5.
 * **Escena en el build (EditorBuildSettings):** únicamente `Assets/Simulador/Simulador.unity`.
@@ -2166,7 +2162,7 @@ La auditoría del 2026-12-10 (`docs/rediseno_minijuegos.md`, sección 9) encontr
 * **Arquitecto del Haz (`m3_s1`):** piezas arrastradas al camino del haz (sobra el monitor), tocar la imagen del intensificador entre dos, colimar y medir el trazo sobre la LIH. Se quitó la compensación de altura (la ficha la dejaba fuera) y la descripción del receptor que el caso mostraba; el banco ya no trae `heightOffsetCm` ni `receptorImage`.
 * **Maestro de Consola, Estación Cadera, Mortaja, Hombro y Codo, Desafío Espinal:** la imagen solo cambia al disparar (cada disparo cuesta dosis), los rótulos del monitor son neutros, el TAD se mide tocando punta y ápex, los obstáculos del barrido se arrastran, el corte MPR del tornillo cambia con el caso, el calcar y el tornillo del CBCT se señalan tocando, y la lateral de columna es un gesto doble (cabeza sostenida + pedal o barra espaciadora).
 * **Pendientes de F5 cerrados:** `Cascaron` ya no intenta abrir escenas antiguas (un paso no registrado muestra un aviso); el menú de desarrollo muestra los 16 juegos en dos columnas; `simulatorCatalog.js` usa `scene: 'Simulador'` en los 15 pasos (suites 19 y 26 actualizadas).
-* **Movimiento reducido (pilar 7):** si el navegador del estudiante tiene `prefers-reduced-motion`, `SimulatorView` agrega `motion=reduce` a la URL; `WebLaunchContext.ReducedMotion` apaga partículas, sacudidas, destellos y el parpadeo del pedal. La información sigue en texto, color fijo y sonido.
+* **Movimiento reducido (pilar 7):** si el navegador del estudiante tiene `prefers-reduced-motion`, `SimulatorView` agrega `motion=reduce` a la URL; `WebLaunchContext.ReducedMotion` apaga partículas, sacudidas, destellos, el rebote del cartel de cierre y el parpadeo del pedal. Hasta el 2026-12-11 se escapaban el destello del borde, el de pantalla completa y el rebote del cartel. La información sigue en texto, color fijo y sonido.
 * **Pruebas:** 59/59 EditMode (nuevas: `OrtogonalidadTests`, `MunecaTests`, `EscannerTests` —incluye una que lee el banco real `m2_s2.json`— y `F6LecturaTests`), 74/74 unitarias de Node.
 * **CI:** el cambio de título de `m1_s1` en F2 («Protocolo Cero» → «Sala Segura: S.E.R., ALARA y Dispersión») había dejado en rojo las suites 35 (correos de refuerzo) y 40 (avisos), que esperaban el nombre viejo; se actualizaron el 2026-12-10.
 * **E2E y rendimiento:** suites 02, 19, 26, 32 y 39 (26 pruebas) en verde contra el build de producción. `npm run profile:webgl` en m1_s1, m4_s2, m5_s2 y m2_s2: ~57 fps y p95 de 18 ms en PC y en el celular emulado (CPU ×6, 4G; el 3D daba 28–39 fps), carga de 1,2–2 s en PC y 11–12,5 s por 4G. Falta medir en teléfonos reales.
@@ -2188,7 +2184,7 @@ Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en 
   3. `E2E_API_ORIGIN=http://localhost:5100 E2E_WEB_ORIGIN=http://localhost:3100 npm run play:webgl`.
   4. Al terminar, la carpeta `client/public/webgl` vuelve a como estaba.
 * **El puente (`Assets/Simulador/Nucleo/PuenteDePruebas.cs`):**
-  * **Solo en desarrollo:** `Cascaron` lo crea únicamente en el editor o en un *Development Build* (`Debug.isDebugBuild`). El build de producción no lo trae, y la plantilla `CArmEmbed` expone `window.__carmUnity` solo con `DEVELOPMENT_PLAYER`.
+  * **Solo en desarrollo:** `Cascaron` lo crea únicamente en el editor o en un *Development Build* (`Debug.isDebugBuild`). El build de producción compila la clase, pero nunca la crea. La plantilla `CArmEmbed` expone `window.__carmUnity` solo con `DEVELOPMENT_PLAYER`.
   * **Qué hace:** pulsa los modales de la Dra. Nova. En cada caso sin resolver llama a `IJugableEnPruebas.JugarCaso` del juego, que juega como un experto con los controles del propio juego: perillas, pedal, toques en el monitor, fichas, piezas arrastradas, botones sostenidos y dictado. Son los mismos eventos que dispara un jugador, sin atajos al puntaje.
   * **Límites:** hasta 3 intentos por caso y 600 s por partida. Escribe `[Puente] …` en la consola.
   * **Simulación de gestos en el Kit:** `Perilla.SimularValor`, `PedalDeExposicion.SimularPresionar/SimularSoltar`, `MonitorFluoroscopico.SimularToque`, `Ficha.SimularArrastre`, `TarjetaNova.SimularBotonModal` y `DictadoOrdenes.SimularDictado`.
@@ -2239,6 +2235,37 @@ Revisión del proyecto Unity después de F6: código que nada usaba y un puente 
   * **En el editor:** el jugador experto jugó enteros Maestro de Consola, Centinela Dosimétrico y Estación Cadera. El puente responde al acuse (`phase-ack`) e ignora los mensajes de otro origen.
   * **En el navegador, con un build de desarrollo:** las 15 partidas otra vez (`npm run play:webgl`), todas *perfect*, con +10 y el paso finalizado. La pantalla de cierre muestra «Resultado registrado (partida perfecta)», un texto que solo llega a través de `PuentePlataforma`. Esa corrida fue antes del arreglo de la pantalla de cierre, que se verificó en el editor.
   * **Suite 19 con el build presente:** 11/11.
+
+### 15.3.13 Segunda auditoría de los minijuegos y limpieza (2026-12-11)
+Se compararon los 15 juegos con los dos documentos que iniciaron el rediseño: [`docs/auditoria_game_feel_minijuegos.md`](docs/auditoria_game_feel_minijuegos.md) y las fichas de [`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md). El detalle punto por punto está en la sección 10 de este último.
+* **Corregido en los juegos:**
+  * **Pistas que delataban la respuesta (pilar 4):**
+    * La lista 5-P de Zona Segura se marcaba sola.
+    * En Sala Segura, la prenda que faltaba salía en ámbar.
+    * Maestro de Consola decía «RETIRAR SEPARADOR».
+    * En Navegador, los botones de freno traían el eje que liberan.
+    * El monitor de Comando decía «CENTRADA» o «DESCENTRADA».
+    * Los avisos de toque de Hombro y Muñeca delataban el hallazgo.
+  * **Arquitecto del Haz:** el trazo de la etapa 3 cambia con el caso y se ve como un hueco entre fragmentos. Hay que tocar sus dos bordes.
+  * **Dosis a la vista y al oído:** la barra superior de los 15 muestra «Tu dosis: 2,4 µSv · 3 disparos», y los disparos de un toque suenan con un pitido corto.
+  * **Movimiento reducido:** el destello del borde, el de pantalla completa y el rebote del cartel de cierre ahora lo respetan.
+  * **Dictado:** sin el código interno «(K4)» en el título. Las flechas son ◄ ►, porque ◀ ▶ no están en LiberationSans y salían como cuadros.
+  * **Maestro de Consola:** la marca del equipo sale como «GE OEC», no como la clave del banco («GE_OEC»).
+* **Borrado:**
+  * **Unity:** el juego de prueba `Juegos/Dev`, las acciones de entrada sin uso (`InputSystem_Actions`), dos entradas colgantes de `EditorBuildSettings`, la configuración del AI Assistant (sin el paquete) y el paquete `com.unity.2d.sprite`.
+  * **ArcoC:** 4 scripts de Python de un solo uso y 3 imágenes del módulo 3 que solo usaba uno de ellos. También `server/scripts/check_db.js`, `reset_onboarding.js`, `public/styles/main.css`, las 18 capturas de `public/screenshots/` y la copia de `public/` en `Dockerfile.backend`.
+  * Los scripts de Python tenían rutas de otra máquina y el contenido anterior a las cifras corregidas: ejecutarlos habría revertido las lecturas.
+* **Unity 6.6:** `Log.Info` y `Log.Warn` usan `UNITY_INCLUDE_INSTRUMENTATION` en lugar de `DEVELOPMENT_BUILD`, que está obsoleto. El builder guarda los ajustes que restaura («Contenido Multimedia y Build WebGL del Simulador»: «Mensajes de diagnóstico» y «Ajustes temporales»).
+* **Verificación:**
+  * Compila sin errores ni avisos y pasan las 59 pruebas de EditMode.
+  * **En el editor, con la CLI de Unity:**
+    * El jugador experto jugó enteros Arquitecto, Navegador, Muñeca y Comando: 100 puntos cada uno.
+    * Zona Segura con el tutor provocado: la lista va sin marcas y las muestra desde el tercer error.
+    * La medición del trazo rechaza el toque al centro y el borde repetido.
+  * **Build WebGL de producción:** 8,1 MB en `Build/`, ya con el arreglo de Maestro. A mitad del build `ProjectSettings.asset` cambia; al terminar queda igual que en git, porque el builder restaura y guarda sus ajustes.
+  * `npm run lint` sin errores y 78/78 pruebas unitarias.
+  * **E2E con el build de producción:** 238 de 239. La que falló era de la suite 53 (resumen diario), no del simulador. Eligió al azar un día ya usado: la base de desarrollo guarda los días de las corridas anteriores (54) y el rango era de 3000 días. Ahora va de 2100 a 9999 (unos 2,8 millones de días), y la suite 53 pasó 4/4.
+* **Pendiente:** son decisiones de diseño o de contenido; ver la sección 10.5 de `docs/rediseno_minijuegos.md`.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:

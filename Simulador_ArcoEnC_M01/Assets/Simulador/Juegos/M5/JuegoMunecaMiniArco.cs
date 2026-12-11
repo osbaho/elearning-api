@@ -205,13 +205,15 @@ namespace ArcoC.Simulador.Juegos.M5
         {
             if (pausa || etapa != 0 || w.UltimaVista == null) return;
             var t = (p.x, p.y);
-            bool tocoTornillo = (w.MuestraTornilloDorsal && MunecaMiniArco.TocaTornillo(t, MunecaMiniArco.PosTornilloDorsal)) ||
-                                (w.MuestraTornilloDruj && MunecaMiniArco.TocaTornillo(t, MunecaMiniArco.PosTornilloDruj));
-            bool sobreLaPlaca = Mathf.Abs(p.x) < 0.65f && Mathf.Abs(p.y) < 0.6f;
-            if (!tocoTornillo && !sobreLaPlaca) return;
-            if (!tocoTornillo && (w.MuestraTornilloDorsal || w.MuestraTornilloDruj))
+            // Un toque sobre un tornillo es una respuesta («señalé»). Fuera de los tornillos solo se pide precisión, haya
+            // o no un tornillo salido en la imagen: si el aviso saliera solo cuando lo hay, delataría el hallazgo.
+            bool sobreUnTornillo = MunecaMiniArco.TocaTornillo(t, MunecaMiniArco.PosTornilloDorsal) ||
+                                   MunecaMiniArco.TocaTornillo(t, MunecaMiniArco.PosTornilloDruj);
+            if (!sobreUnTornillo)
             {
-                Ctx.Nova.Consecuencia("Toque fuera del tornillo", new[] { "Toca justo sobre la punta del tornillo que te preocupa." }, Tono.Info, 3f);
+                bool sobreLaPlaca = Mathf.Abs(p.x) < 0.65f && Mathf.Abs(p.y) < 0.6f;
+                if (sobreLaPlaca)
+                    Ctx.Nova.Consecuencia("Toque fuera del tornillo", new[] { "Toca justo sobre la punta del tornillo que te preocupa." }, Tono.Info, 3f);
                 return;
             }
             ResponderPlaca(true);

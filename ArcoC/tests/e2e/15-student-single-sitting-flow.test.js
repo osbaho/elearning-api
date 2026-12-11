@@ -15,20 +15,14 @@ test.describe('Student Single-Sitting Complete Journey (UI/UX & Logic)', () => {
   const STUDENT_PASS = 'Student2026!';
   const STUDENT_NAME = 'Dra. Camila Soto';
   const SCREENSHOT_DIR = path.resolve('tests/screenshots/student-journey');
-  const PUBLIC_SCREENSHOT_DIR = path.resolve('public/screenshots/student-journey');
 
   test.beforeAll(async () => {
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
-    fs.mkdirSync(PUBLIC_SCREENSHOT_DIR, { recursive: true });
   });
 
   const saveScreenshot = async (page, filename) => {
     const targetPath = path.join(SCREENSHOT_DIR, filename);
-    const publicPath = path.join(PUBLIC_SCREENSHOT_DIR, filename);
     await page.screenshot({ path: targetPath, fullPage: true });
-    // Las capturas publicadas solo se renuevan a pedido (UPDATE_PUBLIC_SCREENSHOTS=1): así una
-    // corrida normal no modifica archivos versionados
-    if (process.env.UPDATE_PUBLIC_SCREENSHOTS === '1') fs.copyFileSync(targetPath, publicPath);
   };
 
   test('Completes the entire student journey in a single continuous session', async ({ page, request }) => {
