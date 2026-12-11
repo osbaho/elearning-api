@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -21,7 +22,7 @@ namespace ArcoC.Simulador.Juegos.M5
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m5_s1.json.
     /// </summary>
-    public class JuegoHombroYCodo : JuegoBase
+    public class JuegoHombroYCodo : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public int glenoidTiltDeg; public bool calcarBreach; public string rotationFinding; public bool elbowCanFlex; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -232,6 +233,24 @@ namespace ArcoC.Simulador.Juegos.M5
         {
             string etapa = !grasheyOk ? "Etapa 1 de 3: Grashey" : !calcarOk ? $"Etapa 2 de 3: calcar (rotación revisada hasta {rotacionMaxima}°)" : "Etapa 3 de 3: lateral de codo";
             txtEstado.text = etapa + (anguloDisparado != null && !grasheyOk ? $" · última imagen a {anguloDisparado}°" : "");
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            yield return p.Perilla(pGrashey, caso.glenoidTiltDeg);
+            DispararGrashey();
+            yield return p.Esperar();
+            UsarGrashey();
+            yield return p.Esperar();
+            yield return p.Perilla(pRotacion, -30f);
+            yield return p.Perilla(pRotacion, 30f);
+            if (hc.PerforacionCalcar) yield return p.Toque(monitor, PuntaCalcar);
+            else ConfirmarCalcar(false);
+            yield return p.Esperar();
+            ConfirmarCodo(caso.elbowCanFlex);
+            yield return p.Esperar();
         }
     }
 }

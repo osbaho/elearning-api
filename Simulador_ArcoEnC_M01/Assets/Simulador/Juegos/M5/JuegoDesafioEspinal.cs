@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -21,7 +22,7 @@ namespace ArcoC.Simulador.Juegos.M5
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m5_s3.json.
     /// </summary>
-    public class JuegoDesafioEspinal : JuegoBase
+    public class JuegoDesafioEspinal : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public float initialVertebraOffset; public bool cervicothoracic; public string axialFinding; public string breach; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -282,6 +283,30 @@ namespace ArcoC.Simulador.Juegos.M5
             Ui.EtiquetaDe(bGafas, gafas ? "Gafas plomadas: PUESTAS" : "Gafas plomadas: NO");
             Ui.EtiquetaDe(bManos, manosFuera ? "Tus manos: FUERA DEL CAMPO" : "Tus manos: SOSTIENEN AL PACIENTE");
             Ui.EtiquetaDe(bTraccion, traccion ? "Tracción de hombros: APLICADA" : "Tracción de hombros: NO");
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            yield return p.Perilla(pParalelaje, 0f);
+            DispararParalelaje();
+            yield return p.Esperar();
+            UsarParalelaje();
+            yield return p.Esperar();
+            if (!gafas) yield return p.Clic(bGafas);
+            if (!manosFuera) yield return p.Clic(bManos);
+            if (!traccion) yield return p.Clic(bTraccion);
+            // Gesto doble: la cabeza girada durante todo el disparo
+            var e = new UnityEngine.EventSystems.PointerEventData(UnityEngine.EventSystems.EventSystem.current);
+            giroCabeza.OnPointerDown(e);
+            yield return p.Esperar(0.2f);
+            yield return p.Disparo(pedal, 0.8f);
+            giroCabeza.OnPointerUp(e);
+            yield return p.Esperar();
+            if (espinal.Perforacion == "medial") yield return p.Toque(monitor, PuntaMedial);
+            else CerrarCbct(false);
+            yield return p.Esperar();
         }
     }
 }

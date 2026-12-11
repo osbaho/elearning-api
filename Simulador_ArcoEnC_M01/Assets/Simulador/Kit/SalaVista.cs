@@ -351,6 +351,14 @@ namespace ArcoC.Simulador.Kit
 
         public event Action<Ficha> AlTocar;
         public event Action<Ficha, Pos> AlMover;
+
+        /// <summary>Pruebas automatizadas (PuenteDePruebas): arrastrar la ficha hasta <paramref name="p"/> y soltarla.</summary>
+        public void SimularArrastre(Pos p)
+        {
+            Mover(p);
+            AlMover?.Invoke(this, p);
+            AlSoltar?.Invoke(this, Posicion);
+        }
         public event Action<Ficha, Pos> AlSoltar;
 
         private SalaVista sala;

@@ -131,6 +131,16 @@ namespace ArcoC.Simulador.Kit
             modal.transform.SetAsLastSibling();
         }
 
+        /// <summary>Pruebas automatizadas (PuenteDePruebas): pulsa el botón del modal si está habilitado.</summary>
+        public bool SimularBotonModal()
+        {
+            if (!ModalAbierto || modalBoton == null || !modalBoton.gameObject.activeInHierarchy || !modalBoton.interactable) return false;
+            modalBoton.onClick.Invoke();
+            return true;
+        }
+
+        public string TextoModal => ModalAbierto ? modalTitulo.text : "";
+
         public void CerrarModal()
         {
             modalAccion = null;

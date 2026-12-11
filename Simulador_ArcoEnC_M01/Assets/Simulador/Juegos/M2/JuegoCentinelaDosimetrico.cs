@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +21,7 @@ namespace ArcoC.Simulador.Juegos.M2
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m2_s1.json.
     /// </summary>
-    public class JuegoCentinelaDosimetrico : JuegoBase
+    public class JuegoCentinelaDosimetrico : JuegoBase, IJugableEnPruebas
     {
         [Serializable]
         private class Caso : CasoBase
@@ -304,6 +306,34 @@ namespace ArcoC.Simulador.Juegos.M2
                     ? $"Sin tareas para el ayudante ahora.\nPróxima: «{centinela.Tramo.Tareas[proxima].Texto}» en {centinela.Tramo.Tareas[proxima].Desde - centinela.Reloj:0} s."
                     : "Sin tareas para el ayudante hasta el final del tramo.";
                 textoTarea.color = Ui.Claro;
+            }
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            CentinelaDosimetrico preparado = null;
+            while (Sesion.CasoEnCurso != null && !Sesion.CasoEnCurso.Resuelto)
+            {
+                var c = centinela;
+                if (c == null || pausa) { yield return null; continue; }
+                if (c != preparado)
+                {
+                    // Tramo nuevo (o repetido): pulsado y todos los que no operan, a 2,3 m
+                    preparado = c;
+                    if (!c.Sala.Arco.Pulsado) yield return p.Clic(bModo);
+                    foreach (var per in c.Sala.Personas.ToArray())
+                        if (per.Id != CentinelaDosimetrico.Cirujano && per.Id != CentinelaDosimetrico.Ayudante)
+                            yield return p.Arrastre(sala.FichaDe(per.Id), Dispersion.AlejarA(per.Posicion, 2.3));
+                }
+                var a = c.Sala.Buscar(CentinelaDosimetrico.Ayudante);
+                bool tarea = false;
+                foreach (var t in c.Tramo.Tareas) if (c.Reloj >= t.Desde - 0.8 && c.Reloj < t.Hasta) tarea = true;
+                double objetivo = tarea ? 0.6 : 2.3;
+                if (a != null && System.Math.Abs(a.Posicion.Distancia - objetivo) > 0.05)
+                    yield return p.Arrastre(sala.FichaDe(a.Id), Dispersion.AlejarA(a.Posicion, objetivo));
+                else yield return null;
             }
         }
     }

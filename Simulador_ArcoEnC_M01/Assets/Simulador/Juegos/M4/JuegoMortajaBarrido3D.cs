@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +20,7 @@ namespace ArcoC.Simulador.Juegos.M4
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m4_s3.json.
     /// </summary>
-    public class JuegoMortajaBarrido3D : JuegoBase
+    public class JuegoMortajaBarrido3D : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public string mprFinding; public string invadedJoint; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -290,6 +291,29 @@ namespace ArcoC.Simulador.Juegos.M4
                 1 => "Etapa 2 de 3: despeje del radio de giro",
                 _ => $"Etapa 3 de 3: cortes MPR · revisados {vistos} de {MortajaBarrido3D.Cortes}",
             };
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            yield return p.Perilla(pRotacion, 18f);
+            DispararMortaja();
+            yield return p.Esperar();
+            UsarMortaja();
+            yield return p.Esperar();
+            for (int i = 0; i < obstaculos.Count; i++)
+                yield return p.Soltar(obstaculos, "obst_" + i, zonas, FueraDelRadio);
+            EjecutarBarrido();
+            yield return p.Esperar();
+            for (int c = 1; c <= MortajaBarrido3D.Cortes; c++) yield return p.Perilla(pCortes, c);
+            if (mortaja.CorteConTornillo > 0)
+            {
+                yield return p.Perilla(pCortes, mortaja.CorteConTornillo);
+                yield return p.Toque(monitor, PuntaIntraarticular);
+            }
+            else Cerrar(false, false);
+            yield return p.Esperar();
         }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +20,7 @@ namespace ArcoC.Simulador.Juegos.M1
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m1_s2.json.
     /// </summary>
-    public class JuegoControlDelHaz : JuegoBase
+    public class JuegoControlDelHaz : JuegoBase, IJugableEnPruebas
     {
         [Serializable]
         private class Caso : CasoBase
@@ -298,6 +299,19 @@ namespace ArcoC.Simulador.Juegos.M1
             rellenoAnodo.color = f < 0.5f ? Color.Lerp(Ui.Cian, Ui.Ambar, f * 2f) : Color.Lerp(Ui.Ambar, Ui.Rojo, (f - 0.5f) * 2f);
             textoAnodo.text = anodoBloqueado ? $"{calorAnodo:0} % · BLOQUEADO" : $"{calorAnodo:0} %";
             textoAnodo.color = anodoBloqueado ? Ui.Rojo : Ui.TextoTenue;
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            var t = ControlDelHaz.TecnicaExperta(haz);
+            yield return p.Perilla(kvp, (float)t.Kvp);
+            yield return p.Perilla(mA, (float)t.MA);
+            yield return p.Perilla(campo, (float)t.Colimacion);
+            if (!alejado) yield return p.Clic(pasoAtras);
+            while (anodoBloqueado) yield return null;
+            yield return p.Disparo(pedal, 0.7f);
         }
     }
 }
