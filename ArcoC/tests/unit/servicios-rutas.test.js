@@ -8,6 +8,8 @@ import {
 import { studentListFilter, studentListItem, listStudents, MAX_PAGE_SIZE } from '../../server/services/adminStudentList.js';
 import { validateCohortDates } from '../../server/services/cohorts.js';
 import { optionalDateValue, cleanTextValue } from '../../server/validation/schemas.js';
+import { DEFAULT_COHORT, cohortOf, cohortSql } from '../../server/config/cohorts.js';
+import { realStudentsOnly } from '../../server/services/testStudents.js';
 
 test('examen: las respuestas deben ser exactamente las preguntas del intento que siguen en el banco', () => {
   const bank = new Set([1, 2, 3, 4]);
@@ -92,4 +94,16 @@ test('promociones: fechas válidas, mal escritas y en orden', () => {
   assert.equal(validateCohortDates('2026-03-01', '2026-03-01'), null);
   assert.equal(cleanTextValue('  Promo   7 ', 80), 'Promo 7');
   assert.equal(cleanTextValue(42), '');
+});
+
+test('promoción por defecto y estudiantes reales: una sola definición para consultas, filas y correos', () => {
+  assert.equal(DEFAULT_COHORT, 'Promoción 1');
+  assert.equal(cohortOf(null), DEFAULT_COHORT);
+  assert.equal(cohortOf(''), DEFAULT_COHORT);
+  assert.equal(cohortOf('Promo 7'), 'Promo 7');
+  // El texto SQL es el mismo que estaba escrito a mano en cada consulta (y que firma el sello de la promoción)
+  assert.equal(cohortSql(), "COALESCE(cohort, 'Promoción 1')");
+  assert.equal(cohortSql('s'), "COALESCE(s.cohort, 'Promoción 1')");
+  assert.equal(realStudentsOnly(), 'COALESCE(is_test, 0) = 0');
+  assert.equal(realStudentsOnly('s'), 'COALESCE(s.is_test, 0) = 0');
 });

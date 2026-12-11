@@ -8,6 +8,7 @@ import { cleanTextValue as cleanText, optionalDateValue as optionalDate } from '
 import { getSealedCohorts, cohortDto, validateCohortDates } from '../services/cohorts.js';
 import { idParam } from '../utils/ids.js';
 import { isUniqueViolation } from '../utils/dbErrors.js';
+import { realStudentsOnly } from '../services/testStudents.js';
 
 /**
  * Promociones del administrador: listado con métricas, creación y edición (fechas de acceso y
@@ -33,7 +34,7 @@ router.get('/cohorts', async (req, res) => {
              COALESCE(SUM(COALESCE(s.proctoring_incidents, 0) + COALESCE(s.focus_violations, 0)), 0) AS total_incidents,
              cc.closed_at, cc.cohort_seal_hash
         FROM cohorts c
-        LEFT JOIN students s ON s.cohort = c.name AND s.role != 'admin' AND COALESCE(s.is_test, 0) = 0
+        LEFT JOIN students s ON s.cohort = c.name AND s.role != 'admin' AND ${realStudentsOnly('s')}
         LEFT JOIN cohort_closures cc ON cc.cohort_name = c.name
        GROUP BY c.id, c.name, c.starts_on, c.ends_on, c.description, cc.closed_at, cc.cohort_seal_hash
        ORDER BY c.name ASC

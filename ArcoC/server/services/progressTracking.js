@@ -8,6 +8,7 @@ import { readCaseIds } from './simulatorCases.js';
 import { consentStatus } from './consent.js';
 import { practicalHistory, practicalStatus } from './practicalAssessment.js';
 import { videoCallDeadline, videoCallStatus } from './videoCallExam.js';
+import { cohortOf, cohortSql } from '../config/cohorts.js';
 
 /**
  * Seguimiento del avance (Fase 2): por estudiante, avance y paso actual, mejor resultado de cada
@@ -176,7 +177,7 @@ function studentFilter({ cohort = null, search = null, status = null, studentId 
     params.push(studentId);
   }
   if (cohort && cohort !== 'all') {
-    where.push(`COALESCE(s.cohort, 'Promoción 1') = ?`);
+    where.push(`${cohortSql('s')} = ?`);
     params.push(cohort);
   }
   if (search && String(search).trim()) {
@@ -302,7 +303,7 @@ export async function loadProgressRows(filters = {}, { db = { all }, now = new D
       id: st.id,
       name: st.name,
       email: st.email,
-      cohort: st.cohort || 'Promoción 1',
+      cohort: cohortOf(st.cohort),
       // Estudiante de prueba: se lista con su marca, pero no entra en el resumen
       isTest: !!Number(st.is_test),
       account: { isActive, activated },

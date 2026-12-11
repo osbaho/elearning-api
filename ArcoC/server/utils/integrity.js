@@ -1,5 +1,7 @@
 import crypto from 'crypto';
 import { all } from '../config/db.js';
+import { cohortSql } from '../config/cohorts.js';
+import { realStudentsOnly } from '../services/testStudents.js';
 
 /**
  * Firmas de integridad (auditoría 2026-11-30, hallazgos S-07 y S-08).
@@ -36,7 +38,7 @@ export async function cohortSealPayload(cohortName, closedAt, db = { all }) {
     SELECT s.id, s.name, s.id_type, s.id_number, s.exam_score, s.is_onboarded, cp.certificate_code
       FROM students s
       LEFT JOIN course_progress cp ON cp.student_id = s.id AND cp.module_id = 'exam' AND cp.status = 'completed'
-     WHERE COALESCE(s.cohort, 'Promoción 1') = ? AND s.role != 'admin' AND COALESCE(s.is_test, 0) = 0
+     WHERE ${cohortSql('s')} = ? AND s.role != 'admin' AND ${realStudentsOnly('s')}
      ORDER BY s.id ASC
   `, [cohortName]);
   const rows = students.map((s) => [

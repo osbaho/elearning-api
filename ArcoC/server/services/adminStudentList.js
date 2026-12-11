@@ -1,5 +1,6 @@
 import { all } from '../config/db.js';
 import { maxAttemptsFor } from '../config/examRules.js';
+import { cohortOf, cohortSql } from '../config/cohorts.js';
 
 /**
  * Listado de estudiantes del panel del admin (GET /api/admin/students): filtros, paginación y la
@@ -28,7 +29,7 @@ export function studentListFilter(query = {}) {
 
   const cohort = typeof query.cohort === 'string' && query.cohort !== 'all' ? query.cohort.trim() : '';
   if (cohort) {
-    conditions.push(`COALESCE(cohort, 'Promoción 1') = ?`);
+    conditions.push(`${cohortSql()} = ?`);
     params.push(cohort);
   }
   const search = typeof query.search === 'string' ? query.search.toLowerCase().trim() : '';
@@ -51,7 +52,7 @@ export function studentListItem(s, completedModules = [], certificate = null) {
     username: s.username,
     email: s.email,
     role: s.role,
-    cohort: s.cohort || 'Promoción 1',
+    cohort: cohortOf(s.cohort),
     startDate: s.start_date || null,
     idNumber: s.id_number || null,
     idType: s.id_type || 'CC',
