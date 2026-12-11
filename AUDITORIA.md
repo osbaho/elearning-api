@@ -400,7 +400,11 @@ La producción usa PostgreSQL, así que el riesgo se limita a desarrollo y prueb
 **Recomendación:** dejar una sola fuente de las imágenes (o un script que copie) y considerar Git LFS para los binarios del curso y de Unity. El `.gitattributes` de Unity ya declara macros LFS, pero Git avisa que no están permitidas en subdirectorios: sus atributos no se están aplicando.
 
 ### Q-02 🟡 Dependencias de Unity sin versión fijada
-**✅ Corregido:** `com.atteneder.gltfast` y `com.cysharp.unitask` quedan fijados (`#<commit>`) en el commit exacto que ya resolvía `packages-lock.json`, así que no cambia lo que se compila. `com.unity.pipeline` (experimental) y `com.unity.collab-proxy` siguen: quitarlos hay que validarlo en el editor de Unity.
+**✅ Corregido:**
+* Primero se fijaron `com.atteneder.gltfast` y `com.cysharp.unitask` (`#<commit>`) en el commit exacto que ya resolvía `packages-lock.json`.
+* El 2026-12-01 los dos salieron del manifiesto (commit `fe69c31`), con Cinemachine y siete módulos que el build no usaba.
+* El 2026-12-11 se quitó `com.unity.collab-proxy` (Unity Version Control; el repositorio usa git). Se validó en el editor: compila sin avisos y pasan las 59 pruebas de EditMode.
+* `com.unity.pipeline` (experimental) se queda a propósito: es el paquete por el que la CLI de Unity maneja el editor para compilar, probar, jugar y generar el build.
 
 **Dónde:** `Packages/manifest.json`.
 

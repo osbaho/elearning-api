@@ -51,7 +51,6 @@ namespace ArcoC.Simulador.Logica
 
         // Angulación de manos (etapa 3): el haz se angula hacia el lado contrario a las manos
         public double AnguloManosGrados { get; private set; }
-        public double AnguloSeguroObjetivo => ManosALaDerecha ? -15d : 15d;
 
         public NavegadorDelArco(
             string ejeRequerido,

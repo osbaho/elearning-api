@@ -29,7 +29,7 @@ function publishedVideos() {
 
 /**
  * Página que sustituye al build de Unity en /webgl/index.html: implementa el mismo
- * protocolo que la plantilla CArmEmbed + ScormBridge (ready, phase-result, phase-ack).
+ * protocolo que la plantilla CArmEmbed + PuentePlataforma (ready, phase-result, phase-ack).
  */
 const FAKE_UNITY_PAGE = `<!doctype html><html><body><script>
   window.__acks = [];
@@ -378,8 +378,11 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
   });
 
   test('Build WebGL real: Unity carga en el iframe, lee el lanzamiento y recibe el acuse de la plataforma', async ({ page }) => {
-    test.skip(!fs.existsSync(path.resolve('client/public/webgl/index.html')),
-      'Build WebGL no generado: menú de Unity CArm → Build WebGL para ArcoC');
+    // Hace falta el build entero: un index.html suelto (de un build anterior) no carga nada
+    const buildDir = path.resolve('client/public/webgl/Build');
+    const buildPresent = fs.existsSync(path.resolve('client/public/webgl/index.html'))
+      && fs.existsSync(buildDir) && fs.readdirSync(buildDir).some(f => f.endsWith('.loader.js'));
+    test.skip(!buildPresent, 'Build WebGL no generado: menú de Unity CArm → Build WebGL para ArcoC');
     test.setTimeout(240000);
 
     await performLogin(page, 'student@test.com', 'student123', true);
@@ -396,11 +399,12 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     // La plantilla CArmEmbed avisa "ready" cuando Unity terminó de cargar
     await expect(page.locator('aside')).toContainText('Simulador listo', { timeout: 200000 });
 
-    // Unity leyó attempt/step/scene/phase de la URL (WebLaunchContext) y el jslib corre en el navegador
+    // Unity leyó attempt/step/scene/phase de la URL (WebLaunchContext) y recibió los casos de la partida:
+    // página → plantilla → SendMessage("PuentePlataforma", "OnHostMessage") → CaseSession (C#)
     await expect.poll(() => sawLog('[WebLaunch]', attemptId, 'step=m1_s1', 'scene=Simulador', 'phase=1'), { timeout: 15000 }).toBeTruthy();
-    await expect.poll(() => sawLog('[SCORM] Sin LMS SCORM'), { timeout: 15000 }).toBeTruthy();
+    await expect.poll(() => sawLog('[CaseSession] Casos recibidos para el intento', attemptId), { timeout: 15000 }).toBeTruthy();
 
-    // Acuse plataforma → Unity: plantilla → SendMessage → ScormBridge.OnHostMessage (C#)
+    // Acuse plataforma → Unity: plantilla → SendMessage → PuentePlataforma.OnHostMessage (C#)
     await page.evaluate((id) => {
       document.querySelector('iframe[title^="Simulador C-Arm"]').contentWindow.postMessage(
         { source: 'carm-host', v: 1, type: 'phase-ack', attemptId: id, tier: 'perfect', pointsAwarded: 10, reservePoints: 160 },

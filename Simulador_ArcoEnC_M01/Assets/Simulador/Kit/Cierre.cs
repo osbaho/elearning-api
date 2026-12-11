@@ -65,14 +65,16 @@ namespace ArcoC.Simulador.Kit
             puntaje.richText = true;
 
             var sb = new StringBuilder();
-            sb.Append("<b>CASO</b><pos=48%><b>DISPAROS</b><pos=64%><b>TU DOSIS</b><pos=82%><b>INTENTOS FALLIDOS</b>\n");
+            // Columnas medidas en el iframe de la plataforma (~530 px de tabla): la dosis con su referencia
+            // necesita ~30 % y «INTENTOS FALLIDOS» no cabía al final (se partía en dos líneas)
+            sb.Append("<b>CASO</b><pos=44%><b>DISPAROS</b><pos=58%><b>TU DOSIS</b><pos=90%><b>FALLOS</b>\n");
             foreach (var r in s.Resultados)
             {
                 string marca = r.Resuelto ? "<color=#19E15A>●</color>" : "<color=#FF3B30>■</color>";
                 string disparos = r.Referencia.Disparos > 0 ? $"{r.Disparos} <color=#B8D0DC>(ref. {r.Referencia.Disparos})</color>" : $"{r.Disparos}";
                 string dosis = r.Referencia.DosisMsv > 0 ? $"{Msv(r.DosisOperadorMsv)} <color=#B8D0DC>(ref. {Msv(r.Referencia.DosisMsv)})</color>" : Msv(r.DosisOperadorMsv);
                 string tutor = r.UsoTutor ? " <color=#FFB800>· tutor</color>" : "";
-                sb.Append($"{marca} {Recortar(r.Titulo, 34)}<pos=48%>{disparos}<pos=64%>{dosis}<pos=82%>{r.IntentosFallidos}{tutor}\n");
+                sb.Append($"{marca} {Recortar(r.Titulo, 38)}{tutor}<pos=44%>{disparos}<pos=58%>{dosis}<pos=90%>{r.IntentosFallidos}\n");
             }
             tabla.text = sb.ToString();
 
@@ -99,14 +101,14 @@ namespace ArcoC.Simulador.Kit
             plataforma.color = tono == Tono.Info ? Ui.TextoTenue : TarjetaNova.ColorDe(tono);
         }
 
-        public void Ocultar() => raiz.SetActive(false);
-
         private static string Msv(double v)
         {
             double usv = v * 1000d;
             return usv < 1d ? $"{usv:0.00} µSv" : usv < 1000d ? $"{usv:0.#} µSv" : $"{v:0.00} mSv";
         }
 
-        private static string Recortar(string s, int max) => string.IsNullOrEmpty(s) || s.Length <= max ? s : s.Substring(0, max - 1) + "…";
+        // Sin dejar una coma o un espacio antes de los puntos suspensivos («AO 31-A3, …»)
+        private static string Recortar(string s, int max) =>
+            string.IsNullOrEmpty(s) || s.Length <= max ? s : s.Substring(0, max - 1).TrimEnd(' ', ',', ';', ':', '-') + "…";
     }
 }

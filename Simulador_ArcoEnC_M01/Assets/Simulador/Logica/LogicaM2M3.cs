@@ -262,7 +262,6 @@ namespace ArcoC.Simulador.Logica
 
         public bool ModoCine { get; set; }
         public int PulsosPorSegundo { get; set; } = 15;
-        public bool BajaDosis { get; set; }
         public bool MetalMode { get; set; }
         public bool SeparadorRetirado { get; set; }
         public bool RejillaPuestaEstado { get; set; } = true;

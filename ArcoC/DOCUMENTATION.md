@@ -509,7 +509,7 @@ El programa académico consta de **5 módulos temáticos** y **30 pasos obligato
 | `m1_v3` | Video 3: Geometría del Arco en C | `/videos/modulo1/M01_V03_Geometria.mp4` |
 | `m1_s3` | Minijuego 3: Comando Isocentro | escena `Simulador`, fase 3 (`MG3_IsocenterCommand`) |
 
-**Módulos 2–5 (6 pasos cada uno; videos de los módulos 2–4 publicados, minijuegos en preparación):**
+**Módulos 2–5 (6 pasos cada uno; los 12 minijuegos publicados; faltan los videos `m4_v3` y los 3 del módulo 5):**
 * Los 3 videos (`v1`, `v2`, `v3`) de cada módulo tienen su título, descripción (`courseConfig.js`) y guion maestro para **HeyGen Video Agent** en `docs/guiones/guion_modulo_2.md`–`guion_modulo_5.md` (3 cápsulas temáticas sin video recopilatorio).
 * **Videos publicados (11 de 15, desde el 2026-11-30):** los de los módulos 2 y 3 completos y los videos 1 y 2 del módulo 4, con su duración registrada:
 
@@ -599,7 +599,7 @@ La **API es la dueña de la correlación**: decide qué escena y fase juega cada
 Página /course/practice/m1_s1 (SimulatorView.js)
   1. POST /api/simulator/attempts { stepId }          → { attemptId, scene, phase }
   2. <iframe src="/webgl/index.html?attempt=…&step=m1_s1&scene=Simulador&phase=1[&motion=reduce]">   (mismo origen)
-Unity WebGL (plantilla CArmEmbed + ScormBridge + ArcoEnC_SCORM.jslib)
+Unity WebGL (plantilla CArmEmbed + PuentePlataforma + ArcoEnC_Plataforma.jslib)
   3. Lee el paso (WebLaunchContext) y arma su minijuego (Cascaron + RegistroDeJuegos); el estudiante juega
   4. postMessage → { source: "carm-sim", v: 1, type: "phase-result", attemptId, stepId,
                      phase, score, maxScore, passed, errorCount, doseMsv, timeSeconds,
@@ -611,7 +611,7 @@ API
   6. Valida, decide los puntos y responde { tier, pointsAwarded, reservePoints }
 Página → Unity
   7. postMessage { source: "carm-host", v: 1, type: "phase-ack", tier, pointsAwarded, … }
-     (la plantilla lo reenvía a ScormBridge.OnHostMessage y Dra. Nova muestra el resultado)
+     (la plantilla lo reenvía a PuentePlataforma.OnHostMessage y la pantalla de cierre muestra el resultado)
 ```
 
 Otros mensajes del simulador: `ready` (Unity cargó) y `load-error`. Endpoints ([`server/routes/simulator.js`](server/routes/simulator.js)):
@@ -629,19 +629,9 @@ Además de `errorCount`, Unity envía en `phase-result` la lista `errors`: qué 
 * **Formato:** hasta 50 elementos `{ code, message, atSeconds, caseId }` (`caseId`, opcional, es el caso clínico en el que ocurrió; uno mal formado se descarta sin rechazar la partida). `code` tiene hasta 40 caracteres (letras, números, `_`, `.` y `-`); `message` se recorta a 200 caracteres; `atSeconds` va de 0 a 86 400 y se redondea a una décima (si no es válido, queda vacío).
 * **Validación:** `SimulatorView` reenvía la lista (máximo 50) en `POST /api/simulator/attempts/:id/result`. Una lista mal formada responde `400` y la partida no se registra. Se guarda en `simulator_attempts.error_detail` (migración 7).
 * **Compatibilidad:** el campo es opcional. Un build anterior solo envía `errorCount`: sus partidas se registran igual y la ficha no muestra detalle.
-* **En Unity:** `MinigameBase.RecordError(puntos, código, mensaje)` anota cada error con el segundo de la partida (`GetErrorLog()`, hasta 50) y `CArmUIController` lo agrega a `PhaseResultMessage.errors` (`ScormBridge`). Para que llegue a la plataforma hay que regenerar el build WebGL (sección 12.5).
+* **En Unity:** `SesionDeJuego.AnotarIntentoFallido` (y `AnotarError`, en `Simulador/Logica`) anota cada error con su código, el mensaje, el segundo de la partida y el caso (`ErrorAnotado`, hasta 50: `ReglasDePuntaje.MaximoErroresAnotados`). Al terminar, `ReportePlataforma.Construir` los pasa a `PhaseResultMessage.errors` y `PuentePlataforma.NotifyPhaseResult` los envía. Para que un cambio llegue a la plataforma hay que regenerar el build WebGL (sección 12.5).
 
-| Minijuego | Código | Cuándo se registra |
-| :--- | :--- | :--- |
-| ProtocolZero (`m1_s1`) | `PZ_LABEL_WRONG` | Identificó mal un componente del arco. |
-| ProtocolZero | `PZ_FIRE_INVERTED` | Disparó con el arco invertido (tubo arriba): la dispersión va hacia el operador. |
-| ProtocolZero | `PZ_PPE_MISSING` | Disparó sin el equipo de protección completo (el mensaje dice cuántos elementos tenía). |
-| BeamMaster (`m1_s2`) | `BM_ANODE_OVERHEAT` | Sobrecalentó el ánodo del tubo y la exposición se bloqueó. |
-| BeamMaster | `BM_EXPOSURE_SUBOPTIMAL` | Exposición no óptima en un caso (kVp, mA o colimación inadecuados). |
-| IsocenterCommand (`m1_s3`) | `IC_AMBIGUOUS_ORDER` | Dio una orden verbal ambigua (el mensaje dice cuáles). |
-| IsocenterCommand | `IC_FAILED_SHOT` | Disparo fallido por una orden verbal inexacta. |
-| IsocenterCommand | `IC_BAD_ROTATION` | Rotación de 90° fuera del isocentro: el hueso salió de la imagen. |
-| Cualquiera | `ERROR` | Error sin código propio (valor por defecto de `RecordError`). |
+**Códigos:** cada minijuego tiene los suyos (68 en total), definidos como constantes en `Simulador/Logica` (por ejemplo `MaestroDeConsola.CineUsado = "CM_CINE_MODE_USED"`). La lista de cada juego y su significado está en [`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md), en el apartado «Errores» de cada minijuego. La prueba unitaria [`tests/unit/codigos-de-error.test.js`](tests/unit/codigos-de-error.test.js) exige que los dos coincidan. Hasta F6 aquí había una tabla con los códigos de los minijuegos anteriores (ProtocolZero, BeamMaster, IsocenterCommand), que ya no existen.
 
 ### Regla de Puntos por Fase ([`server/config/reservePoints.js`](server/config/reservePoints.js))
 | Resultado | Condición | Puntos |
@@ -650,7 +640,7 @@ Además de `errorCount`, Unity envía en `phase-result` la lista `errors`: qué 
 | Intermedia | Aprobó y ≥ 70 %, con errores | **5** |
 | No aprobada | No aprobó, < 70 % o se agotó el tiempo | **0** |
 
-El 70 % es el mismo `passScorePercent` de las `MinigameConfig` de Unity. "Perfecta" se mide por errores y no por puntaje, porque ProtocolZero y BeamMaster recortan a 100 sumas brutas mayores (se puede llegar a 100 con errores).
+El 70 % es `ReglasDePuntaje.PuntajeAprobacion` del simulador (`Simulador/Logica/ReglasDePuntaje.cs`). «Perfecta» se mide por errores y no por puntaje: el puntaje también premia la eficiencia (disparos y dosis frente a la referencia experta del caso), así que una partida sin errores puede quedar por debajo de 100. En la tabla de la sección 15.3.11, Control del Haz terminó con 97 y 0 errores.
 
 ### Reglas de Negocio en Servidor
 1. **Techo Global:** máximo 500 Puntos de Reserva por estudiante (la partida suma solo hasta el techo).
@@ -674,40 +664,24 @@ Decisión del 2026-12-02: como cada fase se juega una sola vez con puntos, compa
 
 **Flujo:**
 1. `POST /api/simulator/attempts` sortea los casos con `crypto.randomInt`, guarda sus ids en `simulator_attempts.case_ids` (migración 24) y los devuelve en `cases`.
-2. La página de práctica se los entrega a Unity (`{ type: 'attempt-cases', attemptId, casesJson }`) cuando el build avisa `ready`, o cuando Unity los pide con `request-cases` (`ScormBridge.RequestCases`, `WebGL_NotifyHost` en el jslib).
-3. Unity no arranca la fase sin casos (`Web/CaseSession.cs`). Los HUD (`ModuleSceneHudController.ActivatePhase` y `CArmUIController.ShowSubpanel`) muestran «Preparando los casos clínicos…» hasta recibirlos.
-4. Cada minijuego lee los casos en `InitializeMinigame` con su propio tipo (`JsonUtility`) y los recorre en orden. Cada error que registra lleva el id del caso (`ErrorEntry.caseId`). La API lo guarda en el detalle de errores, y la ficha del admin muestra los `caseIds` de cada partida.
+2. La página de práctica se los entrega a Unity (`{ type: 'attempt-cases', attemptId, casesJson }`) cuando el build avisa `ready`, o cuando Unity los pide con `request-cases` (`PuentePlataforma.RequestCases`, `WebGL_NotifyHost` en el jslib).
+3. Unity no arranca la partida sin casos: `Cascaron` los pide con `CaseSession.Require` (`Web/CaseSession.cs`) y muestra «Preparando los casos…» hasta recibirlos.
+4. Cada minijuego los lee en `CargarCasos` con su propio tipo, derivado de `CasoBase` (`Nucleo/JuegoBase.cs`: `id`, `title`, `context` y `referencia`, leídos con `JsonUtility`), y los juega en orden. Cada error que anota lleva el id del caso (`ErrorEntry.caseId`). La API lo guarda en el detalle de errores, y la ficha del admin muestra los `caseIds` de cada partida.
 
 **El build no trae casos.** Abierto fuera de la plataforma (`/webgl/index.html?phase=3` a mano) muestra «Abre el simulador desde el curso» y no deja jugar. Así no se pueden ver las fases siguientes por adelantado. En el editor (QA), `CaseSession` lee el mismo banco del monorepo (`ArcoC/server/config/simulatorCases/<paso>.json`) y elige 3 casos al azar.
 
 **Bancos** ([`server/config/simulatorCases/`](server/config/simulatorCases)): un JSON por paso con `stepId`, `reviewStatus` y `cases` (cada caso con `id`, `title`, `context` y sus datos). Un banco inválido detiene el arranque del servidor con el motivo. Opcionales:
-* `casesPerGame`: Protocolo Cero juega **1** caso por partida. Su fase es reconocer el arco y su orientación en la escena 3D, y repetirla tres veces no aporta; el caso decide el contexto y si el arco llega con el tubo arriba o ya bien orientado (invertirlo en ese caso es un error).
-* `group`: Comando Isocentro sortea **uno por grupo, en orden**: 1) centrado con traslación, 2) despeje con angulación, 3) oblicua con rotación orbital. Cada posición de la partida es un tipo de maniobra con su animación 3D.
+* `casesPerGame`: de 1 a 3 (por defecto 3). Hoy ningún banco lo usa: los 15 minijuegos juegan 3 casos. Hasta F2 lo usaba Protocolo Cero (1 caso por partida); su reemplazo, Sala Segura, juega 3.
+* `group`: Comando Isocentro sortea **uno por grupo, en orden**: 1) centrado con traslación, 2) despeje con angulación, 3) oblicua con rotación orbital. Cada posición de la partida es un tipo de maniobra.
 
-| Fase | Qué cambia entre casos |
-| :--- | :--- |
-| m1_s1 Protocolo Cero | Contexto; arco con el tubo arriba o ya correcto |
-| m1_s2 Maestro del Haz | Anatomía (hombro, fémur, pelvis) y paciente (adulto, obeso, pediátrico, delgado): rangos de kVp y mA |
-| m1_s3 Comando Isocentro | Dirección y magnitud de la orden (5 cm cefálico u 8 cm caudal; 15° cefálico o 20° caudal; oblicua de 30° o 45°) |
-| m2_s1 Centinela Dosimétrico | Tasa medida, distancia de referencia y límite: el ayudante va a la distancia mínima por 1/d² (±0,3 m; más lejos ya no asiste) |
-| m2_s2 Escáner de Blindaje | Qué delantales están fisurados (etiquetas neutras, ya no delatan) y si hay personal gestante |
-| m2_s3 Zona Segura 5-P | AP o lateral; tubo que llega arriba o abajo |
-| m3_s1 Arquitecto del Haz | Receptor (II o FPD) según la imagen; desviación de altura al rotar (0 si es isocéntrico) |
-| m3_s2 Maestro de Consola | Marca; mini arco o estándar (SSD 20 o 30 cm); metal retirable o implante fijado; pediátrico o pieza gruesa (rejilla) |
-| m3_s3 Navegador 8-DOF | Eje a liberar (color del freno); lado de las manos (dirección de la angulación); orden exacta según la desviación |
-| m4_s1 Estación Cadera | Lado operado (dónde va el equipo); distancia punta-ápex (aceptar si < 25 mm o reposicionar) |
-| m4_s2 Ortogonalidad y Láser | IMC del paciente de cadera; desviación condilar inicial; desplazamiento oculto o no en la lateral |
-| m4_s3 Mortaja y Barrido 3D | Hallazgo de los cortes MPR: tornillo en la subastragalina, en la tibioastragalina o en ninguna |
-| m5_s1 Hombro y Codo | Inclinación de la glena (ángulo de Grashey); tornillo calcar intraarticular o no; codo que flexiona o no |
-| m5_s2 Muñeca y Mini C-Arm | Tornillo en la DRUJ, hacia el EPL, ambos o ninguno; pinzas disponibles (solo una mide más de 15 cm) |
-| m5_s3 Desafío Espinal 3D | Posición inicial de la vértebra; nivel cervicotorácico o lumbar (tracción de hombros); perforación medial, lateral o ninguna |
+**Qué cambia entre casos:** lo describe la lista «Casos» de cada minijuego en [`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md). Los datos de cada caso están en su banco. Hasta F6 aquí había una tabla por fase que se quedó con los juegos anteriores.
 
-**Puntaje:** en los minijuegos que antes eran un solo procedimiento (módulos 3 a 5), cada paso vale 10 y la partida recorre 3 casos: 90 + 10 sin errores = 100, como antes. Su tiempo límite pasó de 300 a 480 s (`MinigameConfig` y `Modules2To5SceneBuilder`). Los del módulo 2 y los de Maestro del Haz e Isocentro ya tenían 3 casos y conservan su puntaje.
+**Puntaje:** los 15 minijuegos usan las mismas reglas (`ReglasDePuntaje`, sección 15.3.2): 25 puntos por caso resuelto, hasta 8 de bono por eficiencia, −10 por error y 1 más si no hubo errores (3 × 33 + 1 = 100). Se aprueba con 70.
 
 **Revisión clínica pendiente:** los 90 casos los redactó Claude a partir del contenido del curso y criterios habituales (AO, distancia punta-ápex de Baumgaertner, Grashey, Judet, Shuler 2013, Vosbikian 2014, Lee 2012). Todos los bancos dicen `"reviewStatus": "pendiente_revision_clinica"` y la prueba unitaria lo exige hasta que un clínico los revise. Al aprobarlos se cambia el estado y la prueba.
 
 **Pruebas:**
-* [`tests/unit/casos-clinicos.test.js`](tests/unit/casos-clinicos.test.js) valida el formato de los bancos y el sorteo (distintos, 1 en Protocolo Cero, uno por grupo en Isocentro, sin casos que nunca salgan). También comprueba que la respuesta **cambie entre casos** (si todos tuvieran la misma, copiar volvería a funcionar), que cada valor se alcance con los controles del minijuego y que ninguna etiqueta delate la respuesta.
+* [`tests/unit/casos-clinicos.test.js`](tests/unit/casos-clinicos.test.js) valida el formato de los bancos y el sorteo (distintos, uno por grupo en Comando Isocentro, sin casos que nunca salgan). También comprueba que la respuesta **cambie entre casos** (si todos tuvieran la misma, copiar volvería a funcionar), que cada valor se alcance con los controles del minijuego y que ninguna etiqueta delate la respuesta.
 * La suite 19 verifica que la API sortea y guarda los casos, que la práctica libre también los recibe y que la página se los entrega al simulador.
 
 ### Análisis por Caso Clínico ([`server/services/caseAnalytics.js`](server/services/caseAnalytics.js))
@@ -740,51 +714,29 @@ La regla es una función pura, `attemptBlockReason(stepId, { production })`, que
 5. **Build:** en Unity, menú **CArm → Build WebGL para ArcoC** (genera `client/public/webgl`).
 6. **Pruebas y documentación:** ejecutar la suite y actualizar este documento. La tarjeta «Preparación del lanzamiento» del panel deja de listar el módulo.
 
-### Interfaz del Simulador (uGUI) ([`CyanNeonUiFactory.cs`](../Simulador_ArcoEnC_M01/Assets/Plataforma/UI/CyanNeonUiFactory.cs))
-El HUD de los 5 módulos se construye por código con uGUI (`Canvas` con `CanvasScaler` en *Scale With Screen Size*, referencia 1920×1080) y la paleta cian de `CyanNeonUiFactory`.
-* **Color de los botones (corrección de diciembre de 2026):** uGUI multiplica el tinte del `Button` (`ColorBlock`) por el color de su `Image`. El código pintaba el fondo en los dos, así que el color salía al cuadrado: los botones oscuros quedaban casi negros, el verde de «activo» perdía brillo y el resaltado al pasar el puntero (`× 1,2`) apenas se notaba. Ahora todo botón pasa por `CyanNeonUiFactory.ApplyButtonColors`: el `Image` lleva el color y el `ColorBlock` solo cambia el brillo (`colorMultiplier` 1,4: color exacto en reposo, +40 % al pasar el puntero o con el foco del teclado, más oscuro al presionar y atenuado si está deshabilitado). Lo usan el HUD de los módulos 2–5, los botones del módulo 1 (`CArmUIController`) y el asistente que arma la escena (`CArmSceneSetupWizard`).
-* **Los errores siempre descuentan (decisión de diciembre de 2026):** `MinigameBase` lleva por separado los puntos ganados y las penalizaciones, y el puntaje es ganados − penalizaciones (entre 0 y el máximo). Antes el puntaje se recortaba a 0 en cada paso: un error con el puntaje en 0 no costaba nada y el mismo error más tarde costaba sus 10 puntos (en el módulo 3, fase 3, un error al inicio terminaba en 90/100 en vez de 80/100). Ahora la penalización queda como deuda y sale de los próximos puntos. Vale para los 15 minijuegos; solo cambia el resultado de quien se equivoca antes de sumar puntos.
-* **Fase 1 inactiva por el orden de los `Start()` (corrección de diciembre de 2026):** el HUD (`ModuleSceneHudController.Start`, y `CArmUIController` en el módulo 1) arranca el minijuego de la fase inicial, y `MinigameBase.Start` sin `autoStartOnAwake` lo dejaba inactivo. Unity no fija el orden de los `Start()`: cuando el HUD iba primero, la fase 1 se jugaba con el minijuego apagado, sin contar el tiempo (`timeSeconds: 0`, que en producción la API rechaza por la duración mínima de 30 s) y sin su lógica por cuadro. Se vio al probar el módulo 3 en el editor. Ahora `MinigameBase.Start` solo deja en espera a un minijuego que nadie arrancó.
-* **Legibilidad en pantallas chicas y celulares (diciembre de 2026):** el simulador vive en un iframe de la plataforma (`width: 100%`, 16:10, máximo 75vh): en escritorio mide ~1000×625 y en un celular vertical ~390×244, mientras el HUD de los módulos 2–5 está pensado para 1920×1080. El texto del panel derecho quedaba en ~10 px en escritorio y ilegible en un celular.
-  * **Escala según el tamaño real** (`ModuleSceneHudController.ReferenceHeightFor`): la resolución de referencia del `CanvasScaler` baja con la altura de la pantalla (menos de 480 px → 540; menos de 760 → 700; menos de 1000 → 860; si no, 1080), así que la interfaz crece cuanto más chica es la pantalla. Se recalcula al cambiar el tamaño (girar el teléfono, entrar a pantalla completa).
-  * **Módulo 1** (`ResponsiveHUDLayout`): misma idea con una regla más suave (menos de 480 px → 700; menos de 760 → 860; si no, 1080), porque su HUD está armado en la escena con cajas fijas. Sus textos pasan a ajuste automático de tamaño en tiempo de ejecución (mínimo 11) para achicarse dentro de su caja en vez de cortarse o desbordarse.
-  * **Delantales del módulo 2, fase 2:** el nombre de cada delantal va en su propia fila a todo el ancho y las tres opciones debajo (antes, 4 columnas en una fila cortaban el nombre). El orden de las opciones se desordena una vez por partida y es el mismo para los 4 delantales: desordenado por fila, las columnas cambiaban de significado de una fila a otra.
-  * **Paneles más anchos en pantallas chicas** (alto < 760 o ancho < 1100): el panel derecho pasa del 37 % al 44,5 % del ancho y el izquierdo se angosta un poco; la vista 3D se corre para seguir centrada en la columna libre (`compactLensShiftX`).
-  * **Panel de trabajo con desplazamiento** (`CyanNeonUiFactory.MakeVerticalScroll`): si el contenido de la fase no cabe, se desplaza con la rueda, arrastrando o con una barra delgada que solo aparece cuando hace falta; vuelve arriba al cambiar de fase. Los binders ya no usan un panel vacío estirado como contenedor de etapa (informaba altura 0), sino una sección vertical que mide su contenido.
-  * **Pantalla completa en la plataforma** (`SimulatorView`): el botón «⛶ Pantalla completa» pone el marco entero (no solo el iframe) a pantalla completa con la Fullscreen API y pide orientación horizontal donde el navegador lo permite (Chrome en Android). Donde la API no existe para un iframe (Safari en iPhone) el mismo botón cubre la ventana con CSS (`.simulator-immersive`). Se sale con «✕ Salir» o Escape. Con el teléfono en vertical aparece «Gira el teléfono a horizontal…», y en pantallas de hasta 900 px un consejo bajo el simulador recomienda usar pantalla completa. La suite 19 lo prueba sobre el build real.
-* **Revisión de UI/UX de los minijuegos (diciembre de 2026, tras jugar el build WebGL):**
-  * **Opciones sin pistas:** las opciones de los módulos 2–5 delataban la respuesta. La incorrecta iba en rojo (`TrapRedBg`, 25 casos) y la correcta en el color primario o con texto cian; las etiquetas traían el veredicto entre paréntesis («(Evitar)», «(Riesgo Cut-Out)», «(Trampa ABC)», «(Exacta)», «(25x)», «(-75%)»…) o una redacción que se acusaba sola («Confiar **solo** en…», «Gantry Pesado **contra** Mesa Auxiliar»). Ahora todas las opciones de un grupo tienen el mismo color y la misma redacción neutra, el estado «seleccionado» es el mismo resaltado cian para todas, y el orden se desordena en cada partida (`CyanNeonUiFactory.ShuffleLastChildren`, 18 grupos). También se neutralizaron las instrucciones que nombraban la opción a evitar («clasifícalos sin doblar», «evita Modo Cine/Zoom Digital», «Ejecuta barrido CBCT 3D», «Evita… guante plomado») y las palancas del módulo 3, que decían el eje junto al color («Naranja: Horizontal») cuando lo evaluado es justamente esa asociación. Los botones de acción únicos (DISPARAR, CONFIRMAR…) conservan su color primario. El rescate del tutor (tras 3 errores) sigue resaltando la respuesta, a propósito.
-  * **Distribución:** `CreateHorizontalRow` usaba `childForceExpandHeight`, que hace que la fila informe `flexibleHeight = 1` a su padre: el panel le daba toda la altura sobrante y las opciones ocupaban media pantalla. Ahora las filas tienen `flexibleHeight = 0`. El texto del panel de trabajo se escala ×1,2 (`WorkspaceTextScale`; a 1366×768 quedaba en ~10 px) y se envuelve en varias líneas en vez de achicarse con *Best Fit*; botones, casillas y deslizadores son algo más altos. La cámara de los módulos 2–5 corre la imagen (*lens shift* −0,065) para que el arco y la mesa queden en la columna libre entre los paneles, no detrás del izquierdo. La tarjeta de la Dra. Nova muestra el nombre del minijuego (`MinigameBase.DisplayName`) y no el id interno.
-  * **Glifos:** la fuente del build WebGL (`LegacyRuntime`) no trae `●`, `○`, `✓`, `•`, `–`, `—`, `≥`, `≤` ni `⚡`, y WebGL no tiene fuentes del sistema de respaldo: «INTENTOS: ● ● ●» se veía como «INTENTOS:». Se reemplazaron por equivalentes Latin-1 («INTENTOS: 3/3», «OK:», «-», «>=», «<=») en el código, en la escena `Modulo01` y en el asistente que la genera. Los acentos, `°`, `²` y `±` sí se ven. Desde el paso a TextMeshPro (abajo) la fuente es LiberationSans SDF con respaldo dinámico, que sí trae `≥`, `≤`, flechas, `▲` y `√`; los reemplazos Latin-1 se mantienen.
-  * **Respuesta a cada acción (`UI/HudJuice.cs`, skill craft-game-floors: game-feel, vfx, game-audio):** acierto → el puntaje cuenta hacia el valor nuevo, salta, sale un «+30» flotante, una ráfaga de partículas verdes y un tono ascendente (±8 % de tono); error → «-10» rojo, destello rojo del borde, sacudida corta del panel de trabajo y el aviso sonoro; fin de fase → destello, arpegio (mayor si se supera, descendente si no), cartel «FASE SUPERADA» con rebote y confeti; disparo de rayos X → chispas cian sobre el monitor; cada botón rebota al presionarlo (`ButtonPunch`). Todo con la paleta de `CyanNeonUiFactory`, de menos de 1 s (el cartel, 1,5 s), con grupos fijos de objetos (96 partículas, 4 textos: nada se crea por evento) y en tiempo sin escalar. Módulos 2–5 por `ModuleSceneHudController`; módulo 1 por `CArmUIController` (sin marcador en ese HUD, el «+/-» sale arriba al centro). `AudioSFXManager` suma, sintetizados en memoria como los demás: acierto, fase superada, fase no superada y un ambiente de quirófano en bucle (zumbido de equipos y monitor de signos a 70 lpm, volumen 0,16).
-* **Revisión de los 5 módulos por los mismos errores (diciembre de 2026):**
-  * **`?.` y `??` sobre objetos de Unity:** saltan la comparación de Unity, que también detecta un objeto destruido o un campo serializado sin asignar (en el Editor es un «nulo falso»). Se cambiaron 192 usos por `!= null` explícito: los sonidos (`AudioSFXManager.Instance`), la anatomía (`AnatomicalTargetManager.Instance`), el HUD (`host`), `isocenterController` (campo serializado del módulo 1), `activeMinigame`, `GameManager.Instance`, la fuente por defecto y los shaders del asistente (`FirstShader`). Quedan `?.`/`??` solo sobre objetos de C# (textos, colores, binders, datos del catálogo y la interfaz SCORM), donde son correctos. En dos cadenas `if/else` del módulo 1 sin llaves el cambio habría movido el `else`: se reescribieron con llaves.
-  * **Orden de los `Start()`:** los singletons se asignan en `Awake`, así que leerlos desde un `Start` es seguro. `AnatomicalTargetManager.Start` vuelve a aplicar la anatomía que ya está puesta, así que no pisa la del HUD. El único caso real era el de la fase 1 (abajo).
-  * **Puntaje y tiempo:** ningún minijuego lleva su propio tiempo, errores o puntaje; todos pasan por `MinigameBase`, y las sobrescrituras de `Update`, `StartMinigame` y demás llaman a `base`. Las dos correcciones de la base cubren los 15 minijuegos.
-* **`GetComponent` con `??` (corrección de diciembre de 2026):** en el Editor, `GetComponent` devuelve un objeto «nulo falso» cuando falta el componente; el operador `??` de C# no lo trata como `null`, así que `GetComponent<T>() ?? AddComponent<T>()` nunca agregaba el componente. Al dar Play en `Modulo02`–`Modulo05`, `ModuleSceneHudController.UpdateTabStates` fallaba con `MissingComponentException` (`CanvasGroup` en `BtnTab_1`); en el build WebGL no pasaba, porque allí sí devuelve `null`. Ese caso y los 5 del asistente de escena (`CArmSceneSetupWizard`) usan ahora `TryGetComponent`. No queda ningún `??` ni `?.` sobre `GetComponent` en el proyecto.
-* **Tamaño mínimo del texto:** el ajuste automático (*best fit*) ya no baja de 14 px (antes 11), que en un canvas WebGL de 1280×720 quedaba en unos 7 px.
-* **Para verlo en el build:** compila sin errores (Roslyn de Unity 6000.6.10f1, ensamblados de runtime y de editor). Falta probarlo en el editor y regenerar el build WebGL (sección 12.5). Los botones guardados en la escena `Modulo01` conservan su `ColorBlock` anterior hasta que el código los vuelve a pintar o se regenera la escena con el asistente.
-* **Texto del HUD con TextMeshPro (2026-12-02):** todo el texto de los 5 módulos pasó del `Text` heredado de uGUI a TextMeshPro (`TMP_Text` / `TextMeshProUGUI`). El SDF se ve nítido a cualquier escala del lienzo, y cambiar de tamaño no regenera el atlas de una fuente dinámica.
-  * **Fuente:** la predeterminada de `TMP Settings`, LiberationSans SDF (mismas métricas que Arial, la fuente heredada, así que los textos ocupan lo mismo), con su atlas dinámico de respaldo para lo que no está en el estático. Los acentos y `ñ` van en el estático.
-  * **Código:** `CyanNeonUiFactory.CreateText` / `CreateAnchoredText` devuelven `TMP_Text`; `ToTmp(TextAnchor)` traduce la alineación y `ToTmpLineSpacing` el interlineado (factor 1,25 → +25 centésimas de em). Los campos de `CArmUIController`, `ModuleSceneHudController`, `HudJuice`, los binders y `ResponsiveHUDLayout` son `TMP_Text`. *Best Fit* pasa a `enableAutoSizing` con `fontSizeMin`/`fontSizeMax`, que en TMP valen 18 y 72 por defecto: todo el que activa el ajuste fija los dos.
-  * **Escena `Modulo01`:** se regeneró con el asistente (`CArmSceneSetupWizard.GenerateCompleteSceneAndHUD`, que ahora crea `TextMeshProUGUI`): 63 textos, el mismo contenido, los 14 campos del controlador enlazados y 0 `Text` heredados.
-  * **Contorno:** el efecto `Outline` de uGUI no actúa sobre TMP. Los números flotantes («+30», «-10») usan el material `LiberationSans SDF - Outline` de TMP Essentials, compartido por los 4 textos del grupo (`CyanNeonUiFactory.OutlineMaterial`). Los contornos de paneles y botones siguen con `Outline`, sobre `Image`.
-  * **Superposiciones corregidas al revisar el build a 1366×768:** el `Text` heredado cortaba en silencio lo que no cabía; TMP lo dibuja, y así aparecieron estos casos.
-    * La tarjeta de la Dra. Nova del módulo 1: el cuerpo termina sobre el botón CONTINUAR (56 + 6), no en un 20 % de la tarjeta. Baja hasta 14 (antes 18) y, si aun así no cabe, termina en «…».
-    * En los módulos 2–5, el título de la tarjeta tiene hasta tres líneas, sin pisar el cuerpo.
-    * El monitor del módulo 1 medía 340 fijos y tapaba su título en pantallas bajas. Ahora es el mayor cuadrado que cabe entre la tarjeta y el título (`ResponsiveHUDLayout.MonitorSide`, que calcula el tamaño del lienzo como `CanvasScaler`, con tope de 340).
-    * El título del monitor y la telemetría van en una línea que se achica al ancho. La telemetría tiene una franja oscura debajo: el cian sobre el hueso blanco no se leía.
-    * Los títulos de las fases 1 y 2 del módulo 1 llegan hasta el 74 % del ancho, sin pisar la insignia de INTENTOS.
-    * `EnforceTouchTargetMinimums` fijaba `sizeDelta.y = 38` en deslizadores de anclas estiradas, lo que les sumaba 38 unidades y tapaba sus etiquetas. Ahora solo agrega lo que falta para 36 de alto real.
-    * «Orden: [[Movimiento]]…» salía con corchetes dobles.
-  * **Peso:** el build pasa de 8,3 a 8,4 MB (shaders y atlas de TMP). Verificado en el navegador con el build real (las 3 fases del módulo 1 y una de cada módulo 2–5, con casos entregados por la plataforma) y con las suites 19 y 42 en SQLite y PostgreSQL.
-* **Textos que se actualizan en cada cuadro (diciembre de 2026, `PLAN_DE_MEJORAS.md` U1–U3):** el HUD solo reescribe un texto cuando cambia lo que se ve. Cada asignación arma un `string` nuevo y regenera la malla del texto (con ajuste automático, probando varios tamaños).
-  * Módulo 2, minijuego 1 (`Module02HudBinder.HandleMg1Dosimetry`): el aviso de dosimetría llega en cada cuadro; el semáforo se redibuja solo si cambia el color o la décima de la dosis del cristalino o de la distancia.
-  * Módulo 1, monitor (`CArmUIController.UpdateMonitorTelemetry`): compara una clave entera (pestaña, caso, proyección y alineación) en vez de armar 1–2 textos por cuadro para compararlos.
-  * Módulo 1, consola del haz (`UpdateConsoleDisplay`): la dosis se compara en décimas, que es lo que muestra (`F1`); antes el `float` cambiaba en cada cuadro con el haz activo y el texto se reescribía siempre.
-  * Corrección de paso: al volver a la fase 1, la consola reescribe a mano dosis, calidad y ánodo, pero no invalidaba sus cachés; al regresar al haz con los mismos valores quedaban los textos de la fase 1. Ahora se invalidan. Lo mismo al reconstruir la etiqueta del semáforo.
-  * Compila con el Roslyn de Unity 6000.6.10f1. Falta medir con el Profiler sobre un build WebGL de desarrollo: *GC Alloc* debe quedar en 0 B por cuadro en esas pantallas (pasos en `PLAN_DE_MEJORAS.md`).
-* **Fuente de respaldo de TextMesh Pro:** `LiberationSans SDF - Fallback` es dinámica y tiene `Clear Dynamic Data On Build`: se versiona vacía. Unity la llena en el editor; si aparece modificada en `git status`, no es un cambio para subir.
+### Interfaz del Simulador (uGUI) ([`Simulador/Kit/Ui.cs`](../Simulador_ArcoEnC_M01/Assets/Simulador/Kit/Ui.cs))
+La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en la escena. Al arrancar, el `Cascaron` crea un solo lienzo (`Canvas` *Screen Space - Overlay*, `CanvasScaler` *Scale With Screen Size* con referencia 1920×1080 y `match` 0,5) con la barra superior, la tarjeta de la Dra. Nova y el área del minijuego.
+* **Kit (`Assets/Simulador/Kit`):** piezas que comparten los 15 minijuegos, colocadas por anclas y sin grupos de layout:
+  * `Ui`: atajos de paneles, textos y botones.
+  * `TarjetaNova`: misiones, consecuencias y tutor con lectura obligatoria.
+  * Controles: `Perilla`, `PedalDeExposicion`, `MonitorFluoroscopico`, `Dosimetro`, `SalaVista`, `Arrastrar` (`PiezaArrastrable`, `ZonaDeSoltar`, `BotonSostenido`) y `DictadoOrdenes`.
+  * `Cierre`: resultado de la partida y estado del envío a la plataforma.
+  * `AudioSimulador`: sonidos sintetizados en memoria, sin archivos de audio.
+* **Paleta y fábrica (`Plataforma/UI/CyanNeonUiFactory.cs`):**
+  * Contenido: los colores cian de los videos y la creación de paneles, textos anclados y botones.
+  * Color de los botones: el fondo va solo en su `Image`, y el `ColorBlock` solo cambia el brillo. uGUI multiplica los dos, así que pintar ambos oscurecía los botones y escondía el resaltado.
+  * Tamaños: el texto de los botones se escala ×1,2 (`WorkspaceTextScale`) y el ajuste automático no baja de 14 px (`MinReadableFontSize`).
+* **Respuesta a cada acción (`Plataforma/UI/HudJuice.cs`, skill craft-game-floors):**
+  * Acierto: el puntaje cuenta hacia el valor nuevo y salta, con un «+N» flotante y partículas verdes.
+  * Error: «-10» rojo, destello del borde y sacudida corta.
+  * Fin de partida: destello, cartel con rebote y confeti.
+  * El sonido lo pone `AudioSimulador`.
+* **Texto:** TextMeshPro con LiberationSans SDF, la fuente predeterminada de TMP Settings. Su atlas de respaldo, `LiberationSans SDF - Fallback`, es dinámico y tiene *Clear Dynamic Data On Build*: se versiona vacío y, si aparece modificado en `git status`, no es un cambio para subir.
+* **Pantalla completa en la plataforma (`SimulatorView`):**
+  * El botón «⛶ Pantalla completa» pone el marco entero en pantalla completa con la Fullscreen API y pide orientación horizontal donde el navegador lo permite.
+  * Donde la API no existe para un iframe (Safari en iPhone), el mismo botón cubre la ventana con CSS (`.simulator-immersive`).
+  * Se sale con «✕ Salir» o con Escape.
+* **Historial:** hasta F6 esta sección describía el HUD de las escenas anteriores (`CArmUIController`, `ModuleSceneHudController`, `ResponsiveHUDLayout`, los *binders* de los módulos 2–5 y `MinigameBase`) y sus correcciones de diciembre de 2026. Esas escenas y clases se retiraron con el simulador nuevo (sección 15.3). El detalle queda en el historial de git.
 
 ### Atlas Radiológico Ilustrativo
 > **Revisión legal (2026-12-01, L-11):** las imágenes del atlas se crearon con inteligencia artificial (HeyGen) para el curso. El panel ya no las presenta como «oficiales de la AO Foundation» ni como «Casos Reales AO Trauma», ni usa la marca AO en los títulos: dice que son ilustrativas, creadas con IA, y que no son casos clínicos reales ni material de la AO Foundation. Las lecturas pueden citar los principios de la AO como referencia bibliográfica.
@@ -1586,7 +1538,7 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
   * **Build de desarrollo para el Profiler:** menú **CArm → Build WebGL de desarrollo (Profiler)** o `-executeMethod CArmSimulator.EditorTools.ArcoCWebGLBuilder.BuildDevelopmentBatch`. Va a `Simulador_ArcoEnC_M01/Builds/WebGL-Dev` (fuera de git) con *Development Build* y *Autoconnect Profiler*, sin tocar el build de la plataforma.
   Usa la plantilla `Assets/WebGLTemplates/CArmEmbed` (canvas a pantalla completa y puente de mensajes con la plataforma). El build va comprimido con Brotli (ver «Brotli, tamaño y mensajes de diagnóstico»); con la descompresión de respaldo no requiere cabeceras `Content-Encoding` especiales.
   * La compilación por línea de comandos necesita una licencia de Unity activada en el equipo (Unity Hub → Preferencias → Licencias). Sin ella, Unity termina con «No valid Unity Editor license found» y no toca el build existente.
-  * Se compila la carpeta `Simulador_ArcoEnC_M01` del monorepo, que tiene la integración con la plataforma (`WebLaunchContext`, `ScormBridge`, detalle de errores). Una copia del proyecto fuera del monorepo no la tiene: si se trabaja en otra copia, hay que traer los cambios a esta carpeta antes de compilar.
+  * Se compila la carpeta `Simulador_ArcoEnC_M01` del monorepo, que tiene la integración con la plataforma (`WebLaunchContext`, `PuentePlataforma`, detalle de errores). Una copia del proyecto fuera del monorepo no la tiene: si se trabaja en otra copia, hay que traer los cambios a esta carpeta antes de compilar.
   * Tras cambiar scripts del simulador, regenera el build. El que está en `client/public/webgl` sigue funcionando, pero no incluye lo nuevo (por ejemplo, el detalle de errores de la sección 6).
 * **Sin Git LFS (decisión del 2026-12-01, Q-01):** el repositorio pesa unos 23 MB y ningún archivo versionado supera los 5 MB, así que LFS no aporta y gastaría la cuota de GitHub en cada checkout del CI. Los videos y el build WebGL no se versionan: sus originales se conservan fuera de git (masters en el equipo de producción y una copia de `MEDIA_DIR`, ver `GUIA_DEL_SERVIDOR.md` §8). GitHub rechaza archivos de más de 100 MB.
 * **Banco oficial de preguntas:** una base nueva arranca con 5 preguntas de muestra. En producción hay que cargar las 50 oficiales una vez con `npm run seed:questions`; el script reemplaza el banco, así que no debe correrse con exámenes en curso. La tarjeta de preparación del lanzamiento (sección 10.9) y el aviso al arrancar lo verifican.
@@ -2060,16 +2012,16 @@ El directorio `docs/guiones/` contiene los libretos de producción técnica:
 * **[`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md):** rediseño desde cero en una sola escena 2D, con 8 pilares, un kit común (monitor fluoroscópico procedimental, dosis como recurso, sala vista desde arriba, dictado de órdenes, tutor y cierre), una ficha por minijuego y un plan por etapas (F0–F5). **Sección 2: datos del material verificados en internet**; varias cifras de los guiones y lecturas están mal (mini arco "10x" en manos, ángulos de radio distal, colores de palancas "universales", porcentajes de rejilla y de pulsado, ubicación de la tela DRF). Conviene corregirlas también en los PDF y en los guiones de los videos pendientes. Estado: **migración técnica cerrada (F0–F5), migración de diseño pendiente.** Los 15 pasos se juegan en la escena `Simulador` y el legado 3D se borró. **Auditoría del 2026-12-10 (sección 9 del documento):** 6 juegos cumplen su ficha; los 9 de lectura de imagen (F4) la cumplen en parte y conservan rasgos de formulario (botones que nombran la respuesta, marcas ● que delatan la opción correcta, misiones que dictan la solución). La sección 1 agrega reglas para comprobar el pilar «recuperar, no reconocer», y la 9.4 define la etapa **F6**. Sigue pendiente la validación clínica.
 
 ### 15.3.2 Simulador nuevo: núcleo (etapa F0)
-Código en [`Simulador_ArcoEnC_M01/Assets/Simulador/`](../Simulador_ArcoEnC_M01/Assets/Simulador/). Convive con los minijuegos antiguos: **el contrato con la plataforma no cambia** (parámetros `attempt`/`step`/`scene`/`phase`, mensajes `ready`, `request-cases`, `phase-result`, `attempt-cases`, `phase-ack`).
+Código en [`Simulador_ArcoEnC_M01/Assets/Simulador/`](../Simulador_ArcoEnC_M01/Assets/Simulador/). Hasta F5 convivió con los minijuegos antiguos: **el contrato con la plataforma no cambió** (parámetros `attempt`/`step`/`scene`/`phase`, mensajes `ready`, `request-cases`, `phase-result`, `attempt-cases`, `phase-ack`).
 
 * **Escena única `Simulador`** (`Assets/Simulador/Simulador.unity`), primera en Build Settings. Su `Cascaron` decide al arrancar:
   * lanzado por la plataforma y el paso (`m1_s2`…) está en `RegistroDeJuegos` → juega el minijuego nuevo aquí;
   * lanzado por la plataforma y el paso no está registrado → aviso, no se juega (hasta F5 abría la escena antigua `ModuloNN`; ese respaldo se quitó en F6);
   * abierto sin plataforma → menú de desarrollo (los juegos registrados, en dos columnas) en el editor o en builds de desarrollo; aviso en producción.
-  * `WebSceneRouter` no actúa cuando la escena activa es `Simulador`.
+  * (`WebSceneRouter`, que abría las escenas antiguas, se eliminó en F5).
 * **Carpetas:**
   * `Logica/` — ensamblado `ArcoC.Simulador.Logica`, C# puro sin referencias a Unity: `SesionDeJuego` (casos, intentos, errores, tutor, tiempo, dosis), `ReglasDePuntaje`, `FisicaDeDosis` (inverso del cuadrado, ritmo de clics del dosímetro).
-  * `Pruebas/` — ensamblado de pruebas EditMode (14 pruebas de la lógica).
+  * `Pruebas/` — ensamblado de pruebas EditMode (14 pruebas de la lógica en F0; 59 el 2026-12-11).
   * `Kit/` — piezas comunes: `Ui` (UI anclada y paleta), `AudioSimulador` (sonidos sintetizados), `PedalDeExposicion` (mantener para disparar, puntero o barra espaciadora), `Dosimetro` (K2: barras por persona, estados ● BAJO / ▲ ALERTA / ■ ALTO y clics tipo Geiger), `TarjetaNova` (K5: tarjeta de consecuencia no modal, modal y tutor con cuenta atrás), `Cierre` (K6: tabla por caso frente a la referencia experta y conceptos «para repasar»).
   * `Nucleo/` — `JuegoBase` (clase base de cada minijuego), `Cascaron` (barra superior, flujo misión → caso → juego → cierre, informe a la plataforma), `RegistroDeJuegos` (paso → juego), `ReportePlataforma`.
   * `Juegos/Dev/JuegoPruebaNucleo` — juego técnico «Prueba del núcleo»; solo en el editor y builds de desarrollo, **no es contenido del curso**.
@@ -2111,7 +2063,7 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 | Carpeta | Qué contiene | Futuro |
 | :--- | :--- | :--- |
 | `Simulador/` | Simulador nuevo: escena única `Simulador.unity`, `Nucleo/`, `Kit/`, `Logica/` (C# puro), `Juegos/M#/`, `Pruebas/`, `Editor/` | Crece en cada etapa F2–F5 |
-| `Plataforma/` | Lo que comparten el simulador nuevo y las escenas antiguas: `Web/` (CaseSession, WebLaunchContext, WebSceneRouter), `Scorm/` (ScormBridge), `Comun/` (Log, SessionData), `UI/` (CyanNeonUiFactory, HudJuice), `Audio/` (AudioSFXManager), `Editor/` (ArcoCWebGLBuilder, menú *CArm/Build WebGL…*) | Se queda |
+| `Plataforma/` | Contrato con la plataforma y piezas compartidas: `Web/` (PuentePlataforma, CaseSession, WebLaunchContext), `Comun/` (Log, ErrorEntry), `UI/` (CyanNeonUiFactory, HudJuice), `Editor/` (ArcoCWebGLBuilder, menú *CArm/Build WebGL…*). Hasta el 2026-12-11 también tenía `Scorm/` (ScormBridge, con un camino SCORM 2004 que nunca se usó) y `Audio/` (AudioSFXManager, que no se instanciaba) | Se queda |
 | ~~`Legado/`~~ | Escenas `Modulo01–05` y sus scripts 3D | **Borrado en F5** |
 | `Plugins/WebGL/`, `WebGLTemplates/`, `Settings/` (incluye `InputSystem_Actions`), `TextMesh Pro/`, `link.xml` | Infraestructura de Unity | Se queda |
 
@@ -2212,6 +2164,30 @@ Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en 
 * **Lo que no cubre:**
   * **Un jugador experto, no uno real:** comprueba que cada juego se puede ganar con sus controles y que el resultado viaja hasta la API. Los errores, el tutor al tercer error y las partidas abandonadas los cubren las pruebas de EditMode y las suites E2E.
   * **No reemplaza la medición en teléfonos reales.**
+
+### 15.3.12 Deuda técnica del simulador (2026-12-11)
+Revisión del proyecto Unity después de F6: código que nada usaba y un puente que todavía hablaba SCORM.
+* **Puente con la plataforma:** `ScormBridge` pasa a ser `PuentePlataforma` (`Plataforma/Web/PuentePlataforma.cs`) y el jslib, `ArcoEnC_Plataforma.jslib`.
+  * **SCORM retirado:** el camino SCORM 2004 solo se inicializaba (`SCORM_Initialize`) y nunca reportó puntaje ni interacciones a un LMS. Con él se fueron `IScormService`, `SessionData` y `MinigameResult`.
+  * **`ErrorEntry`,** que sí viaja en `phase-result`, quedó solo en `Plataforma/Comun/ErrorEntry.cs`.
+  * **El contrato no cambia:** son los mismos mensajes y campos. Solo cambia el nombre del objeto que recibe `SendMessage` dentro del build: `HOST_OBJECT` de la plantilla `CArmEmbed` es ahora `"PuentePlataforma"`. La plantilla y el C# salen en el mismo build, así que un build nuevo trae los dos.
+* **Código sin uso, borrado:**
+  * `AudioSFXManager` (395 líneas): ninguna escena lo creaba, así que sus dos llamadas en `HudJuice` nunca sonaban. El sonido es de `Kit/AudioSimulador`.
+  * En `CyanNeonUiFactory`, los ayudantes del HUD 3D: deslizadores, casillas, filas, desplazamiento, `CreateText` y tres colores.
+  * Siete miembros sueltos del Kit y de la lógica: `Cierre.Ocultar`, `SalaVista.OcultarDispersion`, `TarjetaNova.CerrarModal`, `CentinelaDosimetrico.SegundosDeHaz`, `FisicaDeDosis.DosisDeExposicion`, `MaestroDeConsola.BajaDosis` y `NavegadorDelArco.AnguloSeguroObjetivo`.
+* **Paquete:** se quitó `com.unity.collab-proxy` (Unity Version Control; el repositorio usa git).
+* **Pantalla de cierre (`Kit/Cierre`):**
+  * **Problema:** en el iframe de la plataforma, el encabezado «INTENTOS FALLIDOS» se partía en dos líneas y la dosis con su referencia pisaba la última columna.
+  * **Arreglo:** las columnas van en 0, 44, 58 y 90 %, con el encabezado «FALLOS». La marca de tutor va junto al nombre del caso, que se recorta a 38 caracteres sin dejar una coma antes de «…».
+* **Suite 19:**
+  * La prueba del build real esperaba el mensaje `[SCORM] Sin LMS SCORM`, que ya no existe. Ahora espera `[CaseSession] Casos recibidos para el intento …`, que prueba el camino página → plantilla → `PuentePlataforma` → `CaseSession`.
+  * Solo se salta si falta el build entero (`Build/*.loader.js`). Antes bastaba `index.html`, y un `index.html` suelto de un build anterior la hacía fallar.
+* **Documentación:** las secciones de la parte 6 («Detalle de Errores», «Casos Clínicos», «Interfaz del Simulador») describían el HUD y los minijuegos anteriores; ahora describen el simulador nuevo. La tabla de códigos de error se cambió por un enlace a `docs/rediseno_minijuegos.md`, y la prueba unitaria `tests/unit/codigos-de-error.test.js` exige que los 68 códigos de Unity y los del documento coincidan.
+* **Verificación:**
+  * Compila sin errores ni avisos y pasan las 59 pruebas de EditMode.
+  * **En el editor:** el jugador experto jugó enteros Maestro de Consola, Centinela Dosimétrico y Estación Cadera. El puente responde al acuse (`phase-ack`) e ignora los mensajes de otro origen.
+  * **En el navegador, con un build de desarrollo:** las 15 partidas otra vez (`npm run play:webgl`), todas *perfect*, con +10 y el paso finalizado. La pantalla de cierre muestra «Resultado registrado (partida perfecta)», un texto que solo llega a través de `PuentePlataforma`. Esa corrida fue antes del arreglo de la pantalla de cierre, que se verificó en el editor.
+  * **Suite 19 con el build presente:** 11/11.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
