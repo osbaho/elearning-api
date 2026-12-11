@@ -124,8 +124,9 @@ test.describe('Operación en producción: registro, configuración y carga', () 
   });
 
   test('Prueba de carga: reglas del script y una corrida corta contra /health', async () => {
-    // Opciones y protecciones
-    expect(parseArgs([])).toMatchObject({ url: `${API_ORIGIN}`, paths: ['/health'], duration: 10, concurrency: 10 });
+    // Opciones y protecciones. La URL por defecto es la del script (npm run load-test contra el backend
+    // de desarrollo), no la del backend de esta corrida: con E2E_API_PORT son distintas
+    expect(parseArgs([])).toMatchObject({ url: 'http://localhost:5000', paths: ['/health'], duration: 10, concurrency: 10 });
     expect(parseArgs(['--path', 'api/legal', '--header', 'X-Test: 1']).paths).toEqual(['/api/legal']);
     expect(parseArgs(['--header', 'X-Test: 1']).headers).toEqual({ 'x-test': '1' });
     expect(() => parseArgs(['--url', 'https://cursos.ejemplo.co'])).toThrow(/no es local/);

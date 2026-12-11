@@ -9,6 +9,16 @@ Revisión del 2026-12-01 sobre `main` (`524e463`). Cubre la API Express (`ArcoC/
 
 Las conclusiones del simulador salen de leer el código y la configuración. Falta medirlas con el Profiler de Unity sobre un build WebGL de desarrollo en el navegador; el editor no sirve como medida.
 
+> **Estado al 2026-12-11:** la sección 1 describe el simulador anterior: escenas `Modulo01`–`05`, `CArmUIController`, *binders* y `MinigameBase`, con `Text` heredado. El rediseño F0–F6 lo reemplazó por una sola escena 2D, `Simulador` (`ArcoC/docs/rediseno_minijuegos.md`), y ese código se borró.
+> - **U1–U3 y U9** apuntan a archivos que ya no existen.
+> - **U8 se cumplió:** todo el texto es TextMeshPro.
+> - **U4–U7 siguen vigentes** en el simulador nuevo: `Log` condicional, *stripping* Medium con `link.xml`, paquetes quitados (el 2026-12-11 salió también `com.unity.collab-proxy`) y nombres con *hash* e `immutable`.
+> - **Premisas que cambiaron:**
+>   - El build sale comprimido con Brotli (`.unityweb`, unos 8 MB) y Caddy lo entrega con `Content-Encoding: br`.
+>   - Ya no hay `Text` heredado ni *Best Fit*.
+>   - La sección «Cómo verificarlo en Unity» era para el simulador anterior. El nuevo se midió en el navegador con `npm run profile:webgl`: unos 57 fps en un teléfono emulado. Falta medirlo en teléfonos y tabletas reales.
+> - **API:** A1–A4 hechos; A5–A7 sin cambios. `engine.io-client` 6.6.8, la última versión, aún pide `ws ~8.21.0`, así que el *override* de A7 sigue.
+
 ---
 
 ## 1. Simulador Unity (minijuegos)

@@ -10,8 +10,9 @@
  * pruebas y lo borra todo al terminar. Con TEST_DATABASE_URL usa esa base (p. ej. un servicio
  * de PostgreSQL en CI) y no levanta ninguna.
  *
- * Los servidores de desarrollo deben estar detenidos: Playwright arranca los suyos (puertos
- * 5000 y 3000) con DATABASE_URL apuntando a la base de prueba.
+ * Playwright arranca su backend y su frontend con DATABASE_URL apuntando a la base de prueba, en los
+ * puertos 5000 y 3000 o en E2E_API_PORT y E2E_WEB_PORT (playwright.config.js): esos puertos deben
+ * estar libres.
  */
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
@@ -78,9 +79,11 @@ async function startEmbeddedPostgres() {
 }
 
 async function main() {
-  for (const port of [5000, 3000]) {
+  // Los mismos puertos que usará playwright.config.js (antes se revisaban siempre 5000 y 3000)
+  const ports = [Number(process.env.E2E_API_PORT || 5000), Number(process.env.E2E_WEB_PORT || 3000)];
+  for (const port of ports) {
     if (await portInUse(port)) {
-      console.error(`❌ El puerto ${port} está ocupado. Detén los servidores de desarrollo antes de probar contra PostgreSQL.`);
+      console.error(`❌ El puerto ${port} está ocupado. Detén lo que lo usa (o elige otros con E2E_API_PORT y E2E_WEB_PORT) antes de probar contra PostgreSQL.`);
       return 1;
     }
   }
@@ -123,9 +126,18 @@ async function main() {
   }
 }
 
+// Sin process.exit(): embedded-postgres registra un cierre asíncrono (exit-hook) y una salida explícita
+// imprime «SYNCHRONOUS TERMINATION NOTICE», aunque PostgreSQL ya se detuvo en el finally de main().
+// Con exitCode el proceso termina solo y exit-hook respeta el código. Si algo quedara abierto, el
+// temporizador (unref: no retiene el proceso) sale igual a los 10 s.
+function finish(code) {
+  process.exitCode = code;
+  setTimeout(() => process.exit(code), 10_000).unref();
+}
+
 main()
-  .then((code) => process.exit(code))
+  .then(finish)
   .catch((err) => {
     console.error('❌', err.message);
-    process.exit(1);
+    finish(1);
   });

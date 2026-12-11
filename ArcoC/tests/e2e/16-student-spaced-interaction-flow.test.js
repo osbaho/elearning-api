@@ -3,7 +3,7 @@ import { recordApprovedPractical } from '../helpers/practicalHelper.js';
 import { resetStudentState } from '../helpers/loginHelper.js';
 import { completeStep } from '../helpers/simulatorHelper.js';
 import { LEGAL_VERSION } from '../../server/config/legalDocuments.js';
-import { initDb, all } from '../../server/config/db.js';
+import { readQuestionAnswers } from '../helpers/questionBank.js';
 import fs from 'fs';
 import path from 'path';
 import { API_ORIGIN } from '../helpers/urls.js';
@@ -18,7 +18,6 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
   const PUBLIC_SCREENSHOT_DIR = path.resolve('public/screenshots/student-journey');
 
   test.beforeAll(async () => {
-    await initDb();
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
     fs.mkdirSync(PUBLIC_SCREENSHOT_DIR, { recursive: true });
   });
@@ -184,7 +183,7 @@ test.describe('Student Multi-Session Spaced Learning Journey (3-day intervals, ~
     await page.waitForSelector('.question-card', { timeout: 10000 });
 
     // Responder todas las preguntas de forma correcta
-    const dbQuestions = await all('SELECT text, correct_answer FROM questions');
+    const dbQuestions = await readQuestionAnswers();
     const answerByText = new Map(dbQuestions.map(q => [q.text.trim(), q.correct_answer.toLowerCase()]));
     const letterIdx = { a: 0, b: 1, c: 2, d: 3 };
 

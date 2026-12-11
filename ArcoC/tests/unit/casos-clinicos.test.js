@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PRACTICE_STEPS } from '../../server/config/curriculum.js';
 import {
-  CASES_PER_POOL, CASES_PER_GAME, getCasePool, drawCases, casesByIds, readCaseIds, validatePool, loadCasePools,
+  CASES_PER_POOL, CASES_PER_GAME, getCasePool, drawCases, readCaseIds, validatePool, loadCasePools,
 } from '../../server/services/simulatorCases.js';
 
 const distinct = (values) => new Set(values.map((v) => JSON.stringify(v))).size;
@@ -46,13 +46,12 @@ test('el sorteo: 3 casos distintos, y uno por grupo en Comando Isocentro', () =>
   assert.deepEqual(drawCases('m9_s9'), []);
 });
 
-test('los ids guardados reconstruyen los casos de la partida en su orden', () => {
+test('los ids guardados de la partida se leen en su orden', () => {
   const drawn = drawCases('m2_s1');
-  const ids = readCaseIds(JSON.stringify(drawn.map((c) => c.id)));
-  assert.deepEqual(casesByIds('m2_s1', ids).map((c) => c.id), drawn.map((c) => c.id));
+  assert.deepEqual(readCaseIds(JSON.stringify(drawn.map((c) => c.id))), drawn.map((c) => c.id));
+  assert.deepEqual(readCaseIds(JSON.stringify(['m2s1_c1', 7, null])), ['m2s1_c1']);
   assert.deepEqual(readCaseIds('no es json'), []);
   assert.deepEqual(readCaseIds(null), []);
-  assert.deepEqual(casesByIds('m2_s1', ['inexistente']), []);
 });
 
 test('validatePool rechaza bancos mal formados', () => {
