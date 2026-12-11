@@ -127,6 +127,11 @@ namespace CArmSimulator.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;
             PlayerSettings.WebGL.decompressionFallback = true;
             if (!development) PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, Il2CppCodeGeneration.OptimizeSize);
+            // Unity 6.6: la variante del código administrado reemplaza a DEVELOPMENT_BUILD. Producción va en
+            // Release (sin Log.Info/Warn); desarrollo, en Instrumented (los trae, con los marcadores del Profiler)
+            var previousVariant = PlayerSettings.GetManagedCodeVariant(NamedBuildTarget.WebGL);
+            PlayerSettings.SetManagedCodeVariant(NamedBuildTarget.WebGL,
+                development ? ManagedCodeVariant.Instrumented : ManagedCodeVariant.Release);
 
             BuildReport report;
             try
@@ -140,6 +145,10 @@ namespace CArmSimulator.EditorTools
                 PlayerSettings.WebGL.compressionFormat = previousCompression;
                 PlayerSettings.WebGL.decompressionFallback = previousFallback;
                 PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, previousCodeGeneration);
+                PlayerSettings.SetManagedCodeVariant(NamedBuildTarget.WebGL, previousVariant);
+                // BuildPlayer guarda ProjectSettings.asset con los valores del build; sin esto el archivo
+                // queda con ellos (Brotli, Optimize Size, sin pilas) hasta el próximo guardado del editor
+                AssetDatabase.SaveAssets();
             }
 
             BuildSummary summary = report.summary;
