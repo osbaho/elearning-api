@@ -218,6 +218,13 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     const downloadCertBtn = modal.locator('button:has-text("Descargar Certificado IES")');
     await expect(downloadCertBtn).toBeVisible();
     await expect(downloadCertBtn).toBeEnabled();
+
+    // El archivo se llama como lo nombra el servidor (Content-Disposition, expuesta por CORS): es la
+    // constancia de DOCUMENTATION.md §9. Hasta 2026-12-11 el cliente la renombraba «certificado_…».
+    const downloadPromise = page.waitForEvent('download');
+    await downloadCertBtn.click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('Constancia_CArmMaster_Dra_Andrea_Morales.pdf');
   });
 
   test('Audit CSV Export contains complete cohort, curriculum, score, proctoring and certification fields', async ({ request }) => {

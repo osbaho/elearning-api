@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { apiRequest, downloadFromApi } from '../../../lib/api';
+import { DEFAULT_COHORT } from '../../../lib/cohorts';
 import ModalDialog from '../../../components/ModalDialog';
 
 /**
@@ -11,7 +12,7 @@ import ModalDialog from '../../../components/ModalDialog';
 export default function ImportStudentsModal({ cohorts, defaultCohort, onClose, onImported, addToast }) {
   const openCohorts = cohorts.filter((c) => !c.isClosed);
   const [cohort, setCohort] = useState(
-    openCohorts.some((c) => c.name === defaultCohort) ? defaultCohort : (openCohorts[0]?.name || 'Promoción 1')
+    openCohorts.some((c) => c.name === defaultCohort) ? defaultCohort : (openCohorts[0]?.name || DEFAULT_COHORT)
   );
   const [csvText, setCsvText] = useState('');
   const [fileName, setFileName] = useState('');

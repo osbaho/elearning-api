@@ -130,6 +130,9 @@ app.use(
     },
     methods:     ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    // El cliente nombra las descargas (constancia, acta, CSV) con el nombre que pone el servidor; en
+    // desarrollo el cliente y el API son orígenes distintos y sin esto el navegador oculta la cabecera.
+    exposedHeaders: ['Content-Disposition'],
     credentials: true,
   })
 );

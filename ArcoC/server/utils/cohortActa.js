@@ -5,6 +5,7 @@ import { TOTAL_COURSE_STEPS, countCompletedCourseSteps } from '../config/curricu
 import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules.js';
 import { cohortOf, cohortSql } from '../config/cohorts.js';
 import { realStudentsOnly } from '../services/testStudents.js';
+import { filenamePart } from './filenames.js';
 
 /**
  * Genera el Acta Oficial Colectiva de Acreditación y Libro de Calificaciones IES (PDF)
@@ -73,10 +74,8 @@ export async function generateCohortActaPDF(cohortName, res) {
 
   // 4. Crear documento PDF (Vertical, Carta)
   const doc = new PDFDocument({ size: 'LETTER', margin: 40 });
-  const safeFilename = targetCohort.replace(/[^a-zA-Z0-9_-]/g, '_');
-
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="Acta_Oficial_IES_${safeFilename}.pdf"`);
+  res.setHeader('Content-Disposition', `attachment; filename="Acta_Oficial_IES_${filenamePart(targetCohort, 'promocion')}.pdf"`);
 
   doc.pipe(res);
 

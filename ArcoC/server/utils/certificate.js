@@ -7,6 +7,7 @@ import { latestPractical, practicalApprovedSql, PRACTICAL_ERRORS } from '../serv
 import { COURSE_HOURS } from '../config/curriculum.js';
 import { controllerFromEnv } from '../config/legalDocuments.js';
 import { realStudentsOnly } from '../services/testStudents.js';
+import { filenamePart } from './filenames.js';
 
 /** Nota de alcance impresa en la constancia (revisión legal 2026-12-01, L-03). */
 export const CERTIFICATE_SCOPE_NOTE =
@@ -90,8 +91,7 @@ export async function generateCertificatePDF(studentId, res) {
     res.setHeader('Content-Type', 'application/pdf');
     // Permite comprobar (admin, pruebas) que el código del PDF es el que valida /api/verify
     res.setHeader('X-Verification-Code', verificationCode);
-    const safeName = (student.name || 'Estudiante').replace(/[^a-zA-Z0-9]/g, '_');
-    res.setHeader('Content-Disposition', `attachment; filename=Constancia_CArmMaster_${safeName}.pdf`);
+    res.setHeader('Content-Disposition', `attachment; filename="Constancia_CArmMaster_${filenamePart(student.name, 'Estudiante')}.pdf"`);
 
     doc.pipe(res);
 

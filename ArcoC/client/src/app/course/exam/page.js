@@ -9,6 +9,7 @@ import { useToast } from '../../../context/ToastContext';
 import useSWR from 'swr';
 import Link from 'next/link';
 import { ALL_STEPS } from '../../../lib/courseConfig';
+import { useCertificateDownload } from '../../../hooks/useCertificateDownload';
 
 // Igual que el servidor (courseIncompleteMessage en server/routes/exam.js): el curso completo solo se exige en
 // producción; en desarrollo las pruebas llegan al examen sin recorrer los 30 pasos.
@@ -45,7 +46,7 @@ export default function ExamPage() {
   const [score, setScore] = useState(null);
   const [eliminatedOptions, setEliminatedOptions] = useState({});
   const [submitError, setSubmitError] = useState(null);
-  const [downloadingCert, setDownloadingCert] = useState(false);
+  const [downloadingCert, handleDownloadCert] = useCertificateDownload(addToast);
   const [startingExam, setStartingExam] = useState(false);
   const [startError, setStartError] = useState(null);
   const [attemptInfo, setAttemptInfo] = useState(null);
@@ -322,38 +323,6 @@ export default function ExamPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [timeExpired, score]);
-
-  const handleDownloadCert = async () => {
-    try {
-      setDownloadingCert(true);
-      // A-03: No need for window guard — this is a click handler in a 'use client' component
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/certificate`, {
-        credentials: 'include'
-      });
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `Certificado_CArmMaster_${user?.name?.replace(/\s+/g, '_') || 'Estudiante'}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        window.URL.revokeObjectURL(url);
-        addToast('Certificado descargado exitosamente', 'success');
-      } else {
-        const data = await res.json();
-        // A-02: Use addToast instead of blocking native alert()
-        addToast(data.error || 'No se pudo generar el certificado.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      // A-02: Use addToast instead of blocking native alert()
-      addToast('Error de conexión al descargar el certificado.', 'error');
-    } finally {
-      setDownloadingCert(false);
-    }
-  };
 
   // ── If exam already completed, show previous score ────────────────────────
   if (alreadyCompleted && score === null) {
