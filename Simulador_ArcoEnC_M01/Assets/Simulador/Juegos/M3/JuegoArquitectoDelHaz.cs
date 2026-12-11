@@ -26,7 +26,7 @@ namespace ArcoC.Simulador.Juegos.M3
         [Serializable] private class Lista { public Caso[] cases; }
 
         private const double DosisDisparoMsv = 0.0001d;
-        private static readonly Vector2 BordeA = new Vector2(-0.06f, 0.05f), BordeB = new Vector2(0.10f, 0.05f);
+        private Vector2 BordeA = new Vector2(-0.06f, 0.05f), BordeB = new Vector2(0.10f, 0.05f); // los ubica UbicarTrazo
 
         private Caso[] casos;
         private Caso caso;
@@ -41,7 +41,8 @@ namespace ArcoC.Simulador.Juegos.M3
         private Perilla pColimacion;
         private TMP_Text txtInfo;
         private bool pausa = true;
-        private int toquesMedicion;
+        private bool medidoA, medidoB; // bordes del trazo ya tocados, en cualquier orden
+        private int toquesMedicion => (medidoA ? 1 : 0) + (medidoB ? 1 : 0);
         private bool silencio;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
 
@@ -120,10 +121,11 @@ namespace ArcoC.Simulador.Juegos.M3
         public override void EmpezarCaso(int indice)
         {
             caso = casos[indice];
+            UbicarTrazo(caso.id);
             arq = new ArquitectoDelHaz(caso.receptor);
             Sesion.IniciarCaso(caso.id, caso.title, ArquitectoDelHaz.Referencia());
             etapa = 0;
-            toquesMedicion = 0;
+            medidoA = medidoB = false;
             foreach (var p in piezas) p.VolverABandeja(bandeja.transform);
             silencio = true;
             pColimacion.Fijar(1f);
@@ -196,14 +198,21 @@ namespace ArcoC.Simulador.Juegos.M3
             }
             if (etapa == 2 && toquesMedicion < 2)
             {
-                var objetivo = toquesMedicion == 0 ? BordeA : BordeB;
-                var otro = toquesMedicion == 0 ? BordeB : BordeA;
-                if (Vector2.Distance(p, objetivo) > 0.1f && Vector2.Distance(p, otro) > 0.1f)
+                // El toque mide el borde más cercano si cae a menos de 3/8 del ancho del trazo: tocar el centro
+                // del hueco o dos veces el mismo borde no completa la medición
+                float dA = Vector2.Distance(p, BordeA), dB = Vector2.Distance(p, BordeB);
+                bool esA = dA <= dB;
+                if ((esA ? dA : dB) > (BordeB.x - BordeA.x) * 0.375f)
                 {
                     Ctx.Nova.Consecuencia("Medición", new[] { "Toca justo en un borde del trazo de fractura." }, Tono.Info, 3f);
                     return;
                 }
-                toquesMedicion++;
+                if (esA ? medidoA : medidoB)
+                {
+                    Ctx.Nova.Consecuencia("Medición", new[] { "Ese borde ya está marcado: falta el del otro fragmento." }, Tono.Info, 3f);
+                    return;
+                }
+                if (esA) medidoA = true; else medidoB = true;
                 Ctx.Audio.Toque();
                 PintarLih();
                 Pintar();
@@ -264,18 +273,42 @@ namespace ArcoC.Simulador.Juegos.M3
             }, "DOS EQUIPOS");
         }
 
+        /// <summary>
+        /// El trazo de la fractura de la etapa 3 cambia de sitio y de ancho con el caso (pilar 6): con un trazo fijo,
+        /// desde el segundo caso se podía tocar de memoria. Queda dentro del campo más cerrado (±0,3): centro a
+        /// ±0,10, medio trazo de 0,09 a 0,13 y el anillo de la medición (0,05).
+        /// </summary>
+        private void UbicarTrazo(string id)
+        {
+            // FNV-1a + mezcla final: los id solo difieren en el último carácter y un hash lineal
+            // dejaba la misma altura y el mismo ancho en los seis casos
+            uint h = 2166136261;
+            unchecked
+            {
+                foreach (char c in id ?? "") h = (h ^ c) * 16777619;
+                h ^= h >> 16; h *= 0x7feb352d; h ^= h >> 15; h *= 0x846ca68b; h ^= h >> 16;
+            }
+            float cx = -0.10f + (h % 5) * 0.05f;
+            float cy = -0.12f + (h / 5 % 5) * 0.06f;
+            float medio = 0.09f + (h / 25 % 3) * 0.02f;
+            BordeA = new Vector2(cx - medio, cy);
+            BordeB = new Vector2(cx + medio, cy);
+        }
+
         private void PintarLih()
         {
-            int toques = toquesMedicion;
+            bool a = medidoA, b = medidoB;
             MonitorComun.Renderizar(monitor, buffer, (x, y) =>
             {
                 var q = new Vector2(x, y);
                 float v = 0.14f;
-                if (MonitorComun.Capsula(x, y, -0.9f, 0.05f, BordeA.x, BordeA.y, 0.13f) < 0f) v = 0.66f;
-                if (MonitorComun.Capsula(x, y, BordeB.x, BordeB.y, 0.9f, 0.05f, 0.13f) < 0f) v = 0.66f;
-                if (toques >= 1 && Mathf.Abs(Vector2.Distance(q, BordeA) - 0.05f) < 0.008f) v = 1f;
-                if (toques >= 2 && Mathf.Abs(Vector2.Distance(q, BordeB) - 0.05f) < 0.008f) v = 1f;
-                if (toques >= 2 && Mathf.Abs(y - BordeA.y) < 0.006f && x > BordeA.x && x < BordeB.x) v = 1f;
+                // Dos fragmentos con un trazo oblicuo entre ellos: el hueco se ve y sus bordes son los de la medición.
+                // (Con extremos redondeados de radio 0,13 los fragmentos se tapaban el hueco: solo quedaba una muesca.)
+                float dy = y - BordeA.y;
+                if (Mathf.Abs(dy) < 0.13f && (x <= BordeA.x + dy * 0.35f || x >= BordeB.x + dy * 0.35f)) v = 0.66f;
+                if (a && Mathf.Abs(Vector2.Distance(q, BordeA) - 0.05f) < 0.008f) v = 1f;
+                if (b && Mathf.Abs(Vector2.Distance(q, BordeB) - 0.05f) < 0.008f) v = 1f;
+                if (a && b && Mathf.Abs(y - BordeA.y) < 0.006f && x > BordeA.x && x < BordeB.x) v = 1f;
                 return v;
             }, "LIH · ÚLTIMA IMAGEN RETENIDA");
             monitor.MarcoColimacion((float)arq.ColimacionLih);

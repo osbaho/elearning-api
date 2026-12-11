@@ -23,7 +23,7 @@ namespace ArcoC.Simulador.Kit
         private AudioSource fuenteExposicion;
         private AudioSource fuenteClics;
 
-        private AudioClip exposicionContinua, exposicionPulsada, clic, acierto, error, casoResuelto, tutor, aprobado, noAprobado, toque;
+        private AudioClip exposicionContinua, exposicionPulsada, exposicionCorta, clic, acierto, error, casoResuelto, tutor, aprobado, noAprobado, toque;
 
         public static AudioSimulador Crear(Transform padre)
         {
@@ -43,6 +43,8 @@ namespace ArcoC.Simulador.Kit
             exposicionContinua = Tono("ExposicionContinua", 1.0f, t => 0.22f * Onda(880f, t) + 0.08f * Onda(1760f, t));
             // 8 pulsos por segundo: 60 ms de tono y 65 ms de silencio, en bucle
             exposicionPulsada = Tono("ExposicionPulsada", 1.0f, t => (t % 0.125f) < 0.06f ? 0.22f * Onda(880f, t) + 0.08f * Onda(1760f, t) : 0f);
+            // Disparo de un toque (botón DISPARAR): 0,25 s del mismo tono, con un final suave para que no chasquee
+            exposicionCorta = Tono("ExposicionCorta", 0.25f, t => (0.22f * Onda(880f, t) + 0.08f * Onda(1760f, t)) * Mathf.Clamp01((0.25f - t) / 0.03f));
             clic = Ruido("Clic", 0.012f, 0.5f);
             toque = Tono("Toque", 0.035f, t => 0.25f * Onda(2200f, t) * Caida(t, 0.035f));
             acierto = Tono("Acierto", 0.16f, t => 0.3f * Onda(Mathf.Lerp(880f, 1320f, t / 0.16f), t) * Caida(t, 0.16f));
@@ -67,7 +69,23 @@ namespace ArcoC.Simulador.Kit
             if (!fuenteExposicion.isPlaying) fuenteExposicion.Play();
         }
 
-        public void TerminarExposicion() => fuenteExposicion.Stop();
+        public void TerminarExposicion()
+        {
+            fuenteExposicion.Stop();
+            finExposicion = Time.unscaledTime;
+        }
+
+        private float finExposicion = -10f;
+
+        /// <summary>
+        /// Pitido corto para los disparos de un toque, para que todo disparo se oiga (pilar 3). No suena si el pedal
+        /// está exponiendo o se acaba de soltar: ese disparo ya se oyó mientras duró.
+        /// </summary>
+        public void DisparoCorto()
+        {
+            if (fuenteExposicion.isPlaying || Time.unscaledTime - finExposicion < 0.3f) return;
+            fuenteEfectos.PlayOneShot(exposicionCorta, volumen * 0.8f);
+        }
 
         public void Clic() => fuenteClics.PlayOneShot(clic, volumen * 0.7f);
         public void Toque() => fuenteEfectos.PlayOneShot(toque, volumen * 0.6f);

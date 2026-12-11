@@ -145,6 +145,9 @@ namespace CArmSimulator.UI
             Burst(ScreenPointOf(fluoroMonitor), 10, CyanNeonUiFactory.CyanHighContrast, CyanNeonUiFactory.TextLight, 320f, gravity: false);
         }
 
+        /// <summary>Rebote corto de un texto que cambió (la dosis de la barra superior). Respeta el movimiento reducido.</summary>
+        public void Pulso(RectTransform rt) => Pop(rt);
+
         /// <summary>Pequeño rebote al presionar un botón (lo usa ButtonPunch).</summary>
         public static IEnumerator Punch(RectTransform rt, float from = 0.93f, float duration = 0.14f)
         {
@@ -212,7 +215,7 @@ namespace CArmSimulator.UI
 
         private void FlashEdge()
         {
-            if (edgeFlash == null) return;
+            if (edgeFlash == null || CArmSimulator.Web.WebLaunchContext.ReducedMotion) return; // sin destellos
             if (edgeRoutine != null) StopCoroutine(edgeRoutine);
             edgeRoutine = StartCoroutine(FadeImage(edgeFlash, 0.13f, 0.3f));
         }
@@ -254,8 +257,9 @@ namespace CArmSimulator.UI
         private IEnumerator BannerMoment(bool passed, int score, int max)
         {
             Color accent = passed ? CyanNeonUiFactory.GreenSuccess : CyanNeonUiFactory.AmberTutor;
+            bool quieto = CArmSimulator.Web.WebLaunchContext.ReducedMotion; // movimiento reducido: sin destello ni rebote
 
-            if (fullFlash != null)
+            if (fullFlash != null && !quieto)
             {
                 fullFlash.color = new Color(accent.r, accent.g, accent.b, 0f);
                 if (fullFlashRoutine != null) StopCoroutine(fullFlashRoutine);
@@ -271,7 +275,7 @@ namespace CArmSimulator.UI
             yield return new WaitForSecondsRealtime(0.05f);
             if (passed) Burst(ScreenPointOf(banner) + new Vector2(0f, -20f), confettiCount, CyanNeonUiFactory.GreenSuccess, CyanNeonUiFactory.CyanNeon, 520f, gravity: true, confetti: true);
 
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.35f)
+            for (float t = quieto ? 1f : 0f; t < 1f; t += Time.unscaledDeltaTime / 0.35f)
             {
                 banner.localScale = Vector3.one * EaseOutBack(t);
                 yield return null;
@@ -280,7 +284,7 @@ namespace CArmSimulator.UI
 
             yield return new WaitForSecondsRealtime(bannerHold);
 
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime / 0.2f)
+            for (float t = quieto ? 1f : 0f; t < 1f; t += Time.unscaledDeltaTime / 0.2f)
             {
                 banner.localScale = Vector3.one * (1f - EaseOutCubic(t));
                 yield return null;

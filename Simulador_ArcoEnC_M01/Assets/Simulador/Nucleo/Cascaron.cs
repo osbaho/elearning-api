@@ -17,8 +17,8 @@ namespace ArcoC.Simulador.Nucleo
     /// Escena única del simulador nuevo (docs/rediseno_minijuegos.md, etapa F0).
     ///
     /// Al arrancar decide qué abrir:
-    /// - Lanzado por la plataforma y el paso tiene minijuego nuevo → lo juega aquí.
-    /// - Lanzado por la plataforma y el paso aún no migró → abre su escena antigua (ModuloNN).
+    /// - Lanzado por la plataforma con un paso registrado → lo juega aquí.
+    /// - Lanzado por la plataforma con un paso que este build no tiene → un aviso (las escenas ModuloNN ya no existen).
     /// - Sin plataforma: en el editor y en builds de desarrollo, un menú de pruebas; en producción, un aviso.
     ///
     /// Durante la partida arma la barra superior, el área del minijuego, la Dra. Nova, el juice y el cierre,
@@ -32,7 +32,10 @@ namespace ArcoC.Simulador.Nucleo
         private RectTransform raiz;
         private RectTransform area;
         private RectTransform menu;
-        private TMP_Text barraTitulo, barraCaso, barraTiempo, barraPuntaje;
+        private TMP_Text barraTitulo, barraCaso, barraTiempo, barraPuntaje, barraDosis;
+        private bool dosisSucia;
+        private float proximaDosis;
+        private int disparosPintados;
         private HudJuice juice;
         private TarjetaNova nova;
         private Cierre cierre;
@@ -80,6 +83,22 @@ namespace ArcoC.Simulador.Nucleo
                 ultimoSegundo = s;
                 barraTiempo.text = Ui.Tiempo(sesion.Segundos);
             }
+            if (dosisSucia && Time.unscaledTime >= proximaDosis) PintarDosis();
+        }
+
+        /// <summary>
+        /// Dosis y disparos siempre a la vista (pilar 3), también en los juegos sin dosímetro propio. Se repinta como
+        /// mucho cuatro veces por segundo: en la cirugía continua (Centinela) la dosis cambia en cada cuadro.
+        /// </summary>
+        private void PintarDosis()
+        {
+            dosisSucia = false;
+            proximaDosis = Time.unscaledTime + 0.25f;
+            if (sesion == null) { barraDosis.text = ""; return; }
+            int n = sesion.DisparosTotales;
+            barraDosis.text = $"Tu dosis: {Cierre.FormatoDosis(sesion.DosisOperadorMsv)} · {n} {(n == 1 ? "disparo" : "disparos")}";
+            if (n > disparosPintados) juice.Pulso(barraDosis.rectTransform);
+            disparosPintados = n;
         }
 
         // ── Enrutamiento ─────────────────────────────────────────────────────
@@ -100,6 +119,7 @@ namespace ArcoC.Simulador.Nucleo
         {
             barraTitulo.text = "SIMULADOR ARCO EN C";
             barraCaso.text = "";
+            barraDosis.text = "";
             menu.gameObject.SetActive(true);
             bool desarrollo = Application.isEditor || Debug.isDebugBuild;
             if (!desarrollo)
@@ -111,7 +131,7 @@ namespace ArcoC.Simulador.Nucleo
 
             Ui.Texto("Titulo", menu, "MENÚ DE PRUEBAS (solo editor y builds de desarrollo)", 26, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0.1f, 0.82f), new Vector2(0.9f, 0.92f), negrita: true);
-            // Dos columnas de 8: caben los 15 pasos y el juego de desarrollo
+            // Dos columnas de 8: caben los 15 pasos
             var juegos = new System.Collections.Generic.List<RegistroDeJuegos.Entrada>(RegistroDeJuegos.Disponibles());
             juegos.Sort((a, b) => string.CompareOrdinal(a.Paso, b.Paso));
             for (int i = 0; i < juegos.Count; i++)
@@ -160,6 +180,7 @@ namespace ArcoC.Simulador.Nucleo
             }
 
             sesion = new SesionDeJuego(n);
+            sesion.DosisCambio += (_, __) => dosisSucia = true;
             sesion.PuntajeCambio += (nuevo, _) => juice.ScoreChanged(nuevo, ReglasDePuntaje.PuntajeMaximo);
             sesion.IntentoFallido += (_, penalizacion) =>
             {
@@ -168,9 +189,11 @@ namespace ArcoC.Simulador.Nucleo
             };
             sesion.TutorSolicitado += () => StartCoroutine(MostrarTutor());
 
-            juego.Preparar(new ContextoDeJuego(sesion, nova, audioSim, ResolverCaso, () => juice.XRayShot()));
+            juego.Preparar(new ContextoDeJuego(sesion, nova, audioSim, ResolverCaso, () => { juice.XRayShot(); dosisSucia = true; }));
             juego.Construir(area);
             juice.ResetScore(0, ReglasDePuntaje.PuntajeMaximo);
+            disparosPintados = 0;
+            PintarDosis();
             juego.Pausar(true);
 
             string reglas =
@@ -305,13 +328,15 @@ namespace ArcoC.Simulador.Nucleo
             var barra = Ui.Caja("Barra", raiz, Ui.Fondo, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -altoBarra), Vector2.zero);
             Ui.Caja("Linea", barra.transform, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.45f), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f));
             barraTitulo = Ui.Texto("Titulo", barra.transform, "", 26, Ui.Cian, TextAlignmentOptions.MidlineLeft,
-                Vector2.zero, new Vector2(0.32f, 1f), new Vector2(28f, 0f), Vector2.zero, negrita: true);
+                Vector2.zero, new Vector2(0.27f, 1f), new Vector2(28f, 0f), Vector2.zero, negrita: true);
             barraCaso = Ui.Texto("Caso", barra.transform, "", 22, Ui.Claro, TextAlignmentOptions.Center,
-                new Vector2(0.32f, 0f), new Vector2(0.74f, 1f));
+                new Vector2(0.27f, 0f), new Vector2(0.64f, 1f));
+            barraDosis = Ui.Texto("Dosis", barra.transform, "", 20, Ui.Claro, TextAlignmentOptions.MidlineRight,
+                new Vector2(0.64f, 0f), new Vector2(0.83f, 1f));
             barraTiempo = Ui.Texto("Tiempo", barra.transform, "00:00", 24, Ui.TextoTenue, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.74f, 0f), new Vector2(0.85f, 1f));
+                new Vector2(0.83f, 0f), new Vector2(0.90f, 1f));
             barraPuntaje = Ui.Texto("Puntaje", barra.transform, "", 26, Ui.Claro, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.85f, 0f), Vector2.one, Vector2.zero, new Vector2(-28f, 0f), negrita: true);
+                new Vector2(0.90f, 0f), Vector2.one, Vector2.zero, new Vector2(-28f, 0f), negrita: true);
             barraPuntaje.enableAutoSizing = false;
 
             area = Ui.Rect("Area", raiz, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -altoBarra));

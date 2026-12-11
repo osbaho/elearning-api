@@ -95,17 +95,17 @@ namespace ArcoC.Simulador.Kit
         {
             Ui.Texto("Lbl_" + etiqueta, raiz, etiqueta, 13, Ui.TextoTenue, TextAlignmentOptions.TopLeft,
                 new Vector2(0.04f, y0), new Vector2(0.96f, y1), new Vector2(2f, 0f), new Vector2(-2f, -2f), negrita: true);
-            bAnt = Ui.BotonAnclado("Ant", raiz, "◀", Ui.Boton, ant,
+            bAnt = Ui.BotonAnclado("Ant", raiz, "◄", Ui.Boton, ant,
                 new Vector2(0.04f, y0), new Vector2(0.16f, y1 - 0.05f), Vector2.zero, Vector2.zero, 18);
             var valor = Ui.Texto("Val", raiz, "", 17, Ui.Claro, TextAlignmentOptions.Center,
                 new Vector2(0.17f, y0), new Vector2(0.83f, y1 - 0.05f), negrita: true);
-            bSig = Ui.BotonAnclado("Sig", raiz, "▶", Ui.Boton, sig,
+            bSig = Ui.BotonAnclado("Sig", raiz, "►", Ui.Boton, sig,
                 new Vector2(0.84f, y0), new Vector2(0.96f, y1 - 0.05f), Vector2.zero, Vector2.zero, 18);
             return valor;
         }
 
         /// <summary>
-        /// Pruebas automatizadas (PuenteDePruebas): recorre las tres columnas con ◀/▶ hasta la orden pedida y
+        /// Pruebas automatizadas (PuenteDePruebas): recorre las tres columnas con ◄/► hasta la orden pedida y
         /// la dicta, como lo haría el estudiante.
         /// </summary>
         public System.Collections.IEnumerator SimularDictado(MovimientoArco mov, DireccionAnatomica dir, double mag)

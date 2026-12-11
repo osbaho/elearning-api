@@ -101,6 +101,9 @@ namespace ArcoC.Simulador.Kit
             plataforma.color = tono == Tono.Info ? Ui.TextoTenue : TarjetaNova.ColorDe(tono);
         }
 
+        /// <summary>Dosis con la unidad que mejor se lee (µSv o mSv); también la usa la barra superior.</summary>
+        public static string FormatoDosis(double msv) => Msv(msv);
+
         private static string Msv(double v)
         {
             double usv = v * 1000d;

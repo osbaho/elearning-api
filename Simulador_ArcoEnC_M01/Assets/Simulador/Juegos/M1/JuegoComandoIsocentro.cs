@@ -76,7 +76,7 @@ namespace ArcoC.Simulador.Juegos.M1
             txtDisparos = Ui.Texto("Disparos", barra.transform, "", 18, Ui.Claro, TextAlignmentOptions.MidlineRight,
                 new Vector2(0.60f, 0f), new Vector2(0.97f, 1f), negrita: true);
 
-            dictado = DictadoOrdenes.Crear(area, "DICTADO EN BUCLE CERRADO (K4)", new Vector2(0.57f, 0.24f), new Vector2(0.98f, 0.98f));
+            dictado = DictadoOrdenes.Crear(area, "DICTADO EN BUCLE CERRADO", new Vector2(0.57f, 0.24f), new Vector2(0.98f, 0.98f));
             dictado.AlDictar += AlDictar;
 
             dosimetro = Dosimetro.Crear(area, "DOSÍMETRO DEL PACIENTE", new Vector2(0.57f, 0.03f), new Vector2(0.98f, 0.22f));
@@ -184,7 +184,7 @@ namespace ArcoC.Simulador.Juegos.M1
             DibujarMonitor();
             monitor.Exponer(buffer);
             monitor.Revelar(1f);
-            monitor.Retener(inicial ? "IMAGEN PREVIA AL AJUSTE" : (comando.Resuelto ? "LIH · CENTRADA" : "LIH · DESCENTRADA"));
+            monitor.Retener(inicial ? "IMAGEN PREVIA AL AJUSTE" : "LIH · ÚLTIMA IMAGEN");
         }
 
         private void DibujarMonitor()

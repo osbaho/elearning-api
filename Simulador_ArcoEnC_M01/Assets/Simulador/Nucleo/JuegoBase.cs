@@ -52,10 +52,14 @@ namespace ArcoC.Simulador.Nucleo
         /// <summary>El caso en curso quedó bien: el cascarón suma los puntos y pasa al siguiente o al cierre.</summary>
         public void ResolverCaso() => alResolverCaso?.Invoke();
 
-        /// <summary>Un disparo terminado: cuenta en la sesión y produce el destello del monitor.</summary>
+        /// <summary>
+        /// Un disparo terminado: cuenta en la sesión, se oye (si fue de un toque; el pedal sostenido ya sonó) y
+        /// produce el destello del monitor y la dosis de la barra superior.
+        /// </summary>
         public void Disparo()
         {
             Sesion.RegistrarDisparo();
+            if (Audio != null) Audio.DisparoCorto();
             alDisparar?.Invoke();
         }
     }

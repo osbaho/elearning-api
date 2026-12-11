@@ -267,7 +267,7 @@ namespace ArcoC.Simulador.Juegos.M1
         {
             Ui.EtiquetaDe(b, puesto ? $"● {nombre}: PUESTO" : $"■ {nombre}: NO LO LLEVAS");
             var t = b.GetComponentInChildren<TMP_Text>();
-            if (t != null) t.color = marcado ? Ui.Rojo : puesto ? Ui.Claro : Ui.Ambar;
+            if (t != null) t.color = marcado ? Ui.Rojo : Ui.Claro; // mismo color puesto o no: el ámbar señalaba el peligro (pilar 4)
         }
 
         private void PintarAviso()

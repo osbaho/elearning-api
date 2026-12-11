@@ -16,8 +16,8 @@ namespace ArcoC.Simulador.Juegos.M2
     ///
     /// Verbo: arrastrar y ajustar en la sala. Cada P se cumple haciéndola: Posición (tubo abajo; en lateral,
     /// el equipo del lado del detector; nadie sin delantal en 2 m), Proximidad (detector pegado), Precisión
-    /// (colimar), Pulsado y Proclamación («¡Disparo!» justo antes del pedal). La lista se marca sola cuando la
-    /// sala está bien; no hay un orden que memorizar.
+    /// (colimar), Pulsado y Proclamación («¡Disparo!» justo antes del pedal). La lista solo nombra las cinco P
+    /// (las marca el tutor, al tercer intento fallido); no hay un orden que memorizar.
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m2_s3.json.
     /// </summary>
@@ -76,7 +76,7 @@ namespace ArcoC.Simulador.Juegos.M2
         public override string Mision =>
             "Arma la sala con el protocolo 5-P antes de disparar: Posición, Proximidad, Precisión, Pulsado y Proclamación.\n\n" +
             "Toca el arco para girar el tubo, arrastra a las personas, ajusta el detector y el campo, elige el modo y " +
-            "avisa «¡Disparo!» justo antes del pedal. La lista se marca sola cuando la sala está bien.";
+            "avisa «¡Disparo!» justo antes del pedal. La lista te recuerda las cinco P; comprobar que la sala las cumple es tu trabajo.";
 
         public override int CargarCasos(string json)
         {
@@ -177,7 +177,7 @@ namespace ArcoC.Simulador.Juegos.M2
                  $"• Proximidad: detector a {Dispersion.DetectorCercaCm:0} cm o menos.\n" +
                  $"• Precisión: campo al {ZonaSegura.ColimacionMaxima * 100:0} % o menos.\n" +
                  "• Pulsado en la consola.\n• Proclamación: «¡Disparo!» y enseguida el pedal.\n" +
-                 "Las franjas verdes de la consola y los contornos rojos en la sala marcan lo que falta.";
+                 "Las franjas verdes de la consola, los contornos rojos en la sala y la lista (● cumplida, ■ pendiente) marcan lo que falta.";
             return t;
         }
 
@@ -313,9 +313,11 @@ namespace ArcoC.Simulador.Juegos.M2
             for (int i = 0; i < 5; i++)
             {
                 var (p, nombre) = Lista5P[i];
-                bool ok = ZonaSegura.Cumple(estado, p, aviso);
                 string extra = p == CincoP.Proclamacion && aviso ? $" · {Mathf.CeilToInt(avisoRestante)} s para disparar" : "";
-                filas5P[i].text = ok ? $"● {nombre}{extra}" : $"■ {nombre}";
+                // Sin tutor la lista solo nombra las cinco P: marcarlas en vivo diría cuándo la sala está bien (pilar 4)
+                if (!tutor) { filas5P[i].text = nombre + extra; filas5P[i].color = Ui.Claro; continue; }
+                bool ok = ZonaSegura.Cumple(estado, p, aviso);
+                filas5P[i].text = ok ? $"● {nombre}{extra}" : $"■ {nombre}{extra}";
                 filas5P[i].color = ok ? Ui.Verde : Ui.TextoTenue;
             }
         }

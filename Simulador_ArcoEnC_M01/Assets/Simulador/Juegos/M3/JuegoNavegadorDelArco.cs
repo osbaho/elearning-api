@@ -112,7 +112,7 @@ namespace ArcoC.Simulador.Juegos.M3
                 new Vector2(0.04f, 0.06f), new Vector2(0.96f, 0.28f), Vector2.zero, Vector2.zero, 18);
 
             // Derecha abajo: Etapa 4 (Dictado K4)
-            dictado = DictadoOrdenes.Crear(area, "ETAPA 4 · DICTADO FINAL (K4)", new Vector2(0.56f, 0.04f), new Vector2(0.98f, 0.46f));
+            dictado = DictadoOrdenes.Crear(area, "ETAPA 4 · DICTADO FINAL", new Vector2(0.56f, 0.04f), new Vector2(0.98f, 0.46f));
             dictado.AlDictar += DictarFinal;
         }
 
@@ -143,7 +143,7 @@ namespace ArcoC.Simulador.Juegos.M3
             {
                 var f = caso.leyendaFrenos[i];
                 sb += $"• {f.colorNombre}: {f.etiqueta}\n";
-                Ui.EtiquetaDe(botonesFreno[i], $"{f.colorNombre}\n({f.etiqueta})");
+                Ui.EtiquetaDe(botonesFreno[i], "FRENO " + f.colorNombre.ToUpperInvariant()); // «freno» concuerda con todos los colores; el eje se busca en la leyenda
             }
             sb += $"\nNecesitas: {caso.axisNeed}";
             txtLeyenda.text = sb;
