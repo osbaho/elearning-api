@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 namespace ArcoC.Simulador.Juegos.M4
 {
     /// <summary>M4 MG1 «Estación Cadera» (m4_s1).</summary>
-    public class JuegoEstacionCadera : JuegoBase
+    public class JuegoEstacionCadera : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public string side; public int tadApMm; public int tadLatMm; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -210,6 +211,21 @@ namespace ArcoC.Simulador.Juegos.M4
             }
             Ui.EtiquetaDe(bLadoIzq, ladoElegido == false ? "EQUIPO A LA IZQUIERDA · ELEGIDO" : "EQUIPO A LA IZQUIERDA");
             Ui.EtiquetaDe(bLadoDer, ladoElegido == true ? "EQUIPO A LA DERECHA · ELEGIDO" : "EQUIPO A LA DERECHA");
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            var arco = sala.FichaDe("arco");
+            foreach (var punto in new[] { new Pos(-1.0, -1.2), new Pos(0.2, -0.6), new Pos(0, 0) })
+                yield return p.Arrastre(arco, punto);
+            ElegirLado(cadera.CaderaDerecha);
+            yield return p.Esperar();
+            yield return p.Toque(monitor, Punta);
+            yield return p.Toque(monitor, Apex);
+            Decidir(cadera.TadAceptable);
+            yield return p.Esperar();
         }
     }
 }

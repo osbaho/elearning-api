@@ -92,6 +92,10 @@
           progressFill.style.width = Math.round(100 * progress) + "%";
         }).then(function (unityInstance) {
           loading.style.display = "none";
+#if DEVELOPMENT_PLAYER
+          // Solo builds de desarrollo: pruebas automatizadas (PuenteDePruebas, scripts/jugar-minijuegos.mjs)
+          window.__carmUnity = unityInstance;
+#endif
 
           window.addEventListener("message", function (event) {
             if (event.source !== window.parent || event.origin !== window.location.origin) return;

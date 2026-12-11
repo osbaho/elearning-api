@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -18,7 +19,7 @@ namespace ArcoC.Simulador.Juegos.M5
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m5_s2.json.
     /// </summary>
-    public class JuegoMunecaMiniArco : JuegoBase
+    public class JuegoMunecaMiniArco : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public bool drujBreach; public bool eplProtrusion; public int[] forcepsOptionsCm; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -358,6 +359,34 @@ namespace ArcoC.Simulador.Juegos.M5
                 if (guante && !dedos && MonitorComun.Capsula(x, y, 0.95f, 0.6f, 0.55f, 0.5f, 0.12f) < 0f) val = 1f;
                 return guante ? Mathf.Min(1f, val * 0.7f + 0.05f) : val;
             }, "CONTROL FINAL");
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            DispararVista(VistaMuneca.TangencialDorsal);
+            yield return p.Esperar();
+            if (caso.eplProtrusion) yield return p.Toque(monitor, new Vector2(MunecaMiniArco.PosTornilloDorsal.x, MunecaMiniArco.PosTornilloDorsal.y));
+            else ResponderPlaca(false);
+            yield return p.Esperar();
+            DispararVista(VistaMuneca.Oblicua45);
+            yield return p.Esperar();
+            if (caso.drujBreach) yield return p.Toque(monitor, new Vector2(MunecaMiniArco.PosTornilloDruj.x, MunecaMiniArco.PosTornilloDruj.y));
+            else ResponderPlaca(false);
+            yield return p.Esperar();
+            yield return p.Perilla(pDesviacion, 20f);
+            yield return p.Perilla(pExtension, 15f);
+            DispararEscafoides();
+            yield return p.Esperar();
+            UsarEscafoides();
+            yield return p.Esperar();
+            if (!w.MiniArcoVertical) yield return p.Clic(bConfig);
+            if (!w.CirujanoLadoDetector) yield return p.Clic(bLado);
+            if (w.GuantePlomado) yield return p.Clic(bGuante);
+            for (int i = 0; i < 4 && w.PinzaCm < MunecaMiniArco.PinzaMinimaCm; i++) yield return p.Clic(bPinza);
+            DispararMiniArco();
+            yield return p.Esperar();
         }
     }
 }

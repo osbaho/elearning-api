@@ -29,6 +29,9 @@ namespace ArcoC.Simulador.Kit
         /// <summary>Se tocó el monitor; entrega coordenadas normalizadas [-1, 1] respecto al centro de la imagen.</summary>
         public event Action<Vector2> AlTocar;
 
+        /// <summary>Pruebas automatizadas (PuenteDePruebas): un toque en la imagen, en coordenadas −1..1.</summary>
+        public void SimularToque(Vector2 p) => AlTocar?.Invoke(p);
+
         public static MonitorFluoroscopico Crear(Transform padre, Vector2 aMin, Vector2 aMax, Vector2 oMin = default, Vector2 oMax = default)
         {
             var fondo = Ui.Caja("Monitor", padre, Color.black, aMin, aMax, oMin, oMax);

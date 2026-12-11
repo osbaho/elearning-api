@@ -94,6 +94,10 @@ namespace ArcoC.Simulador.Kit
             if (activo) Soltar();
         }
 
+        /// <summary>Pruebas automatizadas (PuenteDePruebas): pisar y soltar el pedal como el estudiante.</summary>
+        public void SimularPresionar() => Presionar();
+        public void SimularSoltar() => Soltar();
+
         private void Presionar()
         {
             if (!habilitado || activo) return;

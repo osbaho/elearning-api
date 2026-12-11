@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+/* global window */
+// Juega los 15 minijuegos en el navegador, con la plataforma real, como un estudiante nuevo que recorre el
+// curso en orden: marca cada video, abre la práctica, juega la partida con puntos dentro del iframe de Unity y
+// finaliza el paso. Comprueba que el resultado llegue a la API (nivel, puntos, errores, dosis y casos).
+//
+// Requisitos:
+//   * Backend con ENABLE_TEST_ENDPOINTS=1 (crea el estudiante con /api/test-reset) y frontend corriendo.
+//   * En client/public/webgl, un build de DESARROLLO (menú CArm → Build WebGL de desarrollo): solo ese build
+//     trae el PuenteDePruebas de Unity y expone window.__carmUnity. El de producción no se puede automatizar.
+//
+// El puente pulsa los modales de la Dra. Nova y cada juego resuelve su caso a través de sus propios controles
+// (Assets/Simulador/Nucleo/PuenteDePruebas.cs, método JugarCaso de cada juego).
+//
+// Uso:
+//   node scripts/jugar-minijuegos.mjs [--steps m1_s1,m2_s3] [--out carpeta] [--headed]
+// Variables: E2E_API_ORIGIN / E2E_WEB_ORIGIN (por defecto localhost:5000 / localhost:3000), TEST_RESET_SECRET.
+import { chromium } from '@playwright/test';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import { COURSE_STEPS, isPracticeStep } from '../server/config/curriculum.js';
+
+const API_ORIGIN = process.env.E2E_API_ORIGIN || 'http://localhost:5000';
+const WEB_ORIGIN = process.env.E2E_WEB_ORIGIN || 'http://localhost:3000';
+const TEST_SECRET = process.env.TEST_RESET_SECRET || 'test-reset-secret-local';
+
+const args = process.argv.slice(2);
+const arg = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const onlySteps = arg('steps', '') ? arg('steps', '').split(',') : null;
+const outDir = path.resolve(arg('out', 'test-results/jugar-minijuegos'));
+const headed = args.includes('--headed');
+fs.mkdirSync(outDir, { recursive: true });
+
+async function createStudent(request) {
+  const email = `jugar-15-${Date.now()}@test.local`;
+  const password = `Jg${crypto.randomBytes(12).toString('base64url')}9!`;
+  const res = await request.post(`${API_ORIGIN}/api/test-reset`, {
+    data: { email, password, name: 'Jugador Automático', is_onboarded: true },
+    headers: { 'x-test-secret': TEST_SECRET },
+  });
+  if (!res.ok()) throw new Error(`test-reset respondió ${res.status()}: ¿backend con ENABLE_TEST_ENDPOINTS=1?`);
+  return { email, password };
+}
+
+async function playStep(page, step, logs) {
+  const t0 = Date.now();
+  await page.goto(`${WEB_ORIGIN}/course/practice/${step}`);
+  await page.waitForSelector('#btn-start-minigame', { timeout: 30000 });
+  const attemptResponse = page.waitForResponse((r) => r.url().endsWith('/api/simulator/attempts') && r.request().method() === 'POST');
+  await page.click('#btn-start-minigame');
+  if (await page.locator('#btn-confirm-start').isVisible({ timeout: 3000 }).catch(() => false)) await page.click('#btn-confirm-start');
+  const attempt = await (await attemptResponse).json();
+
+  const frame = await (await page.waitForSelector('iframe', { timeout: 30000 })).contentFrame();
+  await frame.waitForFunction(() => window.__carmUnity, null, { timeout: 180000, polling: 500 })
+    .catch(() => { throw new Error('el iframe no expone window.__carmUnity: ¿build de producción en client/public/webgl?'); });
+  await waitForLog(logs, '[Puente] listo', 60000);
+  // Los casos llegan por postMessage después de "ready": esperar a que el juego muestre su primer modal
+  await page.waitForTimeout(2500);
+
+  const resultResponse = page.waitForResponse((r) => /\/api\/simulator\/attempts\/[0-9a-f-]+\/result$/.test(r.url()), { timeout: 480000 });
+  await frame.evaluate(() => window.__carmUnity.SendMessage('PuenteDePruebas', 'Jugar', ''));
+  const fin = await waitForLog(logs, (l) => l.includes('[Puente] fin') || l.includes('no se resolvió') || l.includes('tiempo agotado'), 420000);
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: path.join(outDir, `${step}.png`) });
+  if (!fin.includes('[Puente] fin')) throw new Error(fin);
+
+  const result = await (await resultResponse).json();
+  const finalize = await page.request.post(`${API_ORIGIN}/api/progress/${step}`);
+  return {
+    step,
+    cases: (attempt.cases || []).map((c) => c.id).join(' '),
+    unity: fin.replace(/^.*\[Puente\] fin /, '').trim(),
+    level: result.tier ?? '',
+    points: result.pointsAwarded ?? '',
+    finalized: finalize.ok(),
+    seconds: Math.round((Date.now() - t0) / 1000),
+  };
+}
+
+function waitForLog(logs, match, timeout) {
+  const test = typeof match === 'string' ? (l) => l.includes(match) : match;
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const hit = logs.find(test);
+      if (hit) { clearInterval(timer); resolve(hit); }
+      else if (Date.now() - started > timeout) { clearInterval(timer); reject(new Error(`sin respuesta de Unity (${typeof match === 'string' ? match : 'fin de partida'})`)); }
+    }, 250);
+  });
+}
+
+const browser = await chromium.launch({ headless: !headed });
+const context = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+const page = await context.newPage();
+const credentials = await createStudent(page.request);
+const login = await page.request.post(`${API_ORIGIN}/api/login`, { data: credentials });
+if (!login.ok()) throw new Error(`login respondió ${login.status()}`);
+
+let logs = [];
+// Unity termina cada mensaje con un salto de línea
+page.on('console', (msg) => { const t = msg.text().trim(); if (t.includes('[Puente]')) { logs.push(t); console.log(`   ${t}`); } });
+
+const rows = [];
+for (const step of COURSE_STEPS) {
+  if (!isPracticeStep(step)) {
+    const r = await page.request.post(`${API_ORIGIN}/api/progress/${step}`);
+    if (!r.ok()) throw new Error(`no se pudo marcar ${step}: ${r.status()} ${await r.text()}`);
+    continue;
+  }
+  if (onlySteps && !onlySteps.includes(step)) {
+    // Para llegar al paso pedido, los anteriores se dan por jugados con una partida abandonada
+    const a = await page.request.post(`${API_ORIGIN}/api/simulator/attempts`, { data: { stepId: step } });
+    const { attemptId } = await a.json();
+    await page.request.post(`${API_ORIGIN}/api/simulator/attempts/${attemptId}/abandon`);
+    await page.request.post(`${API_ORIGIN}/api/progress/${step}`);
+    continue;
+  }
+  console.log(`▶ ${step}`);
+  logs = [];
+  try {
+    const row = await playStep(page, step, logs);
+    rows.push(row);
+    console.log(`  ✔ ${step}: ${row.unity} · nivel ${row.level} · +${row.points} pts · ${row.seconds} s`);
+  } catch (err) {
+    rows.push({ step, error: String(err.message || err) });
+    console.log(`  ✘ ${step}: ${err.message || err}`);
+    await page.screenshot({ path: path.join(outDir, `${step}-error.png`) }).catch(() => {});
+    const r = await page.request.post(`${API_ORIGIN}/api/progress/${step}`);
+    if (!r.ok()) break; // sin la partida registrada no se puede seguir la malla
+  }
+}
+await browser.close();
+
+fs.writeFileSync(path.join(outDir, 'resultado.json'), JSON.stringify(rows, null, 2));
+console.log('\n| Paso | Casos | Unity | Nivel | Puntos | Finalizado | Segundos |\n|---|---|---|---|---|---|---|');
+for (const r of rows) {
+  console.log(r.error ? `| ${r.step} | — | **${r.error}** | | | | |`
+    : `| ${r.step} | ${r.cases} | ${r.unity} | ${r.level} | ${r.points} | ${r.finalized ? 'sí' : 'NO'} | ${r.seconds} |`);
+}
+process.exit(rows.some((r) => r.error) ? 1 : 0);

@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -17,7 +18,7 @@ namespace ArcoC.Simulador.Juegos.M1
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m1_s3.json.
     /// </summary>
-    public class JuegoComandoIsocentro : JuegoBase
+    public class JuegoComandoIsocentro : JuegoBase, IJugableEnPruebas
     {
         [Serializable]
         private class Caso : CasoBase
@@ -222,6 +223,15 @@ namespace ArcoC.Simulador.Juegos.M1
                     buffer[y * N + x] = v;
                 }
             }
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            yield return dictado.SimularDictado(OrdenDictada.ParsearMovimiento(caso.requiredMovement),
+                OrdenDictada.ParsearDireccion(caso.requiredDirection), caso.requiredMagnitude);
+            yield return p.Esperar();
         }
     }
 }

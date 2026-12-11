@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -18,7 +19,7 @@ namespace ArcoC.Simulador.Juegos.M2
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m2_s2.json.
     /// </summary>
-    public class JuegoEscannerBlindaje : JuegoBase
+    public class JuegoEscannerBlindaje : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class DelantalJson { public string label; public bool cracked; public float crackX, crackY, crackAngle; public bool subtle; }
         [Serializable] private class Caso : CasoBase { public bool pregnantStaff; public DelantalJson[] aprons; }
@@ -329,6 +330,34 @@ namespace ArcoC.Simulador.Juegos.M2
             txtEstado.text = estacion == 0
                 ? $"{caso.aprons[Mathf.Min(escanner.IndiceDelantal, caso.aprons.Length - 1)].label}" + (escanner.Marca != null ? " · marca puesta" : "")
                 : estacion == 1 ? "Silueta: arrastra las prendas desde la bandeja" : "Corte del paciente sobre la mesa";
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            for (int n = 0; n < 8 && !escanner.ControlCalidadTerminado; n++)
+            {
+                var d = escanner.Actual;
+                if (d.Fisurado) yield return p.Toque(monitor, new Vector2(d.X, d.Y));
+                Decidir(d.Fisurado);
+                yield return p.Esperar();
+            }
+            yield return p.Soltar(prendas, EscannerBlindaje.Collar, zonasVestir, EscannerBlindaje.Cuello);
+            yield return p.Soltar(prendas, EscannerBlindaje.Dosimetro1, zonasVestir, EscannerBlindaje.Solapa);
+            if (caso.pregnantStaff)
+            {
+                yield return p.Soltar(prendas, EscannerBlindaje.DelantalExtra, zonasVestir, EscannerBlindaje.Tronco);
+                yield return p.Soltar(prendas, EscannerBlindaje.Dosimetro2, zonasVestir, EscannerBlindaje.AbdomenBajo);
+            }
+            yield return p.Sostener(frotar, 2.8f);
+            EvaluarVestido();
+            yield return p.Esperar();
+            yield return p.Soltar(telas, "tela_0", zonasDrf, EscannerBlindaje.DetrasRoi);
+            yield return p.Soltar(telas, "tela_1", zonasDrf, EscannerBlindaje.DetrasFuera);
+            yield return p.Soltar(telas, "tela_2", zonasDrf, EscannerBlindaje.AdelanteFuera);
+            EvaluarDrf();
+            yield return p.Esperar();
         }
     }
 }

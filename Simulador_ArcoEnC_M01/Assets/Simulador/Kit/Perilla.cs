@@ -24,6 +24,9 @@ namespace ArcoC.Simulador.Kit
 
         public float Valor => barra.value;
 
+        /// <summary>Pruebas automatizadas (PuenteDePruebas): mueve la barra como el estudiante, disparando AlCambiar.</summary>
+        public void SimularValor(float v) => barra.value = Mathf.Clamp(v, barra.minValue, barra.maxValue);
+
         public static Perilla Crear(Transform padre, string nombre, float min, float max, float inicial, float paso,
             Func<float, string> formato, Vector2 aMin, Vector2 aMax)
         {

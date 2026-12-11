@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +21,7 @@ namespace ArcoC.Simulador.Juegos.M2
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m2_s3.json.
     /// </summary>
-    public class JuegoZonaSegura : JuegoBase
+    public class JuegoZonaSegura : JuegoBase, IJugableEnPruebas
     {
         [Serializable]
         private class Caso : CasoBase
@@ -316,6 +318,30 @@ namespace ArcoC.Simulador.Juegos.M2
                 filas5P[i].text = ok ? $"● {nombre}{extra}" : $"■ {nombre}";
                 filas5P[i].color = ok ? Ui.Verde : Ui.TextoTenue;
             }
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            var a = estado.Arco;
+            if (!a.Lateral && a.TuboArriba) { GirarTubo(); yield return p.Esperar(); }
+            foreach (var per in estado.Personas.ToArray())
+            {
+                bool dentro = Dispersion.DentroDelPerimetro(per.Posicion);
+                if (dentro && !per.Delantal)
+                {
+                    double x = per.Posicion.X >= 0 ? 2.6 : -2.6, y = System.Math.Max(-1.8, System.Math.Min(1.8, per.Posicion.Y));
+                    yield return p.Arrastre(sala.FichaDe(per.Id), new Pos(x, y));
+                }
+                else if (dentro && Dispersion.LadoDelTubo(a, per.Posicion))
+                    yield return p.Arrastre(sala.FichaDe(per.Id), new Pos(per.Posicion.X, -per.Posicion.Y));
+            }
+            yield return p.Perilla(detector, 5f);
+            yield return p.Perilla(campo, 0.5f);
+            if (!a.Pulsado) yield return p.Clic(bModo);
+            yield return p.Clic(bAviso);
+            yield return p.Disparo(pedal, 0.8f);
         }
     }
 }

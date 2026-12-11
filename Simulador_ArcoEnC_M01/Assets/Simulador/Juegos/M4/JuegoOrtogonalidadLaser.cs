@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +20,7 @@ namespace ArcoC.Simulador.Juegos.M4
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m4_s2.json.
     /// </summary>
-    public class JuegoOrtogonalidadLaser : JuegoBase
+    public class JuegoOrtogonalidadLaser : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public bool hipPatientObese; public int initialCondylarErrorDeg; public int hiddenDisplacementMm; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -273,5 +274,22 @@ namespace ArcoC.Simulador.Juegos.M4
         }
 
         private static float Circulo(float x, float y, float cx, float cy, float r) => Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) - r;
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            CentrarRodilla(MetodoDeCentrado.Laser);
+            yield return p.Esperar();
+            CentrarCadera(MetodoDeCentrado.ReparosOseos);
+            yield return p.Esperar();
+            CambiarVista(VistaRodilla.Lateral);
+            int pasos = -orto.ErrorCondilarActualDeg / OrtogonalidadLaser.PasoDeRotacionDeg;
+            for (int i = 0; i < System.Math.Abs(pasos); i++) { RotarPierna(System.Math.Sign(pasos)); yield return p.Esperar(0.15f); }
+            Disparar();
+            yield return p.Esperar();
+            Decidir(caso.hiddenDisplacementMm == 0);
+            yield return p.Esperar();
+        }
     }
 }

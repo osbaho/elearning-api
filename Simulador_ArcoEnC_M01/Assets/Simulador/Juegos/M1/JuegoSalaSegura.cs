@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +20,7 @@ namespace ArcoC.Simulador.Juegos.M1
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m1_s1.json.
     /// </summary>
-    public class JuegoSalaSegura : JuegoBase
+    public class JuegoSalaSegura : JuegoBase, IJugableEnPruebas
     {
         [Serializable]
         private class Caso : CasoBase
@@ -273,6 +274,26 @@ namespace ArcoC.Simulador.Juegos.M1
         {
             textoAviso.text = avisoRestante > 0f ? $"Aviso dado: dispara en los próximos {Mathf.CeilToInt(avisoRestante)} s" : "Sin aviso";
             textoAviso.color = avisoRestante > 0f ? Ui.Verde : Ui.TextoTenue;
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            for (int n = 0; n < 10; n++)
+            {
+                var peligros = SalaSegura.Peligros(estado);
+                if (peligros.Count == 0) break;
+                string e = peligros[0].elemento;
+                if (e == SalaSegura.OpDelantal) yield return p.Clic(bDelantal);
+                else if (e == SalaSegura.OpTiroides) yield return p.Clic(bTiroides);
+                else if (e == SalaSegura.OpDosimetro) yield return p.Clic(bDosimetro);
+                else if (e == SalaSegura.Pedal) yield return p.Clic(bModo);
+                else if (e == SalaSegura.Tubo) { Tocar(e); yield return p.Esperar(); }
+                else { TocarFicha(sala.FichaDe(e)); yield return p.Esperar(); }
+            }
+            yield return p.Clic(bAviso);
+            yield return p.Disparo(pedal, 0.8f);
         }
     }
 }

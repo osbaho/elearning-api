@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -10,7 +11,7 @@ using UnityEngine.UI;
 namespace ArcoC.Simulador.Juegos.M3
 {
     /// <summary>M3 MG2 «Maestro de Consola» (m3_s2).</summary>
-    public class JuegoMaestroDeConsola : JuegoBase
+    public class JuegoMaestroDeConsola : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public string brand; public bool miniCArm; public bool metalRemovable; public bool pediatric; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -178,6 +179,20 @@ namespace ArcoC.Simulador.Juegos.M3
             bRetirar.gameObject.SetActive(caso.metalRemovable);
             Ui.EtiquetaDe(bRetirar, consola.SeparadorRetirado ? "SEPARADOR: RETIRADO" : "RETIRAR SEPARADOR");
             Ui.EtiquetaDe(bRejilla, consola.RejillaPuestaEstado ? "REJILLA: PUESTA" : "REJILLA: RETIRADA");
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            yield return p.Perilla(pPps, 6f);
+            yield return p.Perilla(pSsd, consola.SsdMinimaCm + 2);
+            if (consola.ModoCine) yield return p.Clic(bCine);
+            if (consola.ZoomActivo) yield return p.Clic(bZoom);
+            if (caso.metalRemovable && !consola.SeparadorRetirado) yield return p.Clic(bRetirar);
+            else if (!caso.metalRemovable && !consola.MetalMode) yield return p.Clic(bMetal);
+            if (caso.pediatric && consola.RejillaPuestaEstado) yield return p.Clic(bRejilla);
+            yield return p.Clic(bDisparar);
         }
     }
 }

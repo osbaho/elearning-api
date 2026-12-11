@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -19,7 +20,7 @@ namespace ArcoC.Simulador.Juegos.M3
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m3_s1.json.
     /// </summary>
-    public class JuegoArquitectoDelHaz : JuegoBase
+    public class JuegoArquitectoDelHaz : JuegoBase, IJugableEnPruebas
     {
         [Serializable] private class Caso : CasoBase { public string receptor; }
         [Serializable] private class Lista { public Caso[] cases; }
@@ -293,6 +294,22 @@ namespace ArcoC.Simulador.Juegos.M3
                 1 => "Etapa 2 de 3: toca una de las dos imágenes",
                 _ => toquesMedicion >= 2 ? "Etapa 3 de 3: trazo medido" : $"Etapa 3 de 3: medición del trazo ({toquesMedicion} de 2 bordes)",
             };
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            for (int i = 0; i < ArquitectoDelHaz.CaminoDelHaz.Length; i++)
+                yield return p.Soltar(piezas, ArquitectoDelHaz.CaminoDelHaz[i], posiciones, "pos" + i);
+            EvaluarBloques();
+            yield return p.Esperar();
+            yield return p.Toque(monitor, new Vector2(arq.IntensificadorALaIzquierda ? -0.5f : 0.5f, 0f));
+            yield return p.Perilla(pColimacion, 0.5f);
+            yield return p.Toque(monitor, BordeA);
+            yield return p.Toque(monitor, BordeB);
+            EvaluarLih();
+            yield return p.Esperar();
         }
     }
 }

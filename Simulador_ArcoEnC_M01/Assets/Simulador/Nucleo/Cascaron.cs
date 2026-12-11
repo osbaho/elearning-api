@@ -45,10 +45,16 @@ namespace ArcoC.Simulador.Nucleo
         private bool jugando;
         private int ultimoSegundo = -1;
 
+        // Para PuenteDePruebas (solo editor y builds de desarrollo)
+        public JuegoBase JuegoActual => juego;
+        public SesionDeJuego SesionActual => sesion;
+        public TarjetaNova NovaActual => nova;
+
         private void Start()
         {
             AsegurarEventSystem();
             ConstruirLienzo();
+            PuenteDePruebas.Crear(this);
 
             if (WebLaunchContext.IsPlatformLaunch)
             {

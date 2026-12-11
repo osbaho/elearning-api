@@ -1,3 +1,4 @@
+using System.Collections;
 using System;
 using System.Collections.Generic;
 using ArcoC.Simulador.Kit;
@@ -20,7 +21,7 @@ namespace ArcoC.Simulador.Juegos.M3
     ///
     /// Casos: banco del servidor ArcoC/server/config/simulatorCases/m3_s3.json.
     /// </summary>
-    public class JuegoNavegadorDelArco : JuegoBase
+    public class JuegoNavegadorDelArco : JuegoBase, IJugableEnPruebas
     {
         [Serializable]
         private class Caso : CasoBase
@@ -337,6 +338,22 @@ namespace ArcoC.Simulador.Juegos.M3
             monitor.Exponer(buffer);
             monitor.Revelar(1f);
             monitor.Retener(nav.ManosFueraDelHaz ? "LIH · MANOS FUERA DEL HAZ" : "LIH · MANOS EN EL CONO");
+        }
+
+        // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
+
+        public IEnumerator JugarCaso(PuenteDePruebas p)
+        {
+            int idx = System.Array.FindIndex(caso.leyendaFrenos, f => f.ejeId == caso.requiredAxis);
+            yield return p.Clic(botonesFreno[idx]);
+            var arco = sala.FichaDe("arco");
+            foreach (var punto in new[] { new Pos(-0.7, -1.2), new Pos(0.3, -0.6), new Pos(0, 0) })
+                yield return p.Arrastre(arco, punto);
+            yield return p.Perilla(perillaAngulo, nav.ManosALaDerecha ? -15f : 15f);
+            yield return p.Clic(bVerificarManos);
+            yield return dictado.SimularDictado(OrdenDictada.ParsearMovimiento(caso.finalMovement),
+                OrdenDictada.ParsearDireccion(caso.finalDirection), caso.finalMagnitude);
+            yield return p.Esperar();
         }
     }
 }

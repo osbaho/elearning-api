@@ -104,6 +104,22 @@ namespace ArcoC.Simulador.Kit
             return valor;
         }
 
+        /// <summary>
+        /// Pruebas automatizadas (PuenteDePruebas): recorre las tres columnas con ◀/▶ hasta la orden pedida y
+        /// la dicta, como lo haría el estudiante.
+        /// </summary>
+        public System.Collections.IEnumerator SimularDictado(MovimientoArco mov, DireccionAnatomica dir, double mag)
+        {
+            for (int n = 0; n < Movimientos.Length && Movimientos[iMov].mov != mov; n++) { botonesCiclo[1].onClick.Invoke(); yield return new WaitForSeconds(0.08f); }
+            for (int n = 0; n < Direcciones.Length && Direcciones[iDir].dir != dir; n++) { botonesCiclo[3].onClick.Invoke(); yield return new WaitForSeconds(0.08f); }
+            int mejor = 0;
+            for (int i = 0; i < Magnitudes.Length; i++)
+                if (Magnitudes[i].mag > 0 && System.Math.Abs(Magnitudes[i].mag - mag) < System.Math.Abs(Magnitudes[mejor].mag - mag)) mejor = i;
+            for (int n = 0; n < Magnitudes.Length && iMag != mejor; n++) { botonesCiclo[5].onClick.Invoke(); yield return new WaitForSeconds(0.08f); }
+            yield return new WaitForSeconds(0.3f);
+            bDictar.onClick.Invoke();
+        }
+
         public void Reiniciar()
         {
             iMov = 0;
