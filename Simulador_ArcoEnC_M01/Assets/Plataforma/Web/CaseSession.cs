@@ -56,7 +56,9 @@ namespace CArmSimulator.Web
         /// </summary>
         public static void Require(string stepId, Action<string> onReady, Action<string> onUnavailable)
         {
-            if (CasesJson != null)
+            // En la plataforma, los casos son los del intento. En el editor, cada partida del menú de pruebas sortea
+            // los suyos: antes, la segunda partida tras «Volver» recibía los casos de la primera (otro banco).
+            if (CasesJson != null && WebLaunchContext.IsPlatformLaunch)
             {
                 onReady?.Invoke(CasesJson);
                 return;
