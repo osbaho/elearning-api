@@ -54,7 +54,9 @@ namespace ArcoC.Simulador.Juegos.M2
         private SalaVista sala;
         private Dosimetro dosimetro;
         private Button bModo;
-        private TMP_Text textoTarea, textoReloj;
+        private TMP_Text textoModo, textoTarea, textoReloj;
+        // Lo que dicen ahora los textos de Pintar(), que corre en cada cuadro: se rehacen solo si cambia
+        private int modoMostrado = -1, relojMostrado = int.MinValue, tareaMostrada = int.MinValue;
         private RectTransform barraReloj;
         private Image rellenoReloj;
 
@@ -102,6 +104,7 @@ namespace ArcoC.Simulador.Juegos.M2
 
             bModo = Ui.BotonAnclado("Modo", area, "", Ui.Boton, CambiarModo,
                 new Vector2(0.65f, 0.35f), new Vector2(0.98f, 0.45f), Vector2.zero, Vector2.zero, 20);
+            textoModo = bModo.GetComponentInChildren<TMP_Text>();
 
             var tarea = Ui.Caja("Tarea", area, new Color(0.03f, 0.10f, 0.14f, 0.95f), new Vector2(0.65f, 0.03f), new Vector2(0.98f, 0.33f));
             textoTarea = Ui.Texto("TextoTarea", tarea.transform, "", 19, Ui.Claro, TextAlignmentOptions.TopLeft,
@@ -121,6 +124,7 @@ namespace ArcoC.Simulador.Juegos.M2
         private void ReiniciarTramo()
         {
             centinela = new CentinelaDosimetrico(caso.Tramo(), caso.Sala());
+            tareaMostrada = int.MinValue; // otro caso trae otras tareas con los mismos índices
             SalaComun.ArmarFichas(sala, centinela.Sala, p => p.Id != CentinelaDosimetrico.Cirujano);
             foreach (var f in sala.Fichas)
             {
@@ -266,6 +270,15 @@ namespace ArcoC.Simulador.Juegos.M2
             esperaRepetir = SegundosAntesDeRepetir;
         }
 
+        // Aparte de Pintar(): una lambda que captura una variable local hace que C# cree el objeto de la captura
+        // al entrar al método, aunque no llegue a usarse. En Pintar(), que corre en cada cuadro, eran 24 bytes
+        // por cuadro (2026-12-11, pila de llamadas del Profiler).
+        private void PintarMapa()
+        {
+            var a = centinela.Sala.Arco;
+            sala.PintarDispersion(p => Dispersion.Tasa(a, p), SalaComun.TasaCaliente, centinela.HazActivo ? 0.85f : 0.25f);
+        }
+
         private void Pintar()
         {
             if (centinela == null) return;
@@ -274,23 +287,46 @@ namespace ArcoC.Simulador.Juegos.M2
             if (mapaSucio)
             {
                 mapaSucio = false;
-                sala.PintarDispersion(p => Dispersion.Tasa(a, p), SalaComun.TasaCaliente, centinela.HazActivo ? 0.85f : 0.25f);
+                PintarMapa();
             }
-            Ui.EtiquetaDe(bModo, a.Pulsado ? "MODO: PULSADO (tocar para continuo)" : "MODO: CONTINUO (tocar para pulsado)");
-            var tb = bModo.GetComponentInChildren<TMP_Text>();
-            if (tb != null) tb.color = a.Pulsado ? Ui.Claro : Ui.Ambar;
+            int modo = a.Pulsado ? 1 : 0;
+            if (modo != modoMostrado && textoModo != null)
+            {
+                modoMostrado = modo;
+                textoModo.text = a.Pulsado ? "MODO: PULSADO (tocar para continuo)" : "MODO: CONTINUO (tocar para pulsado)";
+                textoModo.color = a.Pulsado ? Ui.Claro : Ui.Ambar;
+            }
 
             float f = (float)(centinela.Reloj / centinela.Tramo.Duracion);
             barraReloj.anchorMax = new Vector2(Mathf.Clamp01(f), 1f);
-            rellenoReloj.color = centinela.HazActivo ? Ui.Rojo : Ui.Cian;
-            textoReloj.text = centinela.HazActivo
-                ? $"● RAYOS · {(a.Pulsado ? "PULSADO" : "CONTINUO")} · {Ui.Tiempo(centinela.Tramo.Duracion - centinela.Reloj)}"
-                : $"CIRUGÍA EN CURSO · {Ui.Tiempo(centinela.Tramo.Duracion - centinela.Reloj)}";
+            bool haz = centinela.HazActivo;
+            rellenoReloj.color = haz ? Ui.Rojo : Ui.Cian;
+            double restante = centinela.Tramo.Duracion - centinela.Reloj;
+            // Los mismos segundos que escribe Ui.Tiempo
+            int reloj = Mathf.Max(0, Mathf.FloorToInt((float)restante)) * 4 + (haz ? 2 : 0) + modo;
+            if (reloj != relojMostrado)
+            {
+                relojMostrado = reloj;
+                textoReloj.text = haz
+                    ? $"● RAYOS · {(a.Pulsado ? "PULSADO" : "CONTINUO")} · {Ui.Tiempo(restante)}"
+                    : $"CIRUGÍA EN CURSO · {Ui.Tiempo(restante)}";
+            }
 
             int t = centinela.TareaEnCurso;
             var ayudante = centinela.Sala.Buscar(CentinelaDosimetrico.Ayudante);
             bool alcanza = ayudante != null && ayudante.Posicion.Distancia <= CentinelaDosimetrico.AlcanceAyudanteM;
             sala.MostrarAlcance(true, t >= 0);
+            int proxima = -1, segundosHasta = 0;
+            if (t < 0)
+            {
+                for (int i = 0; i < centinela.Tramo.Tareas.Count; i++)
+                    if (centinela.Tramo.Tareas[i].Desde > centinela.Reloj) { proxima = i; break; }
+                if (proxima >= 0)
+                    segundosHasta = (int)Math.Round(centinela.Tramo.Tareas[proxima].Desde - centinela.Reloj, MidpointRounding.AwayFromZero);
+            }
+            int tarea = t >= 0 ? t * 2 + (alcanza ? 1 : 0) : proxima >= 0 ? -2 - (proxima * 100000 + segundosHasta) : -1;
+            if (tarea == tareaMostrada) return;
+            tareaMostrada = tarea;
             if (t >= 0)
             {
                 textoTarea.text = $"LA CIRUGÍA PIDE AL AYUDANTE:\n{centinela.Tramo.Tareas[t].Texto}\n\n" +
@@ -299,11 +335,8 @@ namespace ArcoC.Simulador.Juegos.M2
             }
             else
             {
-                int proxima = -1;
-                for (int i = 0; i < centinela.Tramo.Tareas.Count; i++)
-                    if (centinela.Tramo.Tareas[i].Desde > centinela.Reloj) { proxima = i; break; }
                 textoTarea.text = proxima >= 0
-                    ? $"Sin tareas para el ayudante ahora.\nPróxima: «{centinela.Tramo.Tareas[proxima].Texto}» en {centinela.Tramo.Tareas[proxima].Desde - centinela.Reloj:0} s."
+                    ? $"Sin tareas para el ayudante ahora.\nPróxima: «{centinela.Tramo.Tareas[proxima].Texto}» en {segundosHasta} s."
                     : "Sin tareas para el ayudante hasta el final del tramo.";
                 textoTarea.color = Ui.Claro;
             }

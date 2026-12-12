@@ -58,6 +58,7 @@ namespace ArcoC.Simulador.Juegos.M1
         private bool alejado;
         private double calorAnodo;
         private bool anodoBloqueado;
+        private int anodoMostrado = int.MinValue; // porcentaje que dice el texto (×2, +1 si bloqueado)
         private bool bloqueoEnEsteDisparo;
         private TecnicaDisparo tecnicaEnCurso;
         private float haceSegundos;
@@ -297,7 +298,12 @@ namespace ArcoC.Simulador.Juegos.M1
             barraAnodo.anchorMax = new Vector2(f, 1f);
             // El ánodo "se enrojece" con el pedal sostenido
             rellenoAnodo.color = f < 0.5f ? Color.Lerp(Ui.Cian, Ui.Ambar, f * 2f) : Color.Lerp(Ui.Ambar, Ui.Rojo, (f - 0.5f) * 2f);
-            textoAnodo.text = anodoBloqueado ? $"{calorAnodo:0} % · BLOQUEADO" : $"{calorAnodo:0} %";
+            // Se pinta en cada cuadro con el pedal y mientras se enfría: el texto se rehace solo si cambia
+            int porcentaje = (int)Math.Round(calorAnodo, MidpointRounding.AwayFromZero);
+            int mostrado = porcentaje * 2 + (anodoBloqueado ? 1 : 0);
+            if (mostrado == anodoMostrado) return;
+            anodoMostrado = mostrado;
+            textoAnodo.text = anodoBloqueado ? $"{porcentaje} % · BLOQUEADO" : $"{porcentaje} %";
             textoAnodo.color = anodoBloqueado ? Ui.Rojo : Ui.TextoTenue;
         }
 

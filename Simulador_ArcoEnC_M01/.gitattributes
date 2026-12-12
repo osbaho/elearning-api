@@ -21,6 +21,9 @@
 *.raytrace              text linguist-language=hlsl
 *.shader                text
 
+# Scripts de bash (Herramientas/): siempre LF, también en Windows; con CRLF bash falla
+*.sh                    text eol=lf
+
 # Unity JSON files
 *.asmdef                eol=lf linguist-language=json
 *.asmref                eol=lf linguist-language=json

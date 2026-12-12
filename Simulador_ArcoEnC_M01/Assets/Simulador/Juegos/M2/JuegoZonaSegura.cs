@@ -69,6 +69,7 @@ namespace ArcoC.Simulador.Juegos.M2
 
         private bool pausa = true;
         private float avisoRestante;
+        private int avisoMostrado; // segundos de la cuenta que dice la lista 5-P (0 = sin aviso)
         private double tasaOperador;
 
         public override string Titulo => "Zona Segura 5-P";
@@ -289,7 +290,9 @@ namespace ArcoC.Simulador.Juegos.M2
         {
             if (pausa || avisoRestante <= 0f) return;
             avisoRestante -= Time.deltaTime;
-            if (avisoRestante <= 0f || Mathf.Repeat(avisoRestante, 1f) > 0.95f) Pintar(mapa: false);
+            // Se repinta cuando cambia el segundo de la cuenta. Antes, en cada cuadro del último 5 % de cada
+            // segundo: varias veces por segundo, con todos los rótulos de la sala (2026-12-11)
+            if (SegundosDeAvisoAMostrar() != avisoMostrado) Pintar(mapa: false);
         }
 
         private void Pintar(bool mapa = true)
@@ -310,10 +313,11 @@ namespace ArcoC.Simulador.Juegos.M2
             pedal.Pulsado = estado.Arco.Pulsado;
 
             bool aviso = avisoRestante > 0f;
+            avisoMostrado = SegundosDeAvisoAMostrar();
             for (int i = 0; i < 5; i++)
             {
                 var (p, nombre) = Lista5P[i];
-                string extra = p == CincoP.Proclamacion && aviso ? $" · {Mathf.CeilToInt(avisoRestante)} s para disparar" : "";
+                string extra = p == CincoP.Proclamacion && aviso ? $" · {avisoMostrado} s para disparar" : "";
                 // Sin tutor la lista solo nombra las cinco P: marcarlas en vivo diría cuándo la sala está bien (pilar 4)
                 if (!tutor) { filas5P[i].text = nombre + extra; filas5P[i].color = Ui.Claro; continue; }
                 bool ok = ZonaSegura.Cumple(estado, p, aviso);
@@ -321,6 +325,8 @@ namespace ArcoC.Simulador.Juegos.M2
                 filas5P[i].color = ok ? Ui.Verde : Ui.TextoTenue;
             }
         }
+
+        private int SegundosDeAvisoAMostrar() => avisoRestante > 0f ? Mathf.CeilToInt(avisoRestante) : 0;
 
         // ── Pruebas automatizadas (PuenteDePruebas; solo editor y builds de desarrollo) ──
 

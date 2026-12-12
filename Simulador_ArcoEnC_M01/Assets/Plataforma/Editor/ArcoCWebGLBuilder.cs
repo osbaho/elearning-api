@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -26,6 +27,9 @@ namespace CArmSimulator.EditorTools
     ///     Assets/link.xml preserva entero el código del simulador (Assembly-CSharp), que se usa por
     ///     reflexión (JsonUtility, SendMessage desde la página): solo se recortan motor y bibliotecas.
     ///   - Nombres de archivo con hash (ProjectSettings, U7): Caddy los sirve como inmutables.
+    ///   - Emscripten en «Disk Size with LTO» y el compilador de C++ en «Master» (2026-12-11): lo que la
+    ///     documentación de Unity recomienda para publicar. La optimización de Emscripten se guarda por
+    ///     máquina (Library/, «Build Times» por defecto), así que el builder la fija en cada build.
     ///
     /// Cada build conserva el otro (producción o desarrollo): Unity borra los archivos de Build/ del build
     /// WebGL anterior aunque esté en otra carpeta, y un build de desarrollo dejaba la plataforma sin el de
@@ -131,13 +135,23 @@ namespace CArmSimulator.EditorTools
             var previousVariant = PlayerSettings.GetManagedCodeVariant(NamedBuildTarget.WebGL);
             PlayerSettings.SetManagedCodeVariant(NamedBuildTarget.WebGL,
                 development ? ManagedCodeVariant.Instrumented : ManagedCodeVariant.Release);
+            // Optimización del .wasm (2026-12-11): sin fijarla, producción salía con «Build Times», la de esta
+            // máquina, que compila rápido pero deja el código más grande y más lento. Desarrollo sigue con la
+            // de la máquina, para compilar rápido.
+            var previousCompilerConfiguration = PlayerSettings.GetIl2CppCompilerConfiguration(NamedBuildTarget.WebGL);
+            object previousWasmOptimization = null;
+            if (!development)
+            {
+                PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.WebGL, Il2CppCompilerConfiguration.Master);
+                previousWasmOptimization = SetWasmCodeOptimization("DiskSizeLTO");
+            }
 
             string otherBackup = null;
             BuildReport report;
             try
             {
                 otherBackup = BackUpOtherBuild(otherDir, projectRoot);
-                Debug.Log($"[ArcoCWebGLBuilder] {(development ? "Desarrollo" : "Producción")} · stripping {PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL)} · escenas: {string.Join(", ", scenes)} → {outputDir}");
+                Debug.Log($"[ArcoCWebGLBuilder] {(development ? "Desarrollo" : "Producción")} · stripping {PlayerSettings.GetManagedStrippingLevel(NamedBuildTarget.WebGL)} · wasm {CurrentWasmCodeOptimization()} · C++ {PlayerSettings.GetIl2CppCompilerConfiguration(NamedBuildTarget.WebGL)} · escenas: {string.Join(", ", scenes)} → {outputDir}");
                 report = BuildPipeline.BuildPlayer(options);
             }
             finally
@@ -147,6 +161,8 @@ namespace CArmSimulator.EditorTools
                 PlayerSettings.WebGL.decompressionFallback = previousFallback;
                 PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.WebGL, previousCodeGeneration);
                 PlayerSettings.SetManagedCodeVariant(NamedBuildTarget.WebGL, previousVariant);
+                PlayerSettings.SetIl2CppCompilerConfiguration(NamedBuildTarget.WebGL, previousCompilerConfiguration);
+                if (previousWasmOptimization != null) SetWasmCodeOptimization(previousWasmOptimization.ToString());
                 // BuildPlayer guarda ProjectSettings.asset con los valores del build; sin esto el archivo
                 // queda con ellos (Brotli, Optimize Size, sin pilas) hasta el próximo guardado del editor
                 AssetDatabase.SaveAssets();
@@ -227,6 +243,38 @@ namespace CArmSimulator.EditorTools
             }
             return copied;
         }
+
+        // UnityEditor.WebGL.UserBuildSettings vive en el módulo WebGL del editor (UnityEditor.WebGL.Extensions):
+        // por reflexión, el proyecto compila también en una máquina sin ese módulo
+        private static PropertyInfo WasmCodeOptimizationProperty() =>
+            System.Type.GetType("UnityEditor.WebGL.UserBuildSettings, UnityEditor.WebGL.Extensions")
+                ?.GetProperty("codeOptimization", BindingFlags.Public | BindingFlags.Static);
+
+        /// <summary>Fija la optimización del .wasm (un nombre de WasmCodeOptimization) y devuelve la que había.</summary>
+        private static object SetWasmCodeOptimization(string value)
+        {
+            var property = WasmCodeOptimizationProperty();
+            if (property == null)
+            {
+                Debug.LogWarning("[ArcoCWebGLBuilder] No se encontró UserBuildSettings.codeOptimization: el build usa la optimización de esta máquina.");
+                return null;
+            }
+            object previous = property.GetValue(null);
+            try
+            {
+                property.SetValue(null, System.Enum.Parse(property.PropertyType, value));
+            }
+            catch (System.ArgumentException)
+            {
+                // Otra versión de Unity sin ese valor: el build sigue con la optimización que había
+                Debug.LogWarning($"[ArcoCWebGLBuilder] Esta versión de Unity no tiene la optimización «{value}»: el build usa «{previous}».");
+                return null;
+            }
+            return previous;
+        }
+
+        private static string CurrentWasmCodeOptimization() =>
+            WasmCodeOptimizationProperty()?.GetValue(null)?.ToString() ?? "desconocida";
 
         private static void Fail(string message, bool exitWhenDone)
         {
