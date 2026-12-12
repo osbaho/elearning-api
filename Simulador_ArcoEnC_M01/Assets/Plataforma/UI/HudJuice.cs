@@ -406,6 +406,9 @@ namespace CArmSimulator.UI
         {
             var holder = new GameObject("Juice_Particles", typeof(RectTransform));
             holder.transform.SetParent(root, false);
+            // Lienzo anidado: las partículas se mueven en cada cuadro y, sin él, uGUI rehacía todo el lienzo principal.
+            // No reciben toques, así que no lleva GraphicRaycaster.
+            holder.AddComponent<Canvas>();
             var hrt = holder.GetComponent<RectTransform>();
             hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 0.5f);
             hrt.sizeDelta = Vector2.zero;
@@ -429,6 +432,9 @@ namespace CArmSimulator.UI
                     TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
                 t.rectTransform.sizeDelta = new Vector2(200f, 50f);
                 t.raycastTarget = false;
+                // Cada texto en su lienzo anidado, como las partículas: sube en cada cuadro. Uno por texto, y no un
+                // contenedor, para que SetAsLastSibling lo siga poniendo encima de todo el lienzo principal.
+                t.gameObject.AddComponent<Canvas>();
                 t.enableAutoSizing = false;
                 if (CyanNeonUiFactory.OutlineMaterial != null)
                 {

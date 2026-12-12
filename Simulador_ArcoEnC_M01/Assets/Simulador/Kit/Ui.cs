@@ -85,6 +85,23 @@ namespace ArcoC.Simulador.Kit
             if (t != null) t.text = texto;
         }
 
+        /// <summary>
+        /// Lienzo propio, anidado en el principal, para lo que cambia en casi todos los cuadros: una barra que avanza,
+        /// partículas. uGUI rehace la geometría de un lienzo entero cuando cambia cualquiera de sus elementos, así que
+        /// una barra de 3 elementos obligaba a rehacer la pantalla completa en cada cuadro; con su lienzo, solo se rehace
+        /// lo de adentro. Se sigue dibujando en su lugar del orden de la jerarquía. Lleva su GraphicRaycaster: el del
+        /// lienzo principal no ve los gráficos de un lienzo anidado, y sin el suyo un botón de adentro no recibiría
+        /// toques.
+        /// </summary>
+        public static Canvas LienzoPropio(Component elemento)
+        {
+            var go = elemento.gameObject;
+            var lienzo = go.GetComponent<Canvas>();
+            if (lienzo == null) lienzo = go.AddComponent<Canvas>();
+            if (go.GetComponent<GraphicRaycaster>() == null) go.AddComponent<GraphicRaycaster>();
+            return lienzo;
+        }
+
         /// <summary>Bloquea los toques detrás de una capa modal y la oscurece.</summary>
         public static Image Velo(string nombre, Transform padre, float opacidad = 0.72f)
         {

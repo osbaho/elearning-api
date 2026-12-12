@@ -120,6 +120,7 @@ namespace ArcoC.Simulador.Juegos.M1
             Ui.Texto("AnodoRotulo", area, "ÁNODO", 18, Ui.TextoTenue, TextAlignmentOptions.Left,
                 new Vector2(0.55f, 0.345f), new Vector2(0.75f, 0.385f), negrita: true);
             var fondoAnodo = Ui.Caja("Anodo", area, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.55f, 0.30f), new Vector2(0.75f, 0.34f));
+            Ui.LienzoPropio(fondoAnodo); // el calor sube en cada cuadro con el pedal pisado
             rellenoAnodo = Ui.Caja("Calor", fondoAnodo.transform, Ui.Cian, Vector2.zero, new Vector2(0f, 1f));
             barraAnodo = rellenoAnodo.rectTransform;
             textoAnodo = Ui.Texto("AnodoValor", area, "0 %", 18, Ui.TextoTenue, TextAlignmentOptions.Right,

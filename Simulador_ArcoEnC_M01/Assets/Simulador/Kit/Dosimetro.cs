@@ -56,6 +56,7 @@ namespace ArcoC.Simulador.Kit
             Ui.Texto("Titulo", caja.transform, titulo, 20, Ui.Cian, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -38f), new Vector2(-14f, -6f), negrita: true);
             d.contenedor = Ui.Rect("Filas", caja.transform, Vector2.zero, Vector2.one, new Vector2(14f, 10f), new Vector2(-14f, -42f));
+            Ui.LienzoPropio(d.contenedor); // las barras crecen en cada cuadro con rayos
             return d;
         }
 
