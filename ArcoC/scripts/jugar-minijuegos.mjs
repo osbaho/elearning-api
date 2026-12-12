@@ -53,6 +53,9 @@ fs.mkdirSync(outDir, { recursive: true });
 const AVISOS_CONOCIDOS = [
   // URP pide el atlas de cookies de luces en GrayscaleHigh, que WebGL no tiene, y usa RGBA8. La escena no tiene luces.
   /Additional Lights Cookie Format .* is not supported by the platform/,
+  // Lo escribe el navegador sin pantalla (headless), no el juego: sale igual con el build de producción, que no
+  // llama a readPixels (comprobado envolviendo las funciones de WebGL de la página).
+  /GPU stall due to ReadPixels/,
 ];
 const esConocido = (texto) => AVISOS_CONOCIDOS.some((re) => re.test(texto));
 

@@ -34,6 +34,21 @@ namespace ArcoC.Simulador.Nucleo
         private Cascaron cascaron;
         private bool jugando;
 
+        /// <summary>
+        /// El Profiler de un build de desarrollo captura la pantalla cada 15 cuadros aunque no haya un editor
+        /// conectado: lee el cuadro completo de la GPU (AsyncGPUReadback), unas 4 veces por segundo a 60 fps. En el
+        /// navegador eso frena la GPU, infla lo que mide profile:webgl --jugar y llena la consola de avisos de WebGL.
+        /// Se apaga antes de cargar la escena, para que no capture ni el primer cuadro. Con un Profiler conectado,
+        /// el intervalo de Preferences → Analysis → Profiler («Override default screenshot frame interval») vuelve
+        /// a fijarlo. En el editor no se toca, y el build de producción no trae Profiler.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void SinCapturasDelProfiler()
+        {
+            if (!Application.isEditor && Debug.isDebugBuild)
+                UnityEngine.Profiling.Profiler.SetScreenshotCaptureFrameInterval(int.MaxValue);
+        }
+
         public static void Crear(Cascaron c)
         {
             if (!(Application.isEditor || Debug.isDebugBuild)) return;
