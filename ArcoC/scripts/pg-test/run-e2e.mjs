@@ -1,11 +1,17 @@
 #!/usr/bin/env node
 /**
- * Corre la suite E2E (Playwright) contra PostgreSQL en lugar de SQLite.
+ * Corre la suite E2E (Playwright) con una base desechable: PostgreSQL o, con --sqlite, un archivo SQLite.
  *
- *   npm run test:pg                                   toda la suite
+ *   npm run test:pg                                   toda la suite en PostgreSQL
  *   npm run test:pg -- tests/e2e/22-*.test.js         argumentos para Playwright
+ *   npm run test:sqlite                               toda la suite en un SQLite temporal (también acepta argumentos)
  *
- * Sin configuración levanta un PostgreSQL 16 desechable (paquete embedded-postgres, sin Docker
+ * SQLite: la base va en un archivo temporal (SQLITE_PATH), con las mismas siembras que la de PostgreSQL, y se
+ * borra al terminar. `npx playwright test` usa database.sqlite, la de desarrollo, aunque cambien los puertos:
+ * dos corridas a la vez (o una corrida y el servidor de desarrollo) cargan el mismo archivo y el último que
+ * guarda pisa lo del otro. Para correr en paralelo: E2E_API_PORT=5300 E2E_WEB_PORT=3300 npm run test:sqlite.
+ *
+ * PostgreSQL: sin configuración levanta un PostgreSQL 16 desechable (paquete embedded-postgres, sin Docker
  * ni instalación en el sistema), crea una base vacía, aplica migraciones y seeds, corre las
  * pruebas y lo borra todo al terminar. Con TEST_DATABASE_URL usa esa base (p. ej. un servicio
  * de PostgreSQL en CI) y no levanta ninguna.
@@ -79,17 +85,25 @@ async function startEmbeddedPostgres() {
 }
 
 async function main() {
+  const args = process.argv.slice(2);
+  const sqlite = args.includes('--sqlite');
+  const playwrightArgs = args.filter((a) => a !== '--sqlite');
   // Los mismos puertos que usará playwright.config.js (antes se revisaban siempre 5000 y 3000)
   const ports = [Number(process.env.E2E_API_PORT || 5000), Number(process.env.E2E_WEB_PORT || 3000)];
   for (const port of ports) {
     if (await portInUse(port)) {
-      console.error(`❌ El puerto ${port} está ocupado. Detén lo que lo usa (o elige otros con E2E_API_PORT y E2E_WEB_PORT) antes de probar contra PostgreSQL.`);
+      console.error(`❌ El puerto ${port} está ocupado. Detén lo que lo usa (o elige otros con E2E_API_PORT y E2E_WEB_PORT) antes de correr la suite.`);
       return 1;
     }
   }
 
   let embedded = null;
+  let sqliteDir = null;
   const stop = async () => {
+    if (sqliteDir) {
+      fs.rmSync(sqliteDir, { recursive: true, force: true });
+      sqliteDir = null;
+    }
     if (!embedded) return;
     const { pg } = embedded;
     embedded = null;
@@ -98,20 +112,27 @@ async function main() {
   process.once('SIGINT', () => { stop().finally(() => process.exit(130)); });
 
   try {
-    let databaseUrl = process.env.TEST_DATABASE_URL;
-    if (!databaseUrl) {
-      embedded = await startEmbeddedPostgres();
-      databaseUrl = embedded.url;
-    }
-
     const env = {
       ...process.env,
-      DATABASE_URL: databaseUrl,
-      DATABASE_SSL: process.env.DATABASE_SSL || 'disable',
       // Cuenta de administrador que esperan las pruebas
       ADMIN_EMAIL: 'admin@admin.com',
       ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || 'test-admin-password',
     };
+    if (sqlite) {
+      sqliteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'carm-sqlite-'));
+      env.SQLITE_PATH = path.join(sqliteDir, 'e2e.sqlite');
+      // Vacía y no ausente: dotenv no la toma de .env, y el backend usa SQLite (server/config/db.js)
+      env.DATABASE_URL = '';
+      console.log(`🗄️  SQLite de prueba en ${env.SQLITE_PATH}`);
+    } else {
+      let databaseUrl = process.env.TEST_DATABASE_URL;
+      if (!databaseUrl) {
+        embedded = await startEmbeddedPostgres();
+        databaseUrl = embedded.url;
+      }
+      env.DATABASE_URL = databaseUrl;
+      env.DATABASE_SSL = process.env.DATABASE_SSL || 'disable';
+    }
 
     // initDb aplica las migraciones; luego el administrador y el banco de 50 preguntas
     for (const script of ['server/scripts/seed.js', 'server/scripts/seed_50_questions.js']) {
@@ -120,7 +141,7 @@ async function main() {
     }
 
     const playwrightCli = path.join(arcoRoot, 'node_modules', '@playwright', 'test', 'cli.js');
-    return await run(process.execPath, [playwrightCli, 'test', ...process.argv.slice(2)], { env });
+    return await run(process.execPath, [playwrightCli, 'test', ...playwrightArgs], { env });
   } finally {
     await stop();
   }
