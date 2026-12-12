@@ -55,7 +55,7 @@ export async function generateCertificatePDF(studentId, res) {
 
   const score = student.exam_score ?? 0;
   if (!isExamPassingScore(student.exam_score)) {
-    return res.status(400).json({ error: `El estudiante debe aprobar la evaluación final con un puntaje mínimo de ${EXAM_PASS_SCORE_PERCENT}% para obtener su certificado.` });
+    return res.status(400).json({ error: `El estudiante debe aprobar la evaluación final con un puntaje mínimo de ${EXAM_PASS_SCORE_PERCENT}% para obtener su constancia.` });
   }
 
   // Práctica presencial en el simulador de VR: sin una aprobada no hay constancia (2026-12-01)

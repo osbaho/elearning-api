@@ -327,7 +327,7 @@ export default function Course() {
             <div className="card mb-24 access-banner" id="access-closed-banner" role="status">
               <strong>🔒 Tu promoción cerró{user.access.endsOn ? ` el ${user.access.endsOn.split('-').reverse().join('/')}` : ''}.</strong>
               <p className="text-secondary text-sm m-0 mt-4">
-                Puedes consultar tu avance{examPassed ? ' y descargar tu certificado' : ''}, pero ya no registrar videos,
+                Puedes consultar tu avance{examPassed ? ' y descargar tu constancia' : ''}, pero ya no registrar videos,
                 partidas ni intentos de examen. Si necesitas más tiempo, escríbele al administrador del curso.
               </p>
             </div>
@@ -347,8 +347,8 @@ export default function Course() {
               <h3 className="text-cyan font-bold mb-4">🎓 Aprobaste el examen final ({user.examScore}%)</h3>
               <p className="text-secondary text-sm m-0">
                 {user.practical.status === 'not_approved'
-                  ? `Tu práctica presencial en el simulador de realidad virtual del ${user.practical.assessedOn} no quedó aprobada. Tu coordinador te indicará cómo repetirla; al aprobarla podrás descargar tu certificado.`
-                  : 'Para descargar tu certificado falta la práctica presencial en el simulador de realidad virtual. Tu coordinador la programa y registra el resultado.'}
+                  ? `Tu práctica presencial en el simulador de realidad virtual del ${user.practical.assessedOn} no quedó aprobada. Tu coordinador te indicará cómo repetirla; al aprobarla podrás descargar tu constancia.`
+                  : 'Para descargar tu constancia falta la práctica presencial en el simulador de realidad virtual. Tu coordinador la programa y registra el resultado.'}
               </p>
             </div>
           )}
@@ -357,11 +357,11 @@ export default function Course() {
               <div>
                 <h3 className="text-cyan font-bold mb-4 title-passed">🎓 ¡Felicitaciones! Has aprobado el curso</h3>
                 <p className="text-secondary text-sm m-0">
-                  Puntaje en evaluación final: <strong>{user.examScore}%</strong>. Tu certificado digital está generado y listo para descarga.
+                  Puntaje en evaluación final: <strong>{user.examScore}%</strong>. Tu constancia está generada y lista para descargar.
                 </p>
               </div>
               <button className="btn btn-primary" onClick={handleDownloadCert} disabled={downloadingCert}>
-                {downloadingCert ? 'Generando PDF...' : 'Descargar Certificado (PDF)'}
+                {downloadingCert ? 'Generando PDF...' : 'Descargar constancia (PDF)'}
               </button>
             </div>
           )}

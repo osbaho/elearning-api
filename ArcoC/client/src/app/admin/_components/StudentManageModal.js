@@ -208,7 +208,7 @@ export default function StudentManageModal({ studentId, cohorts, onClose, onChan
                 <label className="text-xs flex items-center gap-8 mb-12" htmlFor="manage-input-is-test">
                   <input type="checkbox" id="manage-input-is-test" checked={form.isTest}
                     onChange={(e) => setForm({ ...form, isTest: e.target.checked })} />
-                  🧪 Estudiante de prueba (no cuenta en estadísticas, actas, CSV ni sellos; su certificado no es verificable)
+                  🧪 Estudiante de prueba (no cuenta en estadísticas, actas, CSV ni sellos; su constancia no es verificable)
                 </label>
                 <button type="submit" id="btn-save-student" className="btn btn-primary text-sm" disabled={saving}>Guardar cambios</button>
               </form>

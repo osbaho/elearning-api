@@ -14,7 +14,7 @@ import { realStudentsOnly } from '../services/testStudents.js';
  */
 export function integrityKey(env = process.env) {
   const secret = env.INTEGRITY_SIGNING_KEY || env.JWT_SECRET;
-  if (!secret) throw new Error('Falta INTEGRITY_SIGNING_KEY (o JWT_SECRET) para firmar certificados y sellos.');
+  if (!secret) throw new Error('Falta INTEGRITY_SIGNING_KEY (o JWT_SECRET) para firmar constancias y sellos.');
   return crypto.createHash('sha256').update(`carm-integridad:${secret}`).digest();
 }
 

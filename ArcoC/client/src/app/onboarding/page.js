@@ -203,7 +203,7 @@ export default function OnboardingPage() {
             <div className="text-center mb-24">
               <h1 className="title-lg mb-8 text-cyan">Comencemos, {user.name.split(' ')[0]}</h1>
               <p className="text-secondary text-lg">
-                Para personalizar tu experiencia y garantizar la validez de tu certificación, necesitamos algunos datos.
+                Para personalizar tu experiencia y garantizar la validez de tu constancia, necesitamos algunos datos.
               </p>
             </div>
 

@@ -7,9 +7,9 @@ export function stepLabel(stepId) {
   return info ? `Mód. ${info.moduleId} · ${info.title}` : stepId;
 }
 
-/** Paso actual del seguimiento: un paso de la malla, el examen o null (ya certificado). */
+/** Paso actual del seguimiento: un paso de la malla, el examen o null (ya tiene la constancia). */
 export function currentStepLabel(stepId) {
-  if (stepId === null) return '🎓 Certificado';
+  if (stepId === null) return '🎓 Constancia emitida';
   if (stepId === 'exam') return '📝 Examen final';
   return stepLabel(stepId);
 }

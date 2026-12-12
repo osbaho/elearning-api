@@ -91,13 +91,13 @@ router.get('/compliance/:studentId', authenticateToken, checkAdmin, async (req, 
     const c3_met = isExamPassingScore(score);
     const c3 = {
       code: 'STD_EXAM_SCORE',
-      title: 'Aprobación de Evaluación Oficial de Certificación',
+      title: 'Aprobación de la Evaluación Final',
       required: `Calificación final mínima del ${EXAM_PASS_SCORE_PERCENT}% (intentos de ${EXAM_QUESTION_COUNT} preguntas aleatorias del banco oficial).`,
       met: c3_met,
       status: c3_met ? 'APROBADO' : (score !== null ? 'REPROBADO' : 'PENDIENTE'),
       details: score !== null
         ? `Calificación obtenida: ${score}% (Umbral reglamentario: ≥${EXAM_PASS_SCORE_PERCENT}%)`
-        : 'Examen de certificación no ha sido presentado aún.'
+        : 'El examen final no ha sido presentado aún.'
     };
 
     // 4. Límite Reglamentario de Intentos
@@ -146,7 +146,7 @@ router.get('/compliance/:studentId', authenticateToken, checkAdmin, async (req, 
     const missingCriteria = criteria.filter(c => !c.met).map(c => c.title);
 
     const verdict = allMet 
-      ? 'CUMPLE EL ESTÁNDAR (Aval IES / Certificación Aprobada)' 
+      ? 'CUMPLE EL ESTÁNDAR (Aval IES / Constancia Aprobada)' 
       : 'NO CUMPLE EL ESTÁNDAR';
 
     res.json({
@@ -259,8 +259,8 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
       'Enrolamiento Biométrico',
       'Práctica Presencial VR',
       'Cumple Estándar IES',
-      'Código Certificado QR',
-      'Fecha de Certificación'
+      'Código Constancia QR',
+      'Fecha de Constancia'
     ];
 
     const csvLines = [csvHeaders.map(csvCell).join(';')];
@@ -293,7 +293,7 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
         practical,
         cumpleEstandar,
         r.certificate_code || 'No emitido',
-        r.certified_at instanceof Date ? r.certified_at.toISOString() : (r.certified_at || 'No certificado')
+        r.certified_at instanceof Date ? r.certified_at.toISOString() : (r.certified_at || 'Sin constancia')
       ].map(csvCell);
       csvLines.push(values.join(';'));
     }
@@ -322,7 +322,7 @@ router.get('/certificate/:studentId', authenticateToken, checkAdmin, async (req,
     await generateCertificatePDF(targetStudentId, res);
   } catch (err) {
     console.error('PDF error in admin route:', err);
-    if (!res.headersSent) res.status(500).json({ error: 'Error del servidor al generar certificado.' });
+    if (!res.headersSent) res.status(500).json({ error: 'Error del servidor al generar la constancia.' });
   }
 });
 

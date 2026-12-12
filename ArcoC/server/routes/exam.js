@@ -316,7 +316,7 @@ router.get('/certificate', authenticateToken, async (req, res) => {
     await generateCertificatePDF(req.user.id, res);
   } catch (err) {
     console.error('Certificate route error:', err);
-    if (!res.headersSent) res.status(500).json({ error: 'Error del servidor al generar certificado.' });
+    if (!res.headersSent) res.status(500).json({ error: 'Error del servidor al generar la constancia.' });
   }
 });
 
@@ -478,13 +478,13 @@ router.get('/verify/:code', async (req, res) => {
     if (!certInfo) {
       return res.status(404).json({
         valid: false,
-        error: 'El código proporcionado no corresponde a ningún certificado válido o emitido en la plataforma.'
+        error: 'El código proporcionado no corresponde a ninguna constancia válida emitida en la plataforma.'
       });
     }
     res.json(certInfo);
   } catch (err) {
-    console.error('Error al verificar certificado:', err);
-    res.status(500).json({ error: 'Error al consultar la validez del certificado.' });
+    console.error('Error al verificar la constancia:', err);
+    res.status(500).json({ error: 'Error al consultar la validez de la constancia.' });
   }
 });
 

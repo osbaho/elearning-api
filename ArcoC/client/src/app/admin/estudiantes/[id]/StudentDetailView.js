@@ -48,7 +48,7 @@ function timelineText(e) {
     case 'exam_submitted': return `📝 Entregó el intento ${e.number}: ${fmt(e.score, 1)}%`;
     case 'exam_suspended': return `🚫 Intento ${e.number} del examen suspendido por el proctoring`;
     case 'exam_abandoned': return `↩️ Reinició el examen (el intento ${e.number} quedó abandonado)`;
-    case 'certified': return `🎓 Aprobó el examen y obtuvo el certificado${e.certificateCode ? ` (${e.certificateCode})` : ''}`;
+    case 'certified': return `🎓 Aprobó el examen y obtuvo la constancia${e.certificateCode ? ` (${e.certificateCode})` : ''}`;
     case 'incident': return `⚠️ ${INCIDENT_LABELS[e.type] || e.type}${e.detail ? ` — ${e.detail}` : ''}`;
     case 'wildcard': return '🃏 Usó el comodín 50/50';
     case 'email': return `✉️ Correo «${e.subject}» (${EMAIL_STATUS[e.status]?.label || e.status})`;
@@ -311,7 +311,7 @@ export default function StudentDetailView({ studentId }) {
         <div className="card p-16 overflow-auto" id="detail-exam">
           {exam.certificateCode && (
             <div className="text-sm text-green mb-8">
-              🎓 Certificado {exam.certificateCode} · {when(exam.certifiedAt)}
+              🎓 Constancia {exam.certificateCode} · {when(exam.certifiedAt)}
             </div>
           )}
           {!exam.passed && (

@@ -79,7 +79,7 @@ export default function ProgressTrackingView({ cohort, search, status }) {
           <h2 className="title-sm m-0 text-cyan">Seguimiento del avance{cohort && cohort !== 'all' ? ` — ${cohort}` : ''}</h2>
           <div className="text-xs text-secondary mt-4" id="progress-summary">
             <strong>{summary.students}</strong> estudiantes · avance promedio <strong>{summary.averagePercent}%</strong> ·{' '}
-            <strong>{summary.certified}</strong> certificados · <strong>{summary.withAlerts}</strong> con alertas
+            <strong>{summary.certified}</strong> con constancia · <strong>{summary.withAlerts}</strong> con alertas
             {summary.testStudents > 0 && <> · <span id="progress-test-students">{summary.testStudents} de prueba (no cuentan)</span></>}
           </div>
         </div>

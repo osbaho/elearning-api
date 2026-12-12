@@ -157,7 +157,7 @@ export async function generateCohortActaPDF(cohortName, res) {
   if (graduates.length === 0) {
     doc.rect(40, rowY, width - 80, 24).fill('#f1f5f9');
     doc.fillColor('#64748b').font('Helvetica-Oblique').fontSize(9)
-       .text('No hay estudiantes con certificación completada en esta promoción aún.', 40, rowY + 7, { align: 'center' });
+       .text('No hay estudiantes con constancia en esta promoción aún.', 40, rowY + 7, { align: 'center' });
     rowY += 24;
   } else {
     graduates.forEach((g, idx) => {

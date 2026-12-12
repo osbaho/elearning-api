@@ -56,7 +56,7 @@ export default function CohortManagerModal({ cohorts, onClose, onChanged, addToa
             <h3 className="title-sm m-0 text-cyan">🗂️ Promociones</h3>
             <div className="text-xs text-secondary mt-4">
               Antes de la fecha de inicio los estudiantes no pueden entrar; después del cierre entran en modo consulta
-              (ven su avance y su certificado, pero no registran actividades nuevas). Sin fechas, el acceso no tiene restricción.
+              (ven su avance y su constancia, pero no registran actividades nuevas). Sin fechas, el acceso no tiene restricción.
             </div>
           </div>
           <button className="btn btn-secondary text-xs px-8 py-4" onClick={onClose}>✕</button>
