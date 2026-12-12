@@ -2304,7 +2304,7 @@ Se compararon los 15 juegos con los dos documentos que iniciaron el rediseño: [
   * **Build WebGL de producción:** 8,1 MB en `Build/`, ya con el arreglo de Maestro. A mitad del build `ProjectSettings.asset` cambia; al terminar queda igual que en git, porque el builder restaura y guarda sus ajustes.
   * `npm run lint` sin errores y 78/78 pruebas unitarias.
   * **E2E con el build de producción:** 238 de 239. La que falló era de la suite 53 (resumen diario), no del simulador. Eligió al azar un día ya usado: la base de desarrollo guarda los días de las corridas anteriores (54) y el rango era de 3000 días. Ahora va de 2100 a 9999 (unos 2,8 millones de días), y la suite 53 pasó 4/4.
-* **Pendiente:** son decisiones de diseño o de contenido; ver la sección 10.5 de `docs/rediseno_minijuegos.md`.
+* **Pendiente:** son decisiones de diseño o de contenido; ver la sección 10.5 de `docs/rediseno_minijuegos.md`. La etapa F7, en la sección 11 de ese documento (2026-12-12), las ordena: qué hay que decidir antes, con opciones y una recomendación, qué se puede hacer sin esperar y qué depende de personas de fuera del desarrollo.
 
 ### 15.3.14 Memoria por cuadro y build de producción optimizado (2026-12-11)
 Cada asignación de memoria administrada acerca la próxima recolección de basura, que en el navegador detiene el juego unos milisegundos. Se midió qué pide cada juego mientras se juega, y se ajustó el build de producción.
