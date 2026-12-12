@@ -365,7 +365,7 @@ export default function ExamPage() {
           )}
           {passed && user?.practical && user.practical.status !== 'approved' && (
             <p id="result-practical-pending" className="text-secondary text-sm mt-8">
-              Para descargar tu certificado falta la práctica presencial en el simulador de realidad virtual. Tu coordinador la programa y registra el resultado.
+              Para descargar tu constancia falta la práctica presencial en el simulador de realidad virtual. Tu coordinador la programa y registra el resultado.
             </p>
           )}
           {passed && (!user?.practical || user.practical.status === 'approved') && (
@@ -374,7 +374,7 @@ export default function ExamPage() {
               onClick={handleDownloadCert}
               disabled={downloadingCert}
             >
-              🎓 {downloadingCert ? 'Generando PDF...' : 'Descargar Certificado Oficial (PDF)'}
+              🎓 {downloadingCert ? 'Generando PDF...' : 'Descargar constancia (PDF)'}
             </button>
           )}
           <button className="btn btn-secondary mt-12 w-full" onClick={() => router.push('/course')}>

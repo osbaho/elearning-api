@@ -166,9 +166,9 @@ export default function AdminPage() {
   const downloadCert = async (studentId) => {
     try {
       await downloadFromApi(`/admin/certificate/${studentId}`, 'Constancia_CArmMaster.pdf');
-      addToast('Certificado oficial descargado con éxito.', 'success');
+      addToast('Constancia descargada con éxito.', 'success');
     } catch (err) {
-      addToast(`No se puede generar certificado: ${err.message}`, 'error');
+      addToast(`No se puede generar la constancia: ${err.message}`, 'error');
     }
   };
 
@@ -370,7 +370,7 @@ export default function AdminPage() {
       {/* Header & Title */}
       <div className="flex-between items-center mb-24 flex-wrap gap-16">
         <div>
-          <h1 className="title-lg mb-8">Auditoría y Certificación IES — Gestión de Promociones</h1>
+          <h1 className="title-lg mb-8">Auditoría y Constancias IES — Gestión de Promociones</h1>
           <p className="text-secondary m-0">
             Supervisión académica, control de promociones (cohortes) y validación de estándares para convalidación ministerial e institucional.
           </p>
@@ -772,9 +772,9 @@ export default function AdminPage() {
                         className="btn btn-primary text-xs px-8 py-4"
                         onClick={() => downloadCert(s.id)}
                         disabled={!passed}
-                        title={!passed ? 'Requiere ≥90% para generar certificado' : 'Descargar certificado con QR'}
+                        title={!passed ? 'Requiere ≥90% para generar la constancia' : 'Descargar la constancia con QR'}
                       >
-                        📄 Certificado
+                        📄 Constancia
                       </button>
                       <button
                         id={`btn-resend-guide-${s.id}`}
@@ -947,7 +947,7 @@ export default function AdminPage() {
                     checked={regForm.isTest}
                     onChange={(e) => setRegForm({ ...regForm, isTest: e.target.checked })}
                   />
-                  🧪 Estudiante de prueba: para reproducir casos. No cuenta en estadísticas, actas, CSV ni sellos y su certificado no es verificable.
+                  🧪 Estudiante de prueba: para reproducir casos. No cuenta en estadísticas, actas, CSV ni sellos y su constancia no es verificable.
                 </label>
 
               </div>
@@ -1050,14 +1050,14 @@ export default function AdminPage() {
                     <span className="text-xs text-secondary">
                       {complianceData.allMet 
                         ? 'Código de Acta Validable: Generado con firma HMAC-SHA256.'
-                        : 'El certificado oficial se habilitará en cuanto el estudiante complete los requisitos faltantes.'}
+                        : 'La constancia se habilitará en cuanto el estudiante complete los requisitos faltantes.'}
                     </span>
                     {complianceData.allMet && (
                       <button 
                         className="btn btn-primary text-xs px-12 py-6"
                         onClick={() => downloadCert(complianceStudent.id)}
                       >
-                        📄 Descargar Certificado IES
+                        📄 Descargar constancia
                       </button>
                     )}
                   </div>

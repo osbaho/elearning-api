@@ -48,7 +48,7 @@ function layout({ title, badge, bodyHtml }) {
   <div class="container">
     <div class="header">
       <div class="logo">🏥 C-Arm Master</div>
-      <div class="subtitle">Programa de Certificación en Fluoroscopía y Radioprotección Quirúrgica</div>
+      <div class="subtitle">Curso de formación en el manejo y la operación del Arco en C</div>
       ${badge ? `<div class="badge">${escapeHtml(badge)}</div>` : ''}
     </div>
     <div class="content">
@@ -70,7 +70,7 @@ function courseGuideHtml() {
       <div class="step-item">2. <strong>Ruta secuencial:</strong> ${COURSE_MODULE_COUNT} módulos y ${TOTAL_COURSE_STEPS} pasos entre videos y minijuegos, en orden. Cada módulo tiene su lectura en PDF.</div>
       <div class="step-item">3. <strong>Minijuegos y Puntos de Reserva:</strong> cada partida en el simulador suma puntos (hasta ${MAX_RESERVE_POINTS}) que puedes usar como comodín en el examen.</div>
       <div class="step-item">4. <strong>Examen final:</strong> se habilita al completar el curso. ${EXAM_QUESTION_COUNT} preguntas por intento, nota mínima del ${EXAM_PASS_SCORE_PERCENT}% y máximo ${MAX_EXAM_ATTEMPTS} intentos.</div>
-      <div class="step-item">5. <strong>Certificado:</strong> al aprobar descargas tu certificado en PDF con código QR verificable.</div>`;
+      <div class="step-item">5. <strong>Constancia:</strong> al aprobar el examen y la práctica presencial descargas tu constancia en PDF con código QR verificable.</div>`;
 }
 
 function courseGuideText() {
@@ -80,7 +80,7 @@ function courseGuideText() {
     `2. Ruta secuencial: ${COURSE_MODULE_COUNT} módulos y ${TOTAL_COURSE_STEPS} pasos en orden.`,
     `3. Minijuegos: suman Puntos de Reserva (hasta ${MAX_RESERVE_POINTS}) para usar como comodín.`,
     `4. Examen final: ${EXAM_QUESTION_COUNT} preguntas por intento, mínimo ${EXAM_PASS_SCORE_PERCENT}%, máximo ${MAX_EXAM_ATTEMPTS} intentos.`,
-    '5. Certificado en PDF con código QR verificable.',
+    '5. Constancia en PDF con código QR verificable.',
   ].join('\n');
 }
 
@@ -119,7 +119,7 @@ export function buildInductionEmail({ name, email, cohort, startDate, activation
     badge: `Promoción: ${cohortOf(cohort)}`,
     bodyHtml: `
       <p>Estimado(a) <strong>${escapeHtml(name)}</strong>,</p>
-      <p>Te confirmamos tu matrícula en el programa de certificación clínica con Arco en C.</p>
+      <p>Te confirmamos tu matrícula en el curso de formación en el manejo y la operación del Arco en C.</p>
       ${accessBox}
       ${courseGuideHtml()}`,
   });
@@ -129,7 +129,7 @@ export function buildInductionEmail({ name, email, cohort, startDate, activation
     `Promoción: ${cohortOf(cohort)}`,
     '',
     `Estimado(a) ${name},`,
-    'Te confirmamos tu matrícula en el programa de certificación clínica con Arco en C.',
+    'Te confirmamos tu matrícula en el curso de formación en el manejo y la operación del Arco en C.',
     '',
     `Usuario: ${email}`,
     `Acceso habilitado: ${access}`,
@@ -183,13 +183,13 @@ export async function sendPasswordResetEmail({ studentId, name, email, resetUrl,
 export async function sendProgressReminderEmail({ studentId, name, email, cohort, completedSteps = 0, adminId = null }) {
   const loginUrl = appUrl('/login');
   const percent = Math.round((completedSteps / TOTAL_COURSE_STEPS) * 100);
-  const subject = `🔔 Recordatorio Académico: Continúa tu Certificación en C-Arm Master - ${cohortOf(cohort)}`;
+  const subject = `🔔 Recordatorio Académico: Continúa tu Curso en C-Arm Master - ${cohortOf(cohort)}`;
   const html = layout({
     title: 'Recordatorio Académico - C-Arm Master',
     badge: `Promoción: ${cohortOf(cohort)}`,
     bodyHtml: `
       <p>Estimado(a) <strong>${escapeHtml(name)}</strong>,</p>
-      <p>Tu proceso de certificación en Arco en C y Radioprotección Quirúrgica sigue activo. Para habilitar la evaluación final necesitas completar el 100% de la ruta.</p>
+      <p>Tu curso de formación en el manejo y la operación del Arco en C sigue activo. Para habilitar la evaluación final necesitas completar el 100% de la ruta.</p>
       <div class="box">
         <div>📊 <strong>Tu progreso actual:</strong> ${completedSteps} de ${TOTAL_COURSE_STEPS} pasos completados (${percent}%).</div>
         <div style="margin-top: 8px; font-size: 13px;">Retoma donde quedaste: el curso te lleva directo al siguiente paso.</div>

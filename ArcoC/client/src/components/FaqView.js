@@ -68,11 +68,11 @@ export default function FaqView() {
     },
     {
       id: 'certificado',
-      q: '¿Cómo obtengo mi certificado?',
+      q: '¿Cómo obtengo mi constancia?',
       a: (
         <>
-          Al aprobar el examen. Lo descargas en PDF desde <Link href="/course/progreso#progress-exam" className="text-cyan">Mi
-          progreso</Link>, y trae un código con el que una institución puede verificar que es auténtico.
+          Al aprobar el examen y la práctica presencial. La descargas en PDF desde <Link href="/course/progreso#progress-exam" className="text-cyan">Mi
+          progreso</Link>, y trae un código con el que una institución puede verificar que es auténtica.
         </>
       ),
     },
@@ -92,7 +92,7 @@ export default function FaqView() {
       q: '¿Qué pasa cuando cierra mi promoción?',
       a: (
         <>
-          El curso queda en modo consulta: puedes ver los videos, tu progreso y tu certificado, pero ya no se registran pasos,
+          El curso queda en modo consulta: puedes ver los videos, tu progreso y tu constancia, pero ya no se registran pasos,
           partidas ni intentos del examen.
         </>
       ),
@@ -127,7 +127,7 @@ export default function FaqView() {
       <div className="page-header mb-24">
         <div className="hero-badge mb-16">❓ Ayuda</div>
         <h1 className="hero-title">Preguntas frecuentes</h1>
-        <p className="hero-subtitle">Cómo funciona el curso, los puntos, el examen y el certificado.</p>
+        <p className="hero-subtitle">Cómo funciona el curso, los puntos, el examen y la constancia.</p>
       </div>
       {items.map((item) => (
         <details key={item.id} className="card p-16 mb-12 faq-item" id={`faq-${item.id}`}>

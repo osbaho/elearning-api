@@ -131,7 +131,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
 
     // Criterio 3: Examen (debe estar pendiente)
     const critExam = modal.locator('#compliance-criteria-3');
-    await expect(critExam).toContainText('Aprobación de Evaluación Oficial');
+    await expect(critExam).toContainText('Aprobación de la Evaluación Final');
     await expect(critExam).toContainText('PENDIENTE');
 
     // Criterio 6: Certificado QR Criptográfico (debe estar pendiente)
@@ -139,7 +139,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     await expect(critCert).toContainText('PENDIENTE');
 
     // Botón de descargar certificado no debe estar presente en el footer del estándar
-    await expect(modal.locator('button:has-text("Descargar Certificado IES")')).not.toBeVisible();
+    await expect(modal.locator('button:has-text("Descargar constancia")')).not.toBeVisible();
 
     // Cerrar modal
     await modal.locator('button:has-text("Cerrar Auditoría")').click();
@@ -215,7 +215,7 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     await expect(modal.locator('#compliance-criteria-6')).toContainText('Código HMAC-SHA256:');
 
     // Botón para descargar certificado debe estar visible y habilitado
-    const downloadCertBtn = modal.locator('button:has-text("Descargar Certificado IES")');
+    const downloadCertBtn = modal.locator('button:has-text("Descargar constancia")');
     await expect(downloadCertBtn).toBeVisible();
     await expect(downloadCertBtn).toBeEnabled();
 
@@ -255,8 +255,8 @@ test.describe('Admin Cohorts Management, Automated Induction Email & IES Complia
     expect(csvText).toContain('Nota Examen (%)');
     expect(csvText).toContain('Incidentes de Supervisión');
     expect(csvText).toContain('Cumple Estándar IES');
-    expect(csvText).toContain('Código Certificado QR');
-    expect(csvText).toContain('Fecha de Certificación');
+    expect(csvText).toContain('Código Constancia QR');
+    expect(csvText).toContain('Fecha de Constancia');
   });
 
 });

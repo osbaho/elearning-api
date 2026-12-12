@@ -14,7 +14,7 @@ test.describe('Admin Role & IES Audit Dashboard', () => {
     await expect(page).toHaveURL(/\/admin/);
 
     // 3. Verificar encabezado y rol de auditoría para IES
-    await expect(page.locator('h1')).toContainText('Auditoría y Certificación IES');
+    await expect(page.locator('h1')).toContainText('Auditoría y Constancias IES');
     await expect(page.locator('header')).toContainText('Rol Administrador');
 
     // 4. Verificar presencia de tarjetas de métricas de auditoría

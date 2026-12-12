@@ -91,7 +91,7 @@ openssl rand -base64 48    # ejecútalo una vez por cada secreto
 | `ACME_EMAIL` | Correo de TI que recibe los avisos del certificado |
 | `JWT_SECRET` | Secreto nuevo (`openssl rand -base64 48`) |
 | `BIOMETRIC_ENCRYPTION_KEY` | Otro secreto, distinto del anterior. **No se puede cambiar nunca:** sin ella no se leen los vectores faciales guardados |
-| `INTEGRITY_SIGNING_KEY` | Otro secreto. Firma los códigos de los certificados y los sellos de las promociones; si no se define se usa `JWT_SECRET`, y entonces rotar `JWT_SECRET` invalidaría los sellos ya emitidos. **Tampoco se cambia después** |
+| `INTEGRITY_SIGNING_KEY` | Otro secreto. Firma los códigos de las constancias y los sellos de las promociones; si no se define se usa `JWT_SECRET`, y entonces rotar `JWT_SECRET` invalidaría los sellos ya emitidos. **Tampoco se cambia después** |
 | `POSTGRES_PASSWORD` | Otro secreto |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | La cuenta del administrador. La contraseña se puede borrar del archivo después del paso 6 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Los datos del proveedor de correo. `MAIL_FROM` con el remitente verificado |
@@ -224,7 +224,7 @@ $C exec caddy tail -f /data/logs/access.log                                 # ac
 ## 10. Lista final antes de abrir a estudiantes
 
 - [ ] La tarjeta **🚀 Preparación del lanzamiento** está toda en verde: 15 videos, 15 minijuegos, banco de preguntas, documentos legales revisados (`LEGAL_DRAFT = false`) y configuración del servidor.
-- [ ] Un estudiante de prueba completó el curso entero, presentó el examen con la cámara y descargó su certificado. Su certificado sale marcado «CERTIFICADO DE PRUEBA — SIN VALIDEZ» y su código no se valida en la página pública: es lo esperado (§10.12).
+- [ ] Un estudiante de prueba completó el curso entero, presentó el examen con la cámara y descargó su constancia. Su constancia sale marcada «CONSTANCIA DE PRUEBA — SIN VALIDEZ» y su código no se valida en la página pública: es lo esperado (§10.12).
 - [ ] Los correos llegan a la bandeja de entrada de Gmail y de Outlook/Microsoft 365, no a spam.
 - [ ] Hay respaldos diarios, una copia fuera del servidor y una restauración probada.
 - [ ] Los secretos y la clave de los respaldos están guardados fuera del servidor.

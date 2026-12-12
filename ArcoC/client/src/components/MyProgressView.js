@@ -76,7 +76,7 @@ function StepRow({ step }) {
 
 /**
  * «Mi progreso» (GET /api/student/progress): avance por módulo, el mejor nivel de cada minijuego,
- * el historial de Puntos de Reserva, el examen con su certificado y los datos de la cuenta, con
+ * el historial de Puntos de Reserva, el examen con su constancia y los datos de la cuenta, con
  * la opción de pedir una corrección.
  */
 export default function MyProgressView() {

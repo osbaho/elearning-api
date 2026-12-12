@@ -12,9 +12,9 @@ export function useCertificateDownload(addToast) {
     setDownloading(true);
     try {
       await downloadFromApi('/certificate', 'Constancia_CArmMaster.pdf');
-      addToast('Certificado descargado exitosamente', 'success');
+      addToast('Constancia descargada con éxito.', 'success');
     } catch (err) {
-      addToast(err.message || 'No se pudo generar el certificado.', 'error');
+      addToast(err.message || 'No se pudo generar la constancia.', 'error');
     } finally {
       setDownloading(false);
     }

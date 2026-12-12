@@ -920,6 +920,15 @@ Al superar la evaluación final con la nota mínima (`EXAM_PASS_SCORE_PERCENT` e
   * una **nota de alcance** (`CERTIFICATE_SCOPE_NOTE`): no es un título ni un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exige la Resolución 1811 de 2025 del Ministerio de Salud.
   * El archivo se descarga como `Constancia_CArmMaster_<nombre>.pdf`, con el nombre sin tildes (`filenamePart` en [`server/utils/filenames.js`](server/utils/filenames.js): «José Peña» → `Jose_Pena`). La de un estudiante de prueba dice «CONSTANCIA DE PRUEBA — SIN VALIDEZ».
   * El cliente usa el nombre que manda el servidor (sección 2.2). Hasta el 2026-12-11 lo cambiaba: el curso y el examen la bajaban como «Certificado_CArmMaster_…» y el panel del admin como «certificado_…». La suite 17 descarga la constancia desde el panel y comprueba el nombre.
+* **La interfaz también dice «constancia» (2026-12-12):** hasta entonces solo el PDF, el nombre del archivo, la página de verificación y los documentos legales lo decían. Cambió en:
+  * los botones y avisos del curso, del examen y del panel del admin («Descargar constancia (PDF)»);
+  * la FAQ, que además dice que hace falta la práctica presencial;
+  * el seguimiento y el detalle del estudiante («🎓 Constancia emitida»);
+  * los mensajes de error del servidor y el acta de la promoción;
+  * el encabezado del panel («Auditoría y Constancias IES»), el veredicto del estándar IES y dos columnas del CSV (sección 10.7);
+  * los correos de bienvenida y de recordatorio. Ya no hablan de un «programa de certificación» ni de «radioprotección quirúrgica»: dicen «curso de formación en el manejo y la operación del Arco en C», como la página de verificación y la nota de alcance.
+  * No cambian el código ni la API: rutas como `/api/certificate`, campos como `certificate_code` y los `id` de las secciones legales y de la FAQ siguen igual.
+  * Las suites 07 y 17 leen los textos nuevos. Con el cambio pasan `npm run lint`, las 78 pruebas unitarias y las 239 E2E en un SQLite temporal.
 * Se transmite vía *streaming* directo al navegador sin almacenar archivos temporales en el disco duro del servidor.
 
 ### Hash Criptográfico y Código de Verificación
@@ -1022,13 +1031,13 @@ Al seleccionar a cualquier estudiante y pulsar **"🔍 Ver Estándar IES"**, la 
 | **6. Emisión Criptográfica QR** | `STD_CRYPTO_CERT` | Código HMAC-SHA256 generado y trazable en base de datos. | Registro `'exam'` con `certificate_code` presente. |
 
 * **Veredicto Institucional Categórico:**
-  * 🟢 **CUMPLE EL ESTÁNDAR (Aval IES / Certificación Aprobada):** Habilita la expedición de actas formales y la descarga del certificado oficial en PDF con QR.
+  * 🟢 **CUMPLE EL ESTÁNDAR (Aval IES / Constancia Aprobada):** Habilita la expedición de actas formales y la descarga de la constancia en PDF con QR.
   * 🔴 **NO CUMPLE EL ESTÁNDAR:** Despliega una alerta forense con el listado explícito de los requisitos pendientes que el estudiante debe solventar antes de aspirar al aval institucional.
 
 ### 10.7 Exportación Oficial para Auditoría Ministerial (CSV)
 El endpoint `GET /api/admin/export-audit?cohort=...` genera un archivo descargable con formato estandarizado que incluye:
 * Codificación con **UTF-8 BOM (`\uFEFF`)** y delimitador de punto y coma (`;`), asegurando que Microsoft Excel en entornos hispanohablantes abra de forma nativa sin distorsión de tildes o caracteres especiales.
-* **16 Columnas Oficiales de Auditoría:** `ID Estudiante`, `Nombre Completo`, `Correo Electrónico`, `Tipo Documento`, `Número Documento`, `Institución Hospitalaria`, `Promoción (Cohorte)`, `Fecha Habilitada Acceso`, `Pasos Curriculares (de 26)`, `Nota Examen (%)`, `Intentos Examen`, `Incidentes de Supervisión`, `Enrolamiento Biométrico`, `Cumple Estándar IES`, `Código Certificado QR` y `Fecha de Certificación`.
+* **17 Columnas Oficiales de Auditoría:** `ID Estudiante`, `Nombre Completo`, `Correo Electrónico`, `Tipo Documento`, `Número Documento`, `Institución Hospitalaria`, `Promoción (Cohorte)`, `Fecha Habilitada Acceso`, `Pasos Curriculares (de 30)`, `Nota Examen (%)`, `Intentos Examen`, `Incidentes de Supervisión`, `Enrolamiento Biométrico`, `Práctica Presencial VR`, `Cumple Estándar IES`, `Código Constancia QR` y `Fecha de Constancia`. Hasta el 2026-12-12 las dos últimas se llamaban `Código Certificado QR` y `Fecha de Certificación`.
 
 ### 10.8 Herramientas de Calidad de Vida (QoL) y Auditoría Ministerial / IES
 Para satisfacer los más altos estándares de gobernanza académica y simplificar la gestión de directores de programa, se integran cuatro capacidades avanzadas:
