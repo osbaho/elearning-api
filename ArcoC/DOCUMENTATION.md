@@ -2373,6 +2373,25 @@ Cuatro fallas que ninguna prueba veía. Las tres últimas se explican donde se u
   * **Lo que costaban:** dos builds de desarrollo iguales salvo por este arreglo, medidos con `profile:webgl --jugar` alternados en dos rondas (`m1_s1`, `m2_s1` y `m2_s2`; PC y celular emulado). Con las capturas, la CPU de Unity por cuadro fue mayor en las 6 combinaciones: 0,8–1,3 ms más en el celular (7–10 %), con un p95 2,4–3,7 ms más alto; en PC, hasta 0,4 ms. Las cifras de `--jugar` tomadas antes de este arreglo salen infladas en esa medida; para comparar, hay que volver a medir los dos builds.
 * **Verificación (2026-12-12):** pasan `npm run lint`, las 78 pruebas unitarias, las 61 de EditMode, `npm run play:webgl` con el build de desarrollo nuevo (15/15 *perfect*, código 0) y `npm run test:sqlite` completo, en los puertos 5300/3300 con el build de producción.
 
+### 15.3.16 Lienzos propios para lo que cambia en cada cuadro (2026-12-12)
+uGUI rehace la geometría de un lienzo (`Canvas`) completo cuando cambia cualquiera de sus elementos. El simulador dibujaba todo en un solo lienzo, «Lienzo», y varias piezas cambian en casi todos los cuadros. En `m2_s1` (Centinela, con su reloj en marcha), el editor rehízo el lienzo en 17 774 de 18 749 cuadros (95 %).
+* **Cambio:** `Ui.LienzoPropio(elemento)` le pone a una pieza su propio lienzo, anidado en el principal, con su `GraphicRaycaster` si no lo tiene. Cuando la pieza cambia, uGUI rehace solo ese lienzo. Lo usan el reloj de Centinela, las filas del dosímetro, las partículas de la sala, el calor del ánodo de Control del Haz, el relleno del botón sostenido y la tarjeta de consecuencia de la Dra. Nova, que rebota al aparecer. `HudJuice` les pone un lienzo sin raycaster a sus partículas y a sus 4 textos flotantes, porque no reciben toques.
+* **Toques:** un lienzo anidado con elementos que se tocan necesita su propio `GraphicRaycaster`. Hereda el orden del lienzo raíz y se ordena por su lugar en la jerarquía, así que lo que estaba encima sigue encima. Se comprobó en Play con una sonda que, cada 0,2 s, lanza un rayo al centro de cada elemento que recibe toques y anota qué lo tapa. El botón de cerrar de la tarjeta, dentro de su lienzo, recibió 260 de 260 rayos en 5 fases. Lo demás que quedó tapado lo tapaban el modal o la pantalla de cierre, como antes del cambio.
+* **En el editor** (`m2_s1`, ms por cuadro, antes → después): `Canvas.PrepareBatches` 0,150 → 0,092, `Canvas.GeometryJob` 0,309 → 0,100 y `Canvas.SortJob` 0,204 → 0,077. A cambio, `UI.RenderOverlays` subió de 0,239 a 0,404, porque hay más lotes que dibujar. En el editor esos trabajos corren en otros hilos; en WebGL, que no tiene hilos, todo corre en el principal. Por eso la medida que decide es la del navegador.
+* **En el navegador:** dos builds de desarrollo iguales salvo por este cambio, medidos con `profile:webgl --jugar` alternados en dos rondas (A, B, A, B). Promedio de las dos corridas:
+
+  | Fase | Perfil | CPU de Unity, prom. (ms) | p95 (ms) | Dibujos por cuadro | Cuadros > 33 ms |
+  |---|---|---|---|---|---|
+  | `m2_s1` | Celular emulado | 14,0 → 13,3 | 37,6 → 38,6 | 7,9 → 12,3 | 61,7 → 52,0 % |
+  | `m1_s1` | Celular emulado | 11,6 → 11,2 | 29,2 → 29,0 | 8,6 → 12,4 | 42,2 → 38,6 % |
+  | `m2_s2` | Celular emulado | 9,0 → 8,9 | 21,8 → 21,5 | 2,9 → 4,7 | 20,2 → 19,5 % |
+  | Las tres | PC | 1,5–2,0, entre 0,03 y 0,11 menos | sin cambio | +2 a +4 | 0 % |
+
+  * La CPU promedio bajó en las 6 combinaciones. En `m2_s1` del celular, las dos corridas con el cambio quedaron por debajo de las dos sin él (13,2 y 13,4 frente a 13,5 y 14,6). El p95 no cambió.
+  * **Lo que cuesta:** de 2 a 4 llamadas de dibujo más por cuadro (+45 a 55 %). Su costo en el hilo principal ya está en la CPU medida. No se midió en el proceso de GPU de un teléfono real: la emulación frena solo el hilo principal.
+* **Cuenta atrás del tutor:** el modal del tutor, que aparece al tercer error, armaba en cada cuadro el texto «LEE CON CALMA · N s» durante sus 15 s de lectura: unas 900 cadenas por tutor, aunque el número cambia una vez por segundo. Ahora `TarjetaNova.CuentaAtras` solo arma el texto cuando cambia el número. `medir-memoria` no lo veía porque el `PuenteDePruebas` juega sin errores y nunca abre el tutor. Se comprobó en Play: se lanzó `m1_s1`, se abrió el tutor y se grabó cada `GC.Alloc` con su pila. El botón mostró 15, 14… 1, un número por segundo, y a los 15,07 s «ENTENDIDO, SEGUIR», ya activo. La cuenta atrás pidió memoria en 14 cuadros.
+* **Verificación (2026-12-12):** pasan las 61 pruebas de EditMode y `npm run play:webgl` con el build de desarrollo (15/15 *perfect*, solo avisos conocidos, código 0). El build de producción (7,4 MB) pasa las 26 pruebas de las suites del simulador (02, 19, 26, 32 y 39) en un SQLite temporal.
+
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
 ```bash
