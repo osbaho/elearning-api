@@ -2190,9 +2190,8 @@ Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en 
   * **Salida:** `test-results/jugar-minijuegos/` (`resultado.json` y una captura por paso) y una tabla en Markdown en la consola. Sale con código 1 si alguna partida falla.
   * **Avisos y errores de Unity (desde el 2026-12-12):** junta lo que el build imprime con `console.warn` y `console.error` desde `/webgl/`. Una excepción, un shader que no carga o un carácter que falta en la fuente no cortan la partida, y antes nadie los leía. De cada uno guarda la primera línea, sin la pila de llamadas. La tabla suma la columna «Avisos de Unity» y, al final, lista cada aviso distinto con los pasos donde salió.
     * **La corrida falla** si aparece uno que no esté en `AVISOS_CONOCIDOS`, al principio del script. Cada aviso conocido lleva su motivo.
-    * **Avisos conocidos:**
-      * URP pide el atlas de *cookies* de luces en `GrayscaleHigh`, que WebGL no tiene, y usa RGBA8. La escena no tiene luces.
-      * «GPU stall due to ReadPixels» (y su repetición «this message will no longer repeat»): lo escribe Chromium sin pantalla (*headless*), no el juego. Sale también con el build de producción, que no llama a `readPixels`; se comprobó envolviendo las funciones de WebGL de la página.
+    * **Único aviso conocido:** «GPU stall due to ReadPixels» (y su repetición «this message will no longer repeat»). Lo escribe Chromium sin pantalla (*headless*), no el juego: sale también con el build de producción, que no llama a `readPixels`; se comprobó envolviendo las funciones de WebGL de la página.
+    * Hasta el 2026-12-12 también lo era el de URP que pedía el atlas de *cookies* de luces en `GrayscaleHigh`. Dejó de salir al apagar las *cookies* en el nivel de calidad «Mobile» (sección 15.3.17).
     * **Tope de 256 mensajes:** Chromium escribe como máximo 256 avisos de WebGL por contexto. Después escribe «WebGL: too many errors, no more errors will be reported to the console for this context.» y calla el resto, también los errores reales. Un aviso que se repite en cada cuadro no se suma a la lista: se quita en el origen. Así se hizo con las capturas del Profiler (sección 15.3.15).
 * **Requisitos:** un build de **desarrollo** (menú **CArm → Build WebGL de desarrollo (Profiler)**, que sale en `Simulador_ArcoEnC_M01/Builds/WebGL-Dev`): solo ese build trae el puente y expone `window.__carmUnity`. El de producción no se puede automatizar.
 * **Todo en un comando (desde el 2026-12-11):**
@@ -2391,6 +2390,31 @@ uGUI rehace la geometría de un lienzo (`Canvas`) completo cuando cambia cualqui
   * **Lo que cuesta:** de 2 a 4 llamadas de dibujo más por cuadro (+45 a 55 %). Su costo en el hilo principal ya está en la CPU medida. No se midió en el proceso de GPU de un teléfono real: la emulación frena solo el hilo principal.
 * **Cuenta atrás del tutor:** el modal del tutor, que aparece al tercer error, armaba en cada cuadro el texto «LEE CON CALMA · N s» durante sus 15 s de lectura: unas 900 cadenas por tutor, aunque el número cambia una vez por segundo. Ahora `TarjetaNova.CuentaAtras` solo arma el texto cuando cambia el número. `medir-memoria` no lo veía porque el `PuenteDePruebas` juega sin errores y nunca abre el tutor. Se comprobó en Play: se lanzó `m1_s1`, se abrió el tutor y se grabó cada `GC.Alloc` con su pila. El botón mostró 15, 14… 1, un número por segundo, y a los 15,07 s «ENTENDIDO, SEGUIR», ya activo. La cuenta atrás pidió memoria en 14 cuadros.
 * **Verificación (2026-12-12):** pasan las 61 pruebas de EditMode y `npm run play:webgl` con el build de desarrollo (15/15 *perfect*, solo avisos conocidos, código 0). El build de producción (7,4 MB) pasa las 26 pruebas de las suites del simulador (02, 19, 26, 32 y 39) en un SQLite temporal.
+
+### 15.3.17 URP sin textura intermedia en el nivel «Mobile» (2026-12-12)
+WebGL usa el nivel de calidad «Mobile» (`Assets/Settings/Mobile_RPAsset.asset` y `Mobile_Renderer.asset`). La escena solo dibuja interfaz de uGUI en un lienzo *Screen Space - Overlay*: no tiene luces, objetos 3D ni volúmenes, y la cámara solo limpia la pantalla.
+* **Qué hacía URP:** con HDR y una escala de render de 0,8, la cámara dibujaba en una textura intermedia HDR (R11G11B10, al 80 % de la resolución, con su búfer de profundidad). En cada cuadro la copiaba a la pantalla con un dibujo de pantalla completa. La interfaz se dibuja después, directo sobre la pantalla, así que esa copia no cambiaba nada de lo que se ve.
+* **Cambios** (por la API del editor, con `SerializedObject`; el nivel «PC», que usan el editor y el escritorio, no cambia):
+  * `Mobile_RPAsset`: sin HDR y con escala 1. Sin *cookies* de luces: su atlas en `GrayscaleHigh` no existe en WebGL y avisaba en cada carga. Sin *lens flare*, ni de datos ni de pantalla. Volúmenes actualizados solo por código (`VolumeFrameworkUpdateMode` = `ViaScripting`): antes se evaluaban en cada cuadro, y sin postproceso nadie los lee.
+  * `Mobile_Renderer`: sin `postProcessData`, así que los shaders de postproceso salen del build. Al guardarlo, URP pasó el asset de la versión 2 a la 3. Eso quita `m_UseNativeRenderPass`, obsoleto desde 6000.5 porque Render Graph ya usa el pase nativo, y copia la máscara de capas opacas («todas») en `m_PrepassLayerMask`. Es lo mismo que URP hacía en memoria al cargarlo.
+* **Lo que se dibuja:** se envolvieron las funciones de WebGL en Chromium sin pantalla, con la pantalla de inicio, durante 5 s. Desaparecen la textura de 1092×614 (color y profundidad) y el `drawArrays` de pantalla completa de cada cuadro, y queda un cambio de framebuffer menos por cuadro. Chromium sin pantalla dibuja WebGL por software, con la CPU: ahí el juego pasó de 68–70 a 76–77 cuadros cada 5 s, en tres rondas alternadas.
+* **La imagen no cambia:** capturas del simulador al llegar `ready` y un segundo después, en `m1_s1`, `m2_s1` y `m3_s1`, en PC y en el celular emulado. Las 12 son iguales píxel a píxel en la zona del juego. En 4 del celular, la cabecera fija de la plataforma tapaba el borde superior del iframe en una corrida y no en la otra; esa franja quedó fuera de la comparación.
+* **Aviso:** ya no sale el de las *cookies*, y se quitó de `AVISOS_CONOCIDOS` (sección 15.3.11).
+* **Memoria:** en la plataforma, el canvas mide 738×461 píxeles en PC y 723×440 en el celular emulado (la plataforma limita la densidad de píxeles a 1,5), así que la textura intermedia ocupaba unos 2,3–2,5 MB de memoria de GPU, contando la profundidad.
+* **CPU en el navegador:** dos builds de desarrollo iguales salvo por este cambio, medidos con `profile:webgl --jugar` en tres rondas alternadas, la tercera en orden inverso. Promedio de las tres corridas:
+
+  | Fase | Perfil | CPU de Unity, prom. (ms) | p95 (ms) | Dibujos por cuadro | Cuadros > 33 ms |
+  |---|---|---|---|---|---|
+  | `m1_s1` | Celular emulado | 11,3 → 10,5 | 30,7 → 27,7 | 12,4 → 12,1 | 42,9 → 35,1 % |
+  | `m2_s1` | Celular emulado | 14,0 → 13,4 | 39,9 → 39,5 | 12,4 → 11,8 | 67,2 → 57,0 % |
+  | `m2_s2` | Celular emulado | 8,9 → 8,6 | 21,6 → 21,6 | 4,7 → 4,2 | 20,5 → 19,5 % |
+  | Las tres | PC | 1,7–2,0, entre 0,04 y 0,09 menos | hasta 0,2 menos | 0,5 a 0,8 menos | 0–0,2 % |
+
+  * La CPU promedio bajó en las 6 combinaciones: 3–7 % en el celular emulado, 2–5 % en PC.
+  * El máximo por cuadro varía mucho entre corridas: en el celular fue de 69 a 264 ms en las corridas de esta sección y de la 15.3.16. Pero en `m2_s1` el build nuevo tuvo el peor máximo en las tres rondas (113–143 ms, contra 95–108 ms). Falta ver con el perfil de CPU si es ruido o un pico real.
+  * **No medido:** la GPU de un teléfono real, donde se ahorra la copia de cada cuadro. La emulación frena solo la CPU.
+* **Build de producción:** 7 795 209 → 7 681 272 bytes (−111 KB, −1,5 %). Todo sale del `.data` (2 185 → 2 074 KB), sin los shaders de postproceso ni de *lens flare*. El `.wasm` queda idéntico, con el mismo hash.
+* **Verificación (2026-12-12):** `npm run play:webgl` con el build de desarrollo: 15/15 *perfect* y código 0; 14 fases sin ningún aviso y `m1_s1` solo con el de Chromium sin pantalla. El build de producción pasa las 26 pruebas de las suites del simulador (02, 19, 26, 32 y 39) en un SQLite temporal. Pasan las 61 pruebas de EditMode.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
