@@ -31,8 +31,15 @@ namespace ArcoC.Simulador.Kit
         private Button botonArco;
         private readonly Dictionary<string, Ficha> fichas = new Dictionary<string, Ficha>();
         private readonly List<Particula> particulas = new List<Particula>();
-        // Partículas apagadas para reusar: antes cada disparo creaba y destruía hasta 70 objetos
+        // Partículas ocultas para reusar: antes cada disparo creaba y destruía hasta 70 objetos
         private readonly Stack<Particula> particulasLibres = new Stack<Particula>();
+        // Cuántas dejar creadas antes del primer disparo (PrepararParticulas) y cuántas van creadas
+        private int particulasPedidas, particulasCreadas;
+        // Se crean de a pocas por cuadro: crear una tanda entera al disparar (hasta 70 objetos en un cuadro) daba los
+        // cuadros más largos de Centinela en el celular emulado, de hasta 116 ms
+        private const int ParticulasPorCuadro = 6;
+        /// <summary>Partículas de una tanda con la intensidad más alta.</summary>
+        public const int MaxParticulasPorTanda = 70;
         // Lo último que se dibujó (Centinela pinta en cada cuadro y el arco casi nunca cambia)
         private (bool lateral, bool tuboPositivo, double detectorCm, double colimacion, bool tuboArriba)? arcoDibujado;
         private Image alcanceImagen;
@@ -279,7 +286,7 @@ namespace ArcoC.Simulador.Kit
         public void EmitirDispersion(ArcoEnSala a, float intensidad)
         {
             if (CArmSimulator.Web.WebLaunchContext.ReducedMotion) return; // el mapa de dispersión ya lo muestra
-            int n = Mathf.RoundToInt(Mathf.Lerp(18f, 70f, Mathf.Clamp01(intensidad)));
+            int n = ParticulasDeTanda(intensidad);
             Color color = !a.Lateral && a.TuboArriba ? Ui.Rojo : Ui.Ambar;
             for (int i = 0; i < n; i++)
             {
@@ -292,13 +299,31 @@ namespace ArcoC.Simulador.Kit
                 p.velM = dir * vel;
                 p.vida = 0f;
                 p.total = UnityEngine.Random.Range(0.7f, 1.3f);
-                p.img.color = color;
+                p.img.color = color; // rehace la malla solo si el color cambia
+                p.img.canvasRenderer.SetAlpha(1f);
                 Ubicar(p); // una reutilizada no debe verse un cuadro donde quedó la vez anterior
-                p.img.enabled = true;
+                // Antes de que el lienzo reconstruya los gráficos al final del cuadro: Graphic.Rebuild salta los ocultos
+                p.img.canvasRenderer.cull = false;
                 particulas.Add(p);
             }
         }
 
+        /// <summary>Cuántas partículas salen en una tanda con esa intensidad (0–1).</summary>
+        public static int ParticulasDeTanda(float intensidad) =>
+            Mathf.RoundToInt(Mathf.Lerp(18f, MaxParticulasPorTanda, Mathf.Clamp01(intensidad)));
+
+        /// <summary>
+        /// Deja creadas <paramref name="cuantas"/> partículas antes del primer disparo, unas pocas en cada cuadro. Si un
+        /// disparo pide más de las que hay, las que faltan se crean en ese momento.
+        /// </summary>
+        public void PrepararParticulas(int cuantas)
+        {
+            if (CArmSimulator.Web.WebLaunchContext.ReducedMotion) return; // sin nube de partículas
+            particulasPedidas = Mathf.Max(particulasPedidas, cuantas);
+        }
+
+        // Una partícula se oculta con CanvasRenderer.cull y no apagando la Image: apagarla y prenderla en cada tanda
+        // marcaba el diseño y la malla para reconstruir
         private Particula CrearParticula()
         {
             var go = new GameObject("Particula", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -306,8 +331,10 @@ namespace ArcoC.Simulador.Kit
             var img = go.GetComponent<Image>();
             img.sprite = Circulo;
             img.raycastTarget = false;
+            img.canvasRenderer.cull = true;
             var rt = (RectTransform)go.transform;
             rt.sizeDelta = new Vector2(7f, 7f);
+            particulasCreadas++;
             return new Particula { rt = rt, img = img };
         }
 
@@ -320,15 +347,17 @@ namespace ArcoC.Simulador.Kit
 
         private void Update()
         {
+            for (int k = 0; k < ParticulasPorCuadro && particulasCreadas < particulasPedidas; k++)
+                particulasLibres.Push(CrearParticula());
             for (int i = particulas.Count - 1; i >= 0; i--)
             {
                 var p = particulas[i];
                 p.vida += Time.unscaledDeltaTime;
                 if (p.vida >= p.total)
                 {
-                    // Se apaga y queda para el próximo disparo; la última ocupa su lugar (el orden no importa y
+                    // Se oculta y queda para el próximo disparo; la última ocupa su lugar (el orden no importa y
                     // ya se recorrió en este cuadro)
-                    p.img.enabled = false;
+                    p.img.canvasRenderer.cull = true;
                     particulasLibres.Push(p);
                     int ultima = particulas.Count - 1;
                     particulas[i] = particulas[ultima];
@@ -337,9 +366,8 @@ namespace ArcoC.Simulador.Kit
                 }
                 p.posM += p.velM * Time.unscaledDeltaTime;
                 Ubicar(p);
-                var c = p.img.color;
-                c.a = 1f - p.vida / p.total;
-                p.img.color = c;
+                // Con el alfa del CanvasRenderer: cambiar Image.color rehacía la malla de cada partícula en cada cuadro
+                p.img.canvasRenderer.SetAlpha(1f - p.vida / p.total);
             }
         }
 

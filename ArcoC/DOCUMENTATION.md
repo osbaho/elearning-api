@@ -2417,10 +2417,53 @@ WebGL usa el nivel de calidad «Mobile» (`Assets/Settings/Mobile_RPAsset.asset`
   | Las tres | PC | 1,7–2,0, entre 0,04 y 0,09 menos | hasta 0,2 menos | 0,5 a 0,8 menos | 0–0,2 % |
 
   * La CPU promedio bajó en las 6 combinaciones: 3–7 % en el celular emulado, 2–5 % en PC.
-  * El máximo por cuadro varía mucho entre corridas: en el celular fue de 69 a 264 ms en las corridas de esta sección y de la 15.3.16. Pero en `m2_s1` el build nuevo tuvo el peor máximo en las tres rondas (113–143 ms, contra 95–108 ms). Falta ver con el perfil de CPU si es ruido o un pico real.
+  * El máximo por cuadro varía mucho entre corridas: en el celular fue de 69 a 264 ms en las corridas de esta sección y de la 15.3.16. Pero en `m2_s1` el build nuevo tuvo el peor máximo en las tres rondas (113–143 ms, contra 95–108 ms). El perfil de CPU mostró que ese cuadro es la creación de las partículas de la primera tanda, con el mismo código en los dos builds, y que la diferencia entre ellos era ruido (sección 15.3.18).
   * **No medido:** la GPU de un teléfono real, donde se ahorra la copia de cada cuadro. La emulación frena solo la CPU.
 * **Build de producción:** 7 795 209 → 7 681 272 bytes (−111 KB, −1,5 %). Todo sale del `.data` (2 185 → 2 074 KB), sin los shaders de postproceso ni de *lens flare*. El `.wasm` queda idéntico, con el mismo hash.
 * **Verificación (2026-12-12):** `npm run play:webgl` con el build de desarrollo: 15/15 *perfect* y código 0; 14 fases sin ningún aviso y `m1_s1` solo con el de Chromium sin pantalla. El build de producción pasa las 26 pruebas de las suites del simulador (02, 19, 26, 32 y 39) en un SQLite temporal. Pasan las 61 pruebas de EditMode.
+
+### 15.3.18 Partículas de la sala creadas antes del primer disparo (2026-12-12)
+La sección 15.3.17 dejó una duda abierta. En `m2_s1` (Centinela Dosimétrico), con el celular emulado, el build con el URP recortado tuvo el peor máximo por cuadro en las tres rondas. El perfil de CPU del navegador (`profile:webgl --cpuprofile`, sección 12) mostró de dónde salen esos cuadros.
+* **El pico era real y no venía de URP.** El cuadro más largo, de 116 ms, era el de la primera tanda de partículas. `SalaVista.CrearParticula` tomó 42 ms de ese cuadro para crear unos 54 objetos con `new GameObject` y `AddComponent`. Las dos tandas siguientes dieron cuadros de 90 y 58 ms. Los dos builds de la sección 15.3.17 tienen este código igual.
+* **La diferencia entre esos builds era ruido.** El mismo build con el URP recortado tuvo un máximo de 113–143 ms en las rondas de la sección 15.3.17 y de 94–95 ms en las de esta.
+* **Qué pasaba:**
+  * `SalaVista` ya reusaba las partículas, pero no tenía ninguna creada al empezar.
+  * Centinela emite una tanda de unas 54 partículas cada 0,35 s mientras hay haz, y cada partícula vive hasta 1,3 s. Por eso cada una de las primeras tandas creaba todas sus partículas en un solo cuadro.
+  * Sala Segura (`m1_s1`) y Zona Segura (`m2_s3`) creaban hasta 70 en el primer disparo.
+  * El desvanecido cambiaba `Image.color` en cada cuadro, y eso rehace la malla de cada partícula viva.
+  * Para ocultar o mostrar una partícula se apagaba o se prendía su `Image`, y eso obliga a reconstruir su diseño y su malla.
+* **Cambio (`Kit/SalaVista.cs`):**
+  * `PrepararParticulas(n)` deja n partículas creadas antes del primer disparo, 6 por cuadro.
+    * Centinela pide 216: las de cuatro tandas de intensidad 0,7, que pueden estar vivas a la vez.
+    * Sala Segura y Zona Segura piden 70, una tanda.
+    * Navegador del Arco y Estación Cadera no emiten partículas y no piden ninguna.
+    * Si un disparo necesita más de las que hay, crea las que faltan en ese momento, como antes.
+    * Con movimiento reducido no se crea ninguna.
+  * Una partícula oculta tiene `CanvasRenderer.cull` en `true` y la `Image` sigue prendida. Se desvanece con `CanvasRenderer.SetAlpha`, que no rehace la malla.
+* **En el editor:** una sonda leyó el estado de las partículas cada 0,5 s mientras el puente de pruebas jugaba las tres fases.
+  * Las partículas pedidas estaban listas a los 0,5 s en Centinela y a los 0,1 s en las otras dos.
+  * El primer disparo llegó entre los 2,1 y los 3,5 s.
+  * No hubo que crear ninguna durante el juego.
+  * Ninguna partícula oculta quedó visible.
+* **En el navegador:** dos builds de desarrollo, iguales salvo por este cambio, medidos con `profile:webgl --jugar` en el celular emulado, en dos rondas alternadas. Cada celda muestra las dos rondas, antes → después.
+
+  | Fase | Máximo por cuadro (ms) | Tareas largas | CPU de Unity, prom. (ms) | p95 (ms) |
+  |---|---|---|---|---|
+  | `m2_s1` | 94 y 95 → 105 y 76 | 17 y 9 → 5 y 5 | 13,2 y 12,5 → 12,7 y 12,3 | 38,3 y 36,8 → 36,5 y 36,4 |
+  | `m1_s1` | 147 y 148 → 115 y 117 | 13 y 15 → 15 y 11 | 11,0 y 10,4 → 10,5 y 10,4 | 27,1 y 25,9 → 26,3 y 26,3 |
+  | `m2_s3` | 169 y 147 → 106 y 104 | 12 y 13 → 14 y 11 | 10,0 y 9,9 → 9,9 y 9,8 | 26,3 y 26,2 → 25,9 y 25,7 |
+
+  * El máximo es un solo cuadro y varía entre corridas. En `m2_s1` subió en una ronda y bajó en la otra, pero las tareas largas bajaron en las dos.
+  * La CPU promedio bajó en las 6 corridas, entre 0,4 y 4 %.
+  * En una tercera corrida con el perfil de CPU, `m2_s1` ya no tuvo cuadros de más de 100 ms (antes tenía 1) y `CrearParticula` no aparece en los cuadros largos.
+* **Lo que queda en los cuadros largos** (perfil del build nuevo, celular emulado):
+  * Empezar un caso: `JuegoSalaSegura.EmpezarCaso` y `PresentarCaso` de Zona Segura toman 35–38 ms, en cuadros de 108–116 ms con la reconstrucción de la interfaz.
+  * Soltar el pedal, que resuelve el disparo: `JuegoSalaSegura.Soltar` y `JuegoZonaSegura.Soltar` toman 23–43 ms, en cuadros de 78–130 ms con la reconstrucción de la interfaz. En el de 130 ms, de Sala Segura, además se compiló un shader que se usaba por primera vez: 25 ms en `getProgramParameter`, más el preprocesado de su código.
+  * El fin de la partida: `Cascaron.Finalizar` y el texto de la tarjeta de cierre en TextMeshPro, en cuadros de 83–88 ms.
+  * Son cuadros sueltos al cambiar de caso o de fase, no cuadros del juego continuo.
+  * En Centinela, los cuadros de 50 a 76 ms suman el `Update` del juego (16–21 ms en esos cuadros), la reconstrucción de los lienzos (14–17 ms) y el dibujo (10–13 ms). En toda la corrida, el `Update` del juego es el 2 % del tiempo. Los lienzos son el 19 % y el dibujo el 30 %.
+  * En el build de desarrollo, 10–19 ms de cada uno de esos cuadros son marcas del Profiler de Unity (`_emscripten_get_now` y `now`, sección 12). En producción no están.
+* **Verificación (2026-12-12):** pasan las 61 pruebas de EditMode. `npm run play:webgl` con el build de desarrollo dio 15/15 *perfect* y código 0; 14 fases sin ningún aviso y `m1_s1` solo con el aviso conocido de Chromium sin pantalla. El build de producción mide 7 673 778 bytes y pasa las 26 pruebas de las suites del simulador (02, 19, 26, 32 y 39) en un SQLite temporal.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:

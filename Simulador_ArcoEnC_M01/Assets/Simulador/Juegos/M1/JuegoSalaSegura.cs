@@ -77,6 +77,7 @@ namespace ArcoC.Simulador.Juegos.M1
         public override void Construir(RectTransform area)
         {
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.20f), new Vector2(0.62f, 0.98f));
+            sala.PrepararParticulas(SalaVista.MaxParticulasPorTanda); // una tanda por disparo
             sala.ArcoTocable(true);
             sala.AlTocarArco += () => Tocar(SalaSegura.Tubo);
 
