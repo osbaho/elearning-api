@@ -93,6 +93,8 @@ namespace ArcoC.Simulador.Juegos.M2
         public override void Construir(RectTransform area)
         {
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.13f), new Vector2(0.62f, 0.98f));
+            // Con el haz, una tanda de intensidad 0,7 cada 0,35 s, y cada partícula vive hasta 1,3 s: hasta 4 tandas a la vez
+            sala.PrepararParticulas(4 * SalaVista.ParticulasDeTanda(0.7f));
 
             var fondo = Ui.Caja("Reloj", area, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.02f, 0.03f), new Vector2(0.62f, 0.10f));
             Ui.LienzoPropio(fondo); // la barra avanza en cada cuadro de la cirugía
