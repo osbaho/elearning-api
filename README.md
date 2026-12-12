@@ -13,7 +13,7 @@ Plataforma web de capacitación médica en el **manejo del Arco en C y protecci�
 | Carpeta | Qué es |
 | :--- | :--- |
 | [`ArcoC/`](ArcoC) | La plataforma: API Express (`server/`, `server.js`), frontend Next.js (`client/`), pruebas Playwright (`tests/`), despliegue con Docker y Caddy (`deploy/`, `docker-compose*.yml`) |
-| [`Simulador_ArcoEnC_M01/`](Simulador_ArcoEnC_M01) | Proyecto Unity 6 del simulador (escenas `Modulo01`–`Modulo05`), que se publica como build WebGL |
+| [`Simulador_ArcoEnC_M01/`](Simulador_ArcoEnC_M01) | Proyecto Unity 6 del simulador, que se publica como build WebGL. Una sola escena (`Assets/Simulador/Simulador.unity`) corre los 15 minijuegos; `Herramientas/` guarda scripts de medición que usan el editor abierto |
 
 ## Documentación
 

@@ -109,6 +109,7 @@ ArcoC/
 │   ├── load-test.mjs              # Prueba de carga básica: latencias y solicitudes por segundo (§12.9)
 │   ├── profile-webgl.mjs          # Perfil del simulador WebGL: carga, cuadros y memoria en PC y móvil emulado
 │   ├── jugar-minijuegos.mjs       # Juega los 15 minijuegos en el navegador con la plataforma (build de desarrollo, §15.3.11)
+│   ├── lib/entorno-local.mjs      # --webgl y --start-servers de profile-webgl y jugar-minijuegos: build y servidores propios
 │   └── pg-test/                   # PostgreSQL 16 desechable para la suite E2E (npm run test:pg)
 │
 ├── server/
@@ -1539,7 +1540,7 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
   ```
   * **Ajustes del build de producción (diciembre de 2026, `PLAN_DE_MEJORAS.md` U4–U7):**
     * `Debug.Log` y `Debug.LogWarning` salen sin pila de llamadas (el builder lo fija durante el build y lo restaura; el Editor y el build de desarrollo la conservan). Error, Assert y Exception la mantienen.
-    * **Ajustes temporales:** pila de llamadas, compresión, generación de código IL2CPP y variante del código administrado. `BuildPlayer` guarda `ProjectSettings.asset` con ellos. Desde el 2026-12-11 el builder los restaura y guarda (`AssetDatabase.SaveAssets`); antes el archivo quedaba con los valores del build hasta el siguiente guardado del editor.
+    * **Ajustes temporales:** pila de llamadas, compresión, generación de código IL2CPP, variante del código administrado y, desde el 2026-12-11, la configuración del compilador de C++ y la optimización de Emscripten (§15.3.14). `BuildPlayer` guarda `ProjectSettings.asset` con ellos. Desde el 2026-12-11 el builder los restaura y guarda (`AssetDatabase.SaveAssets`); antes el archivo quedaba con los valores del build hasta el siguiente guardado del editor.
     * **Cada build conserva el otro:** Unity borra los archivos de `Build/` del build WebGL anterior aunque esté en otra carpeta. Compilar el de desarrollo dejaba `client/public/webgl` solo con `index.html`, y compilar el de producción vaciaba `Builds/WebGL-Dev`. Desde el 2026-12-11 el builder copia el otro build a `Temp/` antes de compilar y, al terminar, repone los archivos que falten. Comprobado en las dos direcciones: Unity borró los 4 archivos del otro build y el builder los repuso («Repuestos 4 archivo(s) del otro build»).
     * Recorte de código *Medium* para WebGL. [`Assets/link.xml`](../Simulador_ArcoEnC_M01/Assets/link.xml) conserva entero `Assembly-CSharp`, que se usa por reflexión (`JsonUtility`, `SendMessage` de la plantilla): solo se recortan el motor y las bibliotecas.
     * Fuera los paquetes y módulos sin uso: Cinemachine, glTFast, UniTask, Cloth, Terrain, Vehicles, Wind, XR, AndroidJNI, Tilemap, Analytics, Adaptive Performance y Vector Graphics. Ninguno aparecía en escenas, *prefabs* ni código, y ningún otro paquete depende de ellos.
@@ -1549,7 +1550,7 @@ Los videos definitivos y el build de Unity son artefactos pesados: **no se versi
     * **Brotli precomprimido.** `ArcoCWebGLBuilder` compila con `WebGLCompressionFormat.Brotli` y descompresión de respaldo, y con IL2CPP *Optimize Size* en producción (fija los valores durante el build y los restaura). Antes el build salía sin comprimir y Caddy lo volvía a comprimir con gzip en cada descarga. Lo que descarga el navegador pasó de **40,6 a 8,3 MB**: `.wasm` 33,2 → 5,9 MB, `.data` 9,1 → 2,4 MB.
     * **Cómo se sirve.** Los archivos quedan como `Build/<hash>.wasm.unityweb`, `.data.unityweb` y `.framework.js.unityweb`. En producción Caddy los entrega con `Content-Encoding: br` y su tipo real (`application/wasm` permite compilar en streaming), y el navegador los descomprime de forma nativa. `encode` no los vuelve a comprimir. Donde nadie envía la cabecera (el servidor de desarrollo de Next), el loader los descomprime en JavaScript: funciona igual, solo carga más lento. Se verificaron los dos caminos: suite 19 con el build real, y un servidor con las cabeceras de Caddy. La suite 42 exige las reglas del Caddyfile.
     * **Mensajes de diagnóstico.** Los mensajes del juego pasan por `CArmSimulator.Core.Log` (`Log.Info`, `Log.Warn`), que lleva `[Conditional("UNITY_EDITOR"), Conditional("UNITY_INCLUDE_INSTRUMENTATION")]`: en el build de producción el compilador quita la llamada completa, incluido el armado del texto. Unity 6.6 dejó obsoleto `DEVELOPMENT_BUILD` (aviso UAC0009) y ahora decide la variante del código administrado: `ArcoCWebGLBuilder` compila producción en Release, sin el símbolo, y desarrollo en Instrumented, con él (2026-12-11). Queda una sola llamada, un `Log.Warn` del `Cascaron`. Comprobado en el build: su texto no está y el de `[WebLaunch]` sí. Se mantienen con `Debug.Log` los mensajes del contrato con la plataforma (`[WebLaunch]`, `[SCORM]`, `[WebBridge]`, `[CaseSession]`), que ocurren una vez por partida y que lee la prueba del build real. `Debug.LogError` también se mantiene.
-  * **Perfil de rendimiento en el navegador (2026-12-02):** [`scripts/profile-webgl.mjs`](scripts/profile-webgl.mjs) (`npm run profile:webgl`) abre la fase 1 de cada módulo como práctica libre, dentro de la plataforma y con el build real. Mide la carga (del clic en «Iniciar» al mensaje `ready`), la duración de los cuadros durante 15 s (promedio, p95, % sobre 33 ms), las tareas largas y la memoria de JavaScript y de WebAssembly. Necesita el backend con `ENABLE_TEST_ENDPOINTS=1` (crea un estudiante de perfil) y corre con el navegador visible, porque en modo headless Chromium dibuja WebGL por software. Perfiles: `pc` (1366×768), `pc-fhd`, `tableta` (1024×768 táctil, DPR 2, CPU ×4) y `celular` (844×390 horizontal táctil, DPR 3, CPU ×6). Los dos móviles se miden con red 4G emulada (9 Mbit/s, 60 ms) y sin caché.
+  * **Perfil de rendimiento en el navegador (2026-12-02):** [`scripts/profile-webgl.mjs`](scripts/profile-webgl.mjs) (`npm run profile:webgl`) abre la fase 1 de cada módulo como práctica libre, dentro de la plataforma y con el build real. Mide la carga (del clic en «Iniciar» al mensaje `ready`), la duración de los cuadros durante 15 s (promedio, p95, % sobre 33 ms), las tareas largas y la memoria de JavaScript y de WebAssembly. Necesita el backend con `ENABLE_TEST_ENDPOINTS=1` (crea un estudiante de perfil) y corre con el navegador visible, porque en modo headless Chromium dibuja WebGL por software. Perfiles: `pc` (1366×768), `pc-fhd`, `tableta` (1024×768 táctil, DPR 2, CPU ×4) y `celular` (844×390 horizontal táctil, DPR 3, CPU ×6). Los dos móviles se miden con red 4G emulada (9 Mbit/s, 60 ms) y sin caché. Desde el 2026-12-11 acepta `--start-servers` y `--webgl <carpeta>`, igual que `npm run play:webgl` (§15.3.11): para comparar dos builds se corre una vez con cada carpeta y `--out`. El JSON guarda los archivos del build con su tamaño (`build`, `buildBytes`) y las mediciones (`rows`). Con `--shots <carpeta>` guarda dos capturas del simulador por fase, al llegar `ready` y un segundo después: muestran lo que ve el estudiante al cargar.
     * **Resultados con el build de 8,4 MB (servidor de desarrollo, descompresión de Brotli en JavaScript):**
 
       | Perfil | Carga | FPS | p95 | Cuadros > 33 ms | Memoria WASM |
@@ -2117,6 +2118,7 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 
 * **Por qué ya no hay escenas `ModuloNN`:** los 15 pasos (`m1_s1`–`m5_s3`) corren íntegramente en `Assets/Simulador/Simulador.unity` mediante `RegistroDeJuegos`; `Assets/Legado/` y `WebSceneRouter.cs` fueron eliminados en F5.
 * **Escena en el build (EditorBuildSettings):** únicamente `Assets/Simulador/Simulador.unity`.
+* **Fuera de `Assets/`:** [`Herramientas/medir-memoria/`](../Simulador_ArcoEnC_M01/Herramientas/medir-memoria/) mide la memoria que pide cada minijuego mientras se juega (§15.3.14), y `Builds/WebGL-Dev` es el build de desarrollo (fuera de git).
 
 ### 15.3.5 Etapa F2: sala vista desde arriba (K3) y los tres juegos de dispersión (`m1_s1`, `m2_s1` y `m2_s3`)
 **Los pasos `m1_s1`, `m2_s1` y `m2_s3` ya se juegan en el simulador nuevo** (reemplazan a Protocolo Cero, Dose Sentinel y Scatter Zone 5-P).
@@ -2272,6 +2274,69 @@ Se compararon los 15 juegos con los dos documentos que iniciaron el rediseño: [
   * `npm run lint` sin errores y 78/78 pruebas unitarias.
   * **E2E con el build de producción:** 238 de 239. La que falló era de la suite 53 (resumen diario), no del simulador. Eligió al azar un día ya usado: la base de desarrollo guarda los días de las corridas anteriores (54) y el rango era de 3000 días. Ahora va de 2100 a 9999 (unos 2,8 millones de días), y la suite 53 pasó 4/4.
 * **Pendiente:** son decisiones de diseño o de contenido; ver la sección 10.5 de `docs/rediseno_minijuegos.md`.
+
+### 15.3.14 Memoria por cuadro y build de producción optimizado (2026-12-11)
+Cada asignación de memoria administrada acerca la próxima recolección de basura, que en el navegador detiene el juego unos milisegundos. Se midió qué pide cada juego mientras se juega, y se ajustó el build de producción.
+* **Cómo se mide:** [`Simulador_ArcoEnC_M01/Herramientas/medir-memoria/medir-memoria.sh`](../Simulador_ArcoEnC_M01/Herramientas/medir-memoria/medir-memoria.sh) `<carpeta> [pasos]`, en Git Bash y con el editor abierto (unos 15 minutos para los 15 juegos).
+  * **Qué hace:** entra a Play, lanza cada paso desde el menú de pruebas y lo hace jugar por `PuenteDePruebas`. Mientras tanto, el Profiler graba cada `GC.Alloc` del hilo principal con su pila de llamadas (`ProfilerDriver.memoryRecordMode = GCAlloc`).
+  * **Qué escribe:** `<carpeta>/<paso>.txt`. Agrupa por el método que pide la memoria y los dos primeros métodos del juego que lo llaman, e ignora lo que pide el propio puente. Una pila que aparece en casi todos los cuadros es código que asigna en cada cuadro.
+  * **Alcance:** es el editor (Mono, unos 200 fps), no el teléfono. Dice dónde asigna el código, no cuánto tarda la recolección en un equipo concreto.
+* **Línea base:** 14 de los 15 juegos pedían memoria solo en eventos: al armar la interfaz, al cambiar de caso, en el puntaje animado y en el reloj (una vez por segundo). Centinela Dosimétrico (`m2_s1`) la pedía en el 84 % de los cuadros, 14,3 MB por partida:
+  * Unos 530 bytes por cuadro en su `Update`.
+  * Unos 1,75 MB en partículas: hasta 70 objetos nuevos con `Image` en cada ráfaga, destruidos al apagarse.
+* **Arreglos:**
+  * **Dosímetro (`Kit/Dosimetro.cs`):** con el haz abierto, cada fila rehacía dos textos en cada cuadro. Ahora la barra sigue cada cuadro, y el número se rehace solo si cambia lo que se lee y a lo sumo cada 0,1 s. El último valor se escribe en el cuadro siguiente.
+  * **Centinela (`Pintar`, en cada cuadro):** el modo, el reloj (una vez por segundo) y la tarea del ayudante se reescriben solo cuando cambian, y el texto del botón de modo ya no se busca con `GetComponentInChildren`. La lambda del mapa salió a `PintarMapa()`: C# creaba su captura al entrar a `Pintar()` aunque el mapa no cambiara, 24 bytes por cuadro (lo mostró la pila de llamadas). Un caso nuevo invalida el texto de la tarea, porque trae otras tareas con los mismos índices.
+  * **Sala vista desde arriba (`Kit/SalaVista.cs`):**
+    * El arco y el círculo de alcance se repintan solo si cambian, sin crear un arreglo para el orden de dibujo y sin `GetComponent`.
+    * Las partículas se apagan y se reutilizan. A lo sumo hay unas 280 a la vez.
+  * **Sala Segura, Control del Haz y Zona Segura:** la cuenta del aviso y el calor del ánodo se reescriben cuando cambia el número. Zona Segura repintaba toda la sala en cada cuadro del último 5 % de cada segundo de la cuenta. Ahora lo hace una vez por segundo; en el editor la cuenta pasó de 6 a 5 s en exactamente 1,00 s.
+  * **`SalaComun.TasaCaliente`:** creaba un `ArcoEnSala` en cada lectura (cada repintado del mapa y cada ráfaga) para un valor constante. Ahora se calcula una vez.
+* **Resultado (editor, partidas completas jugadas por el puente):**
+
+  | Juego | Antes | Después |
+  | :--- | :--- | :--- |
+  | Centinela Dosimétrico (`m2_s1`) | 14,3 MB por partida, con el motor; asignaciones en el 84 % de los cuadros | 2,4 MB con el motor. Las del juego, en el 3,7 % de los cuadros: unos 310 KB en 100 s de partida |
+  | Sala Segura (`m1_s1`) | textos del aviso en cada cuadro de la cuenta | 3,6 % de los cuadros, todos de eventos |
+  | Control del Haz (`m1_s2`) | texto del ánodo en cada cuadro con el pedal | 4,1 %; el ánodo solo cuando cambia el porcentaje |
+  | Zona Segura (`m2_s3`) | sala completa varias veces por segundo durante la cuenta | 3,1 %; una vez por segundo |
+
+  * **Lo que queda es a propósito y tiene tope** (en Centinela, por cuadros con asignación):
+    * El número del dosímetro: hasta 10 veces por segundo por fila (432 cuadros).
+    * La dosis de la barra superior: hasta 4 veces por segundo (183).
+    * El reloj: una vez por segundo (122).
+    * El puntaje animado: cuando cambia el número.
+  * **Los otros 11 juegos** no cambiaron: solo asignaban en eventos.
+  * **Pruebas:** compila sin errores ni avisos y pasan las 59 pruebas de EditMode.
+* **Build de producción más chico:**
+  * **Optimización del código:** `ArcoCWebGLBuilder` compila producción con el compilador de C++ en *Master* y Emscripten en *Disk Size with LTO*, que es lo que la documentación de Unity recomienda para publicar. Antes salía con *Release* y *Build Times*. *Build Times* es el valor por máquina guardado en `Library/`: compila rápido pero deja más código. Al terminar, los dos ajustes vuelven a su valor. El build de desarrollo sigue con los de la máquina, para compilar rápido. Si una versión de Unity no tiene ese ajuste o ese valor, el builder avisa y sigue con el que haya. El primer build de producción con estos ajustes tardó 6,8 minutos; los siguientes, entre 0,7 y 4, porque reutilizan lo ya compilado.
+  * **Sin el splash de Unity** (`PlayerSettings.SplashScreen.show` y `showUnityLogo` en falso): el logo era el recurso más grande del `.data`, 2,7 MB sin comprimir, y seguía empaquetado mientras `showUnityLogo` quedara activo. Desde Unity 6 el splash es opcional en todos los planes. Con la licencia Personal de este equipo, el editor mantiene los dos ajustes y el informe del build ya no trae el logo.
+  * **Escena sin cielo:** la cámara borra con color sólido y todo se dibuja con uGUI, sin luces. Aun así, `Simulador.unity` tenía el skybox por defecto, tomaba de él los reflejos y usaba los datos de iluminación de fábrica de Unity. Eso metía en el build un cubemap de 512 KB, su material y su shader. Ahora la escena no tiene skybox ni datos de iluminación, y el reflejo por defecto es *Custom* sin textura.
+  * **Cómo se vio qué pesa:** con el informe del último build (`Library/LastBuild.buildreport`), sumando el tamaño empaquetado por recurso de origen. Lo empaquetado en el `.data`, sin comprimir, bajó de unos 5,6 a 2,3 MB. Lo que queda es sobre todo la fuente: el atlas de LiberationSans SDF (1 MB, 1024×1024) y el TTF (344 KB). El TTF lo usa la fuente de respaldo dinámica para los caracteres que no están en el atlas, como «→», «≥», «−» o «●». También quedan los shaders y texturas que URP incluye siempre, unos 0,7 MB.
+  * **Lo que descarga el navegador** (`Build/`, con Brotli):
+
+    | Archivo | Antes | Master + LTO | Final |
+    | :--- | ---: | ---: | ---: |
+    | `.wasm.unityweb` | 5.793 KB | 5.246 KB | 5.244 KB |
+    | `.data.unityweb` | 2.327 KB | 2.327 KB | 2.188 KB |
+    | `.framework.js.unityweb` | 65 KB | 64 KB | 64 KB |
+    | `.loader.js` | 116 KB | 116 KB | 116 KB |
+    | **Total** | **8.301 KB** | **7.754 KB** | **7.613 KB (−8,3 %)** |
+
+    El cielo restó 92 KB comprimidos y el logo 49 KB: los dos se comprimen muy bien. La mayor parte del ahorro vino del `.wasm` (−9,5 %). En memoria la diferencia es mayor: 3,3 MB menos de datos que el navegador descomprime y Unity carga al arrancar.
+* **Perfil en el navegador** (`npm run profile:webgl -- --start-servers --webgl <build> --profiles pc,celular --steps m1_s1,m2_s1,m3_s1 --shots <carpeta>`), con los tres builds de la tabla anterior:
+
+  | Build | Carga en PC | Carga en celular (CPU ×6, 4G) | FPS | p95 | Heap JS |
+  | :--- | ---: | ---: | ---: | ---: | ---: |
+  | Antes | 1,3–1,9 s | 10,7–11,5 s (11,1 de promedio) | 56,5–56,9 | 18,2–18,4 ms | 50–61 MB |
+  | Master + LTO | 1,4–1,7 s | 10,7–11,8 s (11,1) | 56,5–56,8 | 18,3–18,5 ms | 45–59 MB |
+  | Final | 1,3–1,8 s | 10,1–11,6 s (10,8) | 56,5–56,9 | 18,2–18,5 ms | 45–48 MB |
+
+  * **El logo tapaba el juego:** «Carga» va del clic en «Iniciar» al mensaje `ready`. En el build anterior, el simulador siguió mostrando el logo de Unity unos 2 s después de `ready`: la plataforma ya decía «Simulador listo» y el estudiante seguía viendo el logo. Se midió en PC con capturas del simulador cada 0,1 s, buscando el color de fondo del splash: el último cuadro con el logo fue a +1,96 s, y a +2,32 s el juego aparecía, todavía atenuado. En el build final, el juego se ve desde `ready`.
+  * **Carga en el celular:** bajó de 11,1 a 10,8 s de promedio. Los 688 KB menos son unos 0,6 s a 9 Mbit/s, pero entre una fase y otra la carga varía hasta 1 s, más que la diferencia. En PC no cambia.
+  * **Cuadros:** iguales en los tres builds, al ritmo de la pantalla y sin tareas largas. El perfil mide la pantalla de inicio de cada juego, sin jugarlo: no ve la memoria que se dejó de pedir durante la partida (eso lo mide `medir-memoria`). Además, el freno de CPU ×6 no frena la GPU, así que el efecto en un teléfono real sigue sin medir.
+  * **Heap de JavaScript:** bajó unos 5 MB con Master + LTO en `m1_s1` y `m2_s1` (de 50–52 a 45–47 MB). Es una lectura puntual: depende de cuándo recolecta el navegador.
+* **Verificación final (2026-12-11 y 12):** con el código final, el build de desarrollo compiló en 3,2 minutos y `npm run play:webgl -- --start-servers --webgl ../Simulador_ArcoEnC_M01/Builds/WebGL-Dev` jugó las 15 fases, todas *perfect* con +10. Pasan `npm run lint`, las 78 pruebas unitarias, las 59 de EditMode y el E2E completo con el build de producción: 239/239 en PostgreSQL (`npm run test:pg`) y 239/239 en una base SQLite temporal, sembrada como la de PostgreSQL.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
