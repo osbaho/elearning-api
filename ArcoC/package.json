@@ -15,6 +15,7 @@
     "build": "npm --workspace=client run build",
     "test": "playwright test",
     "test:pg": "node scripts/pg-test/run-e2e.mjs",
+    "test:sqlite": "node scripts/pg-test/run-e2e.mjs --sqlite",
     "test:unit": "node --test tests/unit/*.test.js",
     "seed": "node server/scripts/seed.js",
     "load-test": "node scripts/load-test.mjs",

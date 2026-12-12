@@ -3,6 +3,7 @@
     "rootNamespace": "ArcoC.Simulador.Pruebas",
     "references": [
         "ArcoC.Simulador.Logica",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

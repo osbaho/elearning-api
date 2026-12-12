@@ -14,6 +14,10 @@
 // El puente pulsa los modales de la Dra. Nova y cada juego resuelve su caso a través de sus propios controles
 // (Assets/Simulador/Nucleo/PuenteDePruebas.cs, método JugarCaso de cada juego).
 //
+// También junta los avisos y errores que imprime Unity (console.warn y console.error desde /webgl/). Un carácter
+// que falta en la fuente, una excepción o un shader que no carga no cortan la partida, pero salen por ahí. La
+// corrida falla si aparece alguno que no esté en AVISOS_CONOCIDOS.
+//
 // Uso:
 //   node scripts/jugar-minijuegos.mjs [--steps m1_s1,m2_s3] [--out carpeta] [--headed]
 //                                     [--start-servers [--api-port 5100] [--web-port 3100]] [--webgl carpeta]
@@ -44,6 +48,16 @@ const API_ORIGIN = environment.apiOrigin;
 const WEB_ORIGIN = environment.webOrigin;
 const TEST_SECRET = environment.testSecret;
 fs.mkdirSync(outDir, { recursive: true });
+
+// Avisos de Unity que ya se conocen, con su motivo. Cualquier otro aviso o error hace fallar la corrida.
+const AVISOS_CONOCIDOS = [
+  // URP pide el atlas de cookies de luces en GrayscaleHigh, que WebGL no tiene, y usa RGBA8. La escena no tiene luces.
+  /Additional Lights Cookie Format .* is not supported by the platform/,
+  // Lo escribe el navegador sin pantalla (headless), no el juego: sale igual con el build de producción, que no
+  // llama a readPixels (comprobado envolviendo las funciones de WebGL de la página).
+  /GPU stall due to ReadPixels/,
+];
+const esConocido = (texto) => AVISOS_CONOCIDOS.some((re) => re.test(texto));
 
 // ── Partidas ─────────────────────────────────────────────────────────────────
 
@@ -123,8 +137,18 @@ async function playInBrowser(browser) {
   if (!login.ok()) throw new Error(`login respondió ${login.status()}`);
 
   let logs = [];
-  // Unity termina cada mensaje con un salto de línea
-  page.on('console', (msg) => { const t = msg.text().trim(); if (t.includes('[Puente]')) { logs.push(t); console.log(`   ${t}`); } });
+  let avisos = [];
+  // Unity termina cada mensaje con un salto de línea. De los avisos y errores basta la primera línea: lo demás
+  // es la pila de llamadas, que cambia con cada build.
+  page.on('console', (msg) => {
+    const t = msg.text().trim();
+    if (t.includes('[Puente]')) { logs.push(t); console.log(`   ${t}`); return; }
+    if ((msg.type() === 'warning' || msg.type() === 'error') && (msg.location().url || '').includes('/webgl/')) {
+      const texto = t.split('\n')[0].trim();
+      avisos.push({ tipo: msg.type() === 'error' ? 'error' : 'aviso', texto });
+      console.log(`   ${esConocido(texto) ? '·' : '⚠'} Unity (${msg.type()}): ${texto}`);
+    }
+  });
 
   const rows = [];
   for (const step of COURSE_STEPS) {
@@ -143,12 +167,14 @@ async function playInBrowser(browser) {
     }
     console.log(`▶ ${step}`);
     logs = [];
+    avisos = [];
     try {
       const row = await playStep(page, step, logs);
+      row.avisos = avisos;
       rows.push(row);
       console.log(`  ✔ ${step}: ${row.unity} · nivel ${row.level} · +${row.points} pts · ${row.seconds} s`);
     } catch (err) {
-      rows.push({ step, error: String(err.message || err) });
+      rows.push({ step, error: String(err.message || err), avisos });
       console.log(`  ✘ ${step}: ${err.message || err}`);
       await page.screenshot({ path: path.join(outDir, `${step}-error.png`) }).catch(() => {});
       const r = await page.request.post(`${API_ORIGIN}/api/progress/${step}`);
@@ -164,12 +190,28 @@ try {
   const rows = await playAll();
 
   fs.writeFileSync(path.join(outDir, 'resultado.json'), JSON.stringify(rows, null, 2));
-  console.log('\n| Paso | Casos | Unity | Nivel | Puntos | Finalizado | Segundos |\n|---|---|---|---|---|---|---|');
+  console.log('\n| Paso | Casos | Unity | Nivel | Puntos | Finalizado | Segundos | Avisos de Unity |\n|---|---|---|---|---|---|---|---|');
   for (const r of rows) {
-    console.log(r.error ? `| ${r.step} | — | **${r.error}** | | | | |`
-      : `| ${r.step} | ${r.cases} | ${r.unity} | ${r.level} | ${r.points} | ${r.finalized ? 'sí' : 'NO'} | ${r.seconds} |`);
+    const nuevos = r.avisos.filter((a) => !esConocido(a.texto)).length;
+    const columna = `${nuevos}${r.avisos.length > nuevos ? ` (+${r.avisos.length - nuevos} conocidos)` : ''}`;
+    console.log(r.error ? `| ${r.step} | — | **${r.error}** | | | | | ${columna} |`
+      : `| ${r.step} | ${r.cases} | ${r.unity} | ${r.level} | ${r.points} | ${r.finalized ? 'sí' : 'NO'} | ${r.seconds} | ${columna} |`);
   }
-  exitCode = rows.some((r) => r.error) ? 1 : 0;
+  // Cada aviso distinto una vez, con los pasos donde salió
+  const distintos = new Map();
+  for (const r of rows) {
+    for (const a of r.avisos) {
+      const clave = `${a.tipo}: ${a.texto}`;
+      if (!distintos.has(clave)) distintos.set(clave, new Set());
+      distintos.get(clave).add(r.step);
+    }
+  }
+  for (const [clave, pasos] of distintos) {
+    console.log(`${esConocido(clave) ? '· conocido' : '⚠ NUEVO'} · ${clave} · ${[...pasos].join(' ')}`);
+  }
+  const nuevos = [...distintos.keys()].filter((clave) => !esConocido(clave));
+  if (nuevos.length) console.log(`✘ Unity imprimió ${nuevos.length} aviso(s) o error(es) que no están en AVISOS_CONOCIDOS.`);
+  exitCode = rows.some((r) => r.error) || nuevos.length ? 1 : 0;
 } catch (err) {
   console.error(`✘ ${err.message || err}`);
 } finally {

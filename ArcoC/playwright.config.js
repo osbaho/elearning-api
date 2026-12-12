@@ -11,7 +11,8 @@ const reuseExistingServer = !process.env.CI && !process.env.DATABASE_URL && !pro
 const TEST_RESET_SECRET = process.env.TEST_RESET_SECRET || 'test-reset-secret-local';
 
 // Puertos de la suite: 5000 (backend) y 3000 (frontend) por defecto. Con E2E_API_PORT y E2E_WEB_PORT
-// dos checkouts pueden correr la suite a la vez (cada uno con su backend, su frontend y su base).
+// dos checkouts pueden correr la suite a la vez, cada uno con su backend y su frontend. La base no cambia:
+// sigue siendo database.sqlite salvo que se pase SQLITE_PATH (npm run test:sqlite usa una temporal).
 // Los helpers de tests/ leen los orígenes de E2E_API_ORIGIN / E2E_WEB_ORIGIN (tests/helpers/urls.js).
 const API_PORT = Number(process.env.E2E_API_PORT || 5000);
 const WEB_PORT = Number(process.env.E2E_WEB_PORT || 3000);

@@ -2,8 +2,8 @@
 // Perfil de rendimiento del simulador WebGL dentro de la plataforma (build real, casos entregados por la API).
 //
 // Abre una fase de cada módulo como práctica libre, espera el mensaje «ready» del build y mide en el
-// navegador: tiempo de carga, duración de los cuadros (promedio, p95, % sobre 33 ms), tareas largas,
-// memoria de JavaScript y memoria de WebAssembly de Unity. Repite con perfiles de PC y de celular / tableta
+// navegador: tiempo de carga, duración de los cuadros (promedio, p95, % sobre 33 ms), CPU de Unity por cuadro,
+// tareas largas, memoria de JavaScript y memoria de WebAssembly de Unity. Repite con perfiles de PC y de celular / tableta
 // emulados (viewport táctil y CPU frenada con DevTools: Emulation.setCPUThrottlingRate).
 //
 // La emulación NO reemplaza un equipo real: la GPU, el navegador y la memoria siguen siendo los del PC.
@@ -16,13 +16,23 @@
 //
 //   node scripts/profile-webgl.mjs [--steps m1_s1,m2_s1] [--profiles pc,celular] [--seconds 15] [--out perfil.json]
 //                                  [--start-servers [--api-port 5100] [--web-port 3100]] [--webgl carpeta]
-//                                  [--shots carpeta]
+//                                  [--shots carpeta] [--jugar]
 //
 // Para comparar dos builds: --webgl con la carpeta de cada uno (el script lo pone en la plataforma y al terminar
 // deja el que había) y --out para guardar el resultado. El JSON trae los archivos del build y sus tamaños.
 // --shots guarda dos capturas del simulador (el iframe) en cada fase, al llegar «ready» y un segundo después: lo
 // que ve el estudiante al cargar (p. ej., si el splash de Unity tapa el juego). Se toman durante la espera previa
 // a la medición.
+// La CPU de Unity es lo que tarda cada cuadro de Unity en el hilo principal: el callback de requestAnimationFrame
+// del iframe, que corre el PlayerLoop y manda el dibujado a WebGL. A diferencia de los FPS, no la tapa la espera
+// del monitor (60 Hz): muestra cuánto margen queda en cada cuadro, y por eso compara mejor dos builds.
+// Los dibujos por cuadro son las llamadas de dibujo de WebGL (drawElements, drawArrays y sus variantes) dentro de
+// ese callback. En WebGL cada una pasa por JavaScript y cuesta CPU: un cambio que ahorra trabajo de Unity pero suma
+// dibujos (por ejemplo, partir un lienzo de uGUI) puede salir más caro.
+// --jugar mide mientras el PuenteDePruebas juega la fase (como scripts/jugar-minijuegos.mjs), desde que empieza
+// el primer caso: necesita el build de desarrollo (--webgl ../Simulador_ArcoEnC_M01/Builds/WebGL-Dev), que es más
+// lento que el de producción, así que sirve para comparar dos builds de desarrollo entre sí. Sin --jugar se mide
+// la pantalla de inicio del juego, sin partida.
 // Variables: E2E_API_ORIGIN / E2E_WEB_ORIGIN (por defecto localhost:5000 / localhost:3000; con --start-servers
 // se usan los puertos propios), TEST_RESET_SECRET.
 import { chromium } from '@playwright/test';
@@ -66,9 +76,10 @@ const profileNames = arg('profiles', 'pc,pc-fhd,tableta,celular').split(',');
 const shotsDir = arg('shots', '');
 const seconds = Number(arg('seconds', '15'));
 const outFile = arg('out', null);
+const jugar = process.argv.includes('--jugar');
 
-// Se inyecta en la página y en el iframe antes de cargar: guarda la memoria de WebAssembly que crea Unity
-// y la hora del mensaje «ready» del build.
+// Se inyecta en la página y en el iframe antes de cargar: guarda la memoria de WebAssembly que crea Unity,
+// la hora del mensaje «ready» del build y, en el iframe, cuánto tarda cada cuadro de Unity.
 function initScript() {
   if (typeof WebAssembly !== 'undefined' && !WebAssembly.__perfPatched) {
     const Original = WebAssembly.Memory;
@@ -98,6 +109,38 @@ function initScript() {
     }
     WebAssembly.__perfPatched = true;
   }
+  if (window.top !== window && !window.__rafOriginal) {
+    // Unity corre cada cuadro en un callback de requestAnimationFrame: se toma el tiempo de cada uno mientras
+    // measureFrames lo pide (window.__cpuMidiendo)
+    const original = window.requestAnimationFrame.bind(window);
+    window.__rafOriginal = original;
+    window.__cpuUnity = [];
+    window.__dibujos = 0;
+    window.__dibujosPorCuadro = [];
+    for (const Contexto of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
+      if (!Contexto) continue;
+      for (const fn of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) {
+        const dibujar = Contexto.prototype[fn];
+        if (typeof dibujar !== 'function') continue;
+        Contexto.prototype[fn] = function () {
+          window.__dibujos++;
+          return dibujar.apply(this, arguments);
+        };
+      }
+    }
+    window.requestAnimationFrame = (callback) => original((time) => {
+      const start = performance.now();
+      const dibujos = window.__dibujos;
+      try {
+        callback(time);
+      } finally {
+        if (window.__cpuMidiendo) {
+          window.__cpuUnity.push(performance.now() - start);
+          window.__dibujosPorCuadro.push(window.__dibujos - dibujos);
+        }
+      }
+    });
+  }
   if (window.top === window) {
     localStorage.setItem('tour_completed_arco', 'true');
     window.addEventListener('message', (event) => {
@@ -113,6 +156,8 @@ function initScript() {
 // que tarda más de 16,7 ms estira el intervalo entre dos callbacks.
 async function measureFrames(frame, ms) {
   return frame.evaluate(async (duration) => {
+    // El requestAnimationFrame sin cronómetro (initScript): el de la medición no cuenta como cuadro de Unity
+    const raf = window.__rafOriginal || requestAnimationFrame;
     const deltas = [];
     const longTasks = [];
     let observer = null;
@@ -122,18 +167,23 @@ async function measureFrames(frame, ms) {
       });
       observer.observe({ type: 'longtask', buffered: false });
     } catch { /* sin soporte de longtask */ }
+    window.__cpuUnity = [];
+    window.__dibujosPorCuadro = [];
+    window.__cpuMidiendo = true;
     await new Promise((resolve) => {
       let last = performance.now();
       const start = last;
       function tick(now) {
         deltas.push(now - last);
         last = now;
-        if (now - start < duration) requestAnimationFrame(tick);
+        if (now - start < duration) raf(tick);
         else resolve();
       }
-      requestAnimationFrame(tick);
+      raf(tick);
     });
+    window.__cpuMidiendo = false;
     if (observer) observer.disconnect();
+    const cpu = [...(window.__cpuUnity || [])].sort((a, b) => a - b);
     deltas.shift();
     const sorted = [...deltas].sort((a, b) => a - b);
     const avg = deltas.reduce((s, d) => s + d, 0) / deltas.length;
@@ -148,6 +198,12 @@ async function measureFrames(frame, ms) {
       p95Ms: pct(0.95),
       maxMs: sorted[sorted.length - 1],
       over33: deltas.filter((d) => d > 33.4).length / deltas.length,
+      cpuAvgMs: cpu.length ? cpu.reduce((s, d) => s + d, 0) / cpu.length : null,
+      cpuP95Ms: cpu.length ? cpu[Math.min(cpu.length - 1, Math.floor(0.95 * cpu.length))] : null,
+      cpuMaxMs: cpu.length ? cpu[cpu.length - 1] : null,
+      drawsAvg: window.__dibujosPorCuadro && window.__dibujosPorCuadro.length
+        ? window.__dibujosPorCuadro.reduce((s, d) => s + d, 0) / window.__dibujosPorCuadro.length : null,
+      drawsMax: window.__dibujosPorCuadro && window.__dibujosPorCuadro.length ? Math.max(...window.__dibujosPorCuadro) : null,
       longTasks: longTasks.length,
       longTaskMaxMs: longTasks.length ? Math.max(...longTasks) : 0,
       jsHeapMB: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null,
@@ -158,6 +214,22 @@ async function measureFrames(frame, ms) {
       })(),
     };
   }, ms);
+}
+
+function fmt(ms) {
+  return ms == null ? 'n/d' : ms.toFixed(1);
+}
+
+// Espera una línea [Puente] de la consola de Unity (como scripts/jugar-minijuegos.mjs)
+function waitForLog(logs, text, timeout) {
+  return new Promise((resolve, reject) => {
+    const started = Date.now();
+    const timer = setInterval(() => {
+      const hit = logs.find((l) => l.includes(text));
+      if (hit) { clearInterval(timer); resolve(hit); }
+      else if (Date.now() - started > timeout) { clearInterval(timer); reject(new Error(`sin «${text}» de Unity`)); }
+    }, 250);
+  });
 }
 
 async function createProfileStudent(request) {
@@ -192,8 +264,11 @@ async function runProfile(browser, name, credentials) {
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     await cdp.send('Network.emulateNetworkConditions', NETWORKS[profile.network]);
   }
+  let logs = [];
+  if (jugar) page.on('console', (msg) => { const t = msg.text().trim(); if (t.includes('[Puente]')) logs.push(t); });
   const results = [];
   for (const step of steps) {
+    logs = [];
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await page.goto(`${WEB_ORIGIN}/course/practice/${step}`);
     await page.waitForSelector('#btn-start-minigame, #btn-free-practice', { timeout: 30000 });
@@ -222,11 +297,21 @@ async function runProfile(browser, name, credentials) {
     } else {
       await page.waitForTimeout(5000);
     }
+    if (jugar) {
+      const hasBridge = await frame.evaluate(() => !!window.__carmUnity);
+      if (!hasBridge) throw new Error('--jugar necesita el build de desarrollo, que trae el PuenteDePruebas: --webgl ../Simulador_ArcoEnC_M01/Builds/WebGL-Dev');
+      await waitForLog(logs, '[Puente] listo', 60000);
+      await frame.evaluate(() => window.__carmUnity.SendMessage('PuenteDePruebas', 'Jugar', ''));
+      // El puente cierra los modales de la Dra. Nova y abre el primer caso
+      await waitForLog(logs, '[Puente] caso 1/', 60000);
+    }
     const stats = await measureFrames(frame, seconds * 1000);
-    const row = { profile: profile.label, step, loadSec: (readyAt - t0) / 1000, ...stats };
+    const row = { profile: profile.label, step, jugando: jugar, loadSec: (readyAt - t0) / 1000, ...stats };
     results.push(row);
-    console.log(`${profile.label} · ${step}: ${row.fps.toFixed(1)} fps, p95 ${row.p95Ms.toFixed(1)} ms, `
-      + `>33 ms ${(row.over33 * 100).toFixed(1)} %, carga ${row.loadSec.toFixed(1)} s, `
+    console.log(`${profile.label} · ${step}${jugar ? ' jugando' : ''}: ${row.fps.toFixed(1)} fps, p95 ${row.p95Ms.toFixed(1)} ms, `
+      + `>33 ms ${(row.over33 * 100).toFixed(1)} %, CPU de Unity ${fmt(row.cpuAvgMs)} ms (p95 ${fmt(row.cpuP95Ms)}), `
+      + `${fmt(row.drawsAvg)} dibujos por cuadro, `
+      + `carga ${row.loadSec.toFixed(1)} s, `
       + `wasm ${row.wasmMB ? row.wasmMB.toFixed(0) + ' MB' : 'n/d'}, canvas ${row.canvas}`);
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
@@ -250,11 +335,13 @@ try {
     const all = [];
     for (const name of profileNames) all.push(...(await runProfile(browser, name, credentials)));
 
-    console.log('\n| Perfil | Fase | Carga (s) | FPS | p95 (ms) | >33 ms | Tareas largas | Heap JS (MB) | WASM (MB) | Canvas |');
-    console.log('|---|---|---|---|---|---|---|---|---|---|');
+    console.log('\n| Perfil | Fase | Carga (s) | FPS | p95 (ms) | >33 ms | CPU Unity prom / p95 / máx (ms) | Dibujos por cuadro (prom / máx) | Tareas largas | Heap JS (MB) | WASM (MB) | Canvas |');
+    console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const r of all) {
-      console.log(`| ${r.profile} | ${r.step} | ${r.loadSec.toFixed(1)} | ${r.fps.toFixed(1)} | ${r.p95Ms.toFixed(1)} | `
-        + `${(r.over33 * 100).toFixed(1)} % | ${r.longTasks} (máx ${r.longTaskMaxMs.toFixed(0)} ms) | `
+      console.log(`| ${r.profile} | ${r.step}${r.jugando ? ' jugando' : ''} | ${r.loadSec.toFixed(1)} | ${r.fps.toFixed(1)} | ${r.p95Ms.toFixed(1)} | `
+        + `${(r.over33 * 100).toFixed(1)} % | ${fmt(r.cpuAvgMs)} / ${fmt(r.cpuP95Ms)} / ${fmt(r.cpuMaxMs)} | `
+        + `${fmt(r.drawsAvg)} / ${r.drawsMax ?? 'n/d'} | `
+        + `${r.longTasks} (máx ${r.longTaskMaxMs.toFixed(0)} ms) | `
         + `${r.jsHeapMB ? r.jsHeapMB.toFixed(0) : 'n/d'} | ${r.wasmMB ? r.wasmMB.toFixed(0) : 'n/d'} | ${r.canvas} |`);
     }
     if (outFile) fs.writeFileSync(outFile, JSON.stringify({ build, buildBytes, rows: all }, null, 2));
