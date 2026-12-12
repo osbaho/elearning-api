@@ -174,6 +174,7 @@ namespace ArcoC.Simulador.Kit
             b.SegundosNecesarios = segundos;
             b.rotulo = rotulo;
             var relleno = Ui.Caja("Avance", img.transform, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.35f), Vector2.zero, new Vector2(0f, 1f));
+            Ui.LienzoPropio(relleno); // avanza en cada cuadro mientras se sostiene; el botón queda en el lienzo principal
             b.barra = relleno.rectTransform;
             var borde = img.gameObject.AddComponent<Outline>();
             borde.effectColor = Ui.Cian;

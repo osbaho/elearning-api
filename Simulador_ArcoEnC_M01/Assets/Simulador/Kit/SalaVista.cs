@@ -101,6 +101,7 @@ namespace ArcoC.Simulador.Kit
                 AUi(new Pos(0.62, 0.95)), AUi(new Pos(0.62, 0.95)), new Vector2(-90f, -14f), new Vector2(90f, 14f), negrita: true);
 
             capaParticulas = Ui.Rect("Particulas", plano, Vector2.zero, Vector2.one);
+            Ui.LienzoPropio(capaParticulas); // se mueven en cada cuadro mientras hay rayos
             capaFichas = Ui.Rect("Fichas", plano, Vector2.zero, Vector2.one);
         }
 

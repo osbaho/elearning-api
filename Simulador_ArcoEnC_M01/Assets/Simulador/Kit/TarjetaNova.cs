@@ -54,6 +54,9 @@ namespace ArcoC.Simulador.Kit
             // Tarjeta de consecuencia: franja inferior central, por encima del pedal
             tarjetaFondo = Ui.Caja("Consecuencia", capaTarjeta, new Color(0.03f, 0.10f, 0.14f, 0.97f),
                 new Vector2(0.53f, 0f), new Vector2(0.98f, 0f), new Vector2(0f, 24f), new Vector2(0f, 214f), recibeToques: true);
+            // Rebota al aparecer: su lienzo evita rehacer el juego de abajo. El botón de cerrar sigue recibiendo toques
+            // por el GraphicRaycaster que agrega LienzoPropio
+            Ui.LienzoPropio(tarjetaFondo);
             tarjetaFranja = Ui.Caja("Franja", tarjetaFondo.transform, Ui.Cian, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(8f, 0f));
             tarjetaTitulo = Ui.Texto("Titulo", tarjetaFondo.transform, "", 22, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(26f, -44f), new Vector2(-70f, -12f), negrita: true);
@@ -152,9 +155,16 @@ namespace ArcoC.Simulador.Kit
 
         private IEnumerator CuentaAtras(float segundos)
         {
+            int mostrado = -1;
             for (float t = segundos; t > 0f; t -= Time.unscaledDeltaTime)
             {
-                Ui.EtiquetaDe(modalBoton, $"LEE CON CALMA · {Mathf.CeilToInt(t)} s");
+                // Una vez por segundo: el texto armado en cada cuadro era basura para el recolector
+                int s = Mathf.CeilToInt(t);
+                if (s != mostrado)
+                {
+                    mostrado = s;
+                    Ui.EtiquetaDe(modalBoton, $"LEE CON CALMA · {s} s");
+                }
                 yield return null;
             }
             Ui.EtiquetaDe(modalBoton, "ENTENDIDO, SEGUIR");

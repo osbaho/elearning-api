@@ -95,6 +95,7 @@ namespace ArcoC.Simulador.Juegos.M2
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.13f), new Vector2(0.62f, 0.98f));
 
             var fondo = Ui.Caja("Reloj", area, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.02f, 0.03f), new Vector2(0.62f, 0.10f));
+            Ui.LienzoPropio(fondo); // la barra avanza en cada cuadro de la cirugía
             rellenoReloj = Ui.Caja("Avance", fondo.transform, Ui.Cian, Vector2.zero, new Vector2(0f, 1f));
             barraReloj = rellenoReloj.rectTransform;
             textoReloj = Ui.Texto("TextoReloj", fondo.transform, "", 18, Ui.Claro, TextAlignmentOptions.Center,
