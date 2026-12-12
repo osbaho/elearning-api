@@ -68,10 +68,15 @@ npm test
 npm run test:pg
 ```
 
+```bash
+npm run test:sqlite
+```
+
 - `lint`: ESLint del backend, las pruebas y los scripts (`ArcoC/eslint.config.mjs`) y del frontend (`client/eslint.config.mjs`).
 - `test:unit`: lógica pura del servidor (`tests/unit/`), en segundos y sin levantar servidores.
 - `npm test`: suite E2E sobre SQLite. Levanta sus propios servidores.
 - `test:pg`: la misma suite sobre un PostgreSQL desechable.
+- `test:sqlite`: la misma suite sobre un SQLite temporal, sembrado como el de PostgreSQL. `npm test` usa `database.sqlite`, la base de desarrollo.
 
 El CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) corre el lint, las pruebas unitarias y las dos suites E2E en cada PR, con la versión de Node de [`.nvmrc`](.nvmrc).
 
