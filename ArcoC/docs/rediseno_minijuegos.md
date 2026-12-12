@@ -1,7 +1,7 @@
 # Rediseño de los minijuegos del simulador Arco en C
 
-**Fecha:** 2026-12-02 · **Auditado:** 2026-12-10 (sección 9) · **F6 terminada:** 2026-12-10 (sección 9.5) · **Segunda auditoría:** 2026-12-11 (sección 10)
-**Estado:** los 15 pasos se juegan en la escena única `Simulador` y el legado 3D se borró (F0–F5). La auditoría del 2026-12-10 encontró que los 9 juegos de lectura de imagen (F4) habían vuelto al formato de formulario; **la etapa F6 los rehízo** con las reglas verificables del pilar 4 y cerró los pendientes de F5 (sección 9.5). La auditoría del 2026-12-11 comparó el resultado con los dos documentos de origen, corrigió los defectos de interfaz y de juego que quedaban y retiró lo que no cumplía ninguna función (sección 10). Quedan las decisiones de diseño de la sección 10.5, la medición en teléfonos reales y la revisión clínica: los bancos siguen con `reviewStatus: pendiente_revision_clinica`.
+**Fecha:** 2026-12-02 · **Auditado:** 2026-12-10 (sección 9) · **F6 terminada:** 2026-12-10 (sección 9.5) · **Segunda auditoría:** 2026-12-11 (sección 10) · **Etapa F7 preparada:** 2026-12-12 (sección 11)
+**Estado:** los 15 pasos se juegan en la escena única `Simulador` y el legado 3D se borró (F0–F5). La auditoría del 2026-12-10 encontró que los 9 juegos de lectura de imagen (F4) habían vuelto al formato de formulario; **la etapa F6 los rehízo** con las reglas verificables del pilar 4 y cerró los pendientes de F5 (sección 9.5). La auditoría del 2026-12-11 comparó el resultado con los dos documentos de origen, corrigió los defectos de interfaz y de juego que quedaban y retiró lo que no cumplía ninguna función (sección 10). Quedan las decisiones de diseño de la sección 10.5, que la etapa F7 ordena (sección 11), la medición en teléfonos reales y la revisión clínica: los bancos siguen con `reviewStatus: pendiente_revision_clinica`.
 **Antecedente:** [auditoria_game_feel_minijuegos.md](auditoria_game_feel_minijuegos.md)
 **Fuentes del curso revisadas:** guiones `docs/guiones/guion_modulo_[1-5].md`, lecturas `client/public/documents/lectura_parte[1-5].pdf`, `guia_rapida_bolsillo.pdf` y fotogramas de los videos de los módulos 1 a 4.
 
@@ -661,3 +661,59 @@ Ramas `feature/simulador-f6-pilar4`. Cada juego se jugó en el editor con la CLI
 4. **Voz de la Dra. Nova (P5)** y el presentador del video M3 V3.
 5. **Medir:** la duración real de las partidas (pilar 8: de 3 a 5 minutos), el rendimiento en teléfonos reales y la línea de base de «Cómo medir».
 6. **Revisión clínica** de los 90 casos y de las imágenes esquemáticas.
+
+La etapa F7 (sección 11) ordena estos puntos y dice qué decisión necesita cada uno.
+
+---
+
+## 11. Etapa F7: los pendientes de diseño (preparada el 2026-12-12)
+
+Sale de la sección 10.5. Cada punto dice qué hay que hacer, qué decisión necesita antes y cómo se comprueba. Al final va lo que depende de personas de fuera del desarrollo: el equipo clínico, teléfonos reales y estudiantes reales.
+
+### 11.1 Decisiones que hay que tomar antes
+
+| # | Decisión | Opciones | Recomendación |
+|---|---|---|---|
+| D1 | ¿El simulador se usa en teléfono desde el lanzamiento? En un teléfono horizontal de 844×390, al menos 45 de 67 controles miden menos de 44 px (sección 10.5). | **a)** Sí: rediseño para teléfono de los 15 juegos (11.2, punto 3). **b)** No por ahora: si el lado corto de la pantalla mide menos de 500 px, como en un teléfono, la plataforma recomienda una tableta o un computador antes de abrir un minijuego. Los videos y el examen siguen en el teléfono. **c)** Las dos: el aviso de b) ya, y el rediseño por etapas. | **c)**. El aviso es corto y evita una mala primera experiencia. El rediseño empieza por los 5 juegos con los controles más chicos. |
+| D2 | Hombro y Codo: tocar la imagen nunca cuesta. Donde no asoma ningún tornillo sale «Nada señalado», sin descuento, así que se puede tocar por todas partes hasta acertar. | **a)** Tocar la imagen donde no asoma ningún tornillo es un error con código propio, como `SS_FALSE_ALARM` en Sala Segura: cuenta para el tutor y descuenta como los demás. **b)** Un número fijo de toques por caso; al pasarlo, el intento falla. **c)** Dejarlo como está. | **a)**, por coherencia con Sala Segura. Cambia el puntaje de ese juego. |
+| D3 | Voz de la Dra. Nova (P5 de la auditoría de origen). | **a)** Grabarla con una persona. **b)** Generarla con ElevenLabs, como la voz de los videos; la auditoría de origen estimó 2 a 3 días más la producción. **c)** Sin voz. | **b)**, si la licencia cubre usar el audio en el simulador: el estudiante oye la misma voz que en los videos. Antes hay que elegir qué líneas van con voz, por ejemplo la presentación, la consecuencia, el tutor y el cierre. |
+| D4 | El video M3 V3 lo presenta otro médico, y en el juego toda la guía es de la Dra. Nova. | **a)** Rehacer el video con la Dra. Nova. **b)** Dejarlo así. | Es una decisión de contenido; **a)** da más continuidad. |
+
+### 11.2 El trabajo
+
+Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
+
+1. **Medir los objetivos táctiles en la escena real.** La cifra de la sección 10.5 es una estimación hecha con las anclas de cada control.
+   * Falta una herramienta que, en Play y con la CLI de Unity, ponga la vista del juego en 844×390 y mida en pantalla cada control que se toca: botones, perillas, fichas, piezas, zonas donde se suelta algo y el monitor.
+   * Entrega, por juego, la lista de controles de menos de 44 px con su tamaño.
+   * Sirve para decidir D1 y para comprobar el punto 3.
+2. **Las cuatro vistas que proponía la auditoría de origen.** Hoy lo que muestran se cuenta con texto o con controles de estado.
+   * **Sala Segura:** una silueta del operador junto a la sala vista desde arriba, con el delantal, el protector de tiroides y el dosímetro que lleva puestos. Reemplaza la lista de tres prendas de «Tu equipo».
+   * **Navegador del Arco:** un esquema del arco con las palancas en su lugar, con los colores de la leyenda del caso. Si se libera la palanca equivocada, se mueve el eje equivocado.
+   * **Hombro y Codo:** si el estudiante rota el arco contra la mesa en vez de flexionar el codo del paciente, se ve el choque antes de la tarjeta (regla R4: primero la consecuencia). Hoy solo lo cuenta la tarjeta.
+   * **Muñeca y Manos, etapa del mini arco:** una vista superior del mini arco con lo que el estudiante eligió: la configuración, su lado respecto del detector, sus manos y la pinza larga. Hoy son cuatro controles de estado.
+   * **Cómo se comprueba:** ninguna vista puede delatar la respuesta (pilar 4). Se juega cada una en el editor con casos del banco y errores provocados, y después en el navegador con `npm run play:webgl`.
+3. **El rediseño para teléfono, si D1 es a) o c).** Empieza por los 5 juegos con los controles más chicos: Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Codo, y Sala Segura.
+   * En pantallas chicas, el monitor y la sala ocupan la pantalla y los controles pasan a una franja inferior, todos de al menos 44 px.
+   * Ningún control puede tapar lo que el estudiante necesita ver para decidir.
+   * Se comprueba con la herramienta del punto 1 y jugando las 15 partidas en el navegador con el perfil `celular`.
+4. **La falsa alarma de Hombro y Codo, si D2 es a).** El código va en `Logica/` con su prueba: un caso bien resuelto, una falsa alarma y el tutor al tercer error.
+
+### 11.3 Lo que depende de personas de fuera del desarrollo
+
+* **Revisión clínica:** los 90 casos y las imágenes esquemáticas (sección 7). Los 15 bancos de `server/config/simulatorCases/` siguen con `reviewStatus: pendiente_revision_clinica`.
+* **Teléfonos y tabletas reales:** el rendimiento y el tamaño de los controles en el equipo. La emulación de `npm run profile:webgl` sirve para comparar builds, pero no reemplaza un equipo real.
+* **Duración real de las partidas** (pilar 8: de 3 a 5 minutos) y **línea de base de «Cómo medir»**, con los primeros estudiantes.
+  * Cada partida ya guarda su duración (`simulator_attempts.time_seconds`) y sus errores por caso.
+  * Las partidas del puente de pruebas no sirven para esto porque juegan mucho más rápido que una persona.
+* **La voz (D3) y el video M3 V3 (D4)**, si se decide hacerlos.
+
+### 11.4 Orden propuesto
+
+1. Tomar las decisiones D1 a D4.
+2. Hacer la herramienta de objetivos táctiles (11.2, punto 1).
+3. Poner el aviso de pantalla chica, si D1 es b) o c).
+4. Hacer las cuatro vistas (11.2, punto 2).
+5. Rediseñar para teléfono los 5 juegos más afectados, y después el resto (11.2, punto 3).
+6. Agregar la falsa alarma de Hombro y Codo (11.2, punto 4).
+7. Al cerrar: jugar las 15 partidas en el navegador, repetir la auditoría de la sección 10 y medir en equipos reales (11.3).
