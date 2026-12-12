@@ -16,7 +16,7 @@
 //
 //   node scripts/profile-webgl.mjs [--steps m1_s1,m2_s1] [--profiles pc,celular] [--seconds 15] [--out perfil.json]
 //                                  [--start-servers [--api-port 5100] [--web-port 3100]] [--webgl carpeta]
-//                                  [--shots carpeta] [--jugar]
+//                                  [--shots carpeta] [--jugar] [--cpuprofile carpeta]
 //
 // Para comparar dos builds: --webgl con la carpeta de cada uno (el script lo pone en la plataforma y al terminar
 // deja el que había) y --out para guardar el resultado. El JSON trae los archivos del build y sus tamaños.
@@ -33,6 +33,11 @@
 // el primer caso: necesita el build de desarrollo (--webgl ../Simulador_ArcoEnC_M01/Builds/WebGL-Dev), que es más
 // lento que el de producción, así que sirve para comparar dos builds de desarrollo entre sí. Sin --jugar se mide
 // la pantalla de inicio del juego, sin partida.
+// --cpuprofile graba un perfil de CPU del navegador (DevTools, dominio Profiler) mientras mide cada fase y lo guarda
+// como <perfil>-<fase>.cpuprofile, que se abre en DevTools → Performance. Con el build de desarrollo, que trae los
+// nombres de las funciones del motor, imprime el tiempo de cada sistema del PlayerLoop de Unity y las funciones con
+// más tiempo propio (scripts/lib/perfil-cpu.mjs). El muestreo también cuesta CPU: las cifras de esa corrida no se
+// comparan con las de una corrida sin la opción.
 // Variables: E2E_API_ORIGIN / E2E_WEB_ORIGIN (por defecto localhost:5000 / localhost:3000; con --start-servers
 // se usan los puertos propios), TEST_RESET_SECRET.
 import { chromium } from '@playwright/test';
@@ -40,6 +45,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { describePublicBuild, prepareEnvironment, readEnvironmentOptions, runCleanups } from './lib/entorno-local.mjs';
+import { resumirPerfilCpu } from './lib/perfil-cpu.mjs';
 
 // --webgl, --start-servers, --api-port y --web-port: scripts/lib/entorno-local.mjs
 const environment = readEnvironmentOptions(process.argv.slice(2));
@@ -77,6 +83,7 @@ const shotsDir = arg('shots', '');
 const seconds = Number(arg('seconds', '15'));
 const outFile = arg('out', null);
 const jugar = process.argv.includes('--jugar');
+const cpuProfileDir = arg('cpuprofile', '');
 
 // Se inyecta en la página y en el iframe antes de cargar: guarda la memoria de WebAssembly que crea Unity,
 // la hora del mensaje «ready» del build y, en el iframe, cuánto tarda cada cuadro de Unity.
@@ -305,7 +312,21 @@ async function runProfile(browser, name, credentials) {
       // El puente cierra los modales de la Dra. Nova y abre el primer caso
       await waitForLog(logs, '[Puente] caso 1/', 60000);
     }
+    if (cpuProfileDir) {
+      await cdp.send('Profiler.enable');
+      // 0,25 ms: un cuadro de Unity en PC dura 1–2 ms
+      await cdp.send('Profiler.setSamplingInterval', { interval: 250 });
+      await cdp.send('Profiler.start');
+    }
     const stats = await measureFrames(frame, seconds * 1000);
+    if (cpuProfileDir) {
+      const { profile: cpuProfile } = await cdp.send('Profiler.stop');
+      fs.mkdirSync(cpuProfileDir, { recursive: true });
+      const file = path.join(cpuProfileDir, `${name}-${step}.cpuprofile`);
+      fs.writeFileSync(file, JSON.stringify(cpuProfile));
+      console.log(`🔬 Perfil de CPU de ${profile.label} · ${step}: ${file}`);
+      for (const line of resumirPerfilCpu(cpuProfile)) console.log(line);
+    }
     const row = { profile: profile.label, step, jugando: jugar, loadSec: (readyAt - t0) / 1000, ...stats };
     results.push(row);
     console.log(`${profile.label} · ${step}${jugar ? ' jugando' : ''}: ${row.fps.toFixed(1)} fps, p95 ${row.p95Ms.toFixed(1)} ms, `
