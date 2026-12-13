@@ -98,6 +98,7 @@ namespace ArcoC.Simulador.Juegos.M2
         {
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.20f), new Vector2(0.62f, 0.98f));
             sala.PrepararParticulas(SalaVista.MaxParticulasPorTanda); // una tanda por disparo
+            sala.PrepararFichas(SalaComun.FichasPorCaso);
             sala.ArcoTocable(true);
             sala.AlTocarArco += GirarTubo;
 
@@ -243,7 +244,7 @@ namespace ArcoC.Simulador.Juegos.M2
             var op = estado.Buscar(ZonaSegura.Operador);
             tasaOperador = op == null ? 0d : Dispersion.Tasa(estado.Arco, op);
             dosimetro.FijarTasa("op", tasaOperador / 1000d);
-            sala.PintarDispersion(p => Dispersion.Tasa(estado.Arco, p), SalaComun.TasaCaliente, 0.85f);
+            sala.PintarDispersion(estado.Arco, SalaComun.TasaCaliente, 0.85f);
         }
 
         private void Mantener(float dt)
@@ -300,7 +301,7 @@ namespace ArcoC.Simulador.Juegos.M2
         {
             if (estado == null) return;
             sala.PintarArco(estado.Arco);
-            if (mapa) sala.PintarDispersion(p => Dispersion.Tasa(estado.Arco, p), SalaComun.TasaCaliente);
+            if (mapa) sala.PintarDispersion(estado.Arco, SalaComun.TasaCaliente);
             bool tutor = Sesion.TutorActivo;
             foreach (var p in estado.Personas)
             {

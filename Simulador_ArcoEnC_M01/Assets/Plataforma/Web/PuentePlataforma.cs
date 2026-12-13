@@ -100,6 +100,11 @@ namespace CArmSimulator.Web
             // La plantilla WebGL envía los mensajes de la plataforma a este nombre exacto.
             gameObject.name = HostObjectName;
             DontDestroyOnLoad(gameObject);
+
+            // La primera vez que JsonUtility serializa un tipo arma sus metadatos: con el resultado de la fase eran
+            // 12 ms dentro del cuadro en que termina la partida (perfil de CPU del 2026-12-12, celular emulado).
+            // Aquí cae en la carga, que la plataforma ya cubre con su pantalla
+            JsonUtility.ToJson(new PhaseResultMessage { errors = new[] { new ErrorEntry() } });
         }
 
         /// <summary>

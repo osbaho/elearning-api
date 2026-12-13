@@ -281,6 +281,10 @@ async function runProfile(browser, name, credentials) {
     await page.waitForSelector('#btn-start-minigame, #btn-free-practice', { timeout: 30000 });
     if (await page.locator('#btn-free-practice').isVisible()) await page.click('#btn-free-practice');
     await page.click('#btn-start-minigame');
+    // En el perfil celular la plataforma avisa primero que la pantalla es chica (F7, D1)
+    if (await page.locator('#btn-small-screen-continue').isVisible({ timeout: 3000 }).catch(() => false)) {
+      await page.click('#btn-small-screen-continue');
+    }
     if (await page.locator('#btn-confirm-start').isVisible({ timeout: 3000 }).catch(() => false)) {
       await page.click('#btn-confirm-start');
     }

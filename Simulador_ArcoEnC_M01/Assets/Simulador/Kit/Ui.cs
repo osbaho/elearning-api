@@ -69,6 +69,25 @@ namespace ArcoC.Simulador.Kit
             return t;
         }
 
+        /// <summary>
+        /// Pone <paramref name="texto"/> en una línea al tamaño más grande que cabe, entre <c>fontSizeMin</c> y
+        /// <paramref name="maximo"/>, con una sola medida. El ancho de una línea crece en proporción al tamaño, así que no
+        /// hace falta que el tamaño automático pruebe uno por uno: con los casos de títulos largos probaba 10 en el cuadro
+        /// en que se presenta el caso (2026-12-12). Queda el tamaño automático con ese máximo, por si cambia el ancho.
+        /// </summary>
+        public static void EnUnaLinea(TMP_Text t, string texto, float maximo)
+        {
+            t.enableAutoSizing = false;
+            t.fontSize = maximo;
+            float ancho = t.GetPreferredValues(texto, float.PositiveInfinity, float.PositiveInfinity).x;
+            var m = t.margin;
+            float caja = t.rectTransform.rect.width - m.x - m.z;
+            float cabe = ancho > caja && ancho > 0f && caja > 0f ? Mathf.Floor(maximo * caja / ancho * 10f) / 10f : maximo;
+            t.fontSizeMax = Mathf.Max(t.fontSizeMin, cabe);
+            t.enableAutoSizing = true;
+            t.text = texto;
+        }
+
         public static Button BotonAnclado(string nombre, Transform padre, string etiqueta, Color fondo, UnityAction alPulsar,
             Vector2 aMin, Vector2 aMax, Vector2 oMin = default, Vector2 oMax = default, int tamano = 24)
         {

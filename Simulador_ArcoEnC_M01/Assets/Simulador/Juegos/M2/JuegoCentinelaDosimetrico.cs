@@ -95,6 +95,7 @@ namespace ArcoC.Simulador.Juegos.M2
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.13f), new Vector2(0.62f, 0.98f));
             // Con el haz, una tanda de intensidad 0,7 cada 0,35 s, y cada partícula vive hasta 1,3 s: hasta 4 tandas a la vez
             sala.PrepararParticulas(4 * SalaVista.ParticulasDeTanda(0.7f));
+            sala.PrepararFichas(SalaComun.FichasPorCaso);
 
             var fondo = Ui.Caja("Reloj", area, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.02f, 0.03f), new Vector2(0.62f, 0.10f));
             Ui.LienzoPropio(fondo); // la barra avanza en cada cuadro de la cirugía
@@ -273,14 +274,8 @@ namespace ArcoC.Simulador.Juegos.M2
             esperaRepetir = SegundosAntesDeRepetir;
         }
 
-        // Aparte de Pintar(): una lambda que captura una variable local hace que C# cree el objeto de la captura
-        // al entrar al método, aunque no llegue a usarse. En Pintar(), que corre en cada cuadro, eran 24 bytes
-        // por cuadro (2026-12-11, pila de llamadas del Profiler).
-        private void PintarMapa()
-        {
-            var a = centinela.Sala.Arco;
-            sala.PintarDispersion(p => Dispersion.Tasa(a, p), SalaComun.TasaCaliente, centinela.HazActivo ? 0.85f : 0.25f);
-        }
+        private void PintarMapa() =>
+            sala.PintarDispersion(centinela.Sala.Arco, SalaComun.TasaCaliente, centinela.HazActivo ? 0.85f : 0.25f);
 
         private void Pintar()
         {

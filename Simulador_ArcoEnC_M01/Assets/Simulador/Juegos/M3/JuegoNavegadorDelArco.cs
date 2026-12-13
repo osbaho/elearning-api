@@ -86,6 +86,7 @@ namespace ArcoC.Simulador.Juegos.M3
 
             // Izquierda: SalaVista (etapa 2) y MonitorFluoroscopico (etapas 3 y 4)
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
+            sala.PrepararFichas(3); // arco, mesa auxiliar y zona de trabajo
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
 
             // Derecha arriba: Etapa 1 (Frenos) o Etapa 3 (Manos)

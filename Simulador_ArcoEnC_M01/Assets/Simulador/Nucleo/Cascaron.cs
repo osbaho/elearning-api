@@ -33,6 +33,8 @@ namespace ArcoC.Simulador.Nucleo
         private RectTransform area;
         private RectTransform menu;
         private TMP_Text barraTitulo, barraCaso, barraTiempo, barraPuntaje, barraDosis;
+        // Tamaño máximo del título del juego y del caso en la barra (Ui.EnUnaLinea los achica si no caben)
+        private const int TamanoTitulo = 26, TamanoCaso = 22;
         private bool dosisSucia;
         private float proximaDosis;
         private int disparosPintados;
@@ -133,8 +135,9 @@ namespace ArcoC.Simulador.Nucleo
 
         private void MostrarMenu()
         {
-            barraTitulo.text = "SIMULADOR ARCO EN C";
-            barraCaso.text = "";
+            // Con Ui.EnUnaLinea y no con .text: el título del juego anterior pudo dejar un máximo más chico
+            Ui.EnUnaLinea(barraTitulo, "SIMULADOR ARCO EN C", TamanoTitulo);
+            Ui.EnUnaLinea(barraCaso, "", TamanoCaso);
             barraDosis.text = "";
             menu.gameObject.SetActive(true);
             bool desarrollo = Application.isEditor || Debug.isDebugBuild;
@@ -168,8 +171,8 @@ namespace ArcoC.Simulador.Nucleo
             var go = new GameObject("Juego_" + e.Paso);
             go.transform.SetParent(transform, false);
             juego = e.Crear(go);
-            barraTitulo.text = juego.Titulo.ToUpperInvariant();
-            barraCaso.text = "Preparando los casos…";
+            Ui.EnUnaLinea(barraTitulo, juego.Titulo.ToUpperInvariant(), TamanoTitulo);
+            Ui.EnUnaLinea(barraCaso, "Preparando los casos…", TamanoCaso);
 
             if (!string.IsNullOrEmpty(juego.CasosIncorporados))
             {
@@ -225,7 +228,7 @@ namespace ArcoC.Simulador.Nucleo
         private void PresentarCaso(int i)
         {
             var (titulo, contexto) = juego.DescribirCaso(i);
-            barraCaso.text = $"CASO {i + 1}/{sesion.TotalCasos} · {titulo}";
+            Ui.EnUnaLinea(barraCaso, $"CASO {i + 1}/{sesion.TotalCasos} · {titulo}", TamanoCaso);
             nova.Modal($"Caso {i + 1} de {sesion.TotalCasos}: {titulo}", contexto, "ATENDER EL CASO", () =>
             {
                 juego.EmpezarCaso(i);
@@ -346,12 +349,12 @@ namespace ArcoC.Simulador.Nucleo
             const float altoBarra = 72f;
             var barra = Ui.Caja("Barra", raiz, Ui.Fondo, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -altoBarra), Vector2.zero);
             Ui.Caja("Linea", barra.transform, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.45f), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f));
-            barraTitulo = Ui.Texto("Titulo", barra.transform, "", 26, Ui.Cian, TextAlignmentOptions.MidlineLeft,
+            barraTitulo = Ui.Texto("Titulo", barra.transform, "", TamanoTitulo, Ui.Cian, TextAlignmentOptions.MidlineLeft,
                 Vector2.zero, new Vector2(0.24f, 1f), new Vector2(28f, 0f), Vector2.zero, negrita: true);
             // En una línea: con el botón de sonido el título tiene menos ancho, y «MUÑECA Y MANOS FUERA DEL HAZ» se partía
             // en dos pegadas al borde. Sin corte de línea, el tamaño automático lo achica (hasta 18)
             barraTitulo.textWrappingMode = TextWrappingModes.NoWrap;
-            barraCaso = Ui.Texto("Caso", barra.transform, "", 22, Ui.Claro, TextAlignmentOptions.Center,
+            barraCaso = Ui.Texto("Caso", barra.transform, "", TamanoCaso, Ui.Claro, TextAlignmentOptions.Center,
                 new Vector2(0.24f, 0f), new Vector2(0.57f, 1f));
             // Igual que el título: con el ancho de ahora, los casos de títulos largos (los de Hombro y Codo y uno de
             // Desafío Espinal) no caben en 22 y se partían en dos. En una línea, el tamaño automático los achica un poco
