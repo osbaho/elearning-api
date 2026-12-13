@@ -67,6 +67,7 @@ namespace ArcoC.Simulador.Juegos.M4
         public override void Construir(RectTransform area)
         {
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
+            sala.PrepararFichas(3); // arco, poste de tracción y entrada entre piernas
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
 

@@ -37,12 +37,15 @@ namespace ArcoC.Simulador.Kit
             Ui.Velo("Velo", transform, 0.86f);
             var caja = Ui.Caja("Caja", transform, new Color(0.03f, 0.10f, 0.14f, 0.99f), new Vector2(0.12f, 0.08f), new Vector2(0.88f, 0.92f), recibeToques: true);
             franja = Ui.Caja("Franja", caja.transform, Ui.Verde, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), Vector2.zero);
+            // Título y puntaje tienen dos líneas (40 y 24 pt): en 60 de alto no cabían, y el tamaño automático probaba
+            // 10 tamaños de cada uno en el cuadro en que aparece el cierre (52 ms en el celular emulado, 2026-12-12).
+            // Con 88 de alto caben enteros a 40 y se arman de una vez
             titulo = Ui.Texto("Titulo", caja.transform, "", 40, Ui.Verde, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(40f, -84f), new Vector2(0f, -24f), negrita: true);
+                new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(40f, -112f), new Vector2(0f, -24f), negrita: true);
             puntaje = Ui.Texto("Puntaje", caja.transform, "", 40, Ui.Claro, TextAlignmentOptions.TopRight,
-                new Vector2(0.7f, 1f), new Vector2(1f, 1f), new Vector2(0f, -84f), new Vector2(-40f, -24f), negrita: true);
+                new Vector2(0.7f, 1f), new Vector2(1f, 1f), new Vector2(0f, -112f), new Vector2(-40f, -24f), negrita: true);
             tabla = Ui.Texto("Casos", caja.transform, "", 22, Ui.Claro, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.38f), new Vector2(1f, 1f), new Vector2(40f, 0f), new Vector2(-40f, -100f));
+                new Vector2(0f, 0.38f), new Vector2(1f, 1f), new Vector2(40f, 0f), new Vector2(-40f, -124f));
             tabla.richText = true;
             repasar = Ui.Texto("Repasar", caja.transform, "", 21, Ui.Ambar, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 0.14f), new Vector2(1f, 0.38f), new Vector2(40f, 0f), new Vector2(-40f, -8f));

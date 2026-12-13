@@ -25,14 +25,23 @@ namespace ArcoC.Simulador.Juegos
             return n.Length <= 2 ? n.ToUpperInvariant() : n.Substring(0, 2).ToUpperInvariant();
         }
 
-        /// <summary>Nombre y protección escritos (no solo color): «Circulante · SIN DELANTAL».</summary>
+        /// <summary>
+        /// Nombre y protección escritos (no solo color), en dos líneas: «Circulante» y «SIN DELANTAL». En una sola no cabían
+        /// en el ancho de la ficha y el tamaño automático probaba seis tamaños cada vez que cambiaba (2026-12-12).
+        /// </summary>
         public static void Rotular(Ficha f, PersonaEnSala p)
         {
             if (f == null) return;
-            if (Dispersion.EnElHaz(p.Posicion)) f.Rotular($"{p.Nombre} · EN EL HAZ", Ui.Rojo);
-            else if (!p.Delantal) f.Rotular($"{p.Nombre} · SIN DELANTAL", Ui.Ambar);
+            if (Dispersion.EnElHaz(p.Posicion)) f.Rotular($"{p.Nombre}\nEN EL HAZ", Ui.Rojo);
+            else if (!p.Delantal) f.Rotular($"{p.Nombre}\nSIN DELANTAL", Ui.Ambar);
             else f.Rotular(p.Nombre, Ui.Claro);
         }
+
+        /// <summary>
+        /// Fichas a dejar creadas antes del primer caso (<see cref="SalaVista.PrepararFichas"/>): los bancos de Sala Segura,
+        /// Centinela y Zona Segura tienen de 3 a 4 personas por caso; una de más por si un caso nuevo trae otra.
+        /// </summary>
+        public const int FichasPorCaso = 5;
 
         public static void ArmarFichas(SalaVista vista, EstadoSala s, System.Func<PersonaEnSala, bool> arrastrable)
         {

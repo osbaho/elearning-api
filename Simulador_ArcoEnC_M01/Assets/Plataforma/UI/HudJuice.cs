@@ -89,6 +89,28 @@ namespace CArmSimulator.UI
             BuildBanner();
             BuildParticlePool();
             BuildFloatTextPool();
+            if (isActiveAndEnabled) StartCoroutine(WarmUpFloatText());
+        }
+
+        /// <summary>
+        /// El texto flotante del puntaje usa el material con contorno, otra variante del shader de TextMeshPro. El primer
+        /// dibujo de una variante obliga al navegador a enlazar su programa de WebGL, y eso caía en el cuadro del primer
+        /// puntaje: de 24 a 506 ms en el celular emulado (2026-12-13). Se dibuja una vez al armar el HUD, casi
+        /// transparente, para que el enlace caiga en la carga.
+        /// </summary>
+        private IEnumerator WarmUpFloatText()
+        {
+            TMP_Text t = floatTexts[0];
+            if (t == null) yield break;
+            t.text = "+10";
+            t.color = new Color(1f, 1f, 1f, 0.004f);
+            t.rectTransform.anchoredPosition = Vector2.zero;
+            t.gameObject.SetActive(true);
+            // El lienzo lo dibuja al final del cuadro; dos cuadros por si el primero no llega a dibujarse
+            yield return null;
+            yield return null;
+            // Si en esos dos cuadros ya se usó para un puntaje, queda en manos de FloatTextRoutine
+            if (t.color.a < 0.01f) t.gameObject.SetActive(false);
         }
 
         // ─── API ──────────────────────────────────────────────────────────────

@@ -30,6 +30,17 @@ namespace ArcoC.Simulador.Kit
         private TMP_Text rotuloArco;
         private Button botonArco;
         private readonly Dictionary<string, Ficha> fichas = new Dictionary<string, Ficha>();
+        // Fichas ocultas para el caso siguiente. Antes cada caso destruía sus fichas y creaba otras: cada una es un objeto
+        // con su círculo, su contorno y dos textos TMP, y crear las de un caso era el 83 % de EmpezarCaso en el cuadro en
+        // que empieza (35–38 ms en el celular emulado; perfil de CPU del 2026-12-12)
+        private readonly Stack<Ficha> fichasLibres = new Stack<Ficha>();
+        // Cuántas dejar creadas antes del primer caso (PrepararFichas) y cuántas van creadas
+        private int fichasPedidas, fichasCreadas;
+        // Lo último que se pintó en el mapa de dispersión. Zona Segura lo pinta al pisar el pedal y otra vez al soltarlo
+        // con el mismo arco, y Sala Segura en cada toque: si el arco no cambió, solo cambia la opacidad. Pintarlo son
+        // 6144 tasas con su logaritmo (2026-12-12)
+        private (bool lateral, bool tuboArriba, int ladoTubo, double detectorCm, double colimacion, bool pulsado, bool grueso, double referencia)? mapaPintado;
+        private Pos[] puntosMapa;
         private readonly List<Particula> particulas = new List<Particula>();
         // Partículas ocultas para reusar: antes cada disparo creaba y destruía hasta 70 objetos
         private readonly Stack<Particula> particulasLibres = new Stack<Particula>();
@@ -228,32 +239,61 @@ namespace ArcoC.Simulador.Kit
         // ── Mapa de dispersión ───────────────────────────────────────────────
 
         /// <summary>
-        /// Pinta el mapa con la tasa de cada punto (escala logarítmica: cada color es un factor 4, como un
-        /// paso atrás). <paramref name="tasaDeReferencia"/> es la tasa que se ve "caliente".
+        /// Mapa de calor de la dispersión del arco <paramref name="a"/> (<see cref="Dispersion.Tasa(ArcoEnSala, Pos, bool)"/>),
+        /// relativo a <paramref name="tasaDeReferencia"/>, la tasa que se ve "caliente" (escala logarítmica: cada color es un
+        /// factor 4, como un paso atrás). Si el arco y la referencia son los de la última vez, solo cambia la opacidad.
         /// </summary>
-        public void PintarDispersion(Func<Pos, double> tasa, double tasaDeReferencia, float opacidad = 0.55f)
+        public void PintarDispersion(ArcoEnSala a, double tasaDeReferencia, float opacidad = 0.55f)
         {
-            for (int j = 0; j < MapaAlto; j++)
-                for (int i = 0; i < MapaAncho; i++)
+            var clave = (a.Lateral, a.TuboArriba, a.LadoTubo, a.DetectorCm, a.Colimacion, a.Pulsado, a.PacienteGrueso, tasaDeReferencia);
+            if (!mapaPintado.HasValue || !mapaPintado.Value.Equals(clave))
+            {
+                if (puntosMapa == null)
                 {
-                    var p = DeUi(new Vector2((i + 0.5f) / MapaAncho, (j + 0.5f) / MapaAlto));
-                    double r = tasa(p) / tasaDeReferencia;
+                    puntosMapa = new Pos[MapaAncho * MapaAlto];
+                    for (int j = 0; j < MapaAlto; j++)
+                        for (int i = 0; i < MapaAncho; i++)
+                            puntosMapa[j * MapaAncho + i] = DeUi(new Vector2((i + 0.5f) / MapaAncho, (j + 0.5f) / MapaAlto));
+                }
+                for (int k = 0; k < puntosMapa.Length; k++)
+                {
+                    double r = Dispersion.Tasa(a, puntosMapa[k]) / tasaDeReferencia;
                     // 1 = caliente, 1/64 = frío
                     float t = Mathf.Clamp01((float)(Math.Log(Math.Max(r, 1e-6), 4d) + 3d) / 3f);
                     Color c = t < 0.5f ? Color.Lerp(new Color(0.05f, 0.25f, 0.45f, 0f), Ui.Ambar, t * 2f) : Color.Lerp(Ui.Ambar, Ui.Rojo, (t - 0.5f) * 2f);
                     c.a = Mathf.Clamp01(t * 1.2f);
-                    pixelesMapa[j * MapaAncho + i] = c;
+                    pixelesMapa[k] = c;
                 }
-            texturaMapa.SetPixels32(pixelesMapa);
-            texturaMapa.Apply(false);
+                texturaMapa.SetPixels32(pixelesMapa);
+                texturaMapa.Apply(false);
+                mapaPintado = clave;
+            }
             mapa.color = new Color(1, 1, 1, opacidad);
         }
 
         // ── Fichas ───────────────────────────────────────────────────────────
 
+        /// <summary>
+        /// Deja creadas <paramref name="cuantas"/> fichas ocultas, una por cuadro, para que el primer caso no cree todas las
+        /// suyas en el cuadro en que empieza. Se llama al construir el juego, mientras el estudiante lee la misión.
+        /// </summary>
+        public void PrepararFichas(int cuantas) => fichasPedidas = Mathf.Max(fichasPedidas, cuantas);
+
+        private Ficha NuevaFicha(string id, string iniciales, string nombre, Color color, bool arrastrable)
+        {
+            fichasCreadas++;
+            return Ficha.Crear(this, capaFichas, id, iniciales, nombre, color, arrastrable);
+        }
+
         public Ficha AgregarFicha(string id, string iniciales, string nombre, Pos posicion, Color color, bool arrastrable)
         {
-            var f = Ficha.Crear(this, capaFichas, id, iniciales, nombre, color, arrastrable);
+            Ficha f;
+            if (fichasLibres.Count > 0)
+            {
+                f = fichasLibres.Pop();
+                f.Reutilizar(id, iniciales, nombre, color, arrastrable);
+            }
+            else f = NuevaFicha(id, iniciales, nombre, color, arrastrable);
             f.Mover(posicion);
             fichas[id] = f;
             return f;
@@ -263,9 +303,14 @@ namespace ArcoC.Simulador.Kit
 
         public IEnumerable<Ficha> Fichas => fichas.Values;
 
+        /// <summary>Oculta las fichas del caso y las guarda para el siguiente (<see cref="AgregarFicha"/>).</summary>
         public void QuitarFichas()
         {
-            foreach (var f in fichas.Values) Destroy(f.gameObject);
+            foreach (var f in fichas.Values)
+            {
+                f.gameObject.SetActive(false);
+                fichasLibres.Push(f);
+            }
             fichas.Clear();
         }
 
@@ -288,6 +333,7 @@ namespace ArcoC.Simulador.Kit
             if (CArmSimulator.Web.WebLaunchContext.ReducedMotion) return; // el mapa de dispersión ya lo muestra
             int n = ParticulasDeTanda(intensidad);
             Color color = !a.Lateral && a.TuboArriba ? Ui.Rojo : Ui.Ambar;
+            var escala = EscalaParticulas();
             for (int i = 0; i < n; i++)
             {
                 float ang = UnityEngine.Random.Range(0f, Mathf.PI * 2f);
@@ -301,7 +347,7 @@ namespace ArcoC.Simulador.Kit
                 p.total = UnityEngine.Random.Range(0.7f, 1.3f);
                 p.img.color = color; // rehace la malla solo si el color cambia
                 p.img.canvasRenderer.SetAlpha(1f);
-                Ubicar(p); // una reutilizada no debe verse un cuadro donde quedó la vez anterior
+                Ubicar(p, escala); // una reutilizada no debe verse un cuadro donde quedó la vez anterior
                 // Antes de que el lienzo reconstruya los gráficos al final del cuadro: Graphic.Rebuild salta los ocultos
                 p.img.canvasRenderer.cull = false;
                 particulas.Add(p);
@@ -333,22 +379,34 @@ namespace ArcoC.Simulador.Kit
             img.raycastTarget = false;
             img.canvasRenderer.cull = true;
             var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); // fijas en el centro de la capa (Ubicar)
             rt.sizeDelta = new Vector2(7f, 7f);
             particulasCreadas++;
             return new Particula { rt = rt, img = img };
         }
 
-        private static void Ubicar(Particula p)
+        // Unidades de la capa por metro del plano. Las partículas se mueven por su posición, con las anclas fijas: mover
+        // las anclas rehacía la malla de cada partícula en cada cuadro, y la posición solo la vuelve a ubicar en el lienzo
+        private Vector2 EscalaParticulas()
         {
-            var a = AUi(new Pos(p.posM.x, p.posM.y));
-            p.rt.anchorMin = p.rt.anchorMax = a;
-            p.rt.anchoredPosition = Vector2.zero;
+            var r = capaParticulas.rect;
+            return new Vector2(r.width / AnchoM, r.height / AltoM);
         }
+
+        private static void Ubicar(Particula p, Vector2 escala) => p.rt.anchoredPosition = Vector2.Scale(p.posM, escala);
 
         private void Update()
         {
+            if (fichasCreadas < fichasPedidas)
+            {
+                var libre = NuevaFicha("libre", "", "", Color.white, false);
+                libre.gameObject.SetActive(false);
+                fichasLibres.Push(libre);
+            }
             for (int k = 0; k < ParticulasPorCuadro && particulasCreadas < particulasPedidas; k++)
                 particulasLibres.Push(CrearParticula());
+            if (particulas.Count == 0) return;
+            var escala = EscalaParticulas();
             for (int i = particulas.Count - 1; i >= 0; i--)
             {
                 var p = particulas[i];
@@ -365,7 +423,7 @@ namespace ArcoC.Simulador.Kit
                     continue;
                 }
                 p.posM += p.velM * Time.unscaledDeltaTime;
-                Ubicar(p);
+                Ubicar(p, escala);
                 // Con el alfa del CanvasRenderer: cambiar Image.color rehacía la malla de cada partícula en cada cuadro
                 p.img.canvasRenderer.SetAlpha(1f - p.vida / p.total);
             }
@@ -429,7 +487,7 @@ namespace ArcoC.Simulador.Kit
         private RectTransform rt;
         private Image disco;
         private Outline contorno;
-        private TMP_Text etiqueta;
+        private TMP_Text etiqueta, iniciales;
         private Color colorBase;
         private bool arrastrando;
         private float golpe;
@@ -452,12 +510,36 @@ namespace ArcoC.Simulador.Kit
             f.contorno = go.AddComponent<Outline>();
             f.contorno.effectDistance = new Vector2(3f, -3f);
             f.contorno.effectColor = new Color(0, 0, 0, 0);
-            Ui.Texto("Iniciales", go.transform, iniciales, 20, Color.black, TextAlignmentOptions.Center,
+            f.iniciales = Ui.Texto("Iniciales", go.transform, iniciales, 20, Color.black, TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, negrita: true);
             f.etiqueta = Ui.Texto("Nombre", go.transform, nombre, 15, Ui.Claro, TextAlignmentOptions.Top,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-80f, -40f), new Vector2(80f, -2f), negrita: true);
             f.etiqueta.textWrappingMode = TextWrappingModes.NoWrap;
             return f;
+        }
+
+        /// <summary>
+        /// Vuelve a usar una ficha oculta para otra persona (<see cref="SalaVista.QuitarFichas"/>): sin los suscriptores del
+        /// caso anterior, sin resaltado ni destello, con su texto y su color.
+        /// </summary>
+        public void Reutilizar(string id, string textoIniciales, string nombre, Color color, bool arrastrable)
+        {
+            AlTocar = null;
+            AlMover = null;
+            AlSoltar = null;
+            Id = id;
+            gameObject.name = "Ficha_" + id;
+            Arrastrable = arrastrable;
+            arrastrando = false;
+            golpe = 0f;
+            colorBase = color;
+            disco.color = color;
+            contorno.effectColor = new Color(0, 0, 0, 0);
+            iniciales.text = textoIniciales;
+            etiqueta.text = nombre;
+            etiqueta.color = Ui.Claro;
+            transform.SetAsLastSibling(); // encima de las anteriores, como una ficha nueva
+            gameObject.SetActive(true);
         }
 
         public void Mover(Pos p)
