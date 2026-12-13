@@ -53,9 +53,11 @@ namespace ArcoC.Simulador.Kit
         {
             var caja = Ui.Caja("Dosimetro", padre, Ui.Panel, aMin, aMax, oMin, oMax);
             var d = caja.gameObject.AddComponent<Dosimetro>();
-            Ui.Texto("Titulo", caja.transform, titulo, 20, Ui.Cian, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -38f), new Vector2(-14f, -6f), negrita: true);
-            d.contenedor = Ui.Rect("Filas", caja.transform, Vector2.zero, Vector2.one, new Vector2(14f, 10f), new Vector2(-14f, -42f));
+            // En el teléfono (Kit/Pantalla.cs), letras y filas más grandes
+            bool c = Pantalla.Compacta;
+            Ui.Texto("Titulo", caja.transform, titulo, c ? 26 : 20, Ui.Cian, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, c ? -50f : -38f), new Vector2(-14f, -6f), negrita: true);
+            d.contenedor = Ui.Rect("Filas", caja.transform, Vector2.zero, Vector2.one, new Vector2(14f, 10f), new Vector2(-14f, c ? -54f : -42f));
             Ui.LienzoPropio(d.contenedor); // las barras crecen en cada cuadro con rayos
             return d;
         }
@@ -64,19 +66,27 @@ namespace ArcoC.Simulador.Kit
         public void AgregarPersona(string id, string nombre, double umbral, string unidad, bool propia = false, double tasaReferenciaClics = 1d)
         {
             int i = filas.Count;
+            // 46 también en el teléfono: el dosímetro de Control del Haz tiene dos filas en una caja más baja
             const float alto = 46f;
             var fila = Ui.Rect("Fila_" + id, contenedor, new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(0f, -(i + 1) * alto), new Vector2(0f, -i * alto));
-            Ui.Texto("Nombre", fila, nombre, 18, Ui.Claro, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0f, 0f), new Vector2(0.26f, 1f), Vector2.zero, Vector2.zero);
-            var barra = Ui.Caja("Barra", fila, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.27f, 0.25f), new Vector2(0.66f, 0.75f));
+            // En el teléfono la barra es más corta y el valor y el estado tienen más ancho: en las cajas angostas de Comando
+            // Isocentro y Centinela, «0,00 mGy», «16 mSv/año» y «▲ ALERTA» se achicaban a la mitad para caber
+            bool c = Pantalla.Compacta;
+            float finNombre = c ? 0.27f : 0.26f, inicioBarra = c ? 0.28f : 0.27f, inicioValor = c ? 0.46f : 0.66f, inicioEstado = c ? 0.75f : 0.86f;
+            Ui.Texto("Nombre", fila, nombre, Pantalla.Letra(18, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 0f), new Vector2(finNombre, 1f), Vector2.zero, Vector2.zero);
+            var barra = Ui.Caja("Barra", fila, new Color(1f, 1f, 1f, 0.08f), new Vector2(inicioBarra, 0.25f), new Vector2(inicioValor, 0.75f));
             var relleno = Ui.Caja("Relleno", barra.transform, Ui.Verde, Vector2.zero, new Vector2(0f, 1f));
             var marca = Ui.Caja("Umbral", barra.transform, Ui.Rojo, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(-2f, -4f), new Vector2(0f, 4f));
             marca.raycastTarget = false;
-            var valor = Ui.Texto("Valor", fila, "", 17, Ui.Claro, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.66f, 0f), new Vector2(0.86f, 1f), Vector2.zero, new Vector2(-6f, 0f));
-            var estado = Ui.Texto("Estado", fila, "", 16, Ui.Verde, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.86f, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, negrita: true);
+            var valor = Ui.Texto("Valor", fila, "", Pantalla.Letra(17, 22), Ui.Claro, TextAlignmentOptions.MidlineRight,
+                new Vector2(inicioValor, 0f), new Vector2(inicioEstado, 1f), Vector2.zero, new Vector2(-6f, 0f));
+            // En una línea: en una caja angosta, «● BAJO» o «271,5 µSv» se partían en dos; así el tamaño automático los achica
+            valor.textWrappingMode = TextWrappingModes.NoWrap;
+            var estado = Ui.Texto("Estado", fila, "", Pantalla.Letra(16, 22), Ui.Verde, TextAlignmentOptions.MidlineRight,
+                new Vector2(inicioEstado, 0f), new Vector2(1f, 1f), Vector2.zero, Vector2.zero, negrita: true);
+            estado.textWrappingMode = TextWrappingModes.NoWrap;
             var f = new Fila { id = id, umbral = umbral, relleno = (RectTransform)relleno.transform, rellenoImg = relleno, valor = valor, estado = estado, unidad = unidad };
             filas.Add(f);
             if (propia)

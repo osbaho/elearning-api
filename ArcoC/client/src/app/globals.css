@@ -2924,11 +2924,16 @@ main {
   height: 100dvh;
   border: none;
   border-radius: 0;
+  /* El juego y, a su derecha, una franja con el botón de salir: encima del juego tapaba los botones
+     de la esquina de abajo a la derecha (DOCUMENTATION.md, sección 15.3.25) */
+  display: flex;
 }
 
 .simulator-immersive .simulator-iframe,
 .simulator-frame-wrapper:fullscreen .simulator-iframe {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
   height: 100%;
   max-height: none;
   aspect-ratio: auto;
@@ -2938,25 +2943,36 @@ body.simulator-immersive-open {
   overflow: hidden;
 }
 
+/* Solo existe en pantalla completa, arriba en su franja de 52 px: 44 px de ancho, como los controles del juego */
 .simulator-exit-fullscreen {
-  position: absolute;
-  right: 10px;
-  bottom: 10px;
-  z-index: 2;
-  padding: 6px 14px;
-  border-radius: 999px;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 44px;
+  min-height: 52px;
+  margin: 4px;
+  padding: 4px 0;
+  border-radius: 10px;
   border: 1px solid rgba(0, 240, 255, 0.5);
   background: rgba(6, 20, 27, 0.85);
   color: #e6faff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.1;
   cursor: pointer;
-  opacity: 0.75;
+}
+
+.simulator-exit-fullscreen-icon {
+  font-size: 18px;
 }
 
 .simulator-exit-fullscreen:hover,
 .simulator-exit-fullscreen:focus-visible {
-  opacity: 1;
+  border-color: #00f0ff;
 }
 
 /* El aviso de girar solo aparece con el teléfono en vertical */

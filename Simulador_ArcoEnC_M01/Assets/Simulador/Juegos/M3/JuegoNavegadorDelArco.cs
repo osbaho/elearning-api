@@ -84,7 +84,7 @@ namespace ArcoC.Simulador.Juegos.M3
 
         public override void Construir(RectTransform area)
         {
-            txtEtapa = Ui.Texto("Etapa", area, "", 18, Ui.Cian, TextAlignmentOptions.MidlineLeft,
+            txtEtapa = Ui.Texto("Etapa", area, "", Pantalla.Letra(18, 24), Ui.Cian, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.92f), new Vector2(0.98f, 0.99f), negrita: true);
 
             // Izquierda: el arco con sus frenos (etapa 1), SalaVista (etapa 2) y MonitorFluoroscopico (etapas 3 y 4)
@@ -92,6 +92,12 @@ namespace ArcoC.Simulador.Juegos.M3
             sala.PrepararFichas(3); // arco, mesa auxiliar y zona de trabajo
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
             frenos = VistaFrenos.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
+
+            if (Pantalla.Compacta)
+            {
+                ConstruirCompacto(area);
+                return;
+            }
 
             // Derecha arriba: Etapa 1 (Frenos) o Etapa 3 (Manos)
             panelFrenos = Ui.Caja("PanelFrenos", area, Ui.Panel, new Vector2(0.56f, 0.48f), new Vector2(0.98f, 0.90f)).gameObject;
@@ -118,6 +124,40 @@ namespace ArcoC.Simulador.Juegos.M3
 
             // Derecha abajo: Etapa 4 (Dictado K4)
             dictado = DictadoOrdenes.Crear(area, "ETAPA 4 · DICTADO FINAL", new Vector2(0.56f, 0.04f), new Vector2(0.98f, 0.46f));
+            dictado.AlDictar += DictarFinal;
+        }
+
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): cada etapa tiene toda la columna derecha, con controles de 44 px o más. Los frenos
+        /// van debajo de la leyenda; la perilla y el disparo de las manos, solos; el dictado, en la etapa 4.
+        /// </summary>
+        private void ConstruirCompacto(RectTransform area)
+        {
+            const float T = Pantalla.Tactil;
+            var aMin = new Vector2(0.56f, 0.02f);
+            var aMax = new Vector2(0.98f, 0.90f);
+
+            panelFrenos = Ui.Caja("PanelFrenos", area, Ui.Panel, aMin, aMax).gameObject;
+            txtLeyenda = Ui.Texto("Leyenda", panelFrenos.transform, "", 26, Ui.Claro, TextAlignmentOptions.TopLeft,
+                new Vector2(0.04f, 0f), new Vector2(0.96f, 1f), new Vector2(0f, 2f * T + 48f), new Vector2(0f, -14f));
+            for (int i = 0; i < 4; i++)
+            {
+                int idx = i;
+                float abajo = 16f + (i / 2) * (T + 12f);
+                float x0 = (i % 2) * 0.48f + 0.04f;
+                botonesFreno[i] = Pantalla.BotonAbajo("Freno" + i, panelFrenos.transform, "", Ui.Boton, () => TocarFreno(idx), x0, x0 + 0.44f, abajo);
+                textosFreno[i] = botonesFreno[i].GetComponentInChildren<TMP_Text>();
+            }
+
+            panelManos = Ui.Caja("PanelManos", area, Ui.Panel, aMin, aMax).gameObject;
+            Pantalla.Texto("TitManos", panelManos.transform, "PROTECCIÓN DE MANOS (ANGULACIÓN)", 26, Ui.Cian, TextAlignmentOptions.TopLeft,
+                0.04f, 0.96f, 14f, 44f, negrita: true);
+            perillaAngulo = Perilla.CrearCompacta(panelManos.transform, "Angulación del haz", -25f, 25f, 0f, 5f, v => $"{v:+0;-0;0}°",
+                0.04f, 0.96f, 90f, 200f);
+            perillaAngulo.AlCambiar += v => { nav?.FijarAnguloManos(v); DibujarMonitorManos(); };
+            bVerificarManos = Pantalla.BotonAbajo("VerificarManos", panelManos.transform, "DISPARAR Y VERIFICAR MANOS", Ui.Accion, VerificarManos, 0.04f, 0.96f, 16f);
+
+            dictado = DictadoOrdenes.Crear(area, "ETAPA 4 · DICTADO FINAL", aMin, aMax, compacta: true);
             dictado.AlDictar += DictarFinal;
         }
 
@@ -318,7 +358,9 @@ namespace ArcoC.Simulador.Juegos.M3
             sala.gameObject.SetActive(esRodeo);
             monitor.gameObject.SetActive(!esFreno && !esRodeo);
             panelFrenos.SetActive(etapa <= EtapaNavegador.Rodeo);
-            panelManos.SetActive(etapa >= EtapaNavegador.Manos);
+            // En el teléfono, una etapa a la vez en la columna derecha: las manos solo en la 3 y el dictado desde la 4
+            panelManos.SetActive(Pantalla.Compacta ? etapa == EtapaNavegador.Manos : etapa >= EtapaNavegador.Manos);
+            if (Pantalla.Compacta) dictado.gameObject.SetActive(etapa >= EtapaNavegador.Dictado);
 
             foreach (var b in botonesFreno) if (b != null) b.interactable = !pausa && !animando && esFreno;
             perillaAngulo.Habilitar(!pausa && etapa == EtapaNavegador.Manos);

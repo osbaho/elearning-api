@@ -68,18 +68,32 @@ namespace ArcoC.Simulador.Juegos.M1
 
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.16f), new Vector2(0.54f, 0.98f));
+            // En el teléfono (Kit/Pantalla.cs) el dictado ocupa toda la columna derecha, con controles de 44 px o más, y el
+            // estado y el dosímetro del paciente van debajo del monitor
+            bool c = Pantalla.Compacta;
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, c ? 0.20f : 0.16f), new Vector2(0.54f, 0.98f));
 
-            var barra = Ui.Caja("EstadoIsocentro", area, Ui.Panel, new Vector2(0.02f, 0.03f), new Vector2(0.54f, 0.14f));
-            txtOrientacion = Ui.Texto("Orientacion", barra.transform, "", 16, Ui.Cian, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.03f, 0f), new Vector2(0.60f, 1f), negrita: true);
-            txtDisparos = Ui.Texto("Disparos", barra.transform, "", 18, Ui.Claro, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.60f, 0f), new Vector2(0.97f, 1f), negrita: true);
+            var barra = Ui.Caja("EstadoIsocentro", area, Ui.Panel, new Vector2(0.02f, 0.03f), new Vector2(c ? 0.27f : 0.54f, c ? 0.18f : 0.14f));
+            if (c)
+            {
+                txtOrientacion = Ui.Texto("Orientacion", barra.transform, "", 24, Ui.Cian, TextAlignmentOptions.MidlineLeft,
+                    new Vector2(0.04f, 0.5f), new Vector2(0.97f, 1f), negrita: true);
+                txtDisparos = Ui.Texto("Disparos", barra.transform, "", 24, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                    new Vector2(0.04f, 0f), new Vector2(0.97f, 0.5f), negrita: true);
+            }
+            else
+            {
+                txtOrientacion = Ui.Texto("Orientacion", barra.transform, "", 16, Ui.Cian, TextAlignmentOptions.MidlineLeft,
+                    new Vector2(0.03f, 0f), new Vector2(0.60f, 1f), negrita: true);
+                txtDisparos = Ui.Texto("Disparos", barra.transform, "", 18, Ui.Claro, TextAlignmentOptions.MidlineRight,
+                    new Vector2(0.60f, 0f), new Vector2(0.97f, 1f), negrita: true);
+            }
 
-            dictado = DictadoOrdenes.Crear(area, "DICTADO EN BUCLE CERRADO", new Vector2(0.57f, 0.24f), new Vector2(0.98f, 0.98f));
+            dictado = DictadoOrdenes.Crear(area, "DICTADO EN BUCLE CERRADO", new Vector2(c ? 0.56f : 0.57f, c ? 0.02f : 0.24f), new Vector2(0.98f, 0.98f),
+                compacta: c);
             dictado.AlDictar += AlDictar;
 
-            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO DEL PACIENTE", new Vector2(0.57f, 0.03f), new Vector2(0.98f, 0.22f));
+            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO DEL PACIENTE", new Vector2(c ? 0.28f : 0.57f, 0.03f), new Vector2(c ? 0.54f : 0.98f, c ? 0.18f : 0.22f));
             dosimetro.AgregarPersona("pac", "Paciente", 10, "mGy", propia: true, tasaReferenciaClics: 0.4);
         }
 

@@ -35,7 +35,10 @@ namespace ArcoC.Simulador.Kit
         {
             raiz = gameObject;
             Ui.Velo("Velo", transform, 0.86f);
-            var caja = Ui.Caja("Caja", transform, new Color(0.03f, 0.10f, 0.14f, 0.99f), new Vector2(0.12f, 0.08f), new Vector2(0.88f, 0.92f), recibeToques: true);
+            // En el teléfono (Kit/Pantalla.cs) la caja ocupa casi toda la pantalla, con letras y botón más grandes
+            bool c = Pantalla.Compacta;
+            var caja = Ui.Caja("Caja", transform, new Color(0.03f, 0.10f, 0.14f, 0.99f),
+                c ? new Vector2(0.03f, 0.03f) : new Vector2(0.12f, 0.08f), c ? new Vector2(0.97f, 0.97f) : new Vector2(0.88f, 0.92f), recibeToques: true);
             franja = Ui.Caja("Franja", caja.transform, Ui.Verde, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), Vector2.zero);
             // Título y puntaje tienen dos líneas (40 y 24 pt): en 60 de alto no cabían, y el tamaño automático probaba
             // 10 tamaños de cada uno en el cuadro en que aparece el cierre (52 ms en el celular emulado, 2026-12-12).
@@ -44,15 +47,18 @@ namespace ArcoC.Simulador.Kit
                 new Vector2(0f, 1f), new Vector2(0.7f, 1f), new Vector2(40f, -112f), new Vector2(0f, -24f), negrita: true);
             puntaje = Ui.Texto("Puntaje", caja.transform, "", 40, Ui.Claro, TextAlignmentOptions.TopRight,
                 new Vector2(0.7f, 1f), new Vector2(1f, 1f), new Vector2(0f, -112f), new Vector2(-40f, -24f), negrita: true);
-            tabla = Ui.Texto("Casos", caja.transform, "", 22, Ui.Claro, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.38f), new Vector2(1f, 1f), new Vector2(40f, 0f), new Vector2(-40f, -124f));
+            tabla = Ui.Texto("Casos", caja.transform, "", c ? 26 : 22, Ui.Claro, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, c ? 0.40f : 0.38f), new Vector2(1f, 1f), new Vector2(40f, 0f), new Vector2(-40f, -124f));
             tabla.richText = true;
-            repasar = Ui.Texto("Repasar", caja.transform, "", 21, Ui.Ambar, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 0.14f), new Vector2(1f, 0.38f), new Vector2(40f, 0f), new Vector2(-40f, -8f));
-            plataforma = Ui.Texto("Plataforma", caja.transform, "", 20, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0f, 0f), new Vector2(0.62f, 0.14f), new Vector2(40f, 14f), new Vector2(0f, -6f));
-            volver = Ui.BotonAnclado("Volver", caja.transform, "VOLVER AL MENÚ", Ui.Accion, () => alVolver?.Invoke(),
-                new Vector2(0.64f, 0f), new Vector2(1f, 0.14f), new Vector2(0f, 20f), new Vector2(-40f, -14f), 22);
+            repasar = Ui.Texto("Repasar", caja.transform, "", c ? 26 : 21, Ui.Ambar, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, c ? 0.18f : 0.14f), new Vector2(1f, c ? 0.40f : 0.38f), new Vector2(40f, 0f), new Vector2(-40f, -8f));
+            plataforma = Ui.Texto("Plataforma", caja.transform, "", c ? 24 : 20, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0f, 0f), c ? new Vector2(0.60f, 0.18f) : new Vector2(0.62f, 0.14f), new Vector2(40f, 14f), new Vector2(0f, -6f));
+            volver = c
+                ? Ui.BotonAnclado("Volver", caja.transform, "VOLVER AL MENÚ", Ui.Accion, () => alVolver?.Invoke(),
+                    new Vector2(0.62f, 0f), new Vector2(1f, 0f), new Vector2(0f, 18f), new Vector2(-40f, 18f + Pantalla.Tactil + 4f), 28)
+                : Ui.BotonAnclado("Volver", caja.transform, "VOLVER AL MENÚ", Ui.Accion, () => alVolver?.Invoke(),
+                    new Vector2(0.64f, 0f), new Vector2(1f, 0.14f), new Vector2(0f, 20f), new Vector2(-40f, -14f), 22);
             raiz.SetActive(false);
         }
 

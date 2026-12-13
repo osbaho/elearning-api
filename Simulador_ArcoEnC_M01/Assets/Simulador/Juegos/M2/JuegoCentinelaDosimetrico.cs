@@ -92,6 +92,9 @@ namespace ArcoC.Simulador.Juegos.M2
 
         public override void Construir(RectTransform area)
         {
+            // En el teléfono (Kit/Pantalla.cs), el botón del modo mide 44 px o más y las letras son más grandes. Las fichas
+            // se tocan en 44 px o más por SalaVista
+            bool c = Pantalla.Compacta;
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.13f), new Vector2(0.62f, 0.98f));
             // Con el haz, una tanda de intensidad 0,7 cada 0,35 s, y cada partícula vive hasta 1,3 s: hasta 4 tandas a la vez
             sala.PrepararParticulas(4 * SalaVista.ParticulasDeTanda(0.7f));
@@ -101,17 +104,23 @@ namespace ArcoC.Simulador.Juegos.M2
             Ui.LienzoPropio(fondo); // la barra avanza en cada cuadro de la cirugía
             rellenoReloj = Ui.Caja("Avance", fondo.transform, Ui.Cian, Vector2.zero, new Vector2(0f, 1f));
             barraReloj = rellenoReloj.rectTransform;
-            textoReloj = Ui.Texto("TextoReloj", fondo.transform, "", 18, Ui.Claro, TextAlignmentOptions.Center,
+            textoReloj = Ui.Texto("TextoReloj", fondo.transform, "", c ? 24 : 18, Ui.Claro, TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, new Vector2(10f, 0f), new Vector2(-10f, 0f), negrita: true);
 
-            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO ACTIVO DEL EQUIPO", new Vector2(0.65f, 0.47f), new Vector2(0.98f, 0.98f));
+            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO ACTIVO DEL EQUIPO", new Vector2(0.65f, c ? 0.48f : 0.47f), new Vector2(0.98f, c ? 0.99f : 0.98f));
 
-            bModo = Ui.BotonAnclado("Modo", area, "", Ui.Boton, CambiarModo,
-                new Vector2(0.65f, 0.35f), new Vector2(0.98f, 0.45f), Vector2.zero, Vector2.zero, 20);
+            // En el teléfono, «Modo» mide lo que un botón (Kit/Pantalla.cs) y cuelga del dosímetro: con una fracción del alto,
+            // en una pantalla más baja que 844×390 quedaba por debajo de 44 px
+            bModo = c
+                ? Ui.BotonAnclado("Modo", area, "", Ui.Boton, CambiarModo,
+                    new Vector2(0.65f, 0.47f), new Vector2(0.98f, 0.47f), new Vector2(0f, -Pantalla.Tactil - 8f), Vector2.zero, 24)
+                : Ui.BotonAnclado("Modo", area, "", Ui.Boton, CambiarModo,
+                    new Vector2(0.65f, 0.35f), new Vector2(0.98f, 0.45f), Vector2.zero, Vector2.zero, 20);
             textoModo = bModo.GetComponentInChildren<TMP_Text>();
 
-            var tarea = Ui.Caja("Tarea", area, new Color(0.03f, 0.10f, 0.14f, 0.95f), new Vector2(0.65f, 0.03f), new Vector2(0.98f, 0.33f));
-            textoTarea = Ui.Texto("TextoTarea", tarea.transform, "", 19, Ui.Claro, TextAlignmentOptions.TopLeft,
+            var tarea = Ui.Caja("Tarea", area, new Color(0.03f, 0.10f, 0.14f, 0.95f),
+                new Vector2(0.65f, c ? 0.02f : 0.03f), new Vector2(0.98f, c ? 0.29f : 0.33f));
+            textoTarea = Ui.Texto("TextoTarea", tarea.transform, "", c ? 24 : 19, Ui.Claro, TextAlignmentOptions.TopLeft,
                 Vector2.zero, Vector2.one, new Vector2(14f, 10f), new Vector2(-14f, -10f));
         }
 
