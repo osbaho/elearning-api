@@ -701,6 +701,7 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
    * **Hombro y Codo:** si el estudiante rota el arco contra la mesa en vez de flexionar el codo del paciente, se ve el choque antes de la tarjeta (regla R4: primero la consecuencia). Hoy solo lo cuenta la tarjeta.
    * **Muñeca y Manos, etapa del mini arco:** una vista superior del mini arco con lo que el estudiante eligió: la configuración, su lado respecto del detector, sus manos y la pinza larga. Hoy son cuatro controles de estado.
    * **Cómo se comprueba:** ninguna vista puede delatar la respuesta (pilar 4). Se juega cada una en el editor con casos del banco y errores provocados, y después en el navegador con `npm run play:webgl`.
+   * **Hecho (2026-12-13):** `VistaOperador`, `VistaFrenos`, `VistaCodo` y `VistaMiniArco`, sobre el lienzo común `Kit/Esquema.cs` (`DOCUMENTATION.md`, sección 15.3.24). Al revisarlas apareció que el primer botón de freno del Navegador siempre era el correcto: ahora la leyenda y los botones se barajan en cada caso. Hombro y Codo pasó de dos a tres opciones, las del video `m5_v1`.
 3. **El rediseño para teléfono, si D1 es a) o c).** Empieza por los 5 juegos con los controles más chicos: Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Codo, y Sala Segura.
    * En pantallas chicas, el monitor y la sala ocupan la pantalla y los controles pasan a una franja inferior, todos de al menos 44 px.
    * Ningún control puede tapar lo que el estudiante necesita ver para decidir.
@@ -722,7 +723,7 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
 1. Tomar las decisiones D1 a D4. **Hecho el 2026-12-12** (11.1).
 2. Hacer la herramienta de objetivos táctiles (11.2, punto 1). **Hecho el 2026-12-12.**
 3. Poner el aviso de pantalla chica, si D1 es b) o c). **Hecho el 2026-12-12:** la plataforma lo muestra antes de abrir un minijuego si el lado corto de la pantalla mide menos de 500 px (`DOCUMENTATION.md`, sección 15.3.21).
-4. Hacer las cuatro vistas (11.2, punto 2).
+4. Hacer las cuatro vistas (11.2, punto 2). **Hecho el 2026-12-13** (`DOCUMENTATION.md`, sección 15.3.24).
 5. Rediseñar para teléfono los 5 juegos más afectados, y después el resto (11.2, punto 3).
 6. Agregar la falsa alarma de Hombro y Codo (11.2, punto 4). **Hecho el 2026-12-12.**
 7. Al cerrar: jugar las 15 partidas en el navegador, repetir la auditoría de la sección 10 y medir en equipos reales (11.3).

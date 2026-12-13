@@ -32,6 +32,10 @@ namespace ArcoC.Simulador.Juegos.M5
         private int etapa; // 0 placa, 1 escafoides, 2 mini arco
 
         private MonitorFluoroscopico monitor;
+        private VistaMiniArco vistaMini;
+        // animando: mientras se ve el haz del disparo (la tarjeta espera, regla R4). imagenMini: el monitor muestra la
+        // imagen del último disparo; un cambio en el armado vuelve a la vista desde arriba
+        private bool animando, imagenMini;
         private TMP_Text txtEtapa, txtPregunta, txtEstado;
         private GameObject panelPlaca, panelEscafoides, panelMini;
         private Perilla pDesviacion, pExtension;
@@ -72,6 +76,8 @@ namespace ArcoC.Simulador.Juegos.M5
         {
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
+            // Etapa 3: el mini arco visto desde arriba ocupa el lugar del monitor hasta el disparo (F7)
+            vistaMini = VistaMiniArco.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             txtEstado = Ui.Texto("Estado", area, "", 17, Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
@@ -107,13 +113,13 @@ namespace ArcoC.Simulador.Juegos.M5
 
             // 3. Mini arco
             panelMini = Ui.Rect("MiniArco", der, Vector2.zero, new Vector2(1f, 0.90f)).gameObject;
-            bConfig = Ui.BotonAnclado("Config", panelMini.transform, "", Ui.Boton, () => { w.MiniArcoVertical = !w.MiniArcoVertical; Cambio(); },
+            bConfig = Ui.BotonAnclado("Config", panelMini.transform, "", Ui.Boton, () => Cambiar(() => w.MiniArcoVertical = !w.MiniArcoVertical),
                 new Vector2(0.03f, 0.79f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero, 16);
-            bLado = Ui.BotonAnclado("Lado", panelMini.transform, "", Ui.Boton, () => { w.CirujanoLadoDetector = !w.CirujanoLadoDetector; Cambio(); },
+            bLado = Ui.BotonAnclado("Lado", panelMini.transform, "", Ui.Boton, () => Cambiar(() => w.CirujanoLadoDetector = !w.CirujanoLadoDetector),
                 new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.77f), Vector2.zero, Vector2.zero, 16);
-            bPinza = Ui.BotonAnclado("Pinza", panelMini.transform, "", Ui.Boton, () => { idxPinza = (idxPinza + 1) % caso.forcepsOptionsCm.Length; w.PinzaCm = caso.forcepsOptionsCm[idxPinza]; Cambio(); },
+            bPinza = Ui.BotonAnclado("Pinza", panelMini.transform, "", Ui.Boton, () => Cambiar(() => { idxPinza = (idxPinza + 1) % caso.forcepsOptionsCm.Length; w.PinzaCm = caso.forcepsOptionsCm[idxPinza]; }),
                 new Vector2(0.03f, 0.41f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero, 16);
-            bGuante = Ui.BotonAnclado("Guante", panelMini.transform, "", Ui.Boton, () => { w.GuantePlomado = !w.GuantePlomado; Cambio(); },
+            bGuante = Ui.BotonAnclado("Guante", panelMini.transform, "", Ui.Boton, () => Cambiar(() => w.GuantePlomado = !w.GuantePlomado),
                 new Vector2(0.03f, 0.22f), new Vector2(0.97f, 0.39f), Vector2.zero, Vector2.zero, 16);
             Ui.BotonAnclado("DispMini", panelMini.transform, "DISPARAR CONTROL FINAL", Ui.Accion, DispararMiniArco,
                 new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.19f), Vector2.zero, Vector2.zero, 18);
@@ -139,6 +145,7 @@ namespace ArcoC.Simulador.Juegos.M5
             manoUSv = 0;
             dosimetro.Reiniciar();
             etapa = 0;
+            animando = imagenMini = false;
             monitor.Limpiar();
             Pintar();
         }
@@ -259,23 +266,36 @@ namespace ArcoC.Simulador.Juegos.M5
             Pintar();
         }
 
-        private void Cambio()
+        // Un control del mini arco: el armado cambia solo en la etapa 3 y no durante el disparo, así la imagen y la tarjeta
+        // corresponden a lo que se disparó
+        private void Cambiar(Action cambio)
         {
-            if (pausa || etapa != 2) return;
+            if (pausa || animando || etapa != 2) return;
+            cambio();
+            imagenMini = false;
             Ctx.Audio.Toque();
             Pintar();
         }
 
         private void DispararMiniArco()
         {
-            if (pausa || etapa != 2) return;
+            if (pausa || animando || etapa != 2) return;
             Cobrar(w.DosisManoRelativa);
-            PintarMini();
             var err = w.DispararMiniArco();
-            if (Fallo(err, "Control final inseguro")) { Pintar(); return; }
-            Ctx.Audio.Acierto();
-            Ctx.Nova.Consecuencia("Control final limpio", new[] { "Placa revisada en sus proyecciones, escafoides completo y manos fuera del haz." }, Tono.Exito, 2.5f);
-            Ctx.ResolverCaso();
+            // R4: primero el haz sobre el armado, que tiñe la mano del cirujano si la tarjeta va a decir que la alcanzó, y la
+            // imagen; después la tarjeta
+            animando = true;
+            vistaMini.Disparar(err.Exists(x => x.codigo == MunecaMiniArco.ManoEnElHaz), () =>
+            {
+                animando = false;
+                imagenMini = true;
+                Pintar();
+                PintarMini();
+                if (Fallo(err, "Control final inseguro")) return;
+                Ctx.Audio.Acierto();
+                Ctx.Nova.Consecuencia("Control final limpio", new[] { "Placa revisada en sus proyecciones, escafoides completo y manos fuera del haz." }, Tono.Exito, 2.5f);
+                Ctx.ResolverCaso();
+            });
         }
 
         private bool Fallo(List<(string codigo, string mensaje)> err, string titulo)
@@ -296,6 +316,10 @@ namespace ArcoC.Simulador.Juegos.M5
             panelPlaca.SetActive(etapa == 0);
             panelEscafoides.SetActive(etapa == 1);
             panelMini.SetActive(etapa == 2);
+            bool verArmado = etapa == 2 && !imagenMini;
+            vistaMini.Raiz.SetActive(verArmado);
+            monitor.gameObject.SetActive(!verArmado);
+            if (verArmado && !animando) vistaMini.Pintar(w.MiniArcoVertical, w.CirujanoLadoDetector, w.PinzaCm, w.GuantePlomado);
             txtEtapa.text = etapa switch { 0 => "ETAPA 1 DE 3 · PLACA VOLAR", 1 => "ETAPA 2 DE 3 · ESCAFOIDES", _ => "ETAPA 3 DE 3 · MINI ARCO" };
             txtPregunta.text = !w.DorsalRespondida
                 ? "Pregunta 1 de 2 del cirujano:\n¿algún tornillo protruye por dorsal?"

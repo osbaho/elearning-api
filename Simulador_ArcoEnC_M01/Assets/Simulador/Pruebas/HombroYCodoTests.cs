@@ -4,7 +4,7 @@ using Toque = ArcoC.Simulador.Logica.HombroYCodo.Toque;
 
 namespace ArcoC.Simulador.Pruebas
 {
-    /// <summary>Falsa alarma de Hombro y Codo (F7, decisión D2 del 2026-12-12).</summary>
+    /// <summary>Falsa alarma de Hombro y Codo (F7, decisión D2 del 2026-12-12) y las tres opciones de la lateral del codo (F7).</summary>
     public class HombroYCodoTests
     {
         private static readonly (float x, float y) Punta = HombroYCodo.PosPuntaCalcar;
@@ -20,7 +20,25 @@ namespace ArcoC.Simulador.Pruebas
             Assert.IsTrue(hc.VerificarGrashey().ok);
             Assert.AreEqual(Toque.SobreLaPunta, hc.ClasificarToque(Punta.x, Punta.y));
             Assert.IsTrue(hc.EvaluarCalcar(true, true).ok);
-            Assert.IsTrue(hc.EvaluarLateralCodo(true).ok);
+            Assert.IsTrue(hc.EvaluarLateralCodo(LateralCodo.FlexionarCodo).ok);
+        }
+
+        [Test]
+        public void LaLateralDelCodoTieneTresOpciones()
+        {
+            var flexiona = new HombroYCodo(35, perforacionCalcar: false, codoPuedeFlexionar: true);
+            var noFlexiona = new HombroYCodo(35, perforacionCalcar: false, codoPuedeFlexionar: false);
+            // Rotar el arco con la mesa puesta choca siempre, se pueda flexionar el codo o no
+            foreach (var h in new[] { flexiona, noFlexiona })
+            {
+                var r = h.EvaluarLateralCodo(LateralCodo.RotarArco);
+                Assert.IsFalse(r.ok);
+                Assert.AreEqual(HombroYCodo.ColisionCodo, r.codigo);
+            }
+            Assert.IsTrue(flexiona.EvaluarLateralCodo(LateralCodo.FlexionarCodo).ok);
+            Assert.AreEqual(HombroYCodo.ColisionCodo, flexiona.EvaluarLateralCodo(LateralCodo.RetirarMesaYRotar).codigo);
+            Assert.AreEqual(HombroYCodo.ColisionCodo, noFlexiona.EvaluarLateralCodo(LateralCodo.FlexionarCodo).codigo);
+            Assert.IsTrue(noFlexiona.EvaluarLateralCodo(LateralCodo.RetirarMesaYRotar).ok);
         }
 
         [Test]

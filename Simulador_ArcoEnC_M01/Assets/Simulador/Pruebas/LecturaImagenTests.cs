@@ -60,8 +60,8 @@ namespace ArcoC.Simulador.Pruebas
             h.RotacionHumeroDeg = 30;
             Assert.IsTrue(h.TornilloVisible);
             Assert.IsTrue(h.EvaluarCalcar(reportaBreach: true, tocoTornillo: true).ok);
-            Assert.IsFalse(h.EvaluarLateralCodo(flexionoCodo: true).ok);
-            Assert.IsTrue(h.EvaluarLateralCodo(flexionoCodo: false).ok);
+            Assert.IsFalse(h.EvaluarLateralCodo(LateralCodo.FlexionarCodo).ok);
+            Assert.IsTrue(h.EvaluarLateralCodo(LateralCodo.RetirarMesaYRotar).ok);
         }
 
         [Test]

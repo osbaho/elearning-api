@@ -38,10 +38,13 @@ namespace ArcoC.Simulador.Juegos.M5
         private HombroYCodo hc;
 
         private MonitorFluoroscopico monitor;
+        private VistaCodo vistaCodo;
         private Perilla pGrashey, pRotacion;
         private TMP_Text txtEstado;
         private bool pausa = true;
         private bool grasheyOk, calcarOk;
+        // Mientras se ve lo que pasa con la elección del codo: la tarjeta espera al final (regla R4)
+        private bool animando;
         private int? anguloDisparado;
         private int rotacionMaxima;
         private bool silencioPerilla;
@@ -53,7 +56,7 @@ namespace ArcoC.Simulador.Juegos.M5
             "1. Consigue una proyección de Grashey verdadera del hombro.\n" +
             "2. Revisa los tornillos del calcar rotando el húmero y señala en la imagen cualquiera que asome. Ojo: tocar " +
             "donde no asoma ningún tornillo es una falsa alarma.\n" +
-            "3. Elige cómo tomar la lateral del codo sin chocar con la mesa.";
+            "3. Elige cómo tomar la lateral del codo sin chocar con la mesa auxiliar.";
 
         public override int CargarCasos(string json)
         {
@@ -72,6 +75,8 @@ namespace ArcoC.Simulador.Juegos.M5
         {
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
+            // Etapa 3: el codo visto desde los pies ocupa el lugar del monitor (F7)
+            vistaCodo = VistaCodo.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
@@ -86,8 +91,9 @@ namespace ArcoC.Simulador.Juegos.M5
             Ui.BotonAnclado("CalcarNada", der, "NADA QUE SEÑALAR EN LA ROTACIÓN", Ui.Boton, () => ConfirmarCalcar(false), new Vector2(0.03f, 0.25f), new Vector2(0.97f, 0.34f), Vector2.zero, Vector2.zero, 15);
 
             Ui.Texto("Tit3", der, "3. LATERAL DE CODO", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.16f), new Vector2(0.97f, 0.23f), negrita: true);
-            Ui.BotonAnclado("Flex", der, "FLEXIONAR EL CODO DEL PACIENTE", Ui.Boton, () => ConfirmarCodo(true), new Vector2(0.03f, 0.03f), new Vector2(0.49f, 0.15f), Vector2.zero, Vector2.zero, 14);
-            Ui.BotonAnclado("ArcCodo", der, "RETIRAR LA MESA Y ROTAR EL ARCO", Ui.Boton, () => ConfirmarCodo(false), new Vector2(0.51f, 0.03f), new Vector2(0.97f, 0.15f), Vector2.zero, Vector2.zero, 14);
+            Ui.BotonAnclado("Flex", der, "FLEXIONAR EL CODO", Ui.Boton, () => ConfirmarCodo(LateralCodo.FlexionarCodo), new Vector2(0.03f, 0.03f), new Vector2(0.33f, 0.15f), Vector2.zero, Vector2.zero, 14);
+            Ui.BotonAnclado("RotarArco", der, "ROTAR EL ARCO 90°", Ui.Boton, () => ConfirmarCodo(LateralCodo.RotarArco), new Vector2(0.35f, 0.03f), new Vector2(0.65f, 0.15f), Vector2.zero, Vector2.zero, 14);
+            Ui.BotonAnclado("ArcCodo", der, "RETIRAR LA MESA Y ROTAR EL ARCO", Ui.Boton, () => ConfirmarCodo(LateralCodo.RetirarMesaYRotar), new Vector2(0.67f, 0.03f), new Vector2(0.97f, 0.15f), Vector2.zero, Vector2.zero, 14);
         }
 
         public override void EmpezarCaso(int indice)
@@ -95,7 +101,8 @@ namespace ArcoC.Simulador.Juegos.M5
             caso = casos[indice];
             hc = new HombroYCodo(caso.glenoidTiltDeg, caso.calcarBreach, caso.elbowCanFlex);
             Sesion.IniciarCaso(caso.id, caso.title, HombroYCodo.Referencia());
-            grasheyOk = calcarOk = false;
+            grasheyOk = calcarOk = animando = false;
+            vistaCodo.Reiniciar();
             anguloDisparado = null;
             rotacionMaxima = 0;
             silencioPerilla = true;
@@ -114,7 +121,7 @@ namespace ArcoC.Simulador.Juegos.M5
         public override string TextoTutor() =>
             $"{caso.title}.\n1. Grashey: angula a ~{caso.glenoidTiltDeg}° (la franja verde), dispara y usa la proyección cuando la interlínea se vea abierta.\n" +
             $"2. Rota el húmero al menos ±{RotacionMinimaRevisada}°: {caso.rotationFinding}\n" +
-            $"3. Codo: {(caso.elbowCanFlex ? "se puede flexionar al paciente" : "no se puede flexionar: retira la mesa y rota el arco")}.";
+            $"3. Codo: {(caso.elbowCanFlex ? "se puede flexionar: flexiónalo y deja el arco quieto" : "no se puede flexionar: retira la mesa y rota el arco")}. Rotar el arco con la mesa puesta choca.";
 
         public override void AlActivarTutor() => pGrashey.MostrarMeta(caso.glenoidTiltDeg - 5f, caso.glenoidTiltDeg + 5f);
 
@@ -198,20 +205,32 @@ namespace ArcoC.Simulador.Juegos.M5
             Fallo(res.codigo, res.mensaje, "Tornillo del calcar");
         }
 
-        private void ConfirmarCodo(bool flex)
+        private void ConfirmarCodo(LateralCodo eleccion)
         {
-            if (pausa || !calcarOk) return;
-            Ctx.Disparo();
-            Sesion.SumarDosis(DosisDisparoMsv, 0.5d);
-            var res = hc.EvaluarLateralCodo(flex);
-            if (res.ok)
+            if (pausa || animando || !calcarOk) return;
+            var res = hc.EvaluarLateralCodo(eleccion);
+            // Se dispara solo si se llega a tomar la imagen: no con el arco contra la mesa ni con el codo que no se flexiona
+            bool hayImagen = eleccion == LateralCodo.RetirarMesaYRotar || (eleccion == LateralCodo.FlexionarCodo && hc.CodoPuedeFlexionar);
+            Ctx.Audio.Toque();
+            // R4: primero se ve lo que pasa (el codo que gira, el choque o la mesa que sale); después la tarjeta
+            animando = true;
+            vistaCodo.Mostrar(eleccion, hc.CodoPuedeFlexionar, () =>
             {
-                Ctx.Audio.Acierto();
-                Ctx.Nova.Consecuencia("Lateral de codo", new[] { res.mensaje }, Tono.Exito, 2.5f);
-                Ctx.ResolverCaso();
-                return;
-            }
-            Fallo(res.codigo, flex ? res.mensaje : "El arco golpeó la mesa auxiliar al rotar: " + res.mensaje, "Lateral de codo");
+                animando = false;
+                if (hayImagen)
+                {
+                    Ctx.Disparo();
+                    Sesion.SumarDosis(DosisDisparoMsv, 0.5d);
+                }
+                if (res.ok)
+                {
+                    Ctx.Audio.Acierto();
+                    Ctx.Nova.Consecuencia("Lateral de codo", new[] { res.mensaje }, Tono.Exito, 2.5f);
+                    Ctx.ResolverCaso();
+                    return;
+                }
+                Fallo(res.codigo, res.mensaje, "Lateral de codo");
+            });
         }
 
         private void Fallo(string codigo, string mensaje, string titulo)
@@ -245,6 +264,8 @@ namespace ArcoC.Simulador.Juegos.M5
         private void Pintar()
         {
             string etapa = !grasheyOk ? "Etapa 1 de 3: Grashey" : !calcarOk ? $"Etapa 2 de 3: calcar (rotación revisada hasta {rotacionMaxima}°)" : "Etapa 3 de 3: lateral de codo";
+            vistaCodo.Raiz.SetActive(calcarOk);
+            monitor.gameObject.SetActive(!calcarOk);
             txtEstado.text = etapa + (anguloDisparado != null && !grasheyOk ? $" · última imagen a {anguloDisparado}°" : "");
         }
 
@@ -262,7 +283,7 @@ namespace ArcoC.Simulador.Juegos.M5
             if (hc.PerforacionCalcar) yield return p.Toque(monitor, PuntaCalcar);
             else ConfirmarCalcar(false);
             yield return p.Esperar();
-            ConfirmarCodo(caso.elbowCanFlex);
+            ConfirmarCodo(caso.elbowCanFlex ? LateralCodo.FlexionarCodo : LateralCodo.RetirarMesaYRotar);
             yield return p.Esperar();
         }
     }
