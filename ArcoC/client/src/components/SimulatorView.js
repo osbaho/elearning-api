@@ -35,6 +35,14 @@ import { useToast } from '../context/ToastContext';
 const WEBGL_ENTRY = '/webgl/index.html';
 const IS_DEV = process.env.NODE_ENV !== 'production';
 const LOADING_FALLBACK_MS = 60000;
+// Pantalla chica (F7, decisión D1 del 2026-12-12). Si el lado corto de la pantalla mide menos de 500 px, como en un
+// teléfono, antes de abrir un minijuego se recomienda una tableta o un computador: el simulador se diseñó para
+// 1920×1080 y en un teléfono horizontal muchos controles miden menos de 44 px. No bloquea: se puede seguir.
+// Se mira la pantalla y no la ventana, para no avisar en un computador con la ventana angosta.
+const SMALL_SCREEN_SHORT_SIDE = 500;
+const isSmallScreen = () =>
+  typeof window !== 'undefined' && Boolean(window.screen) &&
+  Math.min(window.screen.width, window.screen.height) < SMALL_SCREEN_SHORT_SIDE;
 
 const TIER_INFO = {
   perfect: { title: '⭐ Fase perfecta', detail: 'Aprobaste con 70 % o más y sin errores.', className: 'text-green' },
@@ -130,6 +138,9 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
   const [status, setStatus] = useState('Esperando...');
   // Aviso antes de la única partida con puntos; aviso de una partida que quedó sin terminar
   const [showStartNotice, setShowStartNotice] = useState(false);
+  const [smallScreenNotice, setSmallScreenNotice] = useState(false);
+  // Quien eligió seguir en el teléfono no vuelve a ver el aviso mientras esté en esta página
+  const smallScreenAcceptedRef = useRef(false);
   const [abandonNotice, setAbandonNotice] = useState(false);
   const [selectedImage, setSelectedImage] = useState(null);
   // Práctica libre (Fase 6): con el minijuego finalizado se sigue jugando, sin puntos
@@ -273,6 +284,10 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
 
   // La única partida con puntos se confirma antes: cerrar o recargar la página la deja con 0
   const requestStart = () => {
+    if (!smallScreenAcceptedRef.current && isSmallScreen()) {
+      setSmallScreenNotice(true);
+      return;
+    }
     if (!practiceMode && !isPreview && !isCompleted) {
       setShowStartNotice(true);
       return;
@@ -283,6 +298,12 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
   const confirmStart = () => {
     setShowStartNotice(false);
     startAttempt();
+  };
+
+  const continueOnSmallScreen = () => {
+    smallScreenAcceptedRef.current = true;
+    setSmallScreenNotice(false);
+    requestStart();
   };
 
   const submitResult = useCallback(async (current, result) => {
@@ -775,6 +796,28 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
           </Link>
         </aside>
       </div>
+
+      {smallScreenNotice && (
+        <div className="modal-backdrop" onClick={() => setSmallScreenNotice(false)}>
+          <ModalDialog className="modal-dialog" onClose={() => setSmallScreenNotice(false)} id="small-screen-dialog">
+            <div className="modal-header">
+              <h3 className="title-sm m-0 text-cyan">Mejor en una tableta o un computador</h3>
+            </div>
+            <div className="modal-body">
+              <p className="mb-8">Los minijuegos están pensados para pantallas más grandes. En esta, varios botones y controles quedan muy chicos para tocarlos con precisión.</p>
+              <ul className="instructions-list mb-16">
+                <li>Si puedes, abre este paso en una tableta o un computador con tu misma cuenta: tu avance te espera ahí.</li>
+                <li>Los videos y el examen sí se pueden hacer en el teléfono.</li>
+                <li>Si sigues aquí, pon el teléfono horizontal y usa la pantalla completa.</li>
+              </ul>
+              <div className="flex gap-8 justify-end">
+                <button className="btn btn-secondary" onClick={() => setSmallScreenNotice(false)}>Ahora no</button>
+                <button className="btn btn-primary" id="btn-small-screen-continue" onClick={continueOnSmallScreen}>Seguir en este equipo</button>
+              </div>
+            </div>
+          </ModalDialog>
+        </div>
+      )}
 
       {showStartNotice && (
         <div className="modal-backdrop" onClick={() => setShowStartNotice(false)}>

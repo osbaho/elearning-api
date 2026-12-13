@@ -718,10 +718,10 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
 
 ### 11.4 Orden propuesto
 
-1. Tomar las decisiones D1 a D4.
+1. Tomar las decisiones D1 a D4. **Hecho el 2026-12-12** (11.1).
 2. Hacer la herramienta de objetivos táctiles (11.2, punto 1).
-3. Poner el aviso de pantalla chica, si D1 es b) o c).
+3. Poner el aviso de pantalla chica, si D1 es b) o c). **Hecho el 2026-12-12:** la plataforma lo muestra antes de abrir un minijuego si el lado corto de la pantalla mide menos de 500 px (`DOCUMENTATION.md`, sección 15.3.21).
 4. Hacer las cuatro vistas (11.2, punto 2).
 5. Rediseñar para teléfono los 5 juegos más afectados, y después el resto (11.2, punto 3).
-6. Agregar la falsa alarma de Hombro y Codo (11.2, punto 4).
+6. Agregar la falsa alarma de Hombro y Codo (11.2, punto 4). **Hecho el 2026-12-12.**
 7. Al cerrar: jugar las 15 partidas en el navegador, repetir la auditoría de la sección 10 y medir en equipos reales (11.3).
