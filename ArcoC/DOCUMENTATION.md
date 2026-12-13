@@ -2150,7 +2150,7 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 ### 15.3.5 Etapa F2: sala vista desde arriba (K3) y los tres juegos de dispersión (`m1_s1`, `m2_s1` y `m2_s3`)
 **Los pasos `m1_s1`, `m2_s1` y `m2_s3` ya se juegan en el simulador nuevo** (reemplazan a Protocolo Cero, Dose Sentinel y Scatter Zone 5-P).
 * **K3, sala vista desde arriba (`Logica/Sala` + `Kit/SalaVista`):** plano 2D de 6 × 4 m con mesa, paciente, arco orientable (AP tubo abajo/arriba y lateral con lado del tubo), círculo de 2 m, mapa de dispersión (1/d², 4× del lado del tubo en lateral, 5× a ojos/tiroides con tubo arriba, haz directo ≥ 20×, reducción por colimación y pulsado, detector cercano ≤ 10 cm), partículas al disparar y fichas tocables/arrastrables.
-* **M1 MG1 «Sala Segura» (`m1_s1`, `Juegos/M1/JuegoSalaSegura` + `Logica/SalaSegura`):** el estudiante señala y corrige los peligros de la sala (tubo arriba, pedal en continuo, EPP propio, personal sin delantal dentro de 2 m, manos en el haz) evitando distractores válidos fuera de 2 m, avisa «¡Rayos!» y hace un disparo sostenido limpio. Juega 3 casos sorteados de 6 (`m1_s1.json`). Códigos: `SS_HAZARD_MISSED`, `SS_FALSE_ALARM`, `SS_SILENT_SHOT`.
+* **M1 MG1 «Sala Segura» (`m1_s1`, `Juegos/M1/JuegoSalaSegura` + `Logica/SalaSegura`):** el estudiante señala y corrige los peligros de la sala (tubo arriba, pedal en continuo, EPP propio, personal sin delantal dentro de 2 m, manos en el haz) evitando distractores válidos fuera de 2 m, avisa «¡Rayos!» y hace un disparo sostenido limpio. Juega 3 casos sorteados de 6 (`m1_s1.json`). Desde F7, el equipo propio se toca sobre la silueta del operador (sección 15.3.24). Códigos: `SS_HAZARD_MISSED`, `SS_FALSE_ALARM`, `SS_SILENT_SHOT`.
 * **M2 MG1 «Centinela Dosimétrico» (`m2_s1`, `Juegos/M2/JuegoCentinelaDosimetrico` + `Logica/CentinelaDosimetrico`):** la cirugía corre en vivo con ráfagas del cirujano virtual; el estudiante alterna pulsado/continuo y arrastra al equipo mientras el ayudante entra al círculo de alcance (0,8 m) solo durante sus tareas. Códigos: `DS_CONTINUOUS_EXPOSURE`, `DS_TOO_CLOSE`, `DS_TASK_ABANDONED`, `DS_LENS_THRESHOLD`.
 * **M2 MG3 «Zona Segura 5-P» (`m2_s3`, `Juegos/M2/JuegoZonaSegura` + `Logica/ZonaSegura`):** las 5-P (Posición, Proximidad, Precisión, Pulsado y Proclamación) se cumplen actuando sobre la sala y la consola sin orden fijo salvo el aviso «¡Disparo!» antes del pedal. Códigos: `SZ_TUBE_SIDE_EXPOSURE`, `SZ_TUBE_ABOVE`, `SZ_DETECTOR_FAR`, `SZ_PERIMETER_BREACH`, `SZ_SILENT_SHOT`, `SZ_NO_COLLIMATION`, `SZ_CONTINUOUS_MODE`.
 * **Bancos y catálogo:** `m1_s1.json`, `m2_s1.json` y `m2_s3.json` actualizados al esquema de sala (`personas`, `rafagas`, `tareas`, `tuboArriba`, `ladoTubo`, `detectorCm`), junto con `simulatorCatalog.js`, `courseConfig.js` y las pruebas unitarias/E2E.
@@ -2159,7 +2159,7 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
 **Los pasos `m1_s3` y `m3_s3` ya se juegan en el simulador nuevo.**
 * **K4, dictado de órdenes en bucle cerrado (`Logica/Dictado` + `Kit/DictadoOrdenes`):** selector de tres columnas (movimiento, dirección anatómica y magnitud) con opciones reales y trampas coloquiales («moverlo un poco», «hacia mí», «un pelo»). El tecnólogo repite la orden para cerrar el bucle; una orden vaga mueve el arco poco y en dirección impredecible.
 * **M1 MG3 «Comando Isocentro» (`m1_s3`, `Juegos/M1/JuegoComandoIsocentro` + `Logica/ComandoIsocentro`):** el estudiante dicta órdenes exactas para centrar la fractura o lograr la proyección pedida en el monitor (K1) dentro del presupuesto de disparos (Yeo 2014). Códigos: `IC_AMBIGUOUS_ORDER`, `IC_WRONG_DIRECTION`, `IC_SHOT_BUDGET`.
-* **M3 MG3 «Navegador del Arco» (`m3_s3`, `Juegos/M3/JuegoNavegadorDelArco` + `Logica/NavegadorDelArco`):** 4 etapas: (1) liberar el freno correcto leyendo la leyenda propia del fabricante del caso (`leyendaFrenos`, sin código de colores universal), (2) rodear la mesa auxiliar estéril en la vista superior (K3) sin chocar, (3) angular el haz para sacar las manos del cono primario (K1), y (4) dictar la orden final en bucle cerrado (K4). Códigos: `KN_WRONG_BRAKE`, `KN_STERILE_COLLISION`, `KN_HANDS_IN_PRIMARY_BEAM`, `KN_AMBIGUOUS_COMMAND`.
+* **M3 MG3 «Navegador del Arco» (`m3_s3`, `Juegos/M3/JuegoNavegadorDelArco` + `Logica/NavegadorDelArco`):** 4 etapas: (1) liberar el freno correcto leyendo la leyenda propia del fabricante del caso (`leyendaFrenos`, sin código de colores universal), (2) rodear la mesa auxiliar estéril en la vista superior (K3) sin chocar, (3) angular el haz para sacar las manos del cono primario (K1), y (4) dictar la orden final en bucle cerrado (K4). Desde F7, en la etapa 1 se ve el eje que mueve cada freno, y la leyenda y los botones se barajan en cada caso (sección 15.3.24). Códigos: `KN_WRONG_BRAKE`, `KN_STERILE_COLLISION`, `KN_HANDS_IN_PRIMARY_BEAM`, `KN_AMBIGUOUS_COMMAND`.
 * **Bancos y catálogo:** `m1_s3.json` suma `pacienteCabezaDerecha` y `presupuestoDisparos`; `m3_s3.json` suma `fabricante`, `leyendaFrenos`, `finalMovement`, `finalDirection` y `finalMagnitude` (y retira el modelo 8-DoF del título en `simulatorCatalog.js` y `courseConfig.js`).
 
 ### 15.3.7 Etapa F4: los 9 juegos de lectura de imagen (`m2_s2`, `m3_s1`, `m3_s2`, `m4_s1`–`m4_s3`, `m5_s1`–`m5_s3`)
@@ -2171,8 +2171,8 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
   * `m4_s1` **«Estación Cadera»** (`JuegoEstacionCadera`): entrada en mesa de tracción sin chocar con postes, lado del detector en translateral y medición de TAD (< 25 mm).
   * `m4_s2` **«Ortogonalidad y Láser»** (`JuegoOrtogonalidadLaser`): láser en rodilla/reparos en cadera, rotación de pierna para superponer cóndilos y vista lateral ortogonal.
   * `m4_s3` **«Mortaja y Barrido 3D»** (`JuegoMortajaBarrido3D`): mortaja por rotación interna, despeje de radio 3D y lectura de cortes MPR.
-  * `m5_s1` **«Hombro y Codo»** (`JuegoHombroYCodo`): Grashey, rotación dinámica para tornillo calcar y lateral de codo sin colisión. Tocar la imagen donde no asoma ningún tornillo es una falsa alarma (`SE_FALSE_ALARM`, desde el 2026-12-12, sección 15.3.20).
-  * `m5_s2` **«Muñeca y Manos Fuera del Haz»** (`JuegoMunecaMiniArco`): tangencial dorsal (EPL), oblicua 45° (DRUJ), escafoides y mini arco vertical con pinza > 15 cm sin guante plomado en el haz.
+  * `m5_s1` **«Hombro y Codo»** (`JuegoHombroYCodo`): Grashey, rotación dinámica para tornillo calcar y lateral de codo sin colisión. Desde F7, la lateral tiene tres opciones: flexionar el codo, rotar el arco o retirar la mesa y rotar el arco (sección 15.3.24). Tocar la imagen donde no asoma ningún tornillo es una falsa alarma (`SE_FALSE_ALARM`, desde el 2026-12-12, sección 15.3.20).
+  * `m5_s2` **«Muñeca y Manos Fuera del Haz»** (`JuegoMunecaMiniArco`): tangencial dorsal (EPL), oblicua 45° (DRUJ), escafoides y mini arco vertical con pinza > 15 cm sin guante plomado en el haz. Desde F7, el armado del mini arco se ve desde arriba (sección 15.3.24).
   * `m5_s3` **«Desafío Espinal»** (`JuegoDesafioEspinal`): paralelaje de platillos, giro de cabeza sostenido + tracción C7–T1 y CBCT axial para invasión medial.
 
 ### 15.3.8 Etapa F5: retiro del legado y cierre de la migración
@@ -2627,6 +2627,51 @@ La sección 15.3.18 dejó anotado lo que queda en los cuadros largos: empezar un
   * Al terminar la partida, `Cascaron.Finalizar` (24 ms, 11 de ellos en prender la pantalla de cierre) y el aviso a la plataforma.
   * Una vez, 48 ms de `getBoundingClientRect`: Unity mide el lienzo y el navegador tiene que recalcular la página, que la plataforma acaba de cambiar con el resultado. Es costo de la página, no del simulador.
 * **Verificación (2026-12-13):** compila sin errores ni advertencias y pasan las 79 pruebas de EditMode. En el editor, el puente de pruebas jugó Sala Segura, Centinela, Zona Segura, Navegador del Arco y Estación Cadera con los mismos resultados que antes (100, 100, 85, 100 y 100; Zona Segura dio 85 y 86 según los casos sorteados). Una sonda en Play confirmó que el texto del puntaje se dibuja al armar el HUD y queda apagado. `npm run play:webgl` dio 15/15 *perfect* y código 0 con el build de desarrollo sin el texto precalentado y otra vez con el build final, sin avisos nuevos (`m1_s1`, solo los conocidos de Chromium).
+
+### 15.3.24 Las cuatro vistas: operador, frenos, codo y mini arco (F7, 2026-12-13)
+Son las cuatro vistas que pedía la auditoría de origen (`docs/rediseno_minijuegos.md`, sección 11.2, punto 2). Antes, lo que muestran se contaba con texto o con controles de estado.
+* **El lienzo común (`Kit/Esquema.cs`):** mide 620×380 unidades y se escala sin deformarse dentro de su panel.
+  * Dibuja cajas, círculos, líneas y rótulos.
+  * Los grupos se mueven o giran sobre su pivote.
+  * `Animar` pasa de 0 a 1 en el tiempo pedido. Con el movimiento reducido, salta a 1 en el acto.
+* **Reglas de las cuatro:**
+  * Ninguna marca lo que está mal antes de que el estudiante actúe (pilar 4).
+  * Cuando una acción tiene consecuencia, primero se ve la consecuencia y después sale la tarjeta (regla R4).
+  * Mientras dura la animación, los controles del juego no responden.
+* **Sala Segura (`m1_s1`, `Juegos/M1/VistaOperador.cs`):** la silueta del operador, de frente, con el delantal, el protector tiroideo y el dosímetro que lleva puestos. Reemplaza la lista de tres prendas de «Tu equipo».
+  * Lo que falta no se dibuja: se ve el pijama o el cuello.
+  * Cada prenda se toca sobre la silueta o en su nombre, y el nombre no dice si está puesta.
+  * Tocar una prenda que ya estaba puesta sigue siendo falsa alarma.
+  * Con el tutor activo, el nombre de la prenda que falta se pinta de rojo, como las fichas de la sala.
+* **Navegador del Arco (`m3_s3`, `Juegos/M3/VistaFrenos.cs`):** en la etapa 1, el arco visto de lado. Tiene las cuatro palancas en su lugar (columna, brazo, pivote y órbita), pintadas con los colores de la leyenda del caso.
+  * Al liberar un freno, su eje se mueve durante 0,7 s, sea el correcto o no: la columna sube, el brazo sale, el arco se angosta al girar sobre el pivote o corre por su curva.
+  * Después sale la tarjeta. Con el freno correcto, se pasa a la etapa 2.
+  * **El orden de los botones delataba la respuesta:** el banco trae primero el freno que se necesita, así que el primer botón siempre era el correcto. Ahora la leyenda y los botones se barajan en cada caso, y tampoco hay un lugar fijo para cada eje.
+* **Hombro y Codo (`m5_s1`, `Juegos/M5/VistaCodo.cs`):** en la etapa 3, el brazo del paciente sobre la mesa auxiliar visto desde los pies, con el arco alrededor del codo. Antes había dos opciones; ahora hay tres, las de la escena 4 del video `m5_v1`:
+  * **FLEXIONAR EL CODO:** si se puede, el antebrazo se flexiona a 90° y el arco no se mueve. Si la lesión no lo permite, el codo se marca en rojo y no se flexiona.
+  * **ROTAR EL ARCO 90°:** el arco gira hasta chocar con la mesa auxiliar. Con la mesa puesta, siempre es un error.
+  * **RETIRAR LA MESA Y ROTAR EL ARCO:** la mesa se retira y el arco gira 90°. Es lo correcto cuando el codo no se flexiona, y un error cuando sí se puede.
+  * Solo se dispara y se suma dosis si se llega a tomar la imagen: no con el choque ni con el codo que no se flexiona.
+  * `LateralCodo` y `EvaluarLateralCodo` (`Logica/LogicaM5.cs`) tienen las tres opciones. La prueba está en `Pruebas/HombroYCodoTests.cs`.
+* **Muñeca y Manos, etapa del mini arco (`m5_s2`, `Juegos/M5/VistaMiniArco.cs`):** el armado visto desde arriba. Reemplaza la lectura de los cuatro controles de estado. Muestra:
+  * la mesa de mano con la muñeca y el mini arco, en vertical u horizontal;
+  * el cirujano, del lado del detector o del tubo;
+  * su mano, a la distancia de la pinza, con o sin guante plomado.
+* **El disparo del mini arco:**
+  * El haz no se ve hasta el disparo. Entonces aparece sobre el armado durante 0,6 s.
+  * Después, el monitor muestra la imagen y sale la tarjeta.
+  * Si la tarjeta va a decir que la mano del cirujano recibió el haz o mucha dispersión, la mano se tiñe del color del haz. Pasa en horizontal, del lado del tubo o con una pinza corta.
+  * Los cuatro controles solo cambian el armado en la etapa 3, fuera de la pausa y no durante el disparo. Antes se podían cambiar con el juego en pausa.
+* **Lo que se corrigió al revisarlas en el editor:**
+  * La columna del arco ya no se separa del brazo al subir.
+  * El detector ya no tapa el texto de estado de los frenos.
+  * El texto de estado del codo ya no cruza la pata de la mesa.
+  * Con guante plomado, el rótulo de la pinza va en dos líneas, porque en una se cortaba.
+* **Verificación (2026-12-13):**
+  * Compila sin errores ni advertencias, y pasan las 80 pruebas EditMode.
+  * Cada vista se jugó en el editor con casos del banco y errores provocados: la prenda que falta y la falsa alarma en Sala Segura, el freno equivocado y el correcto en el Navegador, las tres opciones del codo con un codo que se flexiona y uno que no, y el mini arco en horizontal y con pinzas de distintos largos. En el Navegador, en Hombro y Codo y en el mini arco, la consecuencia se vio antes de la tarjeta.
+  * El puente de pruebas jugó en el editor Sala Segura, el Navegador, Hombro y Codo y Muñeca: 100 puntos en los cuatro, sin errores.
+  * `npm run play:webgl` jugó los 15 juegos en el navegador con el build de desarrollo: 15 de 15 en nivel *perfect* y sin avisos nuevos de Unity.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:

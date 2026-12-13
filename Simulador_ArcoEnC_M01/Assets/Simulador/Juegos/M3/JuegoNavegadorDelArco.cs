@@ -45,6 +45,9 @@ namespace ArcoC.Simulador.Juegos.M3
 
         private SalaVista sala;
         private MonitorFluoroscopico monitor;
+        private VistaFrenos frenos;
+        // Mientras se mueve el eje del freno liberado: la tarjeta y la etapa siguiente esperan al final (regla R4)
+        private bool animando;
         private TMP_Text txtEtapa, txtLeyenda;
         private GameObject panelFrenos, panelManos;
         private readonly Button[] botonesFreno = new Button[4];
@@ -84,10 +87,11 @@ namespace ArcoC.Simulador.Juegos.M3
             txtEtapa = Ui.Texto("Etapa", area, "", 18, Ui.Cian, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.92f), new Vector2(0.98f, 0.99f), negrita: true);
 
-            // Izquierda: SalaVista (etapa 2) y MonitorFluoroscopico (etapas 3 y 4)
+            // Izquierda: el arco con sus frenos (etapa 1), SalaVista (etapa 2) y MonitorFluoroscopico (etapas 3 y 4)
             sala = SalaVista.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
             sala.PrepararFichas(3); // arco, mesa auxiliar y zona de trabajo
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
+            frenos = VistaFrenos.Crear(area, new Vector2(0.02f, 0.04f), new Vector2(0.54f, 0.90f));
 
             // Derecha arriba: Etapa 1 (Frenos) o Etapa 3 (Manos)
             panelFrenos = Ui.Caja("PanelFrenos", area, Ui.Panel, new Vector2(0.56f, 0.48f), new Vector2(0.98f, 0.90f)).gameObject;
@@ -128,6 +132,14 @@ namespace ArcoC.Simulador.Juegos.M3
                 OrdenDictada.ParsearDireccion(caso.finalDirection),
                 caso.finalMagnitude > 0 ? caso.finalMagnitude : 5);
             Sesion.IniciarCaso(caso.id, caso.title, NavegadorDelArco.Referencia());
+            animando = false;
+            // El banco trae primero el freno que se necesita, y un orden fijo por eje dejaría aprender el lugar de cada
+            // botón sin leer la leyenda: la leyenda y los botones se barajan en cada caso (pilar 4)
+            for (int i = caso.leyendaFrenos.Length - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (caso.leyendaFrenos[i], caso.leyendaFrenos[j]) = (caso.leyendaFrenos[j], caso.leyendaFrenos[i]);
+            }
 
             ArmarLeyenda();
             ArmarSalaRodeo();
@@ -148,6 +160,7 @@ namespace ArcoC.Simulador.Juegos.M3
             }
             sb += $"\nNecesitas: {caso.axisNeed}";
             txtLeyenda.text = sb;
+            frenos.Leyenda(caso.leyendaFrenos);
         }
 
         private void ArmarSalaRodeo()
@@ -204,18 +217,26 @@ namespace ArcoC.Simulador.Juegos.M3
 
         private void TocarFreno(int idx)
         {
-            if (pausa || nav.Etapa != EtapaNavegador.Freno || idx >= caso.leyendaFrenos.Length) return;
-            var res = nav.LiberarFreno(caso.leyendaFrenos[idx].ejeId);
-            if (res.ok)
+            if (pausa || animando || nav.Etapa != EtapaNavegador.Freno || idx >= caso.leyendaFrenos.Length) return;
+            var freno = caso.leyendaFrenos[idx];
+            var res = nav.LiberarFreno(freno.ejeId);
+            Ctx.Audio.Toque();
+            // R4: primero se mueve el eje que libera esa palanca, el correcto o el equivocado; después la tarjeta
+            animando = true;
+            ActualizarEtapa();
+            frenos.Liberar(freno.ejeId, freno.colorNombre, () =>
             {
-                Ctx.Audio.Toque();
-                Ctx.Nova.Consecuencia("Freno liberado", new[] { res.mensaje }, Tono.Exito, 2.5f);
+                animando = false;
+                if (res.ok)
+                    Ctx.Nova.Consecuencia("Freno liberado", new[] { res.mensaje }, Tono.Exito, 2.5f);
+                else
+                {
+                    Ctx.Audio.Error();
+                    Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
+                    Ctx.Nova.Consecuencia("Freno equivocado", new[] { res.mensaje }, Tono.Peligro);
+                }
                 ActualizarEtapa();
-                return;
-            }
-            Ctx.Audio.Error();
-            Sesion.AnotarIntentoFallido(new[] { (res.codigo, res.mensaje) });
-            Ctx.Nova.Consecuencia("Freno equivocado", new[] { res.mensaje }, Tono.Peligro);
+            });
         }
 
         private void ArrastrarArco(Ficha f, Pos p)
@@ -290,18 +311,21 @@ namespace ArcoC.Simulador.Juegos.M3
         private void ActualizarEtapa()
         {
             if (nav == null) return;
-            bool esRodeo = nav.Etapa == EtapaNavegador.Freno || nav.Etapa == EtapaNavegador.Rodeo;
+            // Mientras se mueve el eje del freno liberado se sigue viendo la etapa 1, aunque el freno fuera el correcto
+            var etapa = animando ? EtapaNavegador.Freno : nav.Etapa;
+            bool esFreno = etapa == EtapaNavegador.Freno, esRodeo = etapa == EtapaNavegador.Rodeo;
+            frenos.Raiz.SetActive(esFreno);
             sala.gameObject.SetActive(esRodeo);
-            monitor.gameObject.SetActive(!esRodeo);
-            panelFrenos.SetActive(nav.Etapa <= EtapaNavegador.Rodeo);
-            panelManos.SetActive(nav.Etapa >= EtapaNavegador.Manos);
+            monitor.gameObject.SetActive(!esFreno && !esRodeo);
+            panelFrenos.SetActive(etapa <= EtapaNavegador.Rodeo);
+            panelManos.SetActive(etapa >= EtapaNavegador.Manos);
 
-            foreach (var b in botonesFreno) if (b != null) b.interactable = !pausa && nav.Etapa == EtapaNavegador.Freno;
-            perillaAngulo.Habilitar(!pausa && nav.Etapa == EtapaNavegador.Manos);
-            bVerificarManos.interactable = !pausa && nav.Etapa == EtapaNavegador.Manos;
-            dictado.Habilitar(!pausa && nav.Etapa == EtapaNavegador.Dictado);
+            foreach (var b in botonesFreno) if (b != null) b.interactable = !pausa && !animando && esFreno;
+            perillaAngulo.Habilitar(!pausa && etapa == EtapaNavegador.Manos);
+            bVerificarManos.interactable = !pausa && etapa == EtapaNavegador.Manos;
+            dictado.Habilitar(!pausa && etapa == EtapaNavegador.Dictado);
 
-            txtEtapa.text = nav.Etapa switch
+            txtEtapa.text = etapa switch
             {
                 EtapaNavegador.Freno => $"ETAPA 1/4 · LIBERAR FRENO ({caso.fabricante})",
                 EtapaNavegador.Rodeo => "ETAPA 2/4 · RODEAR MESA AUXILIAR EN EL PLANO",
@@ -309,7 +333,7 @@ namespace ArcoC.Simulador.Juegos.M3
                 EtapaNavegador.Dictado => $"ETAPA 4/4 · DICTADO FINAL · {caso.targetOffset}",
                 _ => "COMPLETADO",
             };
-            if (!esRodeo) DibujarMonitorManos();
+            if (!esFreno && !esRodeo) DibujarMonitorManos();
         }
 
         private void DibujarMonitorManos()
@@ -347,6 +371,7 @@ namespace ArcoC.Simulador.Juegos.M3
         {
             int idx = System.Array.FindIndex(caso.leyendaFrenos, f => f.ejeId == caso.requiredAxis);
             yield return p.Clic(botonesFreno[idx]);
+            while (animando) yield return null; // el eje se mueve antes de la tarjeta
             var arco = sala.FichaDe("arco");
             foreach (var punto in new[] { new Pos(-0.7, -1.2), new Pos(0.3, -0.6), new Pos(0, 0) })
                 yield return p.Arrastre(arco, punto);

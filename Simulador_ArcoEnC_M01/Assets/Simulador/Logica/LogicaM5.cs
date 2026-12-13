@@ -108,17 +108,31 @@ namespace ArcoC.Simulador.Logica
         public static (bool ok, string codigo, string mensaje) EvaluarFalsaAlarma() =>
             (false, FalsaAlarma, "Ahí no asoma ningún tornillo: los que quedan dentro del hueso están bien. Señala solo una punta que salga de la cabeza humeral.");
 
-        public (bool ok, string codigo, string mensaje) EvaluarLateralCodo(bool flexionoCodo)
+        /// <summary>
+        /// La lateral del codo, con las tres opciones de la escena 4 del video m5_v1 (F7, 2026-12-12). Rotar el arco 90° con
+        /// la mesa auxiliar puesta siempre choca. Si el codo puede flexionarse, se flexiona y el arco no se mueve; si la
+        /// lesión no lo permite, se retira la mesa y después se rota el arco. Los tres errores llevan el mismo código.
+        /// </summary>
+        public (bool ok, string codigo, string mensaje) EvaluarLateralCodo(LateralCodo eleccion)
         {
-            if (CodoPuedeFlexionar && !flexionoCodo)
-                return (false, ColisionCodo, "Si el codo puede flexionarse, flexiona al paciente en vez de rotar el arco contra la mesa.");
-            if (!CodoPuedeFlexionar && flexionoCodo)
-                return (false, ColisionCodo, "Este codo no debe flexionarse por la lesión asociada: retira la mesa auxiliar y rota el arco.");
-            return (true, null, "Lateral de codo sin colisión.");
+            switch (eleccion)
+            {
+                case LateralCodo.RotarArco:
+                    return (false, ColisionCodo, "El arco chocó con la mesa auxiliar: con la mesa puesta no hay lugar para rotarlo 90° alrededor del codo.");
+                case LateralCodo.FlexionarCodo when !CodoPuedeFlexionar:
+                    return (false, ColisionCodo, "Este codo no debe flexionarse por la lesión asociada: retira la mesa auxiliar y rota el arco.");
+                case LateralCodo.RetirarMesaYRotar when CodoPuedeFlexionar:
+                    return (false, ColisionCodo, "Este codo se puede flexionar: deja el arco quieto y flexiona el codo a 90°, sin mover la mesa ni rotar el arco.");
+                default:
+                    return (true, null, "Lateral de codo sin colisión.");
+            }
         }
 
         public static ReferenciaExperta Referencia() => new ReferenciaExperta(3, 0.0003d);
     }
+
+    /// <summary>Cómo se toma la lateral del codo en Hombro y Codo (F7).</summary>
+    public enum LateralCodo { FlexionarCodo, RotarArco, RetirarMesaYRotar }
 
     public enum VistaMuneca { PaInclinada11, LateralInclinada22, TangencialDorsal, Oblicua45 }
     public enum PreguntaMuneca { TornilloDorsal, RadiocubitalDistal }

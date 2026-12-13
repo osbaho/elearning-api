@@ -44,7 +44,8 @@ namespace ArcoC.Simulador.Juegos.M1
         private SalaVista sala;
         private PedalDeExposicion pedal;
         private Dosimetro dosimetro;
-        private Button bDelantal, bTiroides, bDosimetro, bModo, bAviso;
+        private VistaOperador operador;
+        private Button bModo, bAviso;
         private TMP_Text textoAviso;
 
         private bool pausa = true;
@@ -87,15 +88,13 @@ namespace ArcoC.Simulador.Juegos.M1
             pedal.AlMantener += Mantener;
             pedal.AlSoltar += Soltar;
 
+            // La silueta del operador con lo que lleva puesto (F7): lo que falta no se dibuja. Cada prenda se toca sobre la
+            // silueta o en su nombre
             var equipo = Ui.Caja("TuEquipo", area, new Color(0.03f, 0.10f, 0.14f, 0.95f), new Vector2(0.65f, 0.62f), new Vector2(0.98f, 0.98f));
             Ui.Texto("Titulo", equipo.transform, "TU EQUIPO (TOCA LO QUE FALTE)", 18, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -34f), new Vector2(-16f, -6f), negrita: true);
-            bDelantal = Ui.BotonAnclado("Delantal", equipo.transform, "", Ui.Boton, () => Tocar(SalaSegura.OpDelantal),
-                new Vector2(0.04f, 0.56f), new Vector2(0.96f, 0.80f), Vector2.zero, Vector2.zero, 19);
-            bTiroides = Ui.BotonAnclado("Tiroides", equipo.transform, "", Ui.Boton, () => Tocar(SalaSegura.OpTiroides),
-                new Vector2(0.04f, 0.30f), new Vector2(0.96f, 0.54f), Vector2.zero, Vector2.zero, 19);
-            bDosimetro = Ui.BotonAnclado("Dosimetro", equipo.transform, "", Ui.Boton, () => Tocar(SalaSegura.OpDosimetro),
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.28f), Vector2.zero, Vector2.zero, 19);
+            operador = VistaOperador.Crear(equipo.transform, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.86f),
+                () => Tocar(SalaSegura.OpDelantal), () => Tocar(SalaSegura.OpTiroides), () => Tocar(SalaSegura.OpDosimetro));
 
             bModo = Ui.BotonAnclado("ModoPedal", area, "", Ui.Boton, () => Tocar(SalaSegura.Pedal),
                 new Vector2(0.65f, 0.51f), new Vector2(0.98f, 0.60f), Vector2.zero, Vector2.zero, 20);
@@ -258,19 +257,11 @@ namespace ArcoC.Simulador.Juegos.M1
                 f?.Resaltar(peligrosos.Contains(p.Id), Ui.Rojo);
             }
             var op = estado.Buscar(SalaSegura.Operador);
-            Equipo(bDelantal, "DELANTAL", op?.Delantal ?? true, peligrosos.Contains(SalaSegura.OpDelantal));
-            Equipo(bTiroides, "PROTECTOR TIROIDEO", op?.Tiroides ?? true, peligrosos.Contains(SalaSegura.OpTiroides));
-            Equipo(bDosimetro, "DOSÍMETRO", op?.Dosimetro ?? true, peligrosos.Contains(SalaSegura.OpDosimetro));
+            operador.Pintar(op?.Delantal ?? true, op?.Tiroides ?? true, op?.Dosimetro ?? true,
+                peligrosos.Contains(SalaSegura.OpDelantal), peligrosos.Contains(SalaSegura.OpTiroides), peligrosos.Contains(SalaSegura.OpDosimetro));
             Ui.EtiquetaDe(bModo, estado.Arco.Pulsado ? "PEDAL: PULSADO" : "PEDAL: CONTINUO");
             pedal.Pulsado = estado.Arco.Pulsado;
             PintarAviso();
-        }
-
-        private static void Equipo(Button b, string nombre, bool puesto, bool marcado)
-        {
-            Ui.EtiquetaDe(b, puesto ? $"● {nombre}: PUESTO" : $"■ {nombre}: NO LO LLEVAS");
-            var t = b.GetComponentInChildren<TMP_Text>();
-            if (t != null) t.color = marcado ? Ui.Rojo : Ui.Claro; // mismo color puesto o no: el ámbar señalaba el peligro (pilar 4)
         }
 
         private void PintarAviso()
@@ -292,9 +283,9 @@ namespace ArcoC.Simulador.Juegos.M1
                 var peligros = SalaSegura.Peligros(estado);
                 if (peligros.Count == 0) break;
                 string e = peligros[0].elemento;
-                if (e == SalaSegura.OpDelantal) yield return p.Clic(bDelantal);
-                else if (e == SalaSegura.OpTiroides) yield return p.Clic(bTiroides);
-                else if (e == SalaSegura.OpDosimetro) yield return p.Clic(bDosimetro);
+                if (e == SalaSegura.OpDelantal) yield return p.Clic(operador.Delantal);
+                else if (e == SalaSegura.OpTiroides) yield return p.Clic(operador.Tiroides);
+                else if (e == SalaSegura.OpDosimetro) yield return p.Clic(operador.Dosimetro);
                 else if (e == SalaSegura.Pedal) yield return p.Clic(bModo);
                 else if (e == SalaSegura.Tubo) { Tocar(e); yield return p.Esperar(); }
                 else { TocarFicha(sala.FichaDe(e)); yield return p.Esperar(); }
