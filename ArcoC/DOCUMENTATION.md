@@ -2537,6 +2537,41 @@ En un teléfono horizontal de 844×390, al menos 45 de los 67 controles de los m
 * **Prueba:** la E2E «Pantalla chica: antes de abrir un minijuego, la plataforma recomienda una tableta o un computador» (suite 19) abre `m1_s1` en 844×390: «Ahora no» no abre nada; «Seguir en este equipo» lleva al aviso de la partida con puntos; en la misma página no vuelve a preguntar, y no se crea ninguna partida. La prueba del contrato del iframe comprueba que en un computador el aviso no sale.
 * **Verificación (2026-12-12):** pasa `npm run lint` y pasan las 38 pruebas de las suites 02, 19, 26, 32, 39, 36 (estudiante en teléfono) y 55 (accesibilidad en tamaños de teléfono) en un SQLite temporal, en los puertos 5300/3300, con la nueva.
 
+### 15.3.22 Medidor táctil: los controles en un teléfono (F7, 2026-12-12)
+La sección 10.5 de `docs/rediseno_minijuegos.md` estimaba, con las anclas de cada control, que en un teléfono horizontal de 844×390 al menos 45 de 67 controles medían menos de 44 px. El medidor lo mide en la escena real.
+* **Dónde:** `Simulador/Editor/MedidorTactil.cs`, solo para el editor. Menú «ArcoC/Simulador/Medidor táctil: pantalla de teléfono (844×390)» y «… restaurar la pantalla».
+* **Cómo se usa desde la CLI de Unity:**
+  1. `MedidorTactil.PonerPantalla(844, 390)` pone la vista del juego en ese tamaño y guarda el anterior.
+  2. En Play, con un juego abierto, `MedidorTactil.Medir()` devuelve «pantalla 844×390 · N controles · K de menos de 44 px» y una línea por control chico: tipo, ancho×alto en px de la vista y ruta. `Medir(todos: true)` lista también los que pasan.
+  3. `MedidorTactil.RestaurarPantalla()` vuelve al tamaño anterior.
+* **Qué cuenta:** botones, perillas (la barra), interruptores y demás `Selectable` (menos las barras de desplazamiento), piezas que se arrastran, zonas donde se sueltan, botones que se mantienen, el pedal, las fichas de la sala y el monitor que se toca. El tamaño sale de las esquinas del control en pantalla. Cuenta también los controles de las etapas que todavía no se ven y los marca «(oculto)».
+* **Mínimo:** 44 px por lado, el del pilar 8 (44 pt en la guía de Apple; 44 px en el criterio 2.5.5 de WCAG).
+* **No cuenta el menú de juegos:** solo existe en el editor y en el build de desarrollo; en la plataforma cada paso abre su juego.
+
+**Resultado (2026-12-12).** Caso 1 de cada juego, vista del juego en 844×390 (el lienzo queda a escala 0,398). De los 200 controles de los 15 juegos, **153 miden menos de 44 px**. La estimación (45 de 67) contaba cada tipo de control una vez; el medidor cuenta cada control, también los de las etapas que no se ven al empezar.
+
+| Paso | Juego | Chicos | El menor |
+|---|---|---|---|
+| `m2_s1` | Centinela Dosimétrico | 4 de 4 | 22 px: las fichas de la sala |
+| `m4_s2` | Ortogonalidad y Láser | 13 de 14 | 24 px: toda la fila de botones |
+| `m3_s3` | Navegador del Arco | 17 de 19 | 20 px: las flechas y «Dictar» del dictado |
+| `m1_s3` | Comando Isocentro | 7 de 8 | 35 px: las flechas del dictado |
+| `m5_s2` | Muñeca y Manos Fuera del Haz | 16 de 19 | 21 px: los botones del escafoides |
+| `m1_s2` | Control del Haz | 10 de 12 | 17 px: los «−» y «+» de las perillas |
+| `m5_s3` | Desafío Espinal | 10 de 12 | 20 px: «Tracción» |
+| `m1_s1` | Sala Segura | 9 de 11 | 22 px: las fichas de la sala |
+| `m3_s2` | Maestro de Consola | 10 de 13 | 22 px: los «−» y «+» de las perillas |
+| `m5_s1` | Hombro y Codo | 9 de 12 | 22 px: «Nada que señalar» y los «−» y «+» |
+| `m4_s3` | Mortaja y Barrido 3D | 11 de 15 | 22 px: los «−» y «+» de las perillas |
+| `m3_s1` | Arquitecto del Haz | 10 de 16 | 22 px: los «−» y «+» del colimador |
+| `m4_s1` | Estación Cadera | 5 de 8 | 22 px: las fichas de la sala |
+| `m2_s3` | Zona Segura 5-P | 8 de 13 | 22 px: las fichas y los «−» y «+» |
+| `m2_s2` | Escáner de Blindaje | 14 de 24 | 25 px: las prendas de la bandeja |
+
+* **Comunes a todos los juegos:** la «×» de la tarjeta de consecuencia (18×18), el botón de sonido de la barra (64×18), «Continuar» de los mensajes de la Dra. Nova (151×24) y «Volver al menú» del cierre (215×32).
+* **Qué se repite:** los «−» y «+» de las perillas (unos 22 px de ancho), las fichas de la sala (22×22) y las filas de botones de 20 a 36 px de alto. Ningún juego pasa sin rediseño: van del 58 % al 100 % de controles chicos.
+* **Verificación (2026-12-12):** compila sin errores ni advertencias. Un guion jugó los 15 juegos en el editor con la CLI de Unity: abrir el paso, empezar el caso 1, medir y capturar la vista. Al terminar, la vista del juego volvió a 1101×597.
+
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
 ```bash

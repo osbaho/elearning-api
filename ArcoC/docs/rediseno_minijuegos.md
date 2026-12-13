@@ -657,7 +657,7 @@ Ramas `feature/simulador-f6-pilar4`. Cada juego se jugó en el editor con la CLI
 
 ### 10.5 Lo que queda: decisiones de diseño o de contenido
 
-1. **Objetivos táctiles en teléfono (pilar 8).** Estimado con las anclas de cada control en un teléfono horizontal de 844×390: al menos 45 de 67 controles miden menos de 44 px (alto típico de 12 a 36 px). Los peores son Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Sala Segura. En una tableta o un portátil miden el doble y casi todos pasan. Corregirlo pide un diseño para teléfono, no un ajuste.
+1. **Objetivos táctiles en teléfono (pilar 8).** Estimado con las anclas de cada control en un teléfono horizontal de 844×390: al menos 45 de 67 controles miden menos de 44 px (alto típico de 12 a 36 px). Los peores son Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Sala Segura. En una tableta o un portátil miden el doble y casi todos pasan. Corregirlo pide un diseño para teléfono, no un ajuste. **Medido el 2026-12-12** en la escena real: 153 de 200 controles (sección 11.2, punto 1).
 2. **Las vistas que proponía la auditoría de origen:** silueta del operador (Sala Segura), esquema del arco con las palancas (Navegador), colisión del codo (Hombro) y vista superior del mini arco (Muñeca).
 3. **Hombro y Codo:** tocar la imagen nunca cuesta, porque no hay código de falsa alarma: se puede tocar por todas partes hasta acertar. Agregar la falsa alarma cambia el puntaje. **Hecho el 2026-12-12** (sección 11, decisión D2).
 4. **Voz de la Dra. Nova (P5)** y el presentador del video M3 V3.
@@ -694,6 +694,7 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
    * Falta una herramienta que, en Play y con la CLI de Unity, ponga la vista del juego en 844×390 y mida en pantalla cada control que se toca: botones, perillas, fichas, piezas, zonas donde se suelta algo y el monitor.
    * Entrega, por juego, la lista de controles de menos de 44 px con su tamaño.
    * Sirve para decidir D1 y para comprobar el punto 3.
+   * **Hecho (2026-12-12):** `Simulador/Editor/MedidorTactil.cs` (`DOCUMENTATION.md`, sección 15.3.22). Midió los 15 juegos en 844×390: **153 de 200 controles miden menos de 44 px**, y cada juego tiene entre el 58 % y el 100 % de sus controles por debajo. Lo que más se repite: los «−» y «+» de las perillas (unos 22 px de ancho), las fichas de la sala (22×22) y las filas de botones de 20 a 36 px de alto.
 2. **Las cuatro vistas que proponía la auditoría de origen.** Hoy lo que muestran se cuenta con texto o con controles de estado.
    * **Sala Segura:** una silueta del operador junto a la sala vista desde arriba, con el delantal, el protector de tiroides y el dosímetro que lleva puestos. Reemplaza la lista de tres prendas de «Tu equipo».
    * **Navegador del Arco:** un esquema del arco con las palancas en su lugar, con los colores de la leyenda del caso. Si se libera la palanca equivocada, se mueve el eje equivocado.
@@ -719,7 +720,7 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
 ### 11.4 Orden propuesto
 
 1. Tomar las decisiones D1 a D4. **Hecho el 2026-12-12** (11.1).
-2. Hacer la herramienta de objetivos táctiles (11.2, punto 1).
+2. Hacer la herramienta de objetivos táctiles (11.2, punto 1). **Hecho el 2026-12-12.**
 3. Poner el aviso de pantalla chica, si D1 es b) o c). **Hecho el 2026-12-12:** la plataforma lo muestra antes de abrir un minijuego si el lado corto de la pantalla mide menos de 500 px (`DOCUMENTATION.md`, sección 15.3.21).
 4. Hacer las cuatro vistas (11.2, punto 2).
 5. Rediseñar para teléfono los 5 juegos más afectados, y después el resto (11.2, punto 3).
