@@ -150,7 +150,9 @@ namespace CArmSimulator.UI
         /// <summary>Disparo de rayos X: chispas cian sobre el monitor.</summary>
         public void XRayShot()
         {
-            if (fluoroMonitor == null || !fluoroMonitor.gameObject.activeInHierarchy) return;
+            // Sin mirar si el monitor está visible: Mortaja dispara el barrido 3D con el monitor oculto y lo muestra en
+            // ese mismo cuadro con los cortes
+            if (fluoroMonitor == null) return;
             Burst(ScreenPointOf(fluoroMonitor), 10, CyanNeonUiFactory.CyanHighContrast, CyanNeonUiFactory.TextLight, 320f, gravity: false);
         }
 
