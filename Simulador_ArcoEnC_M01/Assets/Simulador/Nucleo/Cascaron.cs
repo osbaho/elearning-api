@@ -191,6 +191,9 @@ namespace ArcoC.Simulador.Nucleo
 
             juego.Preparar(new ContextoDeJuego(sesion, nova, audioSim, ResolverCaso, () => { juice.XRayShot(); dosisSucia = true; }));
             juego.Construir(area);
+            // Las chispas del disparo salen del monitor del juego; sin monitor (juegos de sala), la dispersión basta
+            var monitor = area.GetComponentInChildren<MonitorFluoroscopico>(true);
+            juice.ApuntarDisparo(monitor != null ? (RectTransform)monitor.transform : null);
             juice.ResetScore(0, ReglasDePuntaje.PuntajeMaximo);
             disparosPintados = 0;
             PintarDosis();

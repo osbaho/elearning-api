@@ -744,7 +744,7 @@ La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en l
   * `TarjetaNova`: misiones, consecuencias y tutor con lectura obligatoria.
   * Controles: `Perilla`, `PedalDeExposicion`, `MonitorFluoroscopico`, `Dosimetro`, `SalaVista`, `Arrastrar` (`PiezaArrastrable`, `ZonaDeSoltar`, `BotonSostenido`) y `DictadoOrdenes`.
   * `Cierre`: resultado de la partida y estado del envío a la plataforma.
-  * `AudioSimulador`: sonidos sintetizados en memoria, sin archivos de audio.
+  * `AudioSimulador`: sonidos sintetizados en memoria, sin archivos de audio. Desde el 2026-12-13 mezcla al final del cuadro los efectos que llegan juntos (sección 15.3.19).
 * **Paleta y fábrica (`Plataforma/UI/CyanNeonUiFactory.cs`):**
   * Contenido: los colores cian de los videos y la creación de paneles, textos anclados y botones.
   * Color de los botones: el fondo va solo en su `Image`, y el `ColorBlock` solo cambia el brillo. uGUI multiplica los dos, así que pintar ambos oscurecía los botones y escondía el resaltado.
@@ -752,7 +752,7 @@ La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en l
 * **Respuesta a cada acción (`Plataforma/UI/HudJuice.cs`, skill craft-game-floors):**
   * Acierto: el puntaje cuenta hacia el valor nuevo y salta, con un «+N» flotante y partículas verdes.
   * Error: «-10» rojo, destello del borde y sacudida corta.
-  * Disparo: chispas cian sobre el monitor y la dosis de la barra superior, que rebota. El disparo de un toque suena con un pitido corto de exposición (`AudioSimulador.DisparoCorto`, desde el 2026-12-11); el pedal sostenido suena mientras dura.
+  * Disparo: chispas cian sobre el monitor del juego (en los juegos de sala, sin monitor, no salen: la nube de dispersión ya responde al disparo) y la dosis de la barra superior, que rebota. El disparo de un toque suena con un pitido corto de exposición (`AudioSimulador.DisparoCorto`, desde el 2026-12-11); el pedal sostenido suena mientras dura.
   * Fin de partida: destello, cartel con rebote y confeti.
   * El sonido lo pone `AudioSimulador`.
 * **Texto:** TextMeshPro con LiberationSans SDF, la fuente predeterminada de TMP Settings. Su atlas de respaldo, `LiberationSans SDF - Fallback`, es dinámico y tiene *Clear Dynamic Data On Build*: se versiona vacío y, si aparece modificado en `git status`, no es un cambio para subir.
@@ -2473,6 +2473,36 @@ La sección 15.3.17 dejó una duda abierta. En `m2_s1` (Centinela Dosimétrico),
   * En Centinela, los cuadros de 50 a 76 ms suman el `Update` del juego (16–21 ms en esos cuadros), la reconstrucción de los lienzos (14–17 ms) y el dibujo (10–13 ms). En toda la corrida, el `Update` del juego es el 2 % del tiempo. Los lienzos son el 19 % y el dibujo el 30 %.
   * En el build de desarrollo, 10–19 ms de cada uno de esos cuadros son marcas del Profiler de Unity (`_emscripten_get_now` y `now`, sección 12). En producción no están.
 * **Verificación (2026-12-12):** pasan las 61 pruebas de EditMode. `npm run play:webgl` con el build de desarrollo dio 15/15 *perfect* y código 0; 14 fases sin ningún aviso y `m1_s1` solo con el aviso conocido de Chromium sin pantalla. El build de producción mide 7 673 778 bytes y pasa las 26 pruebas de las suites del simulador (02, 19, 26, 32 y 39) en un SQLite temporal.
+
+
+### 15.3.19 Sonido mezclado y chispas sobre el monitor (2026-12-13)
+Revisión del sonido y las partículas de los 15 minijuegos, leyendo el código. El sonido se midió con una copia en Python de la síntesis de `AudioSimulador` (pico y RMS en ventanas de 50 ms) y la mezcla nueva con una prueba en Mono contra stubs de `UnityEngine`. **No se compiló en Unity ni se jugó en el navegador.**
+* **Qué sonaba mal:**
+  * **Error doble.** 10 de los 15 juegos llaman a `Ctx.Audio.Error()` y después a `Sesion.AnotarIntentoFallido`, que hace sonar `Error()` otra vez desde `Cascaron`. El mismo sonido dos veces en el mismo cuadro sube 6 dB: el error sonaba más fuerte que en los otros 5 juegos y era el sonido más fuerte del simulador (RMS −12,2 dBFS con el pitido del disparo, frente a −15,6 del acierto con disparo).
+  * **Tres sonidos a la vez al resolver un caso.** Los 15 juegos llaman a `Acierto()` justo antes de `Ctx.ResolverCaso()`, que hace sonar `CasoResuelto()`; si el caso se resolvió con un disparo de un toque, también sonaba el pitido del disparo. El ascenso del acierto (880→1320 Hz) y la campana del caso (659 y 988 Hz) se tapaban.
+  * **Perilla que zumbaba.** El `Slider` avisa en cada cuadro del arrastre aunque el valor redondeado al paso no cambie, y `Perilla` reenviaba cada aviso. En Control del Haz, que suena con cada cambio de kVp o mA, arrastrar daba un tic por cuadro: 60 por segundo.
+  * **Error áspero.** Era una onda cuadrada perfecta (`Mathf.Sign`): saltos de 0,28 entre muestras, 280 veces por segundo.
+  * **Pedal pulsado con chasquidos.** Cada pulso se cortaba en seco a los 60 ms: 8 chasquidos por segundo (saltos de 0,2 entre muestras).
+* **Cambio (`Kit/AudioSimulador.cs`):** los efectos se piden y suenan al final del cuadro (`LateUpdate`), con estas reglas:
+  * Un efecto repetido en menos de 0,12 s suena una vez (el toque, en menos de 45 ms: una perilla arrastrada suena como un trinquete).
+  * Con la campana del caso, el acierto no suena.
+  * Un toque no suena en el mismo cuadro que un veredicto.
+  * Un veredicto que llega con el pitido de un disparo suena 0,12 s después: primero el disparo, luego el resultado.
+  * El error es una onda cuadrada con solo los armónicos 1, 3, 5 y 7, y cada pulso del pedal entra y sale en 2 ms. Los clics del dosímetro no pasan por la mezcla.
+  * Los juegos no cambian: siguen pidiendo los mismos sonidos.
+* **Cambio (`Kit/Perilla.cs`):** `AlCambiar` solo avisa cuando el valor redondeado al paso cambia.
+* **Cambio (`Plataforma/UI/HudJuice.cs` y `Nucleo/Cascaron.cs`):** `Cascaron` le pasaba a `HudJuice` el área de trabajo entera como monitor, así que las chispas del disparo salían en el centro de la pantalla. Ahora busca el `MonitorFluoroscopico` del juego y se lo pasa con `ApuntarDisparo`; en Sala Segura, Centinela y Zona Segura no hay monitor y no salen chispas. `HudJuice.Update` ya no recorre las 96 partículas cuando no hay ninguna encendida.
+* **Medido (copia en Python de la síntesis):**
+
+  | Momento | Antes | Después |
+  |---|---|---|
+  | Error tras un disparo | pico −4,6 dBFS, RMS −12,2 | pico −9,9, RMS −17,5 |
+  | Acierto que resuelve el caso con disparo | pico −6,6, RMS −15,6 | pico −10,7, RMS −17,6 |
+  | Error solo | RMS −19,0, salto máx. 0,28 | RMS −21,9, salto máx. 0,02 |
+  | Pedal pulsado | salto máx. 0,20 | salto máx. 0,08 (el del propio tono) |
+
+  El error y el acierto quedaron al mismo nivel (−17,5 frente a −17,6 dBFS).
+* **Falta:** compilar en Unity, correr las 59 pruebas de EditMode y jugar en el navegador, sobre todo para oír el retraso de 0,12 s del veredicto tras el disparo.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
