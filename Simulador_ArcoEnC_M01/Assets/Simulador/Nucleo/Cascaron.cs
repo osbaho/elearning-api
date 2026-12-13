@@ -40,6 +40,7 @@ namespace ArcoC.Simulador.Nucleo
         private TarjetaNova nova;
         private Cierre cierre;
         private AudioSimulador audioSim;
+        private Button botonSonido;
 
         private RegistroDeJuegos.Entrada entrada;
         private JuegoBase juego;
@@ -85,6 +86,21 @@ namespace ArcoC.Simulador.Nucleo
             }
             if (dosisSucia && Time.unscaledTime >= proximaDosis) PintarDosis();
         }
+
+        /// <summary>
+        /// Botón de la barra superior para silenciar el juego. Dice el estado en palabras («Sonido: no»), porque la
+        /// fuente no trae íconos. Suelta la selección al pulsarlo: si quedara seleccionado, la barra espaciadora del
+        /// pedal también lo activaría.
+        /// </summary>
+        private void AlternarSonido()
+        {
+            audioSim.Silenciar(!audioSim.Silenciado);
+            PintarBotonSonido();
+            if (!audioSim.Silenciado) audioSim.Toque();
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        private void PintarBotonSonido() => Ui.EtiquetaDe(botonSonido, audioSim.Silenciado ? "Sonido: no" : "Sonido: sí");
 
         /// <summary>
         /// Dosis y disparos siempre a la vista (pilar 3), también en los juegos sin dosímetro propio. Se repinta como
@@ -331,15 +347,15 @@ namespace ArcoC.Simulador.Nucleo
             var barra = Ui.Caja("Barra", raiz, Ui.Fondo, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -altoBarra), Vector2.zero);
             Ui.Caja("Linea", barra.transform, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.45f), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f));
             barraTitulo = Ui.Texto("Titulo", barra.transform, "", 26, Ui.Cian, TextAlignmentOptions.MidlineLeft,
-                Vector2.zero, new Vector2(0.27f, 1f), new Vector2(28f, 0f), Vector2.zero, negrita: true);
+                Vector2.zero, new Vector2(0.24f, 1f), new Vector2(28f, 0f), Vector2.zero, negrita: true);
             barraCaso = Ui.Texto("Caso", barra.transform, "", 22, Ui.Claro, TextAlignmentOptions.Center,
-                new Vector2(0.27f, 0f), new Vector2(0.64f, 1f));
+                new Vector2(0.24f, 0f), new Vector2(0.55f, 1f));
             barraDosis = Ui.Texto("Dosis", barra.transform, "", 20, Ui.Claro, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.64f, 0f), new Vector2(0.83f, 1f));
+                new Vector2(0.55f, 0f), new Vector2(0.74f, 1f));
             barraTiempo = Ui.Texto("Tiempo", barra.transform, "00:00", 24, Ui.TextoTenue, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.83f, 0f), new Vector2(0.90f, 1f));
+                new Vector2(0.74f, 0f), new Vector2(0.80f, 1f));
             barraPuntaje = Ui.Texto("Puntaje", barra.transform, "", 26, Ui.Claro, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.90f, 0f), Vector2.one, Vector2.zero, new Vector2(-28f, 0f), negrita: true);
+                new Vector2(0.80f, 0f), new Vector2(0.905f, 1f), Vector2.zero, Vector2.zero, negrita: true);
             barraPuntaje.enableAutoSizing = false;
 
             area = Ui.Rect("Area", raiz, Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0f, -altoBarra));
@@ -347,6 +363,9 @@ namespace ArcoC.Simulador.Nucleo
             menu.gameObject.SetActive(false);
 
             audioSim = AudioSimulador.Crear(transform);
+            botonSonido = Ui.BotonAnclado("Sonido", barra.transform, "", Ui.Boton, AlternarSonido,
+                new Vector2(0.905f, 0f), Vector2.one, new Vector2(12f, 13f), new Vector2(-28f, -13f), 18);
+            PintarBotonSonido();
             juice = raiz.gameObject.AddComponent<HudJuice>();
             juice.Setup(raiz, barraPuntaje, area, area);
             nova = TarjetaNova.Crear(raiz);

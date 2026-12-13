@@ -30,6 +30,23 @@ namespace ArcoC.Simulador.Kit
 
         [Range(0f, 1f)] public float volumen = 0.8f;
 
+        private const string ClaveSilencio = "arcoc.sonido.silenciado";
+
+        /// <summary>
+        /// Silencio que elige el jugador con el botón de la barra superior (se juega en clase o en el hospital). Apaga
+        /// todo el sonido del juego con <see cref="AudioListener.volume"/>, también la exposición en curso, y se
+        /// recuerda en este navegador entre sesiones (PlayerPrefs; en WebGL vive en IndexedDB).
+        /// </summary>
+        public bool Silenciado { get; private set; }
+
+        public void Silenciar(bool si)
+        {
+            Silenciado = si;
+            AudioListener.volume = si ? 0f : 1f;
+            PlayerPrefs.SetInt(ClaveSilencio, si ? 1 : 0);
+            PlayerPrefs.Save();
+        }
+
         private AudioSource fuenteEfectos;
         private AudioSource fuenteExposicion;
         private AudioSource fuenteClics;
@@ -60,6 +77,8 @@ namespace ArcoC.Simulador.Kit
         private void Awake()
         {
             Instancia = this;
+            Silenciado = PlayerPrefs.GetInt(ClaveSilencio, 0) == 1;
+            AudioListener.volume = Silenciado ? 0f : 1f;
             fuenteEfectos = NuevaFuente(false);
             fuenteExposicion = NuevaFuente(true);
             fuenteClics = NuevaFuente(false);

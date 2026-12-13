@@ -738,7 +738,7 @@ La regla es una función pura, `attemptBlockReason(stepId, { production })`, que
 6. **Pruebas y documentación:** ejecutar la suite y actualizar este documento. La tarjeta «Preparación del lanzamiento» del panel deja de listar el módulo.
 
 ### Interfaz del Simulador (uGUI) ([`Simulador/Kit/Ui.cs`](../Simulador_ArcoEnC_M01/Assets/Simulador/Kit/Ui.cs))
-La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en la escena. Al arrancar, el `Cascaron` crea un solo lienzo (`Canvas` *Screen Space - Overlay*, `CanvasScaler` *Scale With Screen Size* con referencia 1920×1080 y `match` 0,5) con la barra superior, la tarjeta de la Dra. Nova y el área del minijuego. La barra superior muestra el título, el caso, la dosis con los disparos («Tu dosis: 2,4 µSv · 3 disparos», en los 15 juegos desde el 2026-12-11), el tiempo y el puntaje.
+La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en la escena. Al arrancar, el `Cascaron` crea un solo lienzo (`Canvas` *Screen Space - Overlay*, `CanvasScaler` *Scale With Screen Size* con referencia 1920×1080 y `match` 0,5) con la barra superior, la tarjeta de la Dra. Nova y el área del minijuego. La barra superior muestra el título, el caso, la dosis con los disparos («Tu dosis: 2,4 µSv · 3 disparos», en los 15 juegos desde el 2026-12-11), el tiempo y el puntaje, y a la derecha el botón «Sonido: sí / Sonido: no» (desde el 2026-12-13), que silencia todo el juego con `AudioListener.volume` y se recuerda en el navegador con `PlayerPrefs` (en WebGL, IndexedDB).
 * **Kit (`Assets/Simulador/Kit`):** piezas que comparten los 15 minijuegos, colocadas por anclas y sin grupos de layout:
   * `Ui`: atajos de paneles, textos y botones.
   * `TarjetaNova`: misiones, consecuencias y tutor con lectura obligatoria.
@@ -2502,7 +2502,8 @@ Revisión del sonido y las partículas de los 15 minijuegos, leyendo el código.
   | Pedal pulsado | salto máx. 0,20 | salto máx. 0,08 (el del propio tono) |
 
   El error y el acierto quedaron al mismo nivel (−17,5 frente a −17,6 dBFS).
-* **Falta:** compilar en Unity, correr las 59 pruebas de EditMode y jugar en el navegador, sobre todo para oír el retraso de 0,12 s del veredicto tras el disparo.
+* **Silenciar:** botón «Sonido: sí / Sonido: no» a la derecha de la barra superior, porque se juega en clase o en el hospital. Apaga todo el sonido, también la exposición en curso, y se recuerda entre sesiones en el mismo navegador (`AudioSimulador.Silenciar`, clave `arcoc.sonido.silenciado` de `PlayerPrefs`). Para hacerle sitio, la barra se repartió de nuevo: título hasta 24 %, caso 24–55 %, dosis 55–74 %, tiempo 74–80 %, puntaje 80–90,5 %. Al pulsarlo suelta la selección, para que la barra espaciadora del pedal no lo vuelva a activar.
+* **Falta:** compilar en Unity, correr las 59 pruebas de EditMode y jugar en el navegador, sobre todo para oír el retraso de 0,12 s del veredicto tras el disparo. Falta también ver que el botón y el puntaje quepan a 1366×768.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
