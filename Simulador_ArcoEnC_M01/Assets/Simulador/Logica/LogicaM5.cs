@@ -9,6 +9,35 @@ namespace ArcoC.Simulador.Logica
         public const string FalsoApHombro = "SE_FALSE_AP_SHOULDER";
         public const string CalcarOmitido = "SE_CALCAR_BREACH_MISSED";
         public const string ColisionCodo = "SE_ELBOW_GANTRY_COLLISION";
+        /// <summary>
+        /// Tocó la imagen donde no asoma ningún tornillo (F7, decisión D2 del 2026-12-12). Antes ese toque solo daba un
+        /// aviso, así que se podía tocar por todas partes hasta acertar. Ahora cuesta como en Sala Segura
+        /// (<c>SS_FALSE_ALARM</c>): descuenta y cuenta para el tutor.
+        /// </summary>
+        public const string FalsaAlarma = "SE_FALSE_ALARM";
+
+        /// <summary>Punta del tornillo del calcar en la imagen, en coordenadas del monitor (de −1 a 1).</summary>
+        public static readonly (float x, float y) PosPuntaCalcar = (-0.18f, -0.1f);
+
+        /// <summary>Base del tornillo del calcar, donde sale de la placa; el tornillo se dibuja de la base a la punta.</summary>
+        public static readonly (float x, float y) PosBaseCalcar = (0.1f, -0.35f);
+
+        /// <summary>Un toque a esta distancia de la punta visible la señala.</summary>
+        public const float RadioPunta = 0.15f;
+
+        /// <summary>
+        /// Un toque que no llega a la punta visible pero cae a esta distancia es falta de puntería, no una falsa alarma:
+        /// solo se pide precisión. No delata nada, porque la punta ya se ve en la imagen.
+        /// </summary>
+        public const float RadioCerca = 0.30f;
+
+        /// <summary>
+        /// Lo mismo para un toque sobre el tornillo que asoma, aunque caiga lejos de la punta (cerca de la base): quien lo
+        /// toca vio el tornillo, así que solo se pide precisión.
+        /// </summary>
+        public const float MargenTornillo = 0.08f;
+
+        public enum Toque { SobreLaPunta, CercaDeLaPunta, FalsaAlarma, FueraDelCampo }
 
         public int InclinacionGlenaDeg { get; }
         public bool PerforacionCalcar { get; }
@@ -41,6 +70,43 @@ namespace ArcoC.Simulador.Logica
                 return (false, CalcarOmitido, "Los tornillos calcar quedan subcondrales durante toda la rotación.");
             return (true, null, "Evaluación dinámica del calcar correcta.");
         }
+
+        /// <summary>
+        /// Qué significa un toque en la imagen de la rotación. Fuera del campo circular de la imagen (el anillo negro) no
+        /// señala nada. Dentro, todo toque es una respuesta: sobre la punta visible, la señala; en cualquier otro lugar
+        /// donde no asoma un tornillo, es una falsa alarma.
+        /// </summary>
+        public Toque ClasificarToque(float x, float y)
+        {
+            if (x * x + y * y > 0.96f) return Toque.FueraDelCampo;
+            if (TornilloVisible)
+            {
+                float d = Distancia(x, y, PosPuntaCalcar.x, PosPuntaCalcar.y);
+                if (d <= RadioPunta) return Toque.SobreLaPunta;
+                if (d <= RadioCerca || DistanciaAlTornillo(x, y) <= MargenTornillo) return Toque.CercaDeLaPunta;
+            }
+            return Toque.FalsaAlarma;
+        }
+
+        private static float Distancia(float x, float y, float px, float py) =>
+            (float)Math.Sqrt((x - px) * (x - px) + (y - py) * (y - py));
+
+        /// <summary>Distancia al segmento del tornillo del calcar, de la base a la punta.</summary>
+        private static float DistanciaAlTornillo(float x, float y)
+        {
+            float ax = PosBaseCalcar.x, ay = PosBaseCalcar.y;
+            float dx = PosPuntaCalcar.x - ax, dy = PosPuntaCalcar.y - ay;
+            float t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+            t = Math.Max(0f, Math.Min(1f, t));
+            return Distancia(x, y, ax + t * dx, ay + t * dy);
+        }
+
+        /// <summary>
+        /// El mensaje dice lo que el estudiante ve en ese lugar de la imagen y no si el caso tiene un tornillo que asoma en
+        /// otro ángulo: eso delataría el hallazgo.
+        /// </summary>
+        public static (bool ok, string codigo, string mensaje) EvaluarFalsaAlarma() =>
+            (false, FalsaAlarma, "Ahí no asoma ningún tornillo: los que quedan dentro del hueso están bien. Señala solo una punta que salga de la cabeza humeral.");
 
         public (bool ok, string codigo, string mensaje) EvaluarLateralCodo(bool flexionoCodo)
         {

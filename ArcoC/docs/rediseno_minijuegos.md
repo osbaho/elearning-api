@@ -404,6 +404,7 @@ Formato de cada ficha:
 #### M5 MG1 · «Hombro y Codo»
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoHombroYCodo`). La colisión del codo se cuenta en la tarjeta de consecuencia; no hay vista del arco chocando.
 - **Auditoría (2026-12-11):** el aviso de un toque fuera ya no afirma que hay una punta. Tocar la imagen sigue sin costar: falta decidir una falsa alarma (sección 10.5).
+- **F7 (2026-12-12):** tocar la imagen donde no asoma ningún tornillo es una falsa alarma (`SE_FALSE_ALARM`, decisión D2). La misión y la ayuda de la etapa 2 lo avisan.
 - **Etapas:**
   1. **Grashey:** angular el arco hasta que la interlínea glenohumeral se abra en la imagen.
   2. **Tornillo del calcar:** rotar el húmero; en algún ángulo el tornillo asoma y hay que detenerse y tocarlo.
@@ -412,6 +413,7 @@ Formato de cada ficha:
   - `SE_FALSE_AP_SHOULDER`
   - `SE_CALCAR_BREACH_MISSED`
   - `SE_ELBOW_GANTRY_COLLISION`
+  - `SE_FALSE_ALARM`: tocó la imagen donde no asoma ningún tornillo (desde el 2026-12-12).
 
 #### M5 MG2 · «Muñeca y Manos Fuera del Haz» (con las correcciones de la sección 2)
 - **Estado (2026-12-10):** ✅ Cumple desde F6 (`Juegos/M5/JuegoMunecaMiniArco`), con la etapa 3 sin vista superior (abajo).
@@ -657,7 +659,7 @@ Ramas `feature/simulador-f6-pilar4`. Cada juego se jugó en el editor con la CLI
 
 1. **Objetivos táctiles en teléfono (pilar 8).** Estimado con las anclas de cada control en un teléfono horizontal de 844×390: al menos 45 de 67 controles miden menos de 44 px (alto típico de 12 a 36 px). Los peores son Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Sala Segura. En una tableta o un portátil miden el doble y casi todos pasan. Corregirlo pide un diseño para teléfono, no un ajuste.
 2. **Las vistas que proponía la auditoría de origen:** silueta del operador (Sala Segura), esquema del arco con las palancas (Navegador), colisión del codo (Hombro) y vista superior del mini arco (Muñeca).
-3. **Hombro y Codo:** tocar la imagen nunca cuesta, porque no hay código de falsa alarma: se puede tocar por todas partes hasta acertar. Agregar la falsa alarma cambia el puntaje.
+3. **Hombro y Codo:** tocar la imagen nunca cuesta, porque no hay código de falsa alarma: se puede tocar por todas partes hasta acertar. Agregar la falsa alarma cambia el puntaje. **Hecho el 2026-12-12** (sección 11, decisión D2).
 4. **Voz de la Dra. Nova (P5)** y el presentador del video M3 V3.
 5. **Medir:** la duración real de las partidas (pilar 8: de 3 a 5 minutos), el rendimiento en teléfonos reales y la línea de base de «Cómo medir».
 6. **Revisión clínica** de los 90 casos y de las imágenes esquemáticas.
@@ -679,6 +681,11 @@ Sale de la sección 10.5. Cada punto dice qué hay que hacer, qué decisión nec
 | D3 | Voz de la Dra. Nova (P5 de la auditoría de origen). | **a)** Grabarla con una persona. **b)** Generarla con ElevenLabs, como la voz de los videos; la auditoría de origen estimó 2 a 3 días más la producción. **c)** Sin voz. | **b)**, si la licencia cubre usar el audio en el simulador: el estudiante oye la misma voz que en los videos. Antes hay que elegir qué líneas van con voz, por ejemplo la presentación, la consecuencia, el tutor y el cierre. |
 | D4 | El video M3 V3 lo presenta otro médico, y en el juego toda la guía es de la Dra. Nova. | **a)** Rehacer el video con la Dra. Nova. **b)** Dejarlo así. | Es una decisión de contenido; **a)** da más continuidad. |
 
+**Decidido el 2026-12-12:**
+* **D1: c).** El aviso de pantalla chica va ya, y el rediseño para teléfono va por etapas, empezando por los 5 juegos con los controles más chicos.
+* **D2: a).** Tocar la imagen donde no asoma ningún tornillo es una falsa alarma (`SE_FALSE_ALARM`): descuenta y cuenta para el tutor.
+* **D3 y D4 quedan fuera por ahora.** El simulador sigue sin voz y el video M3 V3 queda como está. Si se retoman, la voz con ElevenLabs es un servicio pago y necesita un sí aparte.
+
 ### 11.2 El trabajo
 
 Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
@@ -698,6 +705,7 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
    * Ningún control puede tapar lo que el estudiante necesita ver para decidir.
    * Se comprueba con la herramienta del punto 1 y jugando las 15 partidas en el navegador con el perfil `celular`.
 4. **La falsa alarma de Hombro y Codo, si D2 es a).** El código va en `Logica/` con su prueba: un caso bien resuelto, una falsa alarma y el tutor al tercer error.
+   * **Hecho (2026-12-12):** `HombroYCodo.ClasificarToque` y `SE_FALSE_ALARM` en `Logica/LogicaM5.cs`, con 4 pruebas en `Pruebas/HombroYCodoTests.cs`. Dentro del campo de la imagen, todo toque es una respuesta: sobre la punta visible, la señala; cerca de ella (a menos de 0,30) o sobre el tornillo que asoma, solo se pide precisión, porque el tornillo ya se ve; en cualquier otro lugar, es una falsa alarma. El anillo negro alrededor de la imagen no cuenta.
 
 ### 11.3 Lo que depende de personas de fuera del desarrollo
 

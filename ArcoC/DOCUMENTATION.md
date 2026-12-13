@@ -2170,7 +2170,7 @@ Reorganizado el 2026-12-02 con `AssetDatabase.MoveAsset` (se conservan los GUID,
   * `m4_s1` **«Estación Cadera»** (`JuegoEstacionCadera`): entrada en mesa de tracción sin chocar con postes, lado del detector en translateral y medición de TAD (< 25 mm).
   * `m4_s2` **«Ortogonalidad y Láser»** (`JuegoOrtogonalidadLaser`): láser en rodilla/reparos en cadera, rotación de pierna para superponer cóndilos y vista lateral ortogonal.
   * `m4_s3` **«Mortaja y Barrido 3D»** (`JuegoMortajaBarrido3D`): mortaja por rotación interna, despeje de radio 3D y lectura de cortes MPR.
-  * `m5_s1` **«Hombro y Codo»** (`JuegoHombroYCodo`): Grashey, rotación dinámica para tornillo calcar y lateral de codo sin colisión.
+  * `m5_s1` **«Hombro y Codo»** (`JuegoHombroYCodo`): Grashey, rotación dinámica para tornillo calcar y lateral de codo sin colisión. Tocar la imagen donde no asoma ningún tornillo es una falsa alarma (`SE_FALSE_ALARM`, desde el 2026-12-12, sección 15.3.20).
   * `m5_s2` **«Muñeca y Manos Fuera del Haz»** (`JuegoMunecaMiniArco`): tangencial dorsal (EPL), oblicua 45° (DRUJ), escafoides y mini arco vertical con pinza > 15 cm sin guante plomado en el haz.
   * `m5_s3` **«Desafío Espinal»** (`JuegoDesafioEspinal`): paralelaje de platillos, giro de cabeza sostenido + tracción C7–T1 y CBCT axial para invasión medial.
 
@@ -2510,6 +2510,24 @@ Revisión del sonido y las partículas de los 15 minijuegos, leyendo el código.
   * **Título de la barra en una línea.** Con el botón de sonido, el título tiene el 24 % del ancho. «MUÑECA Y MANOS FUERA DEL HAZ» necesita 495 unidades a 26 puntos y tenía 441, así que se partía en dos líneas pegadas al borde de arriba. Ahora va sin corte de línea y el tamaño automático lo baja a 23,2 puntos.
   * **El caso, también en una línea.** Con el botón, el texto del caso pasó del 37 % al 33 % del ancho: 645 unidades en el editor. Seis de los 90 títulos de caso no caben a 22 puntos (cinco de Hombro y Codo y uno de Desafío Espinal, de 54 a 66 caracteres) y se partían en dos líneas, como el título. Ahora van sin corte de línea y bajan a entre 18 y 21,5 puntos; el más largo, «Fractura de húmero proximal (Neer 4 partes) y codo luxado reducido», queda en 18. La tarjeta de Nova que abre cada caso sigue mostrando el título entero.
 * **Verificación (2026-12-12):** pasan las 75 pruebas de EditMode (61 de antes, 13 de la mezcla y 1 de la perilla). En Play, en el editor: un disparo con dos errores y un acierto en el mismo cuadro suena una vez y deja dos veredictos diferidos (el error repetido se descarta), que suenan 0,122 s después del pitido; el botón de sonido pasa a «Sonido: no» con volumen 0, lo guarda y vuelve. Los 12 juegos con monitor lo crean en `Construir`, así que las chispas del disparo tienen dónde salir en todos; Sala Segura, Centinela y Zona Segura no tienen monitor. `npm run play:webgl` con un build de desarrollo nuevo: 15/15 *perfect* y código 0; 14 fases sin avisos y `m1_s1` solo con el aviso conocido de Chromium sin pantalla. La plataforma no cambió (solo esta documentación), así que sus pruebas son las de la CI del PR.
+
+### 15.3.20 Etapa F7: decisiones y falsa alarma de Hombro y Codo (2026-12-12)
+Las cuatro decisiones de la etapa F7 (`docs/rediseno_minijuegos.md`, sección 11.1) quedaron así:
+* **D1: c).** El aviso de pantalla chica va ya, y el rediseño para teléfono va por etapas, empezando por los 5 juegos con los controles más chicos.
+* **D2: a).** Falsa alarma en Hombro y Codo (abajo).
+* **D3 y D4 quedan fuera por ahora:** la Dra. Nova sigue sin voz y el video M3 V3 queda como está.
+
+**Falsa alarma de Hombro y Codo (`m5_s1`).** Antes, tocar la imagen donde no asomaba ningún tornillo solo daba el aviso «Nada señalado», sin descuento, así que se podía tocar por todas partes hasta acertar (sección 10.5 del rediseño). Ahora:
+* `HombroYCodo.ClasificarToque(x, y)` (`Logica/LogicaM5.cs`) decide qué es un toque en la imagen de la rotación:
+  * Fuera del campo circular de la imagen (el anillo negro): no cuenta.
+  * A menos de 0,15 de la punta visible: la señala.
+  * A menos de 0,30 de la punta visible, o a menos de 0,08 del tornillo que asoma (de la base a la punta): solo se pide precisión («Toque fuera de la punta»), porque el tornillo ya se ve.
+  * En cualquier otro lugar: falsa alarma, `SE_FALSE_ALARM`. Descuenta como cualquier intento fallido y cuenta para el tutor.
+* El mensaje dice lo que hay en ese lugar («Ahí no asoma ningún tornillo: los que quedan dentro del hueso están bien…») y no si el caso tiene un tornillo que asoma en otro ángulo: eso delataría el hallazgo.
+* La misión y la ayuda de la etapa 2 avisan que tocar donde no asoma es una falsa alarma, y el tutor y el cierre tienen su texto.
+* La punta y la base del tornillo salen de la lógica (`PosPuntaCalcar`, `PosBaseCalcar`): el dibujo y la regla usan las mismas coordenadas.
+* **Pruebas:** 4 en `Pruebas/HombroYCodoTests.cs`. Un caso bien resuelto no tiene falsas alarmas. Tocar sin tornillo, con poca rotación o sobre un tornillo de la placa es falsa alarma. Cerca de la punta o sobre el tornillo visible solo se pide precisión, y el anillo no cuenta. Tres falsas alarmas llaman al tutor y descuentan.
+* **Verificación (2026-12-12):** pasan las 79 pruebas de EditMode. En el editor, en `m5_s1`, tocar el centro de la imagen de un caso sin tornillo que asome anota `SE_FALSE_ALARM` y muestra la tarjeta roja «Falsa alarma». Con un build de desarrollo nuevo, `npm run play:webgl -- --steps m5_s1` dio *perfect* (casos c4, c2 y c6, sin errores, código 0): el juego automático toca la punta solo cuando asoma, así que el camino correcto no cambia.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:
