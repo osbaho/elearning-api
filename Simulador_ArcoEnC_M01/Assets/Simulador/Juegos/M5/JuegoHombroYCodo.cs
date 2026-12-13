@@ -16,7 +16,8 @@ namespace ArcoC.Simulador.Juegos.M5
     /// 1. Grashey: se angula el arco y se dispara; la interlínea glenohumeral se abre solo en el ángulo del
     ///    caso. Se usa la proyección de la última imagen.
     /// 2. Calcar: rotación dinámica del húmero bajo fluoroscopia (cada paso cuesta dosis); si el tornillo asoma,
-    ///    se toca en la imagen; si no, "nada que señalar".
+    ///    se toca en la imagen; si no, "nada que señalar". Tocar donde no asoma ningún tornillo es una falsa alarma
+    ///    (desde el 2026-12-12, F7 decisión D2).
     /// 3. Lateral de codo: flexionar el codo o retirar la mesa y rotar el arco, según el caso. Las dos opciones
     ///    tienen el mismo peso.
     ///
@@ -29,7 +30,8 @@ namespace ArcoC.Simulador.Juegos.M5
 
         private const double DosisDisparoMsv = 0.0001d, DosisPasoRotacionMsv = 0.00002d;
         private const int RotacionMinimaRevisada = 25;
-        private static readonly Vector2 PuntaCalcar = new Vector2(-0.18f, -0.1f);
+        private static readonly Vector2 PuntaCalcar = new Vector2(HombroYCodo.PosPuntaCalcar.x, HombroYCodo.PosPuntaCalcar.y);
+        private static readonly Vector2 BaseCalcar = new Vector2(HombroYCodo.PosBaseCalcar.x, HombroYCodo.PosBaseCalcar.y);
 
         private Caso[] casos;
         private Caso caso;
@@ -49,7 +51,8 @@ namespace ArcoC.Simulador.Juegos.M5
         public override string Mision =>
             "Controles de un húmero proximal y de un codo.\n\n" +
             "1. Consigue una proyección de Grashey verdadera del hombro.\n" +
-            "2. Revisa los tornillos del calcar rotando el húmero y señala en la imagen cualquiera que asome.\n" +
+            "2. Revisa los tornillos del calcar rotando el húmero y señala en la imagen cualquiera que asome. Ojo: tocar " +
+            "donde no asoma ningún tornillo es una falsa alarma.\n" +
             "3. Elige cómo tomar la lateral del codo sin chocar con la mesa.";
 
         public override int CargarCasos(string json)
@@ -79,7 +82,7 @@ namespace ArcoC.Simulador.Juegos.M5
 
             pRotacion = Perilla.Crear(der, "2. Rotación del húmero (fluoroscopia en vivo)", -40f, 40f, 0f, 5f, v => $"{v:+0;-0;0}°", new Vector2(0.03f, 0.43f), new Vector2(0.97f, 0.63f));
             pRotacion.AlCambiar += RotarHumero;
-            Ui.Texto("AyudaCalcar", der, "Si un tornillo asoma, tócalo en la imagen.", 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.35f), new Vector2(0.97f, 0.42f));
+            Ui.Texto("AyudaCalcar", der, "Si un tornillo asoma, tócalo en la imagen. Tocar donde no asoma es una falsa alarma.", 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.35f), new Vector2(0.97f, 0.42f));
             Ui.BotonAnclado("CalcarNada", der, "NADA QUE SEÑALAR EN LA ROTACIÓN", Ui.Boton, () => ConfirmarCalcar(false), new Vector2(0.03f, 0.25f), new Vector2(0.97f, 0.34f), Vector2.zero, Vector2.zero, 15);
 
             Ui.Texto("Tit3", der, "3. LATERAL DE CODO", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.16f), new Vector2(0.97f, 0.23f), negrita: true);
@@ -120,6 +123,7 @@ namespace ArcoC.Simulador.Juegos.M5
             HombroYCodo.FalsoApHombro => "Grashey verdadera: angula hasta abrir la interlínea glenohumeral (30–45° según la inclinación de la glena).",
             HombroYCodo.CalcarOmitido => "Rotación dinámica: los tornillos del calcar se comprueban rotando el húmero; el que asoma solo se ve en algún ángulo.",
             HombroYCodo.ColisionCodo => "Lateral de codo: si es seguro, se flexiona el codo; si no, se retira la mesa auxiliar antes de rotar el arco.",
+            HombroYCodo.FalsaAlarma => "Criterio, no toques al azar: se señala solo la punta que se ve salir de la cabeza humeral; los tornillos dentro del hueso están bien.",
             _ => codigo,
         };
 
@@ -163,12 +167,21 @@ namespace ArcoC.Simulador.Juegos.M5
         private void TocarMonitor(Vector2 p)
         {
             if (pausa || !grasheyOk || calcarOk) return;
-            if (!hc.TornilloVisible || Vector2.Distance(p, PuntaCalcar) > 0.15f)
+            switch (hc.ClasificarToque(p.x, p.y))
             {
-                Ctx.Nova.Consecuencia("Nada señalado", new[] { "Ahí no asoma ningún tornillo. Si ves una punta salir de la cabeza humeral, tócala justo encima." }, Tono.Info, 3f);
-                return;
+                case HombroYCodo.Toque.SobreLaPunta:
+                    ConfirmarCalcar(true);
+                    return;
+                case HombroYCodo.Toque.CercaDeLaPunta:
+                    Ctx.Nova.Consecuencia("Toque fuera de la punta", new[] { "Toca justo sobre la punta del tornillo que asoma." }, Tono.Info, 3f);
+                    return;
+                case HombroYCodo.Toque.FueraDelCampo:
+                    return;
+                default:
+                    var res = HombroYCodo.EvaluarFalsaAlarma();
+                    Fallo(res.codigo, res.mensaje, "Falsa alarma");
+                    return;
             }
-            ConfirmarCalcar(true);
         }
 
         private void ConfirmarCalcar(bool senalo)
@@ -224,7 +237,7 @@ namespace ArcoC.Simulador.Juegos.M5
                 if (cab > 0.5f && glena > 0f) v = 0.85f; // superposición: banda más densa
                 for (int i = 0; i < 3; i++)
                     if (MonitorComun.Capsula(x, y, 0.55f, -0.3f + i * 0.2f, 0.05f + rotacion * 0.002f, -0.2f + i * 0.18f, 0.03f) < 0f) v = 0.95f;
-                if (tornillo && MonitorComun.Capsula(x, y, 0.1f, -0.35f, PuntaCalcar.x, PuntaCalcar.y, 0.035f) < 0f) v = 0.96f;
+                if (tornillo && MonitorComun.Capsula(x, y, BaseCalcar.x, BaseCalcar.y, PuntaCalcar.x, PuntaCalcar.y, 0.035f) < 0f) v = 0.96f;
                 return v;
             }, "HOMBRO AP");
         }
