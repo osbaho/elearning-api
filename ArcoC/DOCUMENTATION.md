@@ -2484,7 +2484,7 @@ Revisión del sonido y las partículas de los 15 minijuegos, leyendo el código.
   * **Error áspero.** Era una onda cuadrada perfecta (`Mathf.Sign`): saltos de 0,28 entre muestras, 280 veces por segundo.
   * **Pedal pulsado con chasquidos.** Cada pulso se cortaba en seco a los 60 ms: 8 chasquidos por segundo (saltos de 0,2 entre muestras).
 * **Cambio (`Kit/AudioSimulador.cs`):** los efectos se piden y suenan al final del cuadro (`LateUpdate`), con estas reglas:
-  * Un efecto repetido en menos de 0,12 s suena una vez (el toque, en menos de 45 ms: una perilla arrastrada suena como un trinquete).
+  * Un efecto repetido en menos de 0,12 s suena una vez (el toque, en menos de 45 ms: una perilla arrastrada suena como un trinquete). El disparo nunca se descarta: dos disparos seguidos suenan los dos. Solo lo que va a sonar tapa a otro: un veredicto repetido, que se descarta, no tapa el toque del mismo cuadro.
   * Con la campana del caso, el acierto no suena.
   * Un toque no suena en el mismo cuadro que un veredicto.
   * Un veredicto que llega con el pitido de un disparo suena 0,12 s después: primero el disparo, luego el resultado.

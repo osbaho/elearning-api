@@ -156,7 +156,8 @@ namespace ArcoC.Simulador.Kit
 
         private static bool EsVeredicto(Efecto e) => e != Efecto.Toque && e != Efecto.DisparoCorto;
 
-        private static float SeparacionMinima(Efecto e) => e == Efecto.Toque ? 0.045f : 0.12f;
+        // Cada disparo se oye, aunque sean dos seguidos (como antes de la mezcla): el disparo no se descarta como repetido
+        private static float SeparacionMinima(Efecto e) => e == Efecto.Toque ? 0.045f : e == Efecto.DisparoCorto ? 0f : 0.12f;
 
         private void Update()
         {
@@ -181,6 +182,8 @@ namespace ArcoC.Simulador.Kit
             bool hayDisparo = ahora - instanteDisparo < RetrasoTrasDisparo;
             foreach (var p in pedidos)
             {
+                // Solo cuenta lo que va a sonar: un veredicto repetido, que se descarta, no tapa un toque
+                if (ahora - ultimaVez[(int)p.efecto] < SeparacionMinima(p.efecto)) continue;
                 if (p.efecto == Efecto.CasoResuelto) hayCaso = true;
                 if (p.efecto == Efecto.DisparoCorto) { hayDisparo = true; instanteDisparo = ahora; }
                 if (EsVeredicto(p.efecto)) hayVeredicto = true;
