@@ -33,8 +33,10 @@ namespace ArcoC.Simulador.Nucleo
         private RectTransform area;
         private RectTransform menu;
         private TMP_Text barraTitulo, barraCaso, barraTiempo, barraPuntaje, barraDosis;
-        // Tamaño máximo del título del juego y del caso en la barra (Ui.EnUnaLinea los achica si no caben)
-        private const int TamanoTitulo = 26, TamanoCaso = 22;
+        // Tamaño máximo del título del juego y del caso en la barra (Ui.EnUnaLinea los achica si no caben). En el
+        // diseño compacto para teléfono, más grandes (Kit/Pantalla.cs)
+        private static int TamanoTitulo => Pantalla.Letra(26, 34);
+        private static int TamanoCaso => Pantalla.Letra(22, 28);
         private bool dosisSucia;
         private float proximaDosis;
         private int disparosPintados;
@@ -346,7 +348,9 @@ namespace ArcoC.Simulador.Nucleo
 
             Ui.Caja("Fondo", raiz, new Color(0.02f, 0.06f, 0.09f, 1f), Vector2.zero, Vector2.one);
 
-            const float altoBarra = 72f;
+            // En el teléfono la barra es más alta: cabe el botón de sonido de 44 px o más (Kit/Pantalla.cs)
+            bool compacta = Pantalla.Compacta;
+            float altoBarra = compacta ? Pantalla.AltoBarraCompacta : 72f;
             var barra = Ui.Caja("Barra", raiz, Ui.Fondo, new Vector2(0f, 1f), Vector2.one, new Vector2(0f, -altoBarra), Vector2.zero);
             Ui.Caja("Linea", barra.transform, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.45f), Vector2.zero, new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 2f));
             barraTitulo = Ui.Texto("Titulo", barra.transform, "", TamanoTitulo, Ui.Cian, TextAlignmentOptions.MidlineLeft,
@@ -354,16 +358,21 @@ namespace ArcoC.Simulador.Nucleo
             // En una línea: con el botón de sonido el título tiene menos ancho, y «MUÑECA Y MANOS FUERA DEL HAZ» se partía
             // en dos pegadas al borde. Sin corte de línea, el tamaño automático lo achica (hasta 18)
             barraTitulo.textWrappingMode = TextWrappingModes.NoWrap;
+            // En el teléfono empieza en 34: sin bajar el mínimo, «MUÑECA Y MANOS FUERA DEL HAZ» no cabía en 26 y se cortaba
+            if (compacta) barraTitulo.fontSizeMin = 20;
+            // 16 de margen a cada lado: un título largo y el caso se tocaban («…DEL HAZCASO 1/3…»), y el caso con la dosis,
+            // sobre todo con las letras del teléfono. EnUnaLinea mide la caja con el margen
             barraCaso = Ui.Texto("Caso", barra.transform, "", TamanoCaso, Ui.Claro, TextAlignmentOptions.Center,
-                new Vector2(0.24f, 0f), new Vector2(0.57f, 1f));
+                new Vector2(0.24f, 0f), new Vector2(0.57f, 1f), new Vector2(16f, 0f), new Vector2(-16f, 0f));
             // Igual que el título: con el ancho de ahora, los casos de títulos largos (los de Hombro y Codo y uno de
             // Desafío Espinal) no caben en 22 y se partían en dos. En una línea, el tamaño automático los achica un poco
             barraCaso.textWrappingMode = TextWrappingModes.NoWrap;
-            barraDosis = Ui.Texto("Dosis", barra.transform, "", 20, Ui.Claro, TextAlignmentOptions.MidlineRight,
+            if (compacta) barraCaso.fontSizeMin = 16;
+            barraDosis = Ui.Texto("Dosis", barra.transform, "", Pantalla.Letra(20, 26), Ui.Claro, TextAlignmentOptions.MidlineRight,
                 new Vector2(0.57f, 0f), new Vector2(0.74f, 1f));
-            barraTiempo = Ui.Texto("Tiempo", barra.transform, "00:00", 24, Ui.TextoTenue, TextAlignmentOptions.MidlineRight,
+            barraTiempo = Ui.Texto("Tiempo", barra.transform, "00:00", Pantalla.Letra(24, 30), Ui.TextoTenue, TextAlignmentOptions.MidlineRight,
                 new Vector2(0.74f, 0f), new Vector2(0.80f, 1f));
-            barraPuntaje = Ui.Texto("Puntaje", barra.transform, "", 26, Ui.Claro, TextAlignmentOptions.MidlineRight,
+            barraPuntaje = Ui.Texto("Puntaje", barra.transform, "", Pantalla.Letra(26, 34), Ui.Claro, TextAlignmentOptions.MidlineRight,
                 new Vector2(0.80f, 0f), new Vector2(0.905f, 1f), Vector2.zero, Vector2.zero, negrita: true);
             barraPuntaje.enableAutoSizing = false;
 
@@ -372,8 +381,10 @@ namespace ArcoC.Simulador.Nucleo
             menu.gameObject.SetActive(false);
 
             audioSim = AudioSimulador.Crear(transform);
+            float margenSonido = compacta ? (altoBarra - Pantalla.Tactil) / 2f : 13f;
             botonSonido = Ui.BotonAnclado("Sonido", barra.transform, "", Ui.Boton, AlternarSonido,
-                new Vector2(0.905f, 0f), Vector2.one, new Vector2(12f, 13f), new Vector2(-28f, -13f), 18);
+                new Vector2(0.905f, 0f), Vector2.one, new Vector2(12f, margenSonido), new Vector2(compacta ? -12f : -28f, -margenSonido),
+                compacta ? 24 : 18);
             PintarBotonSonido();
             juice = raiz.gameObject.AddComponent<HudJuice>();
             juice.Setup(raiz, barraPuntaje, area, area);

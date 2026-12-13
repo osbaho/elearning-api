@@ -33,6 +33,7 @@ namespace ArcoC.Simulador.Juegos.M4
         private TMP_Text txtEstado, txtRodilla, txtCadera;
         private Button bRodLaser, bRodReparos, bCadLaser, bCadReparos, bAP, bLat;
         private readonly List<Button> controlesFase2 = new List<Button>();
+        private GameObject grupoCentrado, grupoFase2; // solo en el diseño compacto: una etapa a la vez
         private bool pausa = true;
         private int disparos;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
@@ -59,10 +60,15 @@ namespace ArcoC.Simulador.Juegos.M4
         public override void Construir(RectTransform area)
         {
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
-            txtEstado = Ui.Texto("Estado", area, "", 17, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(17, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
             var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.02f), new Vector2(0.98f, 0.98f)).transform;
+            if (Pantalla.Compacta)
+            {
+                ConstruirCompacto(der);
+                return;
+            }
             Titulo1(der, "CENTRADO · ¿CON QUÉ APUNTAS EL PRIMER DISPARO?", 0.92f);
             txtRodilla = Ui.Texto("Rodilla", der, "", 15, Ui.Claro, TextAlignmentOptions.MidlineLeft, new Vector2(0.04f, 0.85f), new Vector2(0.40f, 0.91f), negrita: true);
             bRodLaser = Boton(der, "LÁSER", () => CentrarRodilla(MetodoDeCentrado.Laser), 0.40f, 0.68f, 0.84f, 0.91f);
@@ -85,6 +91,45 @@ namespace ArcoC.Simulador.Juegos.M4
             Titulo1(der, "DECISIÓN CON LA ÚLTIMA IMAGEN", 0.36f);
             controlesFase2.Add(Boton(der, "APROBAR LA REDUCCIÓN", () => Decidir(true), 0.03f, 0.49f, 0.29f, 0.36f));
             controlesFase2.Add(Boton(der, "PEDIR CORRECCIÓN", () => Decidir(false), 0.51f, 0.97f, 0.29f, 0.36f));
+        }
+
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): renglones de 44 px o más y una etapa a la vez. Primero el centrado; con el centrado
+        /// completo, la proyección, la posición, el disparo y la decisión (<see cref="Pintar"/>).
+        /// </summary>
+        private void ConstruirCompacto(Transform der)
+        {
+            const float paso = Pantalla.Tactil + 6f; // la etapa 2 termina a 726 del borde: cabe con la barra del navegador
+            grupoCentrado = Ui.Rect("Centrado", der, Vector2.zero, Vector2.one).gameObject;
+            var g1 = grupoCentrado.transform;
+            Pantalla.Texto("T_Centrado", g1, "CENTRADO · ¿CON QUÉ APUNTAS EL PRIMER DISPARO?", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 40f, negrita: true);
+            txtRodilla = Pantalla.Texto("Rodilla", g1, "", 24, Ui.Claro, TextAlignmentOptions.BottomLeft, 0.03f, 0.97f, 64f, 40f, negrita: true);
+            bRodLaser = Pantalla.Boton("B_Rodilla_Laser", g1, "LÁSER", Ui.Boton, () => CentrarRodilla(MetodoDeCentrado.Laser), 0.03f, 0.49f, 110f);
+            bRodReparos = Pantalla.Boton("B_Rodilla_Reparos", g1, "REPAROS ÓSEOS", Ui.Boton, () => CentrarRodilla(MetodoDeCentrado.ReparosOseos), 0.51f, 0.97f, 110f);
+            txtCadera = Pantalla.Texto("Cadera", g1, "", 24, Ui.Claro, TextAlignmentOptions.BottomLeft, 0.03f, 0.97f, 250f, 40f, negrita: true);
+            bCadLaser = Pantalla.Boton("B_Cadera_Laser", g1, "LÁSER", Ui.Boton, () => CentrarCadera(MetodoDeCentrado.Laser), 0.03f, 0.49f, 296f);
+            bCadReparos = Pantalla.Boton("B_Cadera_Reparos", g1, "REPAROS ÓSEOS", Ui.Boton, () => CentrarCadera(MetodoDeCentrado.ReparosOseos), 0.51f, 0.97f, 296f);
+
+            grupoFase2 = Ui.Rect("Fase2", der, Vector2.zero, Vector2.one).gameObject;
+            var g2 = grupoFase2.transform;
+            Pantalla.Texto("T_Rodilla", g2, "RODILLA · PROYECCIÓN Y POSICIÓN", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 40f, negrita: true);
+            float y = 56f;
+            bAP = Pantalla.Boton("B_VistaAP", g2, "VISTA AP", Ui.Boton, () => CambiarVista(VistaRodilla.AP), 0.03f, 0.49f, y);
+            bLat = Pantalla.Boton("B_VistaLateral", g2, "VISTA LATERAL", Ui.Boton, () => CambiarVista(VistaRodilla.Lateral), 0.51f, 0.97f, y);
+            controlesFase2.Add(bAP); controlesFase2.Add(bLat);
+            y += paso;
+            controlesFase2.Add(Pantalla.Boton("B_PiernaMenos", g2, "PIERNA: ROTAR −4°", Ui.Boton, () => RotarPierna(-1), 0.03f, 0.49f, y));
+            controlesFase2.Add(Pantalla.Boton("B_PiernaMas", g2, "PIERNA: ROTAR +4°", Ui.Boton, () => RotarPierna(1), 0.51f, 0.97f, y));
+            y += paso;
+            controlesFase2.Add(Pantalla.Boton("B_ArcoMenos", g2, "ARCO: ORBITAR −4°", Ui.Boton, RotarArco, 0.03f, 0.49f, y));
+            controlesFase2.Add(Pantalla.Boton("B_ArcoMas", g2, "ARCO: ORBITAR +4°", Ui.Boton, RotarArco, 0.51f, 0.97f, y));
+            y += paso;
+            controlesFase2.Add(Pantalla.Boton("Disparar", g2, "DISPARAR", Ui.Accion, Disparar, 0.03f, 0.97f, y));
+            y += paso;
+            Pantalla.Texto("T_Decision", g2, "DECISIÓN CON LA ÚLTIMA IMAGEN", 24, Ui.Cian, TextAlignmentOptions.BottomLeft, 0.03f, 0.97f, y, 40f, negrita: true);
+            y += 46f;
+            controlesFase2.Add(Pantalla.Boton("B_Aprobar", g2, "APROBAR LA REDUCCIÓN", Ui.Boton, () => Decidir(true), 0.03f, 0.49f, y));
+            controlesFase2.Add(Pantalla.Boton("B_Corregir", g2, "PEDIR CORRECCIÓN", Ui.Boton, () => Decidir(false), 0.51f, 0.97f, y));
         }
 
         private static void Titulo1(Transform t, string texto, float y) =>
@@ -225,6 +270,11 @@ namespace ArcoC.Simulador.Juegos.M4
             bRodLaser.interactable = bRodReparos.interactable = !orto.RodillaCentrada;
             bCadLaser.interactable = bCadReparos.interactable = !orto.CaderaCentrada;
             foreach (var b in controlesFase2) b.interactable = orto.CentradoCompleto;
+            if (grupoCentrado != null)
+            {
+                grupoCentrado.SetActive(!orto.CentradoCompleto);
+                grupoFase2.SetActive(orto.CentradoCompleto);
+            }
             Ui.EtiquetaDe(bAP, orto.Vista == VistaRodilla.AP ? "VISTA AP · EN USO" : "VISTA AP");
             Ui.EtiquetaDe(bLat, orto.Vista == VistaRodilla.Lateral ? "VISTA LATERAL · EN USO" : "VISTA LATERAL");
             txtEstado.text = $"Disparos: {disparos} · Proyección elegida: {(orto.Vista == VistaRodilla.AP ? "AP" : "lateral")}" +

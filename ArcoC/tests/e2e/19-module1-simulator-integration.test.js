@@ -394,6 +394,11 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
       await expect(notice).toBeVisible();
       await expect(aviso).toHaveCount(0);
       expect((await (await page.request.get(`${API}/simulator/steps/m1_s1`)).json()).scoredAttempt).toBeNull();
+
+      // La partida se abre en el diseño compacto del simulador (controles de 44 px o más)
+      await notice.locator('button:has-text("Ahora no")').click();
+      await startScoredGameFromPage(page);
+      await expect(page.locator('iframe[title^="Simulador C-Arm"]')).toHaveAttribute('src', /[?&]layout=compact(&|$)/);
     } finally {
       await context.close();
     }

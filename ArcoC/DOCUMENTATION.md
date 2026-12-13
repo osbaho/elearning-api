@@ -621,7 +621,7 @@ La **API es la dueña de la correlación**: decide qué escena y fase juega cada
 ```
 Página /course/practice/m1_s1 (SimulatorView.js)
   1. POST /api/simulator/attempts { stepId }          → { attemptId, scene, phase }
-  2. <iframe src="/webgl/index.html?attempt=…&step=m1_s1&scene=Simulador&phase=1[&motion=reduce]">   (mismo origen)
+  2. <iframe src="/webgl/index.html?attempt=…&step=m1_s1&scene=Simulador&phase=1[&motion=reduce][&layout=compact]">   (mismo origen)
 Unity WebGL (plantilla CArmEmbed + PuentePlataforma + ArcoEnC_Plataforma.jslib)
   3. Lee el paso (WebLaunchContext) y arma su minijuego (Cascaron + RegistroDeJuegos); el estudiante juega
   4. postMessage → { source: "carm-sim", v: 1, type: "phase-result", attemptId, stepId,
@@ -743,6 +743,7 @@ La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en l
   * `Ui`: atajos de paneles, textos y botones.
   * `TarjetaNova`: misiones, consecuencias y tutor con lectura obligatoria.
   * Controles: `Perilla`, `PedalDeExposicion`, `MonitorFluoroscopico`, `Dosimetro`, `SalaVista`, `Arrastrar` (`PiezaArrastrable`, `ZonaDeSoltar`, `BotonSostenido`) y `DictadoOrdenes`.
+  * `Pantalla` y `AreaDeToque`: el diseño compacto para teléfono (desde el 2026-12-13, sección 15.3.25).
   * `Cierre`: resultado de la partida y estado del envío a la plataforma.
   * `AudioSimulador`: sonidos sintetizados en memoria, sin archivos de audio. Desde el 2026-12-12 mezcla al final del cuadro los efectos que llegan juntos, con las reglas de `Logica/MezclaDeEfectos.cs` (sección 15.3.19).
 * **Paleta y fábrica (`Plataforma/UI/CyanNeonUiFactory.cs`):**
@@ -759,8 +760,9 @@ La interfaz se arma por código con uGUI y TextMeshPro: no hay HUD guardado en l
 * **Pantalla completa en la plataforma (`SimulatorView`):**
   * El botón «⛶ Pantalla completa» pone el marco entero en pantalla completa con la Fullscreen API y pide orientación horizontal donde el navegador lo permite.
   * Donde la API no existe para un iframe (Safari en iPhone), el mismo botón cubre la ventana con CSS (`.simulator-immersive`).
-  * Se sale con «✕ Salir» o con Escape.
-* **Aviso de pantalla chica (`SimulatorView`, desde el 2026-12-12):** si el lado corto de la pantalla mide menos de 500 px, como en un teléfono, el botón para empezar abre primero el diálogo «Mejor en una tableta o un computador» (`#small-screen-dialog`). Recomienda abrir el paso en un equipo más grande con la misma cuenta, recuerda que los videos y el examen sí se hacen en el teléfono y, para quien siga, pide el teléfono horizontal y la pantalla completa. No bloquea: «Seguir en este equipo» continúa con lo de siempre (el aviso de la partida con puntos o la práctica) y no vuelve a preguntar en esa página; «Ahora no» no abre nada. Se mide la pantalla (`window.screen`) y no la ventana, para no avisar en un computador con la ventana angosta (sección 15.3.21).
+  * Se sale con «✕ Salir» o con Escape. Desde el 2026-12-13, «✕ Salir» va arriba en una franja de 52 px a la derecha del juego, de 44 px de ancho, y no encima del juego: tapaba los botones de su esquina de abajo a la derecha, donde el diseño compacto pone varios (sección 15.3.25). El juego ocupa el resto, 792×390 px en un teléfono de 844×390.
+* **Aviso de pantalla chica (`SimulatorView`, desde el 2026-12-12):** si el lado corto de la pantalla mide menos de 500 px, como en un teléfono, el botón para empezar abre primero el diálogo «Mejor en una tableta o un computador» (`#small-screen-dialog`). Recomienda abrir el paso en un equipo más grande con la misma cuenta, recuerda que los videos y el examen sí se hacen en el teléfono y, para quien siga, pide el teléfono horizontal y la pantalla completa. No bloquea: «Seguir en este equipo» continúa con lo de siempre (el aviso de la partida con puntos o la práctica) y no vuelve a preguntar en esa página; «Ahora no» no abre nada. Quien sigue abre el simulador en su diseño compacto (abajo). Se mide la pantalla (`window.screen`) y no la ventana, para no avisar en un computador con la ventana angosta (sección 15.3.21).
+* **Diseño compacto para teléfono (desde el 2026-12-13):** en un teléfono, la plataforma agrega `layout=compact` a la URL del simulador. La barra, la Dra. Nova, el cierre, las fichas de la sala y el dosímetro pasan a controles de al menos 44 px y letras más grandes en los 15 juegos. Los 5 juegos de la etapa 1 del rediseño cambian además su disposición: lo que hay que mirar queda a la izquierda y la columna derecha muestra solo los controles de la etapa en curso (sección 15.3.25).
 * **Historial:** hasta F6 esta sección describía el HUD de las escenas anteriores (`CArmUIController`, `ModuleSceneHudController`, `ResponsiveHUDLayout`, los *binders* de los módulos 2–5 y `MinigameBase`) y sus correcciones de diciembre de 2026. Esas escenas y clases se retiraron con el simulador nuevo (sección 15.3). El detalle queda en el historial de git.
 
 ### Atlas Radiológico Ilustrativo
@@ -2221,6 +2223,7 @@ Hasta F6, las 15 partidas completas se habían jugado en el editor de Unity; en 
   * Al terminar, o con un error o Ctrl+C, cierra los servidores, borra la base temporal y repone el build.
 * **Con servidores propios:** sin `--start-servers`, usa un backend con `ENABLE_TEST_ENDPOINTS=1` y un frontend ya corriendo, en `E2E_API_ORIGIN` / `E2E_WEB_ORIGIN` (por defecto 5000 y 3000). El build de desarrollo tiene que estar en `client/public/webgl`, o se pasa con `--webgl`.
 * **Otras opciones:** `--steps m1_s1,m4_s2` (los pasos anteriores se cierran con una partida abandonada), `--out <carpeta>` y `--headed`. Secreto en `TEST_RESET_SECRET`.
+* **En un teléfono (`--celular`, desde el 2026-12-13):** juega en un teléfono horizontal de 844×390 con pantalla táctil, el perfil `celular` de `npm run profile:webgl` (sin la CPU lenta ni la red 4G). Toca «Seguir en este equipo» en el aviso de pantalla chica y falla si Unity no recibe `layout=compact`: lo comprueba en la línea `[WebLaunch]` de la consola. Juega en «Pantalla completa», como la plataforma le pide a quien usa un celular, y anota en cada paso el tamaño del iframe en la página y en pantalla completa: es el del lienzo de Unity, y de él depende cuántos px mide cada control. Guarda en `test-results/jugar-minijuegos-celular/` (sección 15.3.25).
 * **El puente (`Assets/Simulador/Nucleo/PuenteDePruebas.cs`):**
   * **Solo en desarrollo:** `Cascaron` lo crea únicamente en el editor o en un *Development Build* (`Debug.isDebugBuild`). El build de producción compila la clase, pero nunca la crea. La plantilla `CArmEmbed` expone `window.__carmUnity` solo con `DEVELOPMENT_PLAYER`.
   * **Qué hace:** pulsa los modales de la Dra. Nova. En cada caso sin resolver llama a `IJugableEnPruebas.JugarCaso` del juego, que juega como un experto con los controles del propio juego: perillas, pedal, toques en el monitor, fichas, piezas arrastradas, botones sostenidos y dictado. Son los mismos eventos que dispara un jugador, sin atajos al puntaje.
@@ -2536,6 +2539,7 @@ En un teléfono horizontal de 844×390, al menos 45 de los 67 controles de los m
 * **Qué dice y qué deja hacer:** ver «Aviso de pantalla chica» en la sección de la interfaz del simulador.
 * **Prueba:** la E2E «Pantalla chica: antes de abrir un minijuego, la plataforma recomienda una tableta o un computador» (suite 19) abre `m1_s1` en 844×390: «Ahora no» no abre nada; «Seguir en este equipo» lleva al aviso de la partida con puntos; en la misma página no vuelve a preguntar, y no se crea ninguna partida. La prueba del contrato del iframe comprueba que en un computador el aviso no sale.
 * **Verificación (2026-12-12):** pasa `npm run lint` y pasan las 38 pruebas de las suites 02, 19, 26, 32, 39, 36 (estudiante en teléfono) y 55 (accesibilidad en tamaños de teléfono) en un SQLite temporal, en los puertos 5300/3300, con la nueva.
+* **Desde el 2026-12-13:** el aviso sigue, porque solo 5 de los 15 juegos tienen su diseño compacto. Ahora dice que en esa pantalla «la letra queda chica y, en varios minijuegos, también los botones y controles». Quien sigue abre el simulador con `layout=compact` (sección 15.3.25), y la prueba de la suite 19 lo comprueba en el `src` del iframe.
 
 ### 15.3.22 Medidor táctil: los controles en un teléfono (F7, 2026-12-12)
 La sección 10.5 de `docs/rediseno_minijuegos.md` estimaba, con las anclas de cada control, que en un teléfono horizontal de 844×390 al menos 45 de 67 controles medían menos de 44 px. El medidor lo mide en la escena real.
@@ -2544,11 +2548,12 @@ La sección 10.5 de `docs/rediseno_minijuegos.md` estimaba, con las anclas de ca
   1. `MedidorTactil.PonerPantalla(844, 390)` pone la vista del juego en ese tamaño y guarda el anterior.
   2. En Play, con un juego abierto, `MedidorTactil.Medir()` devuelve «pantalla 844×390 · N controles · K de menos de 44 px» y una línea por control chico: tipo, ancho×alto en px de la vista y ruta. `Medir(todos: true)` lista también los que pasan.
   3. `MedidorTactil.RestaurarPantalla()` vuelve al tamaño anterior.
-* **Qué cuenta:** botones, perillas (la barra), interruptores y demás `Selectable` (menos las barras de desplazamiento), piezas que se arrastran, zonas donde se sueltan, botones que se mantienen, el pedal, las fichas de la sala y el monitor que se toca. El tamaño sale de las esquinas del control en pantalla. Cuenta también los controles de las etapas que todavía no se ven y los marca «(oculto)».
+  4. Desde el 2026-12-13, `MedidorTactil.Compacto(true)` pide el diseño compacto para teléfono desde la próxima vez que se entra en Play, y `Compacto(false)` lo quita. También están en el menú «ArcoC/Simulador/Diseño compacto de teléfono…» (sección 15.3.25).
+* **Qué cuenta:** botones, perillas (la barra), interruptores y demás `Selectable` (menos las barras de desplazamiento), piezas que se arrastran, zonas donde se sueltan, botones que se mantienen, el pedal, las fichas de la sala y el monitor que se toca. Hasta el 2026-12-12, el tamaño salía de las esquinas del control en pantalla. Desde el 2026-12-13 es el de lo que se toca: la unión de los gráficos que reciben toques y los llevan al control, como el área de toque de una ficha en el teléfono. En una perilla, antes se medía la perilla entera, con su nombre y sus botones; ahora, la barra. Cuenta también los controles de las etapas que todavía no se ven y los marca «(oculto)».
 * **Mínimo:** 44 px por lado, el del pilar 8 (44 pt en la guía de Apple; 44 px en el criterio 2.5.5 de WCAG).
 * **No cuenta el menú de juegos:** solo existe en el editor y en el build de desarrollo; en la plataforma cada paso abre su juego.
 
-**Resultado (2026-12-12).** Caso 1 de cada juego, vista del juego en 844×390 (el lienzo queda a escala 0,398). De los 200 controles de los 15 juegos, **153 miden menos de 44 px**. La estimación (45 de 67) contaba cada tipo de control una vez; el medidor cuenta cada control, también los de las etapas que no se ven al empezar.
+**Resultado (2026-12-12, con el método de entonces; la medición con el de ahora, en los dos diseños, está en la sección 15.3.25).** Caso 1 de cada juego, vista del juego en 844×390 (el lienzo queda a escala 0,398). De los 200 controles de los 15 juegos, **153 miden menos de 44 px**. La estimación (45 de 67) contaba cada tipo de control una vez; el medidor cuenta cada control, también los de las etapas que no se ven al empezar.
 
 | Paso | Juego | Chicos | El menor |
 |---|---|---|---|
@@ -2672,6 +2677,65 @@ Son las cuatro vistas que pedía la auditoría de origen (`docs/rediseno_minijue
   * Cada vista se jugó en el editor con casos del banco y errores provocados: la prenda que falta y la falsa alarma en Sala Segura, el freno equivocado y el correcto en el Navegador, las tres opciones del codo con un codo que se flexiona y uno que no, y el mini arco en horizontal y con pinzas de distintos largos. En el Navegador, en Hombro y Codo y en el mini arco, la consecuencia se vio antes de la tarjeta.
   * El puente de pruebas jugó en el editor Sala Segura, el Navegador, Hombro y Codo y Muñeca: 100 puntos en los cuatro, sin errores.
   * `npm run play:webgl` jugó los 15 juegos en el navegador con el build de desarrollo: 15 de 15 en nivel *perfect* y sin avisos nuevos de Unity.
+
+### 15.3.25 Diseño compacto para teléfono: etapa 1 (F7, 2026-12-13)
+Es el punto 3 de la sección 11.2 de `docs/rediseno_minijuegos.md` (decisión D1 = c): el rediseño para teléfono va por etapas. La etapa 1 cubre lo común a los 15 juegos y los 5 juegos con más controles chicos según el medidor (sección 15.3.22): Centinela Dosimétrico, Ortogonalidad y Láser, Navegador del Arco, Comando Isocentro y Muñeca y Manos. La estimación anterior del rediseño nombraba otros cinco; la medición cambió la lista.
+* **Cuándo se usa:** la plataforma agrega `layout=compact` a la URL del simulador cuando el lado corto de la pantalla mide menos de 500 px, el mismo criterio del aviso de pantalla chica (`SimulatorView.js`, `buildSimulatorUrl`). Unity lo lee en `WebLaunchContext.CompactLayout`. En el editor se pide con `MedidorTactil.Compacto(true)` o con el menú «ArcoC/Simulador/Diseño compacto de teléfono: pedirlo en Play», y vale desde la siguiente vez que se entra en Play.
+* **La medida (`Kit/Pantalla.cs`):** el lienzo sigue en 1920×1080 con `match` 0,5. En un teléfono horizontal de 844×390 queda a escala 0,398, así que 44 px son unas 110 unidades. En el diseño compacto cada control mide al menos `Pantalla.Tactil` = 120 unidades por lado, y los px dependen del tamaño del iframe, que es el del lienzo:
+  * En pantalla completa, el juego ocupa la pantalla menos la franja de 52 px del botón de salir («Pantalla completa en la plataforma», en «Interfaz del Simulador (uGUI)»). En un teléfono de 844×390 mide 792×390 px y los controles, 46 px. En Safari de un iPhone horizontal, que no tiene la pantalla completa del navegador y usa la de la plataforma, hecha con CSS, queda 792×334 con la barra de Safari, y los controles miden 43 px.
+  * En teléfonos más chicos, menos: unos 41 px en 740×360 y 40 en 667×375 (un iPhone SE). Están por debajo de los 44 px de la pauta, pero lejos de los 24 px que pide como mínimo la WCAG 2.5.8.
+  * Sin pantalla completa, el iframe se ve en la página y es más chico: en un teléfono de 844×390 mide 482×293 px (la página va en dos columnas desde 769 px de ancho, y el iframe tiene `max-height: 75vh`, `globals.css`), y los controles, unos 31 px. En 768 px de ancho o menos la página va en una columna y el iframe queda ancho y bajo, como uno de 812×292, con controles de unos 36 a 41 px. Por eso la plataforma le pide a quien usa un celular «Pantalla completa» y el teléfono horizontal, y `npm run play:webgl -- --celular` juega así (sección 15.3.11).
+* **Lo común, en los 15 juegos:**
+  * **Barra superior:** 124 unidades de alto en vez de 72, con el botón de sonido de 120 y letras más grandes. En el teléfono, el título y el caso pueden achicarse hasta 20 y 16 pt para caber en una línea. El caso tiene 16 unidades de margen a cada lado, en los dos diseños: con un título largo, se tocaban («…DEL HAZCASO 1/3…»).
+  * **Dra. Nova:** la tarjeta de consecuencia es más alta y más ancha, con letras de 30 y 26 pt, y se cierra tocándola en cualquier parte: la «×» queda como señal. El mensaje ocupa casi toda la pantalla, con «Continuar» de 640×124.
+  * **Cierre:** la caja ocupa casi toda la pantalla, y «Volver al menú» mide 124 de alto.
+  * **Fichas de la sala:** se tocan en 120×120 aunque el disco se vea del mismo tamaño (`Kit/AreaDeToque.cs`: un gráfico que recibe toques y no dibuja nada). Sus nombres van más grandes.
+  * **Dosímetro:** letras más grandes. El valor y el estado van en una sola línea y se achican si la caja es angosta, también en el diseño normal. En el teléfono, la barra de cada persona es más corta y el valor y el estado tienen más ancho (`Dosimetro.AgregarPersona`): en las cajas angostas de Comando Isocentro y Centinela, «0,00 mGy», «16 mSv/año» y «▲ ALERTA» se achicaban a la mitad para caber.
+* **Lo que pide cada juego:** la perilla compacta (`Perilla.CrearCompacta`, unas 180 unidades de alto, con «−» y «+» de 120 y la barra entre ellos, que se toca en toda su altura) y el dictado compacto (`DictadoOrdenes.Crear` con `compacta`, unas 650 de alto: cada columna en un renglón de 130 con «◄» y «►» de 120 y, entre ellos, su nombre arriba del valor) necesitan más lugar que el que tienen en los juegos sin disposición compacta. En esos juegos, una perilla compacta se montaría sobre la de arriba, así que siguen con la de siempre hasta su etapa del rediseño.
+* **La disposición de los 5 juegos:** lo que hay que mirar (el monitor o la sala) queda a la izquierda, como en el diseño normal, y la columna derecha muestra solo los controles de la etapa en curso, en renglones de alto fijo (`Pantalla.Renglon`, `Pantalla.Boton`). Un alto fijo y no una fracción del área: en una pantalla más baja que 844×390, un control a fracción del alto quedaba por debajo de 44 px.
+  * **Centinela Dosimétrico (`m2_s1`):** el botón del modo tiene alto fijo (128 unidades) y cuelga del dosímetro del equipo; las fichas se tocan en 48 px.
+  * **Ortogonalidad y Láser (`m4_s2`):** primero solo el centrado (rodilla y cadera, cada una con «Láser» y «Reparos óseos»); con el centrado completo, la proyección, la posición, el disparo y la decisión, en renglones de 126.
+  * **Navegador del Arco (`m3_s3`):** los frenos van debajo de la leyenda; en la etapa 3, la perilla de angulación y el disparo, solos; en la etapa 4, el dictado ocupa toda la columna.
+  * **Comando Isocentro (`m1_s3`):** el dictado ocupa toda la columna derecha. La orientación del paciente, los disparos y el dosímetro del paciente pasan debajo del monitor.
+  * **Muñeca y Manos (`m5_s2`):** la columna empieza bajo el dosímetro de anillo. Las cuatro vistas de la placa y los cuatro cambios del mini arco van de dos en dos, y las dos perillas del escafoides, una debajo de la otra, con su alto mínimo.
+* **El medidor mide lo que se toca:** la unión de los gráficos que reciben toques y los llevan al control (el suyo, los de adentro que no son de otro control y un `AreaDeToque`). Antes medía el rectángulo del control, y en una perilla eso era la perilla entera, con su nombre y sus botones. `MedidorTactil.Solapes()` busca además controles encimados o fuera de la vista: compara los que se ven juntos (los visibles entre sí, y los de cada capa oculta entre sí, como una etapa que todavía no se ve) y no cuenta dos fichas ni una pieza con su zona de soltar, que se enciman al jugar.
+* **Resultado (844×390, caso 1 de cada juego, el mismo método en los dos diseños):** controles de menos de 44 px, de todos los que tiene el juego; cada cuenta incluye los 4 comunes (sonido, cerrar la tarjeta de la Dra. Nova, «Continuar» y «Volver al menú»).
+
+| Juego | Normal | Compacto |
+|---|---|---|
+| **Centinela Dosimétrico (`m2_s1`)** | 10 de 10 | **0 de 10** |
+| **Ortogonalidad y Láser (`m4_s2`)** | 17 de 18 | **0 de 18** |
+| **Navegador del Arco (`m3_s3`)** | 22 de 23 | **0 de 23** |
+| **Comando Isocentro (`m1_s3`)** | 11 de 12 | **0 de 12** |
+| **Muñeca y Manos (`m5_s2`)** | 22 de 23 | **0 de 23** |
+| Sala Segura (`m1_s1`) | 16 de 19 | 7 de 19 |
+| Control del Haz (`m1_s2`) | 14 de 16 | 10 de 16 |
+| Escáner de Blindaje (`m2_s2`) | 18 de 28 | 14 de 28 |
+| Zona Segura 5-P (`m2_s3`) | 16 de 19 | 7 de 19 |
+| Arquitecto del Haz (`m3_s1`) | 15 de 20 | 11 de 20 |
+| Maestro de Consola (`m3_s2`) | 16 de 17 | 12 de 17 |
+| Estación Cadera (`m4_s1`) | 9 de 12 | 2 de 12 |
+| Mortaja y Barrido 3D (`m4_s3`) | 17 de 19 | 13 de 19 |
+| Hombro y Codo (`m5_s1`) | 16 de 17 | 12 de 17 |
+| Desafío Espinal (`m5_s3`) | 15 de 16 | 11 de 16 |
+| **Total** | **234 de 269** | **99 de 269** |
+
+* **Los controles comunes:** en el diseño normal, la «×» de la tarjeta mide 18×18 px, el sonido 64×18, «Continuar» 151×24 y «Volver al menú» 215×32. En el compacto, el sonido 71×48, «Continuar» 255×49, «Volver al menú» 286×49 y la tarjeta, que se cierra tocándola, 414×159. Las fichas pasan de 22×22 a 48×48, «◄» y «►» del dictado miden 48×48 y «Dictar» 333×48; la perilla compacta, 218×48 con «−» y «+» de 48×48. El control más chico de los 5 juegos rediseñados es el sonido, con 71×48.
+* **Otros tamaños (`MedidorTactil.Solapes()` y `Medir()`, los 5 juegos rediseñados):** en ninguno hay controles encimados ni fuera de la vista.
+  * 844×390 y 792×390, la pantalla completa sin y con la franja del botón de salir: controles de 44 px o más.
+  * 844×334 y 792×334, lo mismo en Safari de un iPhone, con su barra: 44 px o más sin la franja y 43 px con ella.
+  * 482×293, el iframe en la página de un teléfono de 844×390: unos 31 px. 812×292, un iframe ancho y bajo como el que queda en la página de un teléfono de 768 px de ancho o menos: unos 41 px.
+  * Ajustes: para que todo quepa con la barra del navegador, se achicaron el dictado compacto (de unos 730 a unos 650 de alto) y los renglones de Ortogonalidad (de 130 a 126), y «Modo» de Centinela pasó a alto fijo. En 812×292, la segunda perilla de la etapa del escafoides de Muñeca se montaba 2 px sobre «Disparar»: ahora las dos tienen su alto mínimo (180).
+  * Los otros 10 juegos, en 844×334: nada queda fuera de la vista. En Sala Segura se enciman las prendas de la silueta (de 2 a 12 px), y en Sala Segura y Zona Segura el área de toque de una ficha cercana al arco se monta unos 8 px sobre la zona del arco que voltea el tubo: si se toca ahí, se toma la ficha. Quedan para la etapa 2.
+* **Lo que queda para la etapa 2 (los otros 10 juegos):** las perillas de siempre («−» y «+» de 22×16 a 30 px, y barras de 14 a 29 px de alto); en Sala Segura, las prendas y los nombres de la silueta (14 a 23 px), el modo del pedal (31) y el aviso (41); en Escáner de Blindaje, las piezas de la bandeja (24 a 27); en Maestro de Consola, los interruptores (22); en Hombro y Codo, «Nada» (21) y las opciones del codo (28); en Desafío Espinal, «Tracción» (19), y en Estación Cadera, «Aceptar» y «Reposicionar» (160×39).
+* **Problema conocido:** en los juegos de sala (Sala Segura, Centinela y Zona Segura), los nombres de dos fichas muy cercanas se enciman, como Cirujano e Instrumentador en algunos casos; pasa más seguido en el teléfono porque las letras son más grandes (20 pt y no 15). En el teléfono también se enciman sus áreas de toque, de 120×120: se toma la ficha de arriba. Queda para la etapa 2.
+* **Verificación (2026-12-13):**
+  * Unity compila sin errores ni avisos y pasan las 80 pruebas EditMode. Pasan `npm run lint` y las 78 pruebas unitarias.
+  * El `Parse` de `WebLaunchContext` lee `layout=compact` de la URL.
+  * El medidor en 844×390 en los dos diseños (la tabla) y `Solapes()` en los tamaños de arriba, con capturas de los 5 juegos en cada uno.
+  * `npm run play:webgl -- --celular`, con el build de desarrollo: los 15 juegos, perfectos, con `layout=compact` y sin avisos nuevos de Unity. El iframe midió 482×293 px en la página y 844×390 en pantalla completa; con la franja del botón de salir, 792×390, y así se volvieron a jugar Comando Isocentro, Navegador y Muñeca, perfectos.
+  * `npm run play:webgl` en el diseño normal: los 15, perfectos, sin avisos nuevos de Unity.
+  * Las suites E2E 02, 19, 26, 32, 36, 39 y 55, en una SQLite temporal y con el build de producción nuevo: 38 de 38. La 19 incluye el aviso de pantalla chica con `layout=compact` y la pantalla completa con la franja del botón de salir; la 55, la auditoría de axe-core.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
 Para regenerar los PDFs oficiales tras cualquier modificación en los textos en Markdown:

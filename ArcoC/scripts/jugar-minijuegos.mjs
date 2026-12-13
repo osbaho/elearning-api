@@ -19,8 +19,12 @@
 // corrida falla si aparece alguno que no esté en AVISOS_CONOCIDOS.
 //
 // Uso:
-//   node scripts/jugar-minijuegos.mjs [--steps m1_s1,m2_s3] [--out carpeta] [--headed]
+//   node scripts/jugar-minijuegos.mjs [--steps m1_s1,m2_s3] [--out carpeta] [--headed] [--celular]
 //                                     [--start-servers [--api-port 5100] [--web-port 3100]] [--webgl carpeta]
+// --celular juega en un teléfono horizontal de 844×390 con pantalla táctil (el perfil «celular» de profile-webgl.mjs):
+// pasa el aviso de pantalla chica, comprueba que Unity reciba layout=compact, su diseño compacto (F7), y juega en
+// «Pantalla completa», como la plataforma le pide a quien usa un celular. Anota el tamaño del iframe en la página y en
+// pantalla completa: es el del lienzo de Unity, y de él depende cuántos px mide cada control.
 // Todo en un comando, con el build de desarrollo del proyecto Unity:
 //   npm run play:webgl -- --start-servers --webgl ../Simulador_ArcoEnC_M01/Builds/WebGL-Dev
 // --start-servers levanta el backend con una base SQLite vacía y temporal (no toca la de desarrollo) y el
@@ -40,8 +44,9 @@ const arg = (name, fallback) => {
   return i >= 0 ? args[i + 1] : fallback;
 };
 const onlySteps = arg('steps', '') ? arg('steps', '').split(',') : null;
-const outDir = path.resolve(arg('out', 'test-results/jugar-minijuegos'));
 const headed = args.includes('--headed');
+const celular = args.includes('--celular');
+const outDir = path.resolve(arg('out', celular ? 'test-results/jugar-minijuegos-celular' : 'test-results/jugar-minijuegos'));
 // --webgl, --start-servers, --api-port y --web-port: scripts/lib/entorno-local.mjs
 const environment = readEnvironmentOptions(args);
 const API_ORIGIN = environment.apiOrigin;
@@ -70,19 +75,39 @@ async function createStudent(request) {
   return { email, password };
 }
 
+const medida = (caja) => (caja ? `${Math.round(caja.width)}×${Math.round(caja.height)}` : '?');
+
 async function playStep(page, step, logs) {
   const t0 = Date.now();
   await page.goto(`${WEB_ORIGIN}/course/practice/${step}`);
   await page.waitForSelector('#btn-start-minigame', { timeout: 30000 });
   const attemptResponse = page.waitForResponse((r) => r.url().endsWith('/api/simulator/attempts') && r.request().method() === 'POST');
   await page.click('#btn-start-minigame');
+  // En un teléfono la plataforma avisa primero que la pantalla es chica (F7, decisión D1)
+  if (celular && await page.locator('#btn-small-screen-continue').isVisible({ timeout: 3000 }).catch(() => false)) {
+    await page.click('#btn-small-screen-continue');
+  }
   if (await page.locator('#btn-confirm-start').isVisible({ timeout: 3000 }).catch(() => false)) await page.click('#btn-confirm-start');
   const attempt = await (await attemptResponse).json();
 
-  const frame = await (await page.waitForSelector('iframe', { timeout: 30000 })).contentFrame();
+  const iframe = await page.waitForSelector('iframe', { timeout: 30000 });
+  const frame = await iframe.contentFrame();
   await frame.waitForFunction(() => window.__carmUnity, null, { timeout: 180000, polling: 500 })
     .catch(() => { throw new Error('el iframe no expone window.__carmUnity: ¿build de producción en client/public/webgl?'); });
   await waitForLog(logs, '[Puente] listo', 60000);
+  if (celular && !logs.some((l) => l.includes('[WebLaunch]') && l.includes('layout=compact'))) {
+    throw new Error('Unity no recibió layout=compact: la plataforma no abrió el simulador en su diseño compacto');
+  }
+  // En el teléfono, cuántos px mide cada control depende del iframe: su tamaño es el del lienzo de Unity. Se mide en la
+  // página y en «Pantalla completa», donde se juega, como pide la plataforma en un celular
+  let enPagina = null;
+  let enCompleta = null;
+  if (celular) {
+    enPagina = await iframe.boundingBox();
+    await page.click('#btn-simulator-fullscreen');
+    await page.waitForTimeout(1500);
+    enCompleta = await iframe.boundingBox();
+  }
   // Los casos llegan por postMessage después de "ready": esperar a que el juego muestre su primer modal
   await page.waitForTimeout(2500);
 
@@ -103,6 +128,7 @@ async function playStep(page, step, logs) {
     points: result.pointsAwarded ?? '',
     finalized: finalize.ok(),
     seconds: Math.round((Date.now() - t0) / 1000),
+    iframe: celular ? { pagina: medida(enPagina), pantallaCompleta: medida(enCompleta) } : undefined,
   };
 }
 
@@ -128,7 +154,9 @@ async function playAll() {
 }
 
 async function playInBrowser(browser) {
-  const context = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  const context = await browser.newContext(celular
+    ? { viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+    : { viewport: { width: 1366, height: 860 } });
   const page = await context.newPage();
   const credentials = await createStudent(page.request);
   const login = await page.request.post(`${API_ORIGIN}/api/login`, { data: credentials });
@@ -140,7 +168,8 @@ async function playInBrowser(browser) {
   // es la pila de llamadas, que cambia con cada build.
   page.on('console', (msg) => {
     const t = msg.text().trim();
-    if (t.includes('[Puente]')) { logs.push(t); console.log(`   ${t}`); return; }
+    // [WebLaunch]: con qué intento, paso y opciones abrió la plataforma al simulador (layout=compact en el teléfono)
+    if (t.includes('[Puente]') || t.includes('[WebLaunch]')) { logs.push(t); console.log(`   ${t}`); return; }
     if ((msg.type() === 'warning' || msg.type() === 'error') && (msg.location().url || '').includes('/webgl/')) {
       const texto = t.split('\n')[0].trim();
       avisos.push({ tipo: msg.type() === 'error' ? 'error' : 'aviso', texto });
@@ -170,7 +199,8 @@ async function playInBrowser(browser) {
       const row = await playStep(page, step, logs);
       row.avisos = avisos;
       rows.push(row);
-      console.log(`  ✔ ${step}: ${row.unity} · nivel ${row.level} · +${row.points} pts · ${row.seconds} s`);
+      const iframe = row.iframe ? ` · iframe de ${row.iframe.pagina} px en la página y ${row.iframe.pantallaCompleta} en pantalla completa` : '';
+      console.log(`  ✔ ${step}: ${row.unity} · nivel ${row.level} · +${row.points} pts · ${row.seconds} s${iframe}`);
     } catch (err) {
       rows.push({ step, error: String(err.message || err), avisos });
       console.log(`  ✘ ${step}: ${err.message || err}`);
@@ -188,6 +218,7 @@ try {
   const rows = await playAll();
 
   fs.writeFileSync(path.join(outDir, 'resultado.json'), JSON.stringify(rows, null, 2));
+  if (celular) console.log('\nTeléfono horizontal de 844×390, táctil, con el diseño compacto del simulador y en «Pantalla completa».');
   console.log('\n| Paso | Casos | Unity | Nivel | Puntos | Finalizado | Segundos | Avisos de Unity |\n|---|---|---|---|---|---|---|---|');
   for (const r of rows) {
     const nuevos = r.avisos.filter((a) => !esConocido(a.texto)).length;

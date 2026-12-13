@@ -29,6 +29,12 @@ namespace CArmSimulator.Web
         /// </summary>
         public static bool ReducedMotion { get; private set; }
 
+        /// <summary>
+        /// La plataforma pidió el diseño compacto para teléfono (layout=compact en la URL): el lado corto de la pantalla
+        /// mide menos de 500 px, el mismo criterio de su aviso de pantalla chica. Lo usa ArcoC.Simulador.Kit.Pantalla.
+        /// </summary>
+        public static bool CompactLayout { get; private set; }
+
         /// <summary>True cuando el simulador fue abierto por la plataforma con un intento válido.</summary>
         public static bool IsPlatformLaunch => !string.IsNullOrEmpty(AttemptId) && !string.IsNullOrEmpty(StepId);
 
@@ -40,6 +46,7 @@ namespace CArmSimulator.Web
             SceneName = null;
             Phase = -1;
             ReducedMotion = false;
+            CompactLayout = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -48,7 +55,7 @@ namespace CArmSimulator.Web
             Parse(Application.absoluteURL);
             if (IsPlatformLaunch)
             {
-                Debug.Log($"[WebLaunch] attempt={AttemptId} step={StepId} scene={SceneName} phase={Phase}" + (ReducedMotion ? " motion=reduce" : ""));
+                Debug.Log($"[WebLaunch] attempt={AttemptId} step={StepId} scene={SceneName} phase={Phase}" + (ReducedMotion ? " motion=reduce" : "") + (CompactLayout ? " layout=compact" : ""));
             }
         }
 
@@ -91,6 +98,9 @@ namespace CArmSimulator.Web
                         break;
                     case "motion":
                         ReducedMotion = value == "reduce";
+                        break;
+                    case "layout":
+                        CompactLayout = value == "compact";
                         break;
                     case "phase":
                         if (int.TryParse(value, out int phase) && phase >= 1 && phase <= 99) Phase = phase;

@@ -506,14 +506,18 @@ namespace ArcoC.Simulador.Kit
             f.disco.sprite = SalaVista.Circulo;
             f.disco.color = color;
             f.disco.raycastTarget = true;
+            // En el teléfono (Kit/Pantalla.cs) se toca en 44 px o más, aunque el disco se vea del mismo tamaño
+            if (Pantalla.Compacta) AreaDeToque.Crear(go.transform, new Vector2(Pantalla.Tactil, Pantalla.Tactil));
             f.colorBase = color;
             f.contorno = go.AddComponent<Outline>();
             f.contorno.effectDistance = new Vector2(3f, -3f);
             f.contorno.effectColor = new Color(0, 0, 0, 0);
-            f.iniciales = Ui.Texto("Iniciales", go.transform, iniciales, 20, Color.black, TextAlignmentOptions.Center,
+            f.iniciales = Ui.Texto("Iniciales", go.transform, iniciales, Pantalla.Letra(20, 24), Color.black, TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, negrita: true);
-            f.etiqueta = Ui.Texto("Nombre", go.transform, nombre, 15, Ui.Claro, TextAlignmentOptions.Top,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-80f, -40f), new Vector2(80f, -2f), negrita: true);
+            bool c = Pantalla.Compacta;
+            f.etiqueta = Ui.Texto("Nombre", go.transform, nombre, c ? 20 : 15, Ui.Claro, TextAlignmentOptions.Top,
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), c ? new Vector2(-110f, -44f) : new Vector2(-80f, -40f),
+                c ? new Vector2(110f, -2f) : new Vector2(80f, -2f), negrita: true);
             f.etiqueta.textWrappingMode = TextWrappingModes.NoWrap;
             return f;
         }

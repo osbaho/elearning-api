@@ -58,37 +58,90 @@ namespace ArcoC.Simulador.Kit
             Magnitud = Magnitudes[iMag].mag,
         };
 
-        public static DictadoOrdenes Crear(Transform padre, string titulo, Vector2 aMin, Vector2 aMax, string textoBoton = "DICTAR Y DISPARAR")
+        /// <summary>
+        /// El dictado en <paramref name="aMin"/>–<paramref name="aMax"/> del padre. <paramref name="compacta"/>: la versión
+        /// para teléfono (<see cref="Pantalla"/>), que pide unos 650 de alto.
+        /// </summary>
+        public static DictadoOrdenes Crear(Transform padre, string titulo, Vector2 aMin, Vector2 aMax, string textoBoton = "DICTAR Y DISPARAR",
+            bool compacta = false)
         {
             var caja = Ui.Caja("DictadoK4", padre, Ui.Panel, aMin, aMax);
             var d = caja.gameObject.AddComponent<DictadoOrdenes>();
-            d.Armar(caja.transform, titulo, textoBoton);
+            d.Armar(caja.transform, titulo, textoBoton, compacta);
             return d;
         }
 
-        private void Armar(Transform raiz, string titulo, string textoBoton)
+        private void Armar(Transform raiz, string titulo, string textoBoton, bool compacta)
         {
+            if (compacta)
+            {
+                ArmarCompacto(raiz, titulo, textoBoton);
+                return;
+            }
             Ui.Texto("Titulo", raiz, titulo, 17, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(14f, -30f), new Vector2(-14f, -6f), negrita: true);
-
-            txtMov = FilaSelector(raiz, "1. MOVIMIENTO", 0.72f, 0.90f, -1, () => { iMov = (iMov + Movimientos.Length - 1) % Movimientos.Length; Pintar(); },
-                () => { iMov = (iMov + 1) % Movimientos.Length; Pintar(); }, out var bm1, out var bm2);
-            txtDir = FilaSelector(raiz, "2. DIRECCIÓN ANATÓMICA", 0.52f, 0.70f, -1, () => { iDir = (iDir + Direcciones.Length - 1) % Direcciones.Length; Pintar(); },
-                () => { iDir = (iDir + 1) % Direcciones.Length; Pintar(); }, out var bd1, out var bd2);
-            txtMag = FilaSelector(raiz, "3. MAGNITUD", 0.32f, 0.50f, -1, () => { iMag = (iMag + Magnitudes.Length - 1) % Magnitudes.Length; Pintar(); },
-                () => { iMag = (iMag + 1) % Magnitudes.Length; Pintar(); }, out var bg1, out var bg2);
+            txtMov = FilaSelector(raiz, "1. MOVIMIENTO", 0.72f, 0.90f, -1, () => Ciclar(ref iMov, Movimientos.Length, -1),
+                () => Ciclar(ref iMov, Movimientos.Length, 1), out var bm1, out var bm2);
+            txtDir = FilaSelector(raiz, "2. DIRECCIÓN ANATÓMICA", 0.52f, 0.70f, -1, () => Ciclar(ref iDir, Direcciones.Length, -1),
+                () => Ciclar(ref iDir, Direcciones.Length, 1), out var bd1, out var bd2);
+            txtMag = FilaSelector(raiz, "3. MAGNITUD", 0.32f, 0.50f, -1, () => Ciclar(ref iMag, Magnitudes.Length, -1),
+                () => Ciclar(ref iMag, Magnitudes.Length, 1), out var bg1, out var bg2);
             botonesCiclo = new[] { bm1, bm2, bd1, bd2, bg1, bg2 };
-
             bDictar = Ui.BotonAnclado("Dictar", raiz, textoBoton, Ui.Accion, () => AlDictar?.Invoke(OrdenActual),
                 new Vector2(0.04f, 0.16f), new Vector2(0.96f, 0.29f), Vector2.zero, Vector2.zero, 19);
-
             txtTecnologo = Ui.Texto("Tecnologo", raiz, "Tecnólogo: esperando orden en bucle cerrado…", 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.04f, 0.02f), new Vector2(0.96f, 0.14f));
             txtMeta = Ui.Texto("MetaTutor", raiz, "", 14, Ui.Verde, TextAlignmentOptions.TopRight,
                 new Vector2(0.35f, 0.90f), new Vector2(0.97f, 0.99f));
             txtMeta.gameObject.SetActive(false);
-
             Reiniciar();
+        }
+
+        /// <summary>
+        /// Teléfono (diseño compacto, <see cref="Pantalla"/>): cada columna en un renglón del alto de un botón, con «◄» y «►»
+        /// de 44 px o más y, entre ellos, su nombre arriba del valor; abajo, «Dictar» y la respuesta del tecnólogo. Pide unos
+        /// 650 de alto: cabe en la columna derecha de un teléfono aunque el navegador muestre su barra.
+        /// </summary>
+        private void ArmarCompacto(Transform raiz, string titulo, string textoBoton)
+        {
+            const float renglon = Pantalla.Tactil + 10f;
+            Pantalla.Texto("Titulo", raiz, titulo, 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 10f, 36f, negrita: true);
+            txtMov = FilaCompacta(raiz, "1. MOVIMIENTO", 52f, () => Ciclar(ref iMov, Movimientos.Length, -1),
+                () => Ciclar(ref iMov, Movimientos.Length, 1), out var bm1, out var bm2);
+            txtDir = FilaCompacta(raiz, "2. DIRECCIÓN ANATÓMICA", 52f + renglon, () => Ciclar(ref iDir, Direcciones.Length, -1),
+                () => Ciclar(ref iDir, Direcciones.Length, 1), out var bd1, out var bd2);
+            txtMag = FilaCompacta(raiz, "3. MAGNITUD", 52f + 2f * renglon, () => Ciclar(ref iMag, Magnitudes.Length, -1),
+                () => Ciclar(ref iMag, Magnitudes.Length, 1), out var bg1, out var bg2);
+            botonesCiclo = new[] { bm1, bm2, bd1, bd2, bg1, bg2 };
+            bDictar = Pantalla.BotonAbajo("Dictar", raiz, textoBoton, Ui.Accion, () => AlDictar?.Invoke(OrdenActual), 0.03f, 0.97f, 80f);
+            txtTecnologo = Ui.Texto("Tecnologo", raiz, "Tecnólogo: esperando orden en bucle cerrado…", 22, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0.03f, 0f), new Vector2(0.97f, 0f), new Vector2(0f, 6f), new Vector2(0f, 76f));
+            txtMeta = Ui.Texto("MetaTutor", raiz, "", 22, Ui.Verde, TextAlignmentOptions.TopRight,
+                new Vector2(0.40f, 1f), new Vector2(0.97f, 1f), new Vector2(0f, -46f), new Vector2(0f, -10f));
+            txtMeta.gameObject.SetActive(false);
+            Reiniciar();
+        }
+
+        private static TMP_Text FilaCompacta(Transform raiz, string etiqueta, float arriba, UnityEngine.Events.UnityAction ant,
+            UnityEngine.Events.UnityAction sig, out Button bAnt, out Button bSig)
+        {
+            const float T = Pantalla.Tactil;
+            bAnt = Ui.BotonAnclado("Ant", raiz, "◄", Ui.Boton, ant,
+                new Vector2(0.03f, 1f), new Vector2(0.03f, 1f), new Vector2(0f, -arriba - T), new Vector2(T, -arriba), 30);
+            Ui.Texto("Lbl_" + etiqueta, raiz, etiqueta, 20, Ui.TextoTenue, TextAlignmentOptions.Center,
+                new Vector2(0.03f, 1f), new Vector2(0.97f, 1f), new Vector2(T + 8f, -arriba - 44f), new Vector2(-T - 8f, -arriba - 4f), negrita: true);
+            var valor = Ui.Texto("Val", raiz, "", 28, Ui.Claro, TextAlignmentOptions.Center,
+                new Vector2(0.03f, 1f), new Vector2(0.97f, 1f), new Vector2(T + 8f, -arriba - T + 2f), new Vector2(-T - 8f, -arriba - 44f), negrita: true);
+            bSig = Ui.BotonAnclado("Sig", raiz, "►", Ui.Boton, sig,
+                new Vector2(0.97f, 1f), new Vector2(0.97f, 1f), new Vector2(-T, -arriba - T), new Vector2(0f, -arriba), 30);
+            return valor;
+        }
+
+        /// <summary>Pasa a la opción anterior o siguiente de una columna, dando la vuelta.</summary>
+        private void Ciclar(ref int indice, int opciones, int paso)
+        {
+            indice = (indice + opciones + paso) % opciones;
+            Pintar();
         }
 
         private static TMP_Text FilaSelector(Transform raiz, string etiqueta, float y0, float y1, int _, UnityEngine.Events.UnityAction ant, UnityEngine.Events.UnityAction sig, out Button bAnt, out Button bSig)

@@ -37,7 +37,8 @@ const IS_DEV = process.env.NODE_ENV !== 'production';
 const LOADING_FALLBACK_MS = 60000;
 // Pantalla chica (F7, decisión D1 del 2026-12-12). Si el lado corto de la pantalla mide menos de 500 px, como en un
 // teléfono, antes de abrir un minijuego se recomienda una tableta o un computador: el simulador se diseñó para
-// 1920×1080 y en un teléfono horizontal muchos controles miden menos de 44 px. No bloquea: se puede seguir.
+// 1920×1080, y en un teléfono horizontal la letra queda chica y, en los minijuegos todavía sin diseño compacto, también
+// muchos controles. No bloquea: se puede seguir, y el simulador se abre en su diseño compacto (buildSimulatorUrl).
 // Se mira la pantalla y no la ventana, para no avisar en un computador con la ventana angosta.
 const SMALL_SCREEN_SHORT_SIDE = 500;
 const isSmallScreen = () =>
@@ -115,6 +116,10 @@ function buildSimulatorUrl(attempt, stepId) {
   // Pilar 7 del rediseño: si el estudiante pidió menos movimiento, el simulador apaga partículas y destellos
   if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     params.set('motion', 'reduce');
+  }
+  // F7: en un teléfono, el simulador usa su diseño compacto (controles de 44 px o más en los minijuegos que ya lo tienen)
+  if (isSmallScreen()) {
+    params.set('layout', 'compact');
   }
   return `${WEBGL_ENTRY}?${params.toString()}`;
 }
@@ -485,7 +490,8 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
           {immersive && (
             <>
               <button type="button" className="simulator-exit-fullscreen" id="btn-exit-fullscreen" onClick={exitFullscreen} aria-label="Salir de pantalla completa">
-                ✕ Salir
+                <span className="simulator-exit-fullscreen-icon" aria-hidden="true">✕</span>
+                Salir
               </button>
               <div className="simulator-rotate-hint" role="status">
                 Gira el teléfono a horizontal para ver el simulador completo.
@@ -804,7 +810,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
               <h3 className="title-sm m-0 text-cyan">Mejor en una tableta o un computador</h3>
             </div>
             <div className="modal-body">
-              <p className="mb-8">Los minijuegos están pensados para pantallas más grandes. En esta, varios botones y controles quedan muy chicos para tocarlos con precisión.</p>
+              <p className="mb-8">Los minijuegos están pensados para pantallas más grandes. En esta, la letra queda chica y, en varios minijuegos, también los botones y controles.</p>
               <ul className="instructions-list mb-16">
                 <li>Si puedes, abre este paso en una tableta o un computador con tu misma cuenta: tu avance te espera ahí.</li>
                 <li>Los videos y el examen sí se pueden hacer en el teléfono.</li>

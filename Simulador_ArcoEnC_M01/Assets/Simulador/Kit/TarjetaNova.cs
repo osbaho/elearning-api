@@ -50,20 +50,37 @@ namespace ArcoC.Simulador.Kit
         {
             capaTarjeta = Ui.Rect("CapaTarjeta", transform, Vector2.zero, Vector2.one);
             capaModal = Ui.Rect("CapaModal", transform, Vector2.zero, Vector2.one);
+            // En el teléfono (Kit/Pantalla.cs), la tarjeta y el mensaje son más grandes y con letras más grandes, y la
+            // tarjeta entera se cierra con un toque: la «×» queda como señal
+            bool c = Pantalla.Compacta;
 
             // Tarjeta de consecuencia: franja inferior central, por encima del pedal
             tarjetaFondo = Ui.Caja("Consecuencia", capaTarjeta, new Color(0.03f, 0.10f, 0.14f, 0.97f),
-                new Vector2(0.53f, 0f), new Vector2(0.98f, 0f), new Vector2(0f, 24f), new Vector2(0f, 214f), recibeToques: true);
+                c ? new Vector2(0.50f, 0f) : new Vector2(0.53f, 0f), c ? new Vector2(0.99f, 0f) : new Vector2(0.98f, 0f),
+                c ? new Vector2(0f, 12f) : new Vector2(0f, 24f), c ? new Vector2(0f, 412f) : new Vector2(0f, 214f), recibeToques: true);
             // Rebota al aparecer: su lienzo evita rehacer el juego de abajo. El botón de cerrar sigue recibiendo toques
             // por el GraphicRaycaster que agrega LienzoPropio
             Ui.LienzoPropio(tarjetaFondo);
             tarjetaFranja = Ui.Caja("Franja", tarjetaFondo.transform, Ui.Cian, new Vector2(0f, 0f), new Vector2(0f, 1f), Vector2.zero, new Vector2(8f, 0f));
-            tarjetaTitulo = Ui.Texto("Titulo", tarjetaFondo.transform, "", 22, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(26f, -44f), new Vector2(-70f, -12f), negrita: true);
-            tarjetaCuerpo = Ui.Texto("Cuerpo", tarjetaFondo.transform, "", 21, Ui.Claro, TextAlignmentOptions.TopLeft,
-                Vector2.zero, Vector2.one, new Vector2(26f, 12f), new Vector2(-26f, -48f));
-            Ui.BotonAnclado("Cerrar", tarjetaFondo.transform, "×", Ui.Boton, OcultarConsecuencia,
-                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-56f, -52f), new Vector2(-10f, -8f), 26);
+            tarjetaTitulo = Ui.Texto("Titulo", tarjetaFondo.transform, "", c ? 30 : 22, Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), c ? new Vector2(26f, -58f) : new Vector2(26f, -44f),
+                c ? new Vector2(-84f, -12f) : new Vector2(-70f, -12f), negrita: true);
+            tarjetaCuerpo = Ui.Texto("Cuerpo", tarjetaFondo.transform, "", c ? 26 : 21, Ui.Claro, TextAlignmentOptions.TopLeft,
+                Vector2.zero, Vector2.one, c ? new Vector2(26f, 14f) : new Vector2(26f, 12f), c ? new Vector2(-26f, -66f) : new Vector2(-26f, -48f));
+            if (c)
+            {
+                var cerrar = tarjetaFondo.gameObject.AddComponent<Button>();
+                cerrar.transition = Selectable.Transition.None;
+                cerrar.navigation = new Navigation { mode = Navigation.Mode.None };
+                cerrar.onClick.AddListener(OcultarConsecuencia);
+                Ui.Texto("Cerrar", tarjetaFondo.transform, "×", 44, Ui.TextoTenue, TextAlignmentOptions.Center,
+                    new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-74f, -66f), new Vector2(-14f, -8f), negrita: true);
+            }
+            else
+            {
+                Ui.BotonAnclado("Cerrar", tarjetaFondo.transform, "×", Ui.Boton, OcultarConsecuencia,
+                    new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-56f, -52f), new Vector2(-10f, -8f), 26);
+            }
             tarjetaFondo.gameObject.SetActive(false);
 
             // Modal
@@ -72,24 +89,28 @@ namespace ArcoC.Simulador.Kit
             Ui.Anclar((RectTransform)modal.transform, Vector2.zero, Vector2.one);
             Ui.Velo("Velo", modal.transform);
             var caja = Ui.Caja("Caja", modal.transform, new Color(0.03f, 0.10f, 0.14f, 0.99f),
-                new Vector2(0.22f, 0.2f), new Vector2(0.78f, 0.8f), Vector2.zero, Vector2.zero, recibeToques: true);
+                c ? new Vector2(0.05f, 0.04f) : new Vector2(0.22f, 0.2f), c ? new Vector2(0.95f, 0.96f) : new Vector2(0.78f, 0.8f),
+                Vector2.zero, Vector2.zero, recibeToques: true);
             var borde = caja.gameObject.AddComponent<Outline>();
             borde.effectColor = new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.5f);
             borde.effectDistance = new Vector2(2f, -2f);
             modalFranja = Ui.Caja("Franja", caja.transform, Ui.Cian, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -8f), Vector2.zero);
-            Ui.Texto("Firma", caja.transform, "DRA. NOVA", 18, Ui.TextoTenue, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(36f, -52f), new Vector2(-36f, -22f), negrita: true);
-            modalTitulo = Ui.Texto("Titulo", caja.transform, "", 34, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(36f, -106f), new Vector2(-36f, -52f), negrita: true);
-            modalCuerpo = Ui.Texto("Cuerpo", caja.transform, "", 24, Ui.Claro, TextAlignmentOptions.TopLeft,
-                Vector2.zero, Vector2.one, new Vector2(36f, 100f), new Vector2(-36f, -118f));
+            Ui.Texto("Firma", caja.transform, "DRA. NOVA", c ? 24 : 18, Ui.TextoTenue, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), c ? new Vector2(40f, -62f) : new Vector2(36f, -52f),
+                c ? new Vector2(-40f, -22f) : new Vector2(-36f, -22f), negrita: true);
+            modalTitulo = Ui.Texto("Titulo", caja.transform, "", c ? 40 : 34, Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), c ? new Vector2(40f, -128f) : new Vector2(36f, -106f),
+                c ? new Vector2(-40f, -64f) : new Vector2(-36f, -52f), negrita: true);
+            modalCuerpo = Ui.Texto("Cuerpo", caja.transform, "", c ? 30 : 24, Ui.Claro, TextAlignmentOptions.TopLeft,
+                Vector2.zero, Vector2.one, c ? new Vector2(40f, 172f) : new Vector2(36f, 100f), c ? new Vector2(-40f, -140f) : new Vector2(-36f, -118f));
             modalBoton = Ui.BotonAnclado("Continuar", caja.transform, "CONTINUAR", Ui.Accion, () =>
             {
                 var accion = modalAccion;
                 modalAccion = null;
                 modal.SetActive(false);
                 accion?.Invoke();
-            }, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-190f, 26f), new Vector2(190f, 86f), 24);
+            }, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), c ? new Vector2(-320f, 28f) : new Vector2(-190f, 26f),
+                c ? new Vector2(320f, 28f + Pantalla.Tactil + 4f) : new Vector2(190f, 86f), c ? 30 : 24);
             modal.SetActive(false);
         }
 

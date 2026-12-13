@@ -78,10 +78,17 @@ namespace ArcoC.Simulador.Juegos.M5
             monitor.AlTocar += TocarMonitor;
             // Etapa 3: el mini arco visto desde arriba ocupa el lugar del monitor hasta el disparo (F7)
             vistaMini = VistaMiniArco.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
-            txtEstado = Ui.Texto("Estado", area, "", 17, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(17, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.80f)).transform;
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, Pantalla.Compacta ? 0.02f : 0.30f), new Vector2(0.98f, 0.80f)).transform;
+            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO DE ANILLO", new Vector2(0.56f, 0.82f), new Vector2(0.98f, Pantalla.Compacta ? 0.99f : 0.98f));
+            dosimetro.AgregarPersona("mano", "Mano Cx", 10, "µSv");
+            if (Pantalla.Compacta)
+            {
+                ConstruirCompacto(der);
+                return;
+            }
             txtEtapa = Ui.Texto("Etapa", der, "", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.91f), new Vector2(0.97f, 0.98f), negrita: true);
 
             // 1. Placa
@@ -113,19 +120,62 @@ namespace ArcoC.Simulador.Juegos.M5
 
             // 3. Mini arco
             panelMini = Ui.Rect("MiniArco", der, Vector2.zero, new Vector2(1f, 0.90f)).gameObject;
-            bConfig = Ui.BotonAnclado("Config", panelMini.transform, "", Ui.Boton, () => Cambiar(() => w.MiniArcoVertical = !w.MiniArcoVertical),
+            bConfig = Ui.BotonAnclado("Config", panelMini.transform, "", Ui.Boton, CambiarConfig,
                 new Vector2(0.03f, 0.79f), new Vector2(0.97f, 0.96f), Vector2.zero, Vector2.zero, 16);
-            bLado = Ui.BotonAnclado("Lado", panelMini.transform, "", Ui.Boton, () => Cambiar(() => w.CirujanoLadoDetector = !w.CirujanoLadoDetector),
+            bLado = Ui.BotonAnclado("Lado", panelMini.transform, "", Ui.Boton, CambiarLado,
                 new Vector2(0.03f, 0.60f), new Vector2(0.97f, 0.77f), Vector2.zero, Vector2.zero, 16);
-            bPinza = Ui.BotonAnclado("Pinza", panelMini.transform, "", Ui.Boton, () => Cambiar(() => { idxPinza = (idxPinza + 1) % caso.forcepsOptionsCm.Length; w.PinzaCm = caso.forcepsOptionsCm[idxPinza]; }),
+            bPinza = Ui.BotonAnclado("Pinza", panelMini.transform, "", Ui.Boton, CambiarPinza,
                 new Vector2(0.03f, 0.41f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero, 16);
-            bGuante = Ui.BotonAnclado("Guante", panelMini.transform, "", Ui.Boton, () => Cambiar(() => w.GuantePlomado = !w.GuantePlomado),
+            bGuante = Ui.BotonAnclado("Guante", panelMini.transform, "", Ui.Boton, CambiarGuante,
                 new Vector2(0.03f, 0.22f), new Vector2(0.97f, 0.39f), Vector2.zero, Vector2.zero, 16);
             Ui.BotonAnclado("DispMini", panelMini.transform, "DISPARAR CONTROL FINAL", Ui.Accion, DispararMiniArco,
                 new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.19f), Vector2.zero, Vector2.zero, 18);
+        }
 
-            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO DE ANILLO", new Vector2(0.56f, 0.82f), new Vector2(0.98f, 0.98f));
-            dosimetro.AgregarPersona("mano", "Mano Cx", 10, "µSv");
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): el panel de la etapa ocupa la columna derecha, con controles de 44 px o más. Las
+        /// cuatro vistas y los cuatro cambios del mini arco van de dos en dos.
+        /// </summary>
+        private void ConstruirCompacto(Transform der)
+        {
+            const float T = Pantalla.Tactil;
+            txtEtapa = Pantalla.Texto("Etapa", der, "", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 10f, 36f, negrita: true);
+            var debajoDelTitulo = new Vector2(0f, -52f);
+
+            // 1. Placa
+            panelPlaca = Ui.Rect("Placa", der, Vector2.zero, Vector2.one, Vector2.zero, debajoDelTitulo).gameObject;
+            var pp = panelPlaca.transform;
+            txtPregunta = Pantalla.Texto("Pregunta", pp, "", 26, Ui.Claro, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 0f, 80f, negrita: true);
+            for (int i = 0; i < Vistas.Length; i++)
+            {
+                var (v, rot) = Vistas[i];
+                float x0 = i % 2 == 0 ? 0.03f : 0.51f, arriba = i < 2 ? 88f : 98f + T;
+                Pantalla.Boton("Vista_" + v, pp, "DISPARAR " + rot, Ui.Boton, () => DispararVista(v), x0, x0 + 0.46f, arriba, T, 22);
+            }
+            Pantalla.Texto("Ayuda", pp, "Para señalar un tornillo, tócalo en la imagen.", 22, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft,
+                0.03f, 0.97f, 108f + 2f * T, 44f);
+            Pantalla.BotonAbajo("Nada", pp, "NADA QUE SEÑALAR EN ESTA IMAGEN", Ui.Boton, () => ResponderPlaca(false), 0.03f, 0.97f);
+
+            // 2. Escafoides: las perillas con su alto mínimo (180) terminan a 372 del título, así que «Disparar» y «Usar esta
+            // proyección» no se les montan ni con el iframe en la página, sin pantalla completa (unos 812×292)
+            panelEscafoides = Ui.Rect("Escafoides", der, Vector2.zero, Vector2.one, Vector2.zero, debajoDelTitulo).gameObject;
+            var pe = panelEscafoides.transform;
+            pDesviacion = Perilla.CrearCompacta(pe, "Desviación (− radial / + cubital)", -20f, 30f, 0f, 5f, v => $"{v:+0;-0;0}°",
+                0.03f, 0.97f, 0f, 180f);
+            pExtension = Perilla.CrearCompacta(pe, "Muñeca (− flexión / + extensión)", -30f, 30f, 0f, 5f, v => $"{v:+0;-0;0}°",
+                0.03f, 0.97f, 192f, 180f);
+            Pantalla.BotonAbajo("DispEsc", pe, "DISPARAR", Ui.Accion, DispararEscafoides, 0.03f, 0.49f);
+            Pantalla.BotonAbajo("UsarEsc", pe, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarEscafoides, 0.51f, 0.97f);
+
+            // 3. Mini arco: cada botón dice el estado y, abajo, que se toca para cambiarlo
+            panelMini = Ui.Rect("MiniArco", der, Vector2.zero, Vector2.one, Vector2.zero, debajoDelTitulo).gameObject;
+            var pm = panelMini.transform;
+            const float alto = T + 30f;
+            bConfig = Pantalla.Boton("Config", pm, "", Ui.Boton, CambiarConfig, 0.03f, 0.49f, 4f, alto, 22);
+            bLado = Pantalla.Boton("Lado", pm, "", Ui.Boton, CambiarLado, 0.51f, 0.97f, 4f, alto, 22);
+            bPinza = Pantalla.Boton("Pinza", pm, "", Ui.Boton, CambiarPinza, 0.03f, 0.49f, 14f + alto, alto, 22);
+            bGuante = Pantalla.Boton("Guante", pm, "", Ui.Boton, CambiarGuante, 0.51f, 0.97f, 14f + alto, alto, 22);
+            Pantalla.BotonAbajo("DispMini", pm, "DISPARAR CONTROL FINAL", Ui.Accion, DispararMiniArco, 0.03f, 0.97f);
         }
 
         public override void EmpezarCaso(int indice)
@@ -268,6 +318,11 @@ namespace ArcoC.Simulador.Juegos.M5
 
         // Un control del mini arco: el armado cambia solo en la etapa 3 y no durante el disparo, así la imagen y la tarjeta
         // corresponden a lo que se disparó
+        private void CambiarConfig() => Cambiar(() => w.MiniArcoVertical = !w.MiniArcoVertical);
+        private void CambiarLado() => Cambiar(() => w.CirujanoLadoDetector = !w.CirujanoLadoDetector);
+        private void CambiarPinza() => Cambiar(() => { idxPinza = (idxPinza + 1) % caso.forcepsOptionsCm.Length; w.PinzaCm = caso.forcepsOptionsCm[idxPinza]; });
+        private void CambiarGuante() => Cambiar(() => w.GuantePlomado = !w.GuantePlomado);
+
         private void Cambiar(Action cambio)
         {
             if (pausa || animando || etapa != 2) return;
@@ -324,10 +379,12 @@ namespace ArcoC.Simulador.Juegos.M5
             txtPregunta.text = !w.DorsalRespondida
                 ? "Pregunta 1 de 2 del cirujano:\n¿algún tornillo protruye por dorsal?"
                 : "Pregunta 2 de 2 del cirujano:\n¿algún tornillo entra en la radiocubital distal?";
-            Ui.EtiquetaDe(bConfig, "Mini arco: " + (w.MiniArcoVertical ? "VERTICAL" : "HORIZONTAL") + "  (tocar para cambiar)");
-            Ui.EtiquetaDe(bLado, "Cirujano: " + (w.CirujanoLadoDetector ? "LADO DEL DETECTOR" : "LADO DEL TUBO") + "  (tocar para cambiar)");
-            Ui.EtiquetaDe(bPinza, $"Pinza en uso: {w.PinzaCm} cm  (tocar para cambiar)");
-            Ui.EtiquetaDe(bGuante, "Guante plomado: " + (w.GuantePlomado ? "PUESTO" : "SIN GUANTE") + "  (tocar para cambiar)");
+            // En el teléfono los botones van de dos en dos: «(tocar para cambiar)» en su propia línea
+            string tocar = Pantalla.Compacta ? "\n(tocar para cambiar)" : "  (tocar para cambiar)";
+            Ui.EtiquetaDe(bConfig, "Mini arco: " + (w.MiniArcoVertical ? "VERTICAL" : "HORIZONTAL") + tocar);
+            Ui.EtiquetaDe(bLado, "Cirujano: " + (w.CirujanoLadoDetector ? "LADO DEL DETECTOR" : "LADO DEL TUBO") + tocar);
+            Ui.EtiquetaDe(bPinza, $"Pinza en uso: {w.PinzaCm} cm" + tocar);
+            Ui.EtiquetaDe(bGuante, "Guante plomado: " + (w.GuantePlomado ? "PUESTO" : "SIN GUANTE") + tocar);
             string vista = w.UltimaVista == null ? "sin imagen" : MunecaMiniArco.Nombre(w.UltimaVista.Value);
             txtEstado.text = etapa == 0 ? $"Última imagen: {vista}" : etapa == 1 ? "Ajusta la muñeca y dispara" : "Revisa el armado y dispara";
         }
