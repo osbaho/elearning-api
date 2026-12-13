@@ -14,7 +14,8 @@ namespace CArmSimulator.UI
     /// - Error (baja el puntaje): «-10» rojo, destello rojo en el borde de la pantalla y sacudida corta
     ///   del panel de trabajo.
     /// - Fase terminada: destello, cartel «FASE SUPERADA» con rebote y confeti.
-    /// - Disparo de rayos X: chispas cian sobre el monitor de fluoroscopia.
+    /// - Disparo de rayos X: chispas cian sobre el monitor de fluoroscopia (el que indica <see cref="ApuntarDisparo"/>;
+    ///   en los juegos sin monitor, la nube de dispersión de la sala ya es la respuesta y no salen chispas).
     ///
     /// Todo usa la paleta de CyanNeonUiFactory, dura menos de un segundo (el cartel, 1,5 s) y sale de
     /// grupos fijos de objetos: nada se crea ni se destruye por evento. Las animaciones usan tiempo sin
@@ -63,6 +64,8 @@ namespace CArmSimulator.UI
 
         private readonly Particle[] particles = new Particle[ParticlePoolSize];
         private int nextParticle;
+        // Partículas encendidas: sin ninguna, Update no recorre el grupo
+        private int liveParticles;
         private readonly TMP_Text[] floatTexts = new TMP_Text[FloatTextPoolSize];
         private int nextFloatText;
 
@@ -138,9 +141,17 @@ namespace CArmSimulator.UI
             bannerRoutine = StartCoroutine(BannerMoment(passed, score, max));
         }
 
+        /// <summary>
+        /// Dónde salen las chispas del disparo: el monitor del juego, o null si no tiene. Hasta el 2026-12-12 el
+        /// cascarón pasaba el área de trabajo entera y las chispas salían en el centro de la pantalla, lejos de la imagen.
+        /// </summary>
+        public void ApuntarDisparo(RectTransform monitor) => fluoroMonitor = monitor;
+
         /// <summary>Disparo de rayos X: chispas cian sobre el monitor.</summary>
         public void XRayShot()
         {
+            // Sin mirar si el monitor está visible: Mortaja dispara el barrido 3D con el monitor oculto y lo muestra en
+            // ese mismo cuadro con los cortes
             if (fluoroMonitor == null) return;
             Burst(ScreenPointOf(fluoroMonitor), 10, CyanNeonUiFactory.CyanHighContrast, CyanNeonUiFactory.TextLight, 320f, gravity: false);
         }
@@ -302,6 +313,7 @@ namespace CArmSimulator.UI
             {
                 ref Particle p = ref particles[nextParticle];
                 nextParticle = (nextParticle + 1) % ParticlePoolSize;
+                if (!p.rt.gameObject.activeSelf) liveParticles++; // si estaba en vuelo, se reutiliza y no suma
 
                 float angle = confetti ? Random.Range(40f, 140f) : Random.Range(0f, 360f);
                 float s = speed * Random.Range(0.55f, 1f);
@@ -322,13 +334,14 @@ namespace CArmSimulator.UI
 
         private void Update()
         {
+            if (liveParticles == 0) return;
             float dt = Time.unscaledDeltaTime;
             for (int i = 0; i < ParticlePoolSize; i++)
             {
                 ref Particle p = ref particles[i];
                 if (p.rt == null || !p.rt.gameObject.activeSelf) continue;
                 p.age += dt;
-                if (p.age >= p.life) { p.rt.gameObject.SetActive(false); continue; }
+                if (p.age >= p.life) { p.rt.gameObject.SetActive(false); liveParticles--; continue; }
                 if (p.gravity) p.velocity.y -= 900f * dt;
                 p.velocity *= 1f - 1.8f * dt;
                 p.rt.anchoredPosition += p.velocity * dt;
