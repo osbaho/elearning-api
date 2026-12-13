@@ -175,11 +175,14 @@ namespace ArcoC.Simulador.Kit
             float ahora = Time.unscaledTime;
 
             bool hayCaso = false, hayVeredicto = false;
-            bool hayDisparo = ahora - ultimaVez[(int)Efecto.DisparoCorto] < RetrasoTrasDisparo;
+            // El veredicto suena 0,12 s después del disparo, no de su propio pedido: si llega 0,10 s después del
+            // pitido, espera 0,02 s más, no 0,12 s
+            float instanteDisparo = ultimaVez[(int)Efecto.DisparoCorto];
+            bool hayDisparo = ahora - instanteDisparo < RetrasoTrasDisparo;
             foreach (var p in pedidos)
             {
                 if (p.efecto == Efecto.CasoResuelto) hayCaso = true;
-                if (p.efecto == Efecto.DisparoCorto) hayDisparo = true;
+                if (p.efecto == Efecto.DisparoCorto) { hayDisparo = true; instanteDisparo = ahora; }
                 if (EsVeredicto(p.efecto)) hayVeredicto = true;
             }
 
@@ -191,7 +194,7 @@ namespace ArcoC.Simulador.Kit
                 if (p.efecto == Efecto.Toque && hayVeredicto) continue;
                 ultimaVez[i] = ahora;
                 if (EsVeredicto(p.efecto) && hayDisparo)
-                    diferidos.Add(new Diferido { clip = clipDe[i], volumen = p.volumen, cuando = ahora + RetrasoTrasDisparo });
+                    diferidos.Add(new Diferido { clip = clipDe[i], volumen = p.volumen, cuando = instanteDisparo + RetrasoTrasDisparo });
                 else
                     fuenteEfectos.PlayOneShot(clipDe[i], p.volumen);
             }

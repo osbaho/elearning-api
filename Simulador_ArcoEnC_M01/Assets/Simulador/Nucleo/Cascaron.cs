@@ -349,9 +349,9 @@ namespace ArcoC.Simulador.Nucleo
             barraTitulo = Ui.Texto("Titulo", barra.transform, "", 26, Ui.Cian, TextAlignmentOptions.MidlineLeft,
                 Vector2.zero, new Vector2(0.24f, 1f), new Vector2(28f, 0f), Vector2.zero, negrita: true);
             barraCaso = Ui.Texto("Caso", barra.transform, "", 22, Ui.Claro, TextAlignmentOptions.Center,
-                new Vector2(0.24f, 0f), new Vector2(0.55f, 1f));
+                new Vector2(0.24f, 0f), new Vector2(0.57f, 1f));
             barraDosis = Ui.Texto("Dosis", barra.transform, "", 20, Ui.Claro, TextAlignmentOptions.MidlineRight,
-                new Vector2(0.55f, 0f), new Vector2(0.74f, 1f));
+                new Vector2(0.57f, 0f), new Vector2(0.74f, 1f));
             barraTiempo = Ui.Texto("Tiempo", barra.transform, "00:00", 24, Ui.TextoTenue, TextAlignmentOptions.MidlineRight,
                 new Vector2(0.74f, 0f), new Vector2(0.80f, 1f));
             barraPuntaje = Ui.Texto("Puntaje", barra.transform, "", 26, Ui.Claro, TextAlignmentOptions.MidlineRight,

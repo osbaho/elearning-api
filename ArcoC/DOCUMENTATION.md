@@ -2502,7 +2502,9 @@ Revisión del sonido y las partículas de los 15 minijuegos, leyendo el código.
   | Pedal pulsado | salto máx. 0,20 | salto máx. 0,08 (el del propio tono) |
 
   El error y el acierto quedaron al mismo nivel (−17,5 frente a −17,6 dBFS).
-* **Silenciar:** botón «Sonido: sí / Sonido: no» a la derecha de la barra superior, porque se juega en clase o en el hospital. Apaga todo el sonido, también la exposición en curso, y se recuerda entre sesiones en el mismo navegador (`AudioSimulador.Silenciar`, clave `arcoc.sonido.silenciado` de `PlayerPrefs`). Para hacerle sitio, la barra se repartió de nuevo: título hasta 24 %, caso 24–55 %, dosis 55–74 %, tiempo 74–80 %, puntaje 80–90,5 %. Al pulsarlo suelta la selección, para que la barra espaciadora del pedal no lo vuelva a activar.
+* **Veredicto tras el disparo:** el retraso de 0,12 s se cuenta desde el pitido, no desde el pedido del veredicto: un error pedido 0,10 s después del disparo suena 0,02 s después, no 0,12 s.
+* **Perilla en los extremos:** el valor redondeado al paso queda dentro del rango. En Hombro y Codo (10–50 en pasos de 3) y en Desafío Espinal (±0,7 en pasos de 0,08) el redondeo daba 9, 51 o ±0,72: la barra se quedaba en el extremo y el juego recibía el valor de afuera.
+* **Silenciar:** botón «Sonido: sí / Sonido: no» a la derecha de la barra superior, porque se juega en clase o en el hospital. Apaga todo el sonido, también la exposición en curso, y se recuerda entre sesiones en el mismo navegador (`AudioSimulador.Silenciar`, clave `arcoc.sonido.silenciado` de `PlayerPrefs`). Para hacerle sitio, la barra se repartió de nuevo: título hasta 24 %, caso 24–57 %, dosis 57–74 %, tiempo 74–80 %, puntaje 80–90,5 %. Al pulsarlo suelta la selección, para que la barra espaciadora del pedal no lo vuelva a activar.
 * **Falta:** compilar en Unity, correr las 59 pruebas de EditMode y jugar en el navegador, sobre todo para oír el retraso de 0,12 s del veredicto tras el disparo. Falta también ver que el botón y el puntaje quepan a 1366×768.
 
 ### 15.4 Pipeline de Compilación y Renderizado Documental
