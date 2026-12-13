@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ArcoC.Simulador.Logica;
 using UnityEngine;
 
 namespace ArcoC.Simulador.Kit
@@ -12,15 +13,15 @@ namespace ArcoC.Simulador.Kit
     /// - Clic del dosímetro: ruido muy corto; la frecuencia de clics la decide <see cref="Dosimetro"/>.
     /// - Acierto, error, caso resuelto, tutor y cierre: cortos y graves para el error, sin estridencias.
     ///
-    /// Mezcla (2026-12-13): los efectos no suenan al pedirlos, sino al final del cuadro (<see cref="LateUpdate"/>),
-    /// para ordenar los que llegan juntos:
+    /// Mezcla (2026-12-12): los efectos no suenan al pedirlos, sino al final del cuadro (<see cref="LateUpdate"/>),
+    /// para ordenar los que llegan juntos. Las reglas están en <see cref="MezclaDeEfectos"/> (Logica, con pruebas):
     /// - Un mismo efecto pedido dos veces seguidas suena una vez. Los juegos piden <see cref="Error"/> y el cascarón
     ///   también (al anotar el intento fallido): antes sonaba doble y era el sonido más fuerte del simulador.
     /// - Si el caso se resolvió en ese cuadro, suena solo la campana del caso y no el <see cref="Acierto"/>.
     /// - El toque de un control no suena si en el mismo cuadro hay un veredicto, y como mucho cada 45 ms (una perilla
     ///   arrastrada suena como un trinquete, no como un zumbido).
-    /// - Un veredicto que llega con el pitido de un disparo suena 0,12 s después: primero se oye el disparo y luego
-    ///   el resultado, en vez de tres sonidos a la vez.
+    /// - Un veredicto que llega con el pitido de un disparo suena 0,12 s después del pitido: primero se oye el disparo
+    ///   y luego el resultado, en vez de tres sonidos a la vez.
     /// </summary>
     public class AudioSimulador : MonoBehaviour
     {
@@ -52,17 +53,9 @@ namespace ArcoC.Simulador.Kit
         private AudioSource fuenteClics;
 
         // ── Mezcla ──
-        private enum Efecto { Toque, Acierto, Error, CasoResuelto, Tutor, Aprobado, NoAprobado, DisparoCorto }
-        private const int CantidadEfectos = 8;
-        private const float RetrasoTrasDisparo = 0.12f;
-
-        private struct Pedido { public Efecto efecto; public float volumen; }
-        private struct Diferido { public AudioClip clip; public float volumen; public float cuando; }
-
-        private readonly List<Pedido> pedidos = new List<Pedido>(8);
-        private readonly List<Diferido> diferidos = new List<Diferido>(4);
-        private readonly float[] ultimaVez = new float[CantidadEfectos];
-        private AudioClip[] clipDe;
+        private readonly MezclaDeEfectos mezcla = new MezclaDeEfectos();
+        private readonly List<MezclaDeEfectos.Sonido> porSonar = new List<MezclaDeEfectos.Sonido>(8);
+        private AudioClip[] clipDe; // en el orden de MezclaDeEfectos.Efecto
 
         private AudioClip exposicionContinua, exposicionPulsada, exposicionCorta, clic, acierto, error, casoResuelto, tutor, aprobado, noAprobado, toque;
 
@@ -106,7 +99,6 @@ namespace ArcoC.Simulador.Kit
             noAprobado = Arpegio("NoAprobado", new[] { 440f, 369.99f, 293.66f }, 0.17f);
 
             clipDe = new[] { toque, acierto, error, casoResuelto, tutor, aprobado, noAprobado, exposicionCorta };
-            for (int i = 0; i < CantidadEfectos; i++) ultimaVez[i] = -10f;
         }
 
         private void OnDestroy()
@@ -138,70 +130,42 @@ namespace ArcoC.Simulador.Kit
         public void DisparoCorto()
         {
             if (fuenteExposicion.isPlaying || Time.unscaledTime - finExposicion < 0.3f) return;
-            Pedir(Efecto.DisparoCorto, volumen * 0.8f);
+            mezcla.Pedir(MezclaDeEfectos.Efecto.DisparoCorto, volumen * 0.8f);
         }
 
         // Los clics del dosímetro van aparte y sin mezcla: su ritmo es la tasa de dosis
         public void Clic() => fuenteClics.PlayOneShot(clic, volumen * 0.7f);
-        public void Toque() => Pedir(Efecto.Toque, volumen * 0.6f);
-        public void Acierto() => Pedir(Efecto.Acierto, volumen);
-        public void Error() => Pedir(Efecto.Error, volumen);
-        public void CasoResuelto() => Pedir(Efecto.CasoResuelto, volumen);
-        public void Tutor() => Pedir(Efecto.Tutor, volumen);
-        public void Cierre(bool aprobo) => Pedir(aprobo ? Efecto.Aprobado : Efecto.NoAprobado, volumen);
+        public void Toque() => mezcla.Pedir(MezclaDeEfectos.Efecto.Toque, volumen * 0.6f);
+        public void Acierto() => mezcla.Pedir(MezclaDeEfectos.Efecto.Acierto, volumen);
+        public void Error() => mezcla.Pedir(MezclaDeEfectos.Efecto.Error, volumen);
+        public void CasoResuelto() => mezcla.Pedir(MezclaDeEfectos.Efecto.CasoResuelto, volumen);
+        public void Tutor() => mezcla.Pedir(MezclaDeEfectos.Efecto.Tutor, volumen);
+        public void Cierre(bool aprobo) =>
+            mezcla.Pedir(aprobo ? MezclaDeEfectos.Efecto.Aprobado : MezclaDeEfectos.Efecto.NoAprobado, volumen);
 
         // ── Mezcla ────────────────────────────────────────────────────────────
 
-        private void Pedir(Efecto e, float vol) => pedidos.Add(new Pedido { efecto = e, volumen = vol });
-
-        private static bool EsVeredicto(Efecto e) => e != Efecto.Toque && e != Efecto.DisparoCorto;
-
-        // Cada disparo se oye, aunque sean dos seguidos (como antes de la mezcla): el disparo no se descarta como repetido
-        private static float SeparacionMinima(Efecto e) => e == Efecto.Toque ? 0.045f : e == Efecto.DisparoCorto ? 0f : 0.12f;
-
+        // Los veredictos que esperaban detrás de un disparo suenan al empezar el cuadro en que vence su espera
         private void Update()
         {
-            float ahora = Time.unscaledTime;
-            for (int i = diferidos.Count - 1; i >= 0; i--)
-            {
-                if (diferidos[i].cuando > ahora) continue;
-                fuenteEfectos.PlayOneShot(diferidos[i].clip, diferidos[i].volumen);
-                diferidos.RemoveAt(i);
-            }
+            if (mezcla.Diferidos == 0) return;
+            porSonar.Clear();
+            mezcla.Vencidos(Time.unscaledTime, porSonar);
+            Sonar();
         }
 
+        // Al final del cuadro ya llegaron todos los pedidos de los juegos, del cascarón y de la interfaz
         private void LateUpdate()
         {
-            if (pedidos.Count == 0) return;
-            float ahora = Time.unscaledTime;
+            if (mezcla.Pendientes == 0) return;
+            porSonar.Clear();
+            mezcla.Resolver(Time.unscaledTime, porSonar);
+            Sonar();
+        }
 
-            bool hayCaso = false, hayVeredicto = false;
-            // El veredicto suena 0,12 s después del disparo, no de su propio pedido: si llega 0,10 s después del
-            // pitido, espera 0,02 s más, no 0,12 s
-            float instanteDisparo = ultimaVez[(int)Efecto.DisparoCorto];
-            bool hayDisparo = ahora - instanteDisparo < RetrasoTrasDisparo;
-            foreach (var p in pedidos)
-            {
-                // Solo cuenta lo que va a sonar: un veredicto repetido, que se descarta, no tapa un toque
-                if (ahora - ultimaVez[(int)p.efecto] < SeparacionMinima(p.efecto)) continue;
-                if (p.efecto == Efecto.CasoResuelto) hayCaso = true;
-                if (p.efecto == Efecto.DisparoCorto) { hayDisparo = true; instanteDisparo = ahora; }
-                if (EsVeredicto(p.efecto)) hayVeredicto = true;
-            }
-
-            foreach (var p in pedidos)
-            {
-                int i = (int)p.efecto;
-                if (ahora - ultimaVez[i] < SeparacionMinima(p.efecto)) continue; // repetido (también dentro del cuadro)
-                if (p.efecto == Efecto.Acierto && hayCaso) continue;
-                if (p.efecto == Efecto.Toque && hayVeredicto) continue;
-                ultimaVez[i] = ahora;
-                if (EsVeredicto(p.efecto) && hayDisparo)
-                    diferidos.Add(new Diferido { clip = clipDe[i], volumen = p.volumen, cuando = instanteDisparo + RetrasoTrasDisparo });
-                else
-                    fuenteEfectos.PlayOneShot(clipDe[i], p.volumen);
-            }
-            pedidos.Clear();
+        private void Sonar()
+        {
+            foreach (var s in porSonar) fuenteEfectos.PlayOneShot(clipDe[(int)s.Efecto], s.Volumen);
         }
 
         // ── Síntesis ──────────────────────────────────────────────────────────

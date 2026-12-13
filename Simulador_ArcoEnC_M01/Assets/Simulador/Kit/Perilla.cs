@@ -1,4 +1,5 @@
 using System;
+using ArcoC.Simulador.Logica;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -77,7 +78,7 @@ namespace ArcoC.Simulador.Kit
             {
                 // Dentro del rango: con un mínimo o un máximo fuera de la cuadrícula del paso (Hombro y Codo: 10–50 en
                 // pasos de 3), el redondeo daba 9 o 51, la barra se quedaba en 10 o 50 y el juego recibía 9 o 51
-                float ajustado = Mathf.Clamp(Mathf.Round(v / paso) * paso, barra.minValue, barra.maxValue);
+                float ajustado = PasoDePerilla.Ajustar(v, paso, barra.minValue, barra.maxValue);
                 if (!Mathf.Approximately(ajustado, v)) { barra.SetValueWithoutNotify(ajustado); v = ajustado; }
                 // Arrastrando, la barra se mueve en cada cuadro dentro del mismo paso: solo cuenta un paso nuevo. Antes
                 // cada cuadro avisaba, y los juegos que suenan al cambiar (Control del Haz) daban un zumbido continuo

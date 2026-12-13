@@ -142,7 +142,7 @@ namespace CArmSimulator.UI
         }
 
         /// <summary>
-        /// Dónde salen las chispas del disparo: el monitor del juego, o null si no tiene. Hasta el 2026-12-13 el
+        /// Dónde salen las chispas del disparo: el monitor del juego, o null si no tiene. Hasta el 2026-12-12 el
         /// cascarón pasaba el área de trabajo entera y las chispas salían en el centro de la pantalla, lejos de la imagen.
         /// </summary>
         public void ApuntarDisparo(RectTransform monitor) => fluoroMonitor = monitor;
