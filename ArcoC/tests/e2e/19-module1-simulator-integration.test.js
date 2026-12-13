@@ -6,7 +6,7 @@ import { adminSession } from '../helpers/adminHelper.js';
 import { playSimulatorPhase, playPracticePhase, startScoredGameFromPage, completeStep, PERFECT_RESULT } from '../helpers/simulatorHelper.js';
 import { COURSE_STEPS, TOTAL_COURSE_STEPS, VIDEO_DURATION_SECONDS, isVideoStep, isPracticeStep } from '../../server/config/curriculum.js';
 import { getSimulatorEntry } from '../../server/config/simulatorCatalog.js';
-import { API_ORIGIN } from '../helpers/urls.js';
+import { API_ORIGIN, WEB_ORIGIN } from '../helpers/urls.js';
 
 const API = `${API_ORIGIN}/api`;
 const MODULE1_VIDEOS = ['M01_V01_SER.mp4', 'M01_V02_Fisica.mp4', 'M01_V03_Geometria.mp4'];
@@ -313,6 +313,8 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     await page.click('#btn-start-minigame');
     const notice = page.locator('#start-notice-dialog');
     await expect(notice).toBeVisible();
+    // En un computador no sale el aviso de pantalla chica
+    await expect(page.locator('#small-screen-dialog')).toHaveCount(0);
     await expect(notice).toContainText('una sola vez');
     await expect(notice).toContainText('0 puntos');
     // «Ahora no» no abre ninguna partida
@@ -356,6 +358,45 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
     await expect(iframe).toBeVisible();
     await expect(page.locator('#btn-free-practice')).toBeVisible();
     await expect(page.locator('button:has-text("Finalizar Práctica")')).toHaveCount(0);
+  });
+
+  test('Pantalla chica: antes de abrir un minijuego, la plataforma recomienda una tableta o un computador', async ({ browser }) => {
+    // Teléfono horizontal: el lado corto de la pantalla mide 390 px (F7, decisión D1)
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, screen: { width: 844, height: 390 }, baseURL: WEB_ORIGIN });
+    const page = await context.newPage();
+    try {
+      await performLogin(page, 'student@test.com', 'student123', true);
+      await resetStudentState(page.request, { reserve_points: 0 });
+      await page.request.post(`${API}/progress/m1_v1`);
+      await page.route('**/webgl/index.html*', route =>
+        route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: FAKE_UNITY_PAGE })
+      );
+      await page.goto('/course/practice/m1_s1');
+
+      await page.click('#btn-start-minigame');
+      const aviso = page.locator('#small-screen-dialog');
+      await expect(aviso).toBeVisible();
+      await expect(aviso).toContainText('tableta o un computador');
+      await expect(aviso).toContainText('Los videos y el examen');
+      // «Ahora no» no abre nada
+      await aviso.locator('button:has-text("Ahora no")').click();
+      await expect(aviso).toHaveCount(0);
+      await expect(page.locator('#start-notice-dialog')).toHaveCount(0);
+
+      // «Seguir en este equipo» pasa al aviso de la partida con puntos
+      await page.click('#btn-start-minigame');
+      await page.click('#btn-small-screen-continue');
+      const notice = page.locator('#start-notice-dialog');
+      await expect(notice).toBeVisible();
+      await notice.locator('button:has-text("Ahora no")').click();
+      // y no vuelve a preguntar en la misma página
+      await page.click('#btn-start-minigame');
+      await expect(notice).toBeVisible();
+      await expect(aviso).toHaveCount(0);
+      expect((await (await page.request.get(`${API}/simulator/steps/m1_s1`)).json()).scoredAttempt).toBeNull();
+    } finally {
+      await context.close();
+    }
   });
 
   test('Volver a la página con la partida con puntos abierta la cierra con 0 y lo explica', async ({ page }) => {
