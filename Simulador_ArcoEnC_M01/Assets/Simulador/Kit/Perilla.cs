@@ -19,8 +19,9 @@ namespace ArcoC.Simulador.Kit
         private Image banda;
         private Func<float, string> formato;
         private float paso;
-        // Último valor avisado: el Slider avisa en cada cuadro del arrastre aunque el paso no cambie
-        private float avisado;
+        // Último valor avisado: el Slider avisa en cada cuadro del arrastre aunque el paso no cambie. NaN tras Fijar: el
+        // primer movimiento siempre avisa, aunque caiga en el mismo paso, como antes
+        private float avisado = float.NaN;
         private bool habilitada = true;
         private Button menos, mas;
 
@@ -72,14 +73,13 @@ namespace ArcoC.Simulador.Kit
             barra.maxValue = max;
             barra.wholeNumbers = false;
             barra.SetValueWithoutNotify(inicial);
-            avisado = barra.value;
             barra.onValueChanged.AddListener(v =>
             {
                 float ajustado = Mathf.Round(v / paso) * paso;
                 if (!Mathf.Approximately(ajustado, v)) { barra.SetValueWithoutNotify(ajustado); v = ajustado; }
                 // Arrastrando, la barra se mueve en cada cuadro dentro del mismo paso: solo cuenta un paso nuevo. Antes
                 // cada cuadro avisaba, y los juegos que suenan al cambiar (Control del Haz) daban un zumbido continuo
-                if (Mathf.Approximately(v, avisado)) return;
+                if (!float.IsNaN(avisado) && Mathf.Approximately(v, avisado)) return;
                 avisado = v;
                 Pintar();
                 AlCambiar?.Invoke(v);
@@ -97,7 +97,7 @@ namespace ArcoC.Simulador.Kit
         public void Fijar(float valor)
         {
             barra.SetValueWithoutNotify(Mathf.Clamp(valor, barra.minValue, barra.maxValue));
-            avisado = barra.value;
+            avisado = float.NaN;
             Pintar();
         }
 

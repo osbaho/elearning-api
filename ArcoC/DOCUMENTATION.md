@@ -2490,7 +2490,7 @@ Revisión del sonido y las partículas de los 15 minijuegos, leyendo el código.
   * Un veredicto que llega con el pitido de un disparo suena 0,12 s después: primero el disparo, luego el resultado.
   * El error es una onda cuadrada con solo los armónicos 1, 3, 5 y 7, y cada pulso del pedal entra y sale en 2 ms. Los clics del dosímetro no pasan por la mezcla.
   * Los juegos no cambian: siguen pidiendo los mismos sonidos.
-* **Cambio (`Kit/Perilla.cs`):** `AlCambiar` solo avisa cuando el valor redondeado al paso cambia.
+* **Cambio (`Kit/Perilla.cs`):** `AlCambiar` solo avisa cuando el valor redondeado al paso cambia. El primer movimiento después de `Fijar` avisa siempre, aunque caiga en el mismo paso, para que el juego reciba el valor como antes.
 * **Cambio (`Plataforma/UI/HudJuice.cs` y `Nucleo/Cascaron.cs`):** `Cascaron` le pasaba a `HudJuice` el área de trabajo entera como monitor, así que las chispas del disparo salían en el centro de la pantalla. Ahora busca el `MonitorFluoroscopico` del juego y se lo pasa con `ApuntarDisparo`; en Sala Segura, Centinela y Zona Segura no hay monitor y no salen chispas. `HudJuice.Update` ya no recorre las 96 partículas cuando no hay ninguna encendida.
 * **Medido (copia en Python de la síntesis):**
 
