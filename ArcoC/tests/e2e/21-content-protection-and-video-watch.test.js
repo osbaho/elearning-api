@@ -45,14 +45,31 @@ test.describe('Contenido protegido y registro de visualización de videos', () =
     const first = await page.request.post(`${API}/progress/m1_v1/start`);
     expect(first.status()).toBe(200);
     const view = await first.json();
-    // 175 s de video: 90 % visto a 2x, menos 5 s de margen
-    expect(view).toMatchObject({ stepId: 'm1_v1', minWatchSeconds: 73 });
+    // 175 s de video: 90 % visto a 1.5x (la velocidad máxima), menos 5 s de margen
+    expect(view).toMatchObject({ stepId: 'm1_v1', minWatchSeconds: 100 });
 
     const again = await (await page.request.post(`${API}/progress/m1_v1/start`)).json();
     expect(again.startedAt).toBe(view.startedAt);
 
     expect((await page.request.post(`${API}/progress/m1_s1/start`)).status()).toBe(400); // no es un video
     expect((await page.request.post(`${API}/progress/m1_v2/start`)).status()).toBe(403); // paso previo pendiente
+  });
+
+  test('El reproductor no deja ver los videos a más de 1.5x', async ({ page }) => {
+    await performLogin(page, 'student@test.com', 'student123', true);
+    await page.goto('/course');
+    await page.waitForSelector('.course-layout-container');
+    await page.keyboard.press('Escape');
+
+    const video = page.locator('video.video-el').first();
+    await video.evaluate(v => { v.playbackRate = 1.25; });
+    expect(await video.evaluate(v => v.playbackRate)).toBe(1.25);
+    await expect(page.locator('.video-rate-warning')).toHaveCount(0);
+
+    // El menú del navegador ofrece 2x: el reproductor lo baja a 1.5x y avisa
+    await video.evaluate(v => { v.playbackRate = 2; });
+    await expect.poll(() => video.evaluate(v => v.playbackRate)).toBe(1.5);
+    await expect(page.locator('.video-rate-warning')).toContainText('La velocidad máxima es 1.5x');
   });
 
   test('Al reproducir un video, la página registra su inicio en la API', async ({ page }) => {

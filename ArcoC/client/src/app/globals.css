@@ -2297,6 +2297,11 @@ main {
   transition: opacity 0.3s ease;
 }
 
+.video-rate-warning {
+  /* Debajo del aviso de adelanto, por si salen los dos a la vez */
+  top: 52px;
+}
+
 .onboarding-card-glow {
   box-shadow: inset 0 0 20px rgba(0, 240, 255, 0.05);
 }
