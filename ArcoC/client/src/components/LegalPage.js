@@ -16,7 +16,7 @@ export default function LegalPage({ kind }) {
         </div>
       </header>
 
-      <main id="contenido" tabIndex={-1} className="container section-narrow py-course">
+      <main id="contenido" tabIndex={-1} className="container section-narrow py-course legal-main">
         <LegalDocumentView kind={kind} />
       </main>
 

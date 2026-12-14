@@ -19,15 +19,15 @@ test('un hash mal formado responde false, como el que se usa contra la enumeraci
   assert.equal(await comparePassword('x', '$2b$10$invalidhashtopreventtiming......'), false);
 });
 
-test('el hilo principal sigue atendiendo mientras se calculan varios hashes', async () => {
-  let ticks = 0;
-  const timer = setInterval(() => { ticks++; }, 5);
-  const t0 = Date.now();
+test('el hilo principal sigue libre mientras se calculan varios hashes', async () => {
+  // Utilización del bucle de eventos del hilo principal: cerca de 0 si el cálculo va en los hilos de
+  // trabajo, cerca de 1 si lo hiciera bcryptjs aquí. No depende de la carga de la máquina.
+  const { performance } = await import('node:perf_hooks');
+  await hashPassword('calentar'); // el primer uso crea el hilo
+  const start = performance.eventLoopUtilization();
   await Promise.all(Array.from({ length: 8 }, (_, i) => hashPassword(`Clave-${i}`)));
-  clearInterval(timer);
-  const elapsed = Date.now() - t0;
-  // Con el hash en el hilo principal el temporizador casi no corre; aquí debe correr la mayor parte del tiempo
-  assert.ok(ticks >= elapsed / 5 / 3, `ticks=${ticks} en ${elapsed} ms`);
+  const { utilization } = performance.eventLoopUtilization(start);
+  assert.ok(utilization < 0.5, `utilización del hilo principal: ${utilization.toFixed(2)}`);
 });
 
 test('el grupo de hilos usa la mitad de los núcleos, entre 1 y 4', () => {

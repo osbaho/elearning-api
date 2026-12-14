@@ -24,7 +24,7 @@
     20. Responsive (mobile-first breakpoints)
    ═══════════════════════════════════════════════════════════════ */
 
-/* Font loaded via next/font/google in layout.js — no @import needed here */
+/* Inter si el equipo la tiene instalada y, si no, la sans-serif del sistema: no se descargan fuentes web */
 
 /* ─── 2. Design Tokens ──────────────────────────────────────── */
 :root {
@@ -414,7 +414,8 @@ main {
   background: rgba(124, 77, 255, 0.15);
 }
 
-.card h3 {
+.card h3,
+.card .card-heading {
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 10px;
@@ -1525,6 +1526,11 @@ main {
 .section-narrow {
   padding: 40px 24px;
   max-width: 900px;
+}
+
+/* Páginas legales: el texto llega de la API; con una pantalla de alto mínimo el pie no salta al cargarlo (CLS) */
+.legal-main {
+  min-height: 100vh;
 }
 
 .section-contact {

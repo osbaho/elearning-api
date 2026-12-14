@@ -58,6 +58,8 @@ export function listApiRoutes() {
 export const INTENTIONALLY_PUBLIC = new Set([
   'POST /api/login',
   'POST /api/logout',
+  // Responde { loggedIn: false } sin sesión: solo dice si hay una sesión vigente (suite 61)
+  'GET /api/auth/session',
   'GET /api/auth/token-info',
   'POST /api/auth/activate',
   'POST /api/auth/reset-password',

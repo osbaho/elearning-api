@@ -13,17 +13,16 @@ export function AuthProvider({ children }) {
 
   const fetchUser = useCallback(async () => {
     try {
-      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/student/me`, {
+      // /auth/session responde 200 también sin sesión: las páginas públicas no dejan un 401 en la consola
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/session`, {
         credentials: 'include'
       });
       if (res.ok) {
         const data = await res.json();
         // Don't overwrite state if an explicit login() already ran
         if (!loginActive.current) {
-          setUser(data);
+          setUser(data.loggedIn ? data.student : null);
         }
-      } else if (res.status === 401 || res.status === 403) {
-        if (!loginActive.current) setUser(null);
       } else {
         console.warn('Server error checking session:', res.status);
       }

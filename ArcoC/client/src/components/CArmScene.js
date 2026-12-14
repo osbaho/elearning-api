@@ -23,6 +23,9 @@ const COLORS = {
   beam: [255, 179, 0],     // ámbar: la luz de disparo de los equipos reales
 };
 
+// Niveles de transparencia por profundidad (ver stroke en draw)
+const DEPTH_LEVELS = 8;
+
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 const rad = (deg) => (deg * Math.PI) / 180;
 
@@ -132,18 +135,28 @@ function draw(canvas, orbit, angle) {
     return [cx + q[0] * scale * f, cy - q[1] * scale * f, z];
   };
 
+  // Los segmentos se agrupan por profundidad en DEPTH_LEVELS trazos: un stroke() por nivel y no por
+  // segmento (unos 40 por cuadro en vez de 600; en un teléfono el barrido inicial bloqueaba la página)
   const stroke = (segments, rgb, alpha, lineWidth, transform = (p) => p) => {
     ctx.lineWidth = lineWidth;
+    const levels = Array.from({ length: DEPTH_LEVELS }, () => []);
     for (const [a, b] of segments) {
       const pa = project(transform(a)); const pb = project(transform(b));
       // Más tenue cuanto más lejos: da profundidad sin relleno
       const depth = clamp(1.35 - ((pa[2] + pb[2]) / 2 - CAMERA.distance + 3) / 6, 0.35, 1);
+      levels[Math.round(((depth - 0.35) / 0.65) * (DEPTH_LEVELS - 1))].push(pa, pb);
+    }
+    levels.forEach((points, level) => {
+      if (!points.length) return;
+      const depth = 0.35 + (0.65 * level) / (DEPTH_LEVELS - 1);
       ctx.strokeStyle = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha * depth})`;
       ctx.beginPath();
-      ctx.moveTo(pa[0], pa[1]);
-      ctx.lineTo(pb[0], pb[1]);
+      for (let i = 0; i < points.length; i += 2) {
+        ctx.moveTo(points[i][0], points[i][1]);
+        ctx.lineTo(points[i + 1][0], points[i + 1][1]);
+      }
       ctx.stroke();
-    }
+    });
   };
 
   const dpr = canvas.width / (canvas.clientWidth || canvas.width);

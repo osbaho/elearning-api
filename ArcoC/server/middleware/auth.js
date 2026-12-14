@@ -32,7 +32,7 @@ export async function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
   const token = req.cookies?.token || (authHeader && authHeader.split(' ')[1]);
 
-  if (!token) return res.status(401).json({ error: 'No token provided' });
+  if (!token) return res.status(401).json({ error: 'Inicia sesión para continuar.', code: 'NO_SESSION' });
 
   let payload;
   try {
@@ -75,7 +75,7 @@ export async function requireAdmin(req, res, next) {
         const denied = await coordinatorRouteCheck(req, req.staffScope);
         req.staffDecision = denied ? { ok: false, ...denied } : { ok: true };
       } else {
-        req.staffDecision = { ok: false, status: 403, error: 'Forbidden. Admin role required.' };
+        req.staffDecision = { ok: false, status: 403, error: 'Esta sección es solo para el administrador del curso.' };
       }
     }
     const decision = req.staffDecision;

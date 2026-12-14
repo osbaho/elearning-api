@@ -1,0 +1,11 @@
+# Lo público (portada, verificación de constancias y textos legales) se puede indexar. El curso, el
+# panel y las páginas de los enlaces personales no: requieren sesión o llevan un token en la URL.
+User-Agent: *
+Allow: /
+Disallow: /course
+Disallow: /admin
+Disallow: /onboarding
+Disallow: /activar
+Disallow: /restablecer
+Disallow: /verificar/
+Disallow: /api/

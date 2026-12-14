@@ -396,10 +396,10 @@ export default function ExamPage() {
       <div className="container py-course">
         <h1 className="title-lg">Evaluación Final</h1>
         <div className="card p-20 access-banner" id="exam-preview-notice" role="status">
-          <strong>👁️ Modo revisión del administrador</strong>
+          <strong>👁️ Modo revisión</strong>
           <p className="text-secondary text-sm mt-8">
             El examen no se presenta en este modo: abrir un intento consumiría un intento real y el proctoring
-            necesita el registro biométrico de un estudiante. Para probarlo de punta a punta usa un estudiante de prueba.
+            necesita el registro biométrico de un estudiante.{user?.role === 'admin' ? ' Para probarlo de punta a punta usa un estudiante de prueba.' : ''}
           </p>
           <p className="text-secondary text-sm m-0">
             Reglas vigentes: {examRules?.questionCount ?? 10} preguntas por intento, {passScore}% para aprobar,
@@ -407,7 +407,7 @@ export default function ExamPage() {
           </p>
           <div className="flex gap-8 mt-16 flex-wrap">
             <button className="btn btn-secondary" onClick={() => router.push('/course')}>← Volver al curso</button>
-            <button className="btn btn-secondary" onClick={() => router.push('/admin')}>⚙️ Panel admin</button>
+            <button className="btn btn-secondary" onClick={() => router.push('/admin')}>⚙️ Volver al panel</button>
           </div>
         </div>
       </div>
