@@ -4,6 +4,8 @@ Bienvenido a la documentación técnica y arquitectural oficial de **C-Arm Maste
 
 Esta guía documenta exhaustivamente la arquitectura del sistema, el modelo de datos, los flujos de seguridad y anti-fraude, la lógica de proctoring biométrico, las reglas de negocio y los procedimientos de despliegue.
 
+> **¿Administras el curso?** El instructivo de uso del panel, sin detalles técnicos, está en [`docs/MANUAL_ADMINISTRADOR.md`](docs/MANUAL_ADMINISTRADOR.md): matricular estudiantes, promociones, alertas, reportes, práctica presencial, videollamadas, constancias, coordinadores y problemas frecuentes. **Cuando cambie una función del panel, actualiza también ese manual.**
+
 ---
 
 ## 📑 Tabla de Contenidos
