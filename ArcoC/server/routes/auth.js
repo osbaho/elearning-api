@@ -1,10 +1,10 @@
 import express from 'express';
-import bcrypt from 'bcryptjs';
+import { comparePassword, hashPassword } from '../services/passwordHashing.js';
 import jwt from 'jsonwebtoken';
 import { get, all, run, withTransaction, getPgPool } from '../config/db.js';
 import { authenticateToken, validateSession } from '../middleware/auth.js';
 import { forgetMediaSessions } from './mediaAccess.js';
-import { loginLimiter, accountRecoveryLimiter } from '../middleware/rateLimiter.js';
+import { loginLimiter, loginIpLimiter, tokenLinkLimiter, forgotPasswordIpLimiter, forgotPasswordEmailLimiter } from '../middleware/rateLimiter.js';
 import { encryptText } from '../utils/crypto.js';
 import { maskEmail } from '../services/logger.js';
 import { idNumberError, formulaTextError } from '../utils/csv.js';
@@ -149,7 +149,7 @@ async function buildStudentDto(student) {
 }
 
 // POST /api/login
-router.post('/login', loginLimiter, async (req, res) => {
+router.post('/login', loginIpLimiter, loginLimiter, async (req, res) => {
   try {
     const input = parseInput(loginSchema, req.body);
     if (input.error) return res.status(400).json({ error: input.error });
@@ -164,11 +164,11 @@ router.post('/login', loginLimiter, async (req, res) => {
     const invalid = 'Credenciales inválidas. Si aún no activas tu cuenta, usa el enlace de tu correo de bienvenida o «¿Olvidaste tu contraseña?».';
     if (!student) {
       console.log('Login failed: Student not found for email:', maskEmail(normalizedEmail));
-      await bcrypt.compare(password, '$2b$10$invalidhashtopreventtiming......');
+      await comparePassword(password, '$2b$10$invalidhashtopreventtiming......');
       return res.status(401).json({ error: invalid, code: 'INVALID_CREDENTIALS' });
     }
 
-    const isValid = await bcrypt.compare(password, student.password);
+    const isValid = await comparePassword(password, student.password);
     if (!isValid) {
       return res.status(401).json({ error: invalid, code: 'INVALID_CREDENTIALS' });
     }
@@ -304,7 +304,7 @@ function tokenErrorStatus(code) {
 
 // GET /api/auth/token-info?token=…&purpose=activation|password_reset — valida un enlace sin
 // consumirlo, para que la página muestre a quién pertenece antes de pedir la contraseña.
-router.get('/auth/token-info', accountRecoveryLimiter, async (req, res) => {
+router.get('/auth/token-info', tokenLinkLimiter, async (req, res) => {
   try {
     const purpose = PURPOSE_BY_PARAM[req.query.purpose];
     if (!purpose) return res.status(400).json({ error: 'Tipo de enlace inválido.', code: 'TOKEN_INVALID' });
@@ -334,7 +334,7 @@ async function setPasswordWithToken(req, res, purpose) {
   const policyError = passwordPolicyError(password);
   if (policyError) return res.status(400).json({ error: policyError, code: 'WEAK_PASSWORD' });
 
-  const hash = await bcrypt.hash(password, 10);
+  const hash = await hashPassword(password);
   const outcome = await withTransaction(async (tx) => {
     const found = await findToken(token, purpose, tx, { lock: !!getPgPool() });
     if (found.code) return { code: found.code };
@@ -379,7 +379,7 @@ async function setPasswordWithToken(req, res, purpose) {
 }
 
 // POST /api/auth/activate — { token, password }
-router.post('/auth/activate', accountRecoveryLimiter, async (req, res) => {
+router.post('/auth/activate', tokenLinkLimiter, async (req, res) => {
   try {
     await setPasswordWithToken(req, res, TOKEN_PURPOSES.ACTIVATION);
   } catch (err) {
@@ -389,7 +389,7 @@ router.post('/auth/activate', accountRecoveryLimiter, async (req, res) => {
 });
 
 // POST /api/auth/reset-password — { token, password }
-router.post('/auth/reset-password', accountRecoveryLimiter, async (req, res) => {
+router.post('/auth/reset-password', tokenLinkLimiter, async (req, res) => {
   try {
     await setPasswordWithToken(req, res, TOKEN_PURPOSES.PASSWORD_RESET);
   } catch (err) {
@@ -401,7 +401,7 @@ router.post('/auth/reset-password', accountRecoveryLimiter, async (req, res) => 
 // POST /api/auth/forgot-password — { email }. Siempre responde lo mismo (no revela qué correos
 // existen). A una cuenta sin activar le llega un enlace de activación nuevo; a una activada,
 // uno de restablecimiento.
-router.post('/auth/forgot-password', accountRecoveryLimiter, async (req, res) => {
+router.post('/auth/forgot-password', forgotPasswordIpLimiter, forgotPasswordEmailLimiter, async (req, res) => {
   const generic = { success: true, message: 'Si el correo está registrado, te enviamos un enlace para crear tu contraseña. Revisa tu bandeja de entrada y el correo no deseado.' };
   try {
     const input = parseInput(forgotPasswordSchema, req.body);

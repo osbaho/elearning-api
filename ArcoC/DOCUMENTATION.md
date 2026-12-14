@@ -177,6 +177,7 @@ ArcoC/
 │   │   ├── preview.js             # Modo revisión del personal (admin y coordinador): recorre el curso sin registrar nada
 │   │   ├── staffScope.js          # Rol coordinador: rutas abiertas y filtro por sus promociones (sección 10.20)
 │   │   ├── accounts.js            # Cuentas creadas desde el panel: contraseña inutilizable y usuario único
+│   │   ├── passwordHashing.js     # Hash bcrypt en hilos de trabajo (passwordWorker.js), fuera del hilo principal
 │   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos, banco de preguntas, documentos legales y configuración del servidor
 │   │   ├── logger.js              # Registro en JSON en producción, X-Request-Id y aviso de respuestas 5xx y lentas
 │   │   ├── progressTracking.js    # Avance, mejor nivel por minijuego, última actividad, alertas y ficha
@@ -273,7 +274,7 @@ ArcoC/
     │   ├── proctoringHelper.js    # Supervisión real por socket para el examen por API
     │   ├── questionBank.js        # Respuestas del banco, solo lectura (suites 15 y 16)
     │   └── urls.js                # Orígenes del backend y del frontend (E2E_API_PORT / E2E_WEB_PORT)
-    ├── unit/                      # 16 archivos de pruebas unitarias, node --test (npm run test:unit)
+    ├── unit/                      # 19 archivos de pruebas unitarias, node --test (npm run test:unit)
     └── e2e/                       # 59 suites Playwright (ver sección 13)
 ```
 
@@ -526,8 +527,16 @@ Bandeja de alertas (sección 10.15): `student_id`, `alert_code`, `alert_key` (el
 * **Autorización de datos en el registro (Fase 7):** el onboarding exige aceptar los términos de uso, la política de datos y la autorización del dato biométrico en la versión vigente; quien no la tiene ve el aviso de renovación en el curso (sección 11).
 * **Formularios con contraseña en `method="post"`:** login, activación, restablecimiento y recuperación. Si se envían antes de que la página cargue su JavaScript, la contraseña no queda en la URL (con el GET por defecto terminaba en el historial del navegador y en los registros del servidor).
 * **Mensajes de inicio de sesión:** con credenciales incorrectas o una cuenta sin activar, el mismo mensaje genérico (`INVALID_CREDENTIALS`, con la pista de activar o recuperar la cuenta), para no revelar qué correos están inscritos. Con la contraseña correcta se explica el motivo del rechazo: cuenta desactivada (`ACCOUNT_DISABLED`) o promoción que aún no empieza (`ACCESS_NOT_STARTED`, con la fecha). Cada ingreso actualiza `last_login_at`.
-* **Límites de frecuencia:** `/api/login`, 10 intentos fallidos por IP cada 15 min en producción; activación y recuperación, 20 solicitudes por IP cada 15 min. El resto de la API, 300 solicitudes por estudiante cada 15 min. El guardado de la posición de los videos (cada 10 s mientras se reproduce) tiene su propio límite de 360 cada 15 min y no consume el general.
+* **Límites de frecuencia** ([`server/middleware/rateLimiter.js`](server/middleware/rateLimiter.js), en producción y cada 15 min). Un grupo completo suele entrar desde la misma red del hospital (una sola IP), así que los límites estrictos van por persona y los de la IP sola son holgados (ensayo de producción 2026-12-14):
+  * **`/api/login`:** 10 intentos fallidos por IP y correo, y 100 por IP. Los aciertos no cuentan.
+  * **Enlaces de activación y restablecimiento** (`token-info`, `activate`, `reset-password`): 300 por IP. Los tokens son de 256 bits, así que el límite solo frena el abuso.
+  * **`/api/auth/forgot-password`:** 3 por correo, para no llenar la bandeja de nadie, y 100 por IP.
+  * **Resto de la API:** 300 por estudiante con sesión y 1000 por IP sin sesión.
+  * **Guardado de la posición de los videos** (cada 10 s mientras se reproduce): su propio límite, 360, y no consume el general.
+
+  Lo prueba [`tests/unit/limites-por-aula.test.js`](tests/unit/limites-por-aula.test.js).
 * **Timing-Attack Resilience:** En caso de que un correo electrónico no exista en la base de datos, el backend ejecuta un hash simulado mediante `bcrypt.compare` contra una cadena predeterminada, neutralizando la enumeración de usuarios por discrepancias en tiempos de respuesta.
+* **Hash en hilos de trabajo** ([`server/services/passwordHashing.js`](server/services/passwordHashing.js), ensayo de producción 2026-12-14): bcryptjs es JavaScript puro y cada hash ocupa unos 70-100 ms. En el hilo principal, 50 activaciones o inicios de sesión a la vez dejaban esperando a todas las demás solicitudes, incluidos los latidos del examen. El inicio de sesión y la creación de la contraseña lo calculan en un grupo de hilos (`node:worker_threads`, la mitad de los núcleos, entre 1 y 4), con el mismo formato `$2b$10$`: las contraseñas guardadas siguen sirviendo. Lo prueba [`tests/unit/hash-contrasenas.test.js`](tests/unit/hash-contrasenas.test.js).
 * **Socket Authentication:** El handshake de WebSockets extrae la cookie HTTP y aplica la misma validación de sesión que la API (cuenta activa y versión de sesión vigente), impidiendo la apertura de canales de proctoring a clientes sin sesión válida.
 
 ---
@@ -1551,7 +1560,7 @@ APP_PUBLIC_URL=http://localhost:3000
 # LEGAL_CONTACT_EMAIL=datos@midominio.com   # también es el contacto de la página de inicio
 # LEGAL_CONTACT_PHONE="+57 ..."
 ```
-El límite global de la API (200 solicitudes / 15 min en producción) se cuenta **por estudiante autenticado** y, sin sesión, por IP. Así los estudiantes que comparten la red de un hospital no agotan un cupo común. Detrás de un proxy define `TRUST_PROXY` para que la IP sea la del cliente.
+El límite global de la API (en producción, 300 solicitudes cada 15 min por estudiante con sesión y 1000 por IP sin sesión) se cuenta **por estudiante autenticado** y, sin sesión, por IP. Así los estudiantes que comparten la red de un hospital no agotan un cupo común. Detrás de un proxy define `TRUST_PROXY` para que la IP sea la del cliente.
 
 ### 2. Variables de Entorno del Frontend (`client/.env.local`)
 ```bash
@@ -1845,16 +1854,27 @@ npm run load-test -- --path /api/student/progress --cookie "token=<cookie de una
 npm run load-test -- --json --max-p95 500                       # JSON; sale con 1 si p95 > 500 ms
 ```
 * Informa solicitudes por segundo, latencias p50/p95/p99/máx y los códigos de respuesta.
-* Falla (código 1) si los errores superan `--max-error-rate` (1 % por defecto) o si p95 supera `--max-p95`. Los 429 del límite de solicitudes se cuentan aparte: `/api` admite 200 solicitudes cada 15 minutos por estudiante o IP en producción, y 5000 en desarrollo.
+* Falla (código 1) si los errores superan `--max-error-rate` (1 % por defecto) o si p95 supera `--max-p95`. Los 429 del límite de solicitudes se cuentan aparte: `/api` admite en producción 300 solicitudes cada 15 minutos por estudiante y 1000 por IP sin sesión, y 5000 en desarrollo.
 * **Solo apunta a localhost**, salvo con `--allow-remote`. Probar el servidor real carga a sus usuarios: hazlo en el servidor de prueba (sección 12.8) o en una ventana sin clases.
 * **Prueba sugerida antes del lanzamiento:** en el servidor de prueba, `/health` y `/api/legal` con 50 clientes durante 60 s, más una ruta con sesión de un estudiante de prueba. Anota p95 y solicitudes por segundo como referencia para comparar después de cada actualización.
+
+**Ensayo de producción (2026-12-14).** Sin Docker en la máquina de desarrollo, se armó lo mismo a mano: PostgreSQL 16 desechable (`embedded-postgres`), el backend con `NODE_ENV=production`, secretos generados en el momento y el correo en modo `log`. Un grupo de 50 estudiantes matriculados desde el panel entra **a la vez y desde una sola IP**, como detrás del NAT de un hospital: ve su enlace, activa la cuenta, inicia sesión (10 se equivocan antes una vez) y abre el curso.
+
+| | Antes | Con los límites por persona | Y con el hash en hilos |
+| :--- | :--- | :--- | :--- |
+| Cuentas activadas | **0 de 50** (30 ni siquiera ven su enlace) | 50 | 50 |
+| `token-info`, p50 | — (429) | 923 ms | 84 ms |
+| Inicio de sesión, p50 | — (429) | 4,3 s | 0,54 s |
+| El grupo completo adentro | bloqueado | 9,5 s | 2,8 s |
+
+Después, los 50 con sesión durante 60 s, una acción por segundo cada uno (avance, posición del video, avisos, perfil): unas 3000 solicitudes, todas `200`, p95 por debajo de 90 ms y ningún error en el log. La tarjeta de preparación da en verde videos, minijuegos y banco de preguntas; `legal` (borrador) y `server_config` (sin HTTPS ni correo real en el ensayo) quedan pendientes, como se espera. La suite E2E completa pasa en PostgreSQL (248/248). Lo que se corrigió: los límites de frecuencia por persona y el hash de contraseñas en hilos de trabajo (sección 4).
 
 
 ---
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`) y el alcance del coordinador (filtro por promociones y lista cerrada de rutas, `alcance-coordinador.test.js`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`) y el alcance del coordinador (filtro por promociones y lista cerrada de rutas, `alcance-coordinador.test.js`) y las claves de los límites de frecuencia (por persona y no por IP sola, `limites-por-aula.test.js`) y el hash de contraseñas en hilos de trabajo (`hash-contrasenas.test.js`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
 El proyecto cuenta con un conjunto integral de **248 pruebas E2E automatizadas** organizadas en **60 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
