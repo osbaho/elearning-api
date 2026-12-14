@@ -1,0 +1,83 @@
+{
+  "id": "m4_v3",
+  "output": "M04_V03_Tobillo_Mortaja_3D.mp4",
+  "label": "Módulo 4 · Video 3",
+  "title": "Tobillo: proyección de mortaja y control 3D",
+  "guion": "docs/guiones/provisionales/guion_m4_v3_provisional.md",
+  "scenes": [
+    {
+      "id": "portada",
+      "silence": 4.5,
+      "sentences": []
+    },
+    {
+      "id": "ap",
+      "heading": "AP simple: el peroné se superpone",
+      "sentences": [
+        { "caption": "En este tercer video del módulo 4 bajamos al tobillo.", "say": "En este tercer video del módulo cuatro bajamos al tobillo." },
+        { "caption": "Aquí los huesos están cerca de la piel y se necesita poca radiación para atravesarlos, pero el tobillo esconde una trampa." },
+        { "caption": "En una proyección AP, anteroposterior, con el pie mirando al techo, el peroné queda detrás y por fuera de la tibia.", "say": "En una proyección A P, anteroposterior, con el pie mirando al techo, el peroné queda detrás y por fuera de la tibia." },
+        { "caption": "Por eso su sombra se monta sobre la tibia y sobre el borde externo del astrágalo." },
+        { "caption": "Así no se ve completo el espacio entre el astrágalo y el maléolo externo, y una mortaja ensanchada puede pasar desapercibida." }
+      ]
+    },
+    {
+      "id": "mortaja",
+      "heading": "Mortaja (Mortise View): rotación interna de 15° a 20°",
+      "sentences": [
+        { "caption": "La solución es la proyección de mortaja." },
+        { "caption": "En inglés se llama Mortise View, por el encaje de carpintería al que se parece la articulación.", "say": "En inglés se llama Mórtis Viu, por el encaje de carpintería al que se parece la articulación." },
+        { "caption": "Se logra girando la pierna del paciente hacia adentro, entre 15 y 20 grados, hasta que la línea que une los dos maléolos quede paralela al detector.", "say": "Se logra girando la pierna del paciente hacia adentro, entre quince y veinte grados, hasta que la línea que une los dos maléolos quede paralela al detector." },
+        { "caption": "Si la pierna no se puede mover, se compensa girando el arco en C esos mismos grados." },
+        { "caption": "Con esa rotación, la sombra del peroné deja de tapar el astrágalo, y el espacio articular se ve como una línea continua y pareja: por dentro, arriba y por fuera." }
+      ]
+    },
+    {
+      "id": "medidas",
+      "heading": "Qué mirar en la mortaja",
+      "sentences": [
+        { "caption": "¿Qué se revisa en esa imagen?" },
+        { "caption": "Primero, el espacio claro medial, entre el maléolo interno y el astrágalo: como referencia, no debe pasar de 4 milímetros ni ser mayor que el espacio de arriba.", "say": "Primero, el espacio claro medial, entre el maléolo interno y el astrágalo: como referencia, no debe pasar de cuatro milímetros ni ser mayor que el espacio de arriba." },
+        { "caption": "Segundo, que el espacio articular sea parejo en todo su recorrido." },
+        { "caption": "Y tercero, el espacio claro entre la tibia y el peroné: si supera los 6 milímetros, hay que sospechar una lesión de la sindesmosis, los ligamentos que unen ambos huesos.", "say": "Y tercero, el espacio claro entre la tibia y el peroné: si supera los seis milímetros, hay que sospechar una lesión de la sindesmosis, los ligamentos que unen ambos huesos." },
+        { "caption": "Son valores de referencia clásicos: el cirujano los interpreta con el paciente y con el lado sano." }
+      ]
+    },
+    {
+      "id": "laser",
+      "heading": "Láser en el tobillo (Shuler et al., 2013)",
+      "sentences": [
+        { "caption": "¿Sirve aquí el puntero láser? Sí." },
+        { "caption": "Los maléolos se palpan con facilidad debajo de la piel, así que es fácil centrar la cruz del láser entre ellos antes del primer disparo." },
+        { "caption": "En el estudio de Shuler y colaboradores, de 2013, el láser redujo el tiempo total de fluoroscopia en un 19 %: 39 % en la rodilla y 29 % en el tobillo.", "say": "En el estudio de Shuler y colaboradores, de dos mil trece, el láser redujo el tiempo total de fluoroscopia en un diecinueve por ciento: treinta y nueve por ciento en la rodilla, y veintinueve por ciento en el tobillo." },
+        { "caption": "También aumentó la probabilidad de obtener una imagen centrada en la rodilla y el tobillo." },
+        { "caption": "En la cadera, en cambio, no ayudó." }
+      ]
+    },
+    {
+      "id": "cbct",
+      "heading": "CBCT (Cone-Beam Computed Tomography): corregir antes de cerrar",
+      "sentences": [
+        { "caption": "En las fracturas que llegan a la superficie de la articulación, como el pilón tibial o el calcáneo, la imagen plana puede engañar." },
+        { "caption": "Un tornillo que parece bien en dos dimensiones puede estar dentro de la articulación." },
+        { "caption": "Por eso se usa el barrido CBCT, siglas en inglés de Cone-Beam Computed Tomography, o tomografía de haz cónico.", "say": "Por eso se usa el barrido, ce, be, ce, te, siglas en inglés de Cóun Bim Compiúted Tomógrafi, o tomografía de haz cónico." },
+        { "caption": "El arco gira alrededor del tobillo, así que antes hay que despejar su recorrido de cables y soportes." },
+        { "caption": "En pocos minutos, el equipo muestra cortes en los tres planos para revisar cada tornillo." },
+        { "caption": "En una serie de 4721 pacientes, publicada por Keil y colaboradores en 2023, el control en 3D llevó a corregir algo en el mismo acto en el 22 % de los tobillos y en el 36 % de los calcáneos.", "say": "En una serie de más de cuatro mil setecientos pacientes, publicada por Keil y colaboradores en dos mil veintitrés, el control en tres dimensiones llevó a corregir algo en el mismo acto en el veintidós por ciento de los tobillos, y en el treinta y seis por ciento de los calcáneos." },
+        { "caption": "Mejor corregirlo antes de cerrar la piel que en una segunda cirugía." }
+      ]
+    },
+    {
+      "id": "cierre",
+      "heading": "Ahora te toca: Mortaja y Barrido 3D",
+      "sentences": [
+        { "caption": "Ahora te toca a ti, en el minijuego Mortaja y Barrido 3D.", "say": "Ahora te toca a ti, en el minijuego Mortaja y Barrido tres D." },
+        { "caption": "Primero, gira el tobillo hasta que se abra el espacio claro." },
+        { "caption": "Después, despeja el recorrido del arco antes del barrido." },
+        { "caption": "Y por último, recorre los cortes y encuentra el tornillo que cruza la articulación… si es que lo hay.", "say": "Y por último, recorre los cortes y encuentra el tornillo que cruza la articulación... si es que lo hay." },
+        { "caption": "Nos vemos en el módulo 5.", "say": "Nos vemos en el módulo cinco." }
+      ],
+      "tail": 3.5
+    }
+  ]
+}

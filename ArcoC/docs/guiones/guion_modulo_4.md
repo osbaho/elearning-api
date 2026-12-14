@@ -147,6 +147,7 @@ Locución exacta:
 
 # VIDEO 3 (`m4_v3`): Tobillo, Proyección de Mortaja (AO Estación 4) y Control 3D
 * **Archivo destino:** `M04_V03_Tobillo_Mortaja_3D.mp4`
+* **Versión provisional (2026-12-13):** mientras no se produzca este video en HeyGen, la plataforma usa uno provisional sin presentadora (animaciones y voz sintética), con cifras revisadas. Su guion está en [`provisionales/guion_m4_v3_provisional.md`](provisionales/guion_m4_v3_provisional.md); este prompt queda como el de producción. Antes de producirlo, conviene aplicarle las correcciones de ese guion (se quitaron «−38 %», «uno de cada cinco» y «reoperaciones a menos del 2 %», sin fuente).
 * **Duración estimada:** ~3:15 minutos (~470 palabras)
 * **Objetivo pedagógico:** Explicar la diferencia entre AP simple de tobillo y la Proyección de Mortaja a 15°–20° de rotación interna (AO Estación 4) para evaluar la sindesmosis, el ahorro del láser en tobillo (-29% según Shuler 2013) y el valor del escaneo 3D CBCT intraoperatorio para detectar tornillos intraarticulares antes del cierre.
 * **Siglas y términos en inglés explicados:** `AP`, `Mortise View`, `CBCT`.

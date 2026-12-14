@@ -38,4 +38,9 @@ export default [
     files: ['tests/**/*.js'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  {
+    // Videos provisionales: el generador evalúa código en la página y las escenas corren en el navegador
+    files: ['scripts/provisional-videos/**/*.{js,mjs}'],
+    languageOptions: { globals: { ...globals.node, ...globals.browser } },
+  },
 ];
