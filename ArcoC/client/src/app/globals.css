@@ -3656,3 +3656,536 @@ a.sidebar-nav-btn {
   background: var(--text-muted);
   box-shadow: none;
 }
+
+/* ─── Portada (2026-12-13) ──────────────────────────────────────
+   Un solo elemento llamativo: el arco en C en 3D que se gira (CArmScene). Lo demás va sobrio:
+   pasos en una línea de tiempo, módulos como filas desplegables y una ficha técnica.
+   Tipografía de títulos: DIN de sistema (Bahnschrift en Windows), como los rótulos de los equipos;
+   sin descargar fuentes. El ámbar se usa solo para el haz y el isocentro. */
+.landing {
+  --font-display: 'Bahnschrift', 'DIN Alternate', 'DIN 2014', 'Barlow', 'Segoe UI', system-ui, sans-serif;
+  --landing-max: 1180px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.landing .header-nav-cta {
+  color: var(--bg-primary);
+  background: var(--accent-cyan);
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+.landing .header-nav-cta:hover {
+  color: var(--bg-primary);
+  background: #5ce1ff;
+}
+
+.landing-hero {
+  padding: 56px var(--container-pad) 40px;
+  background:
+    radial-gradient(ellipse 60% 70% at 72% 45%, rgba(0, 212, 255, 0.08), transparent 70%),
+    var(--bg-primary);
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-hero-inner {
+  max-width: var(--landing-max);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.landing-hero-copy {
+  min-width: 0;
+}
+
+.landing-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.4vw, 56px);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  max-width: 15ch;
+  margin-bottom: 20px;
+}
+
+.landing-lead {
+  font-size: 18px;
+  line-height: 1.6;
+  color: #b6c0dc;
+  max-width: 56ch;
+  margin-bottom: 28px;
+}
+
+.landing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.landing-note {
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 52ch;
+}
+
+/* Escena 3D y su consola */
+.carm-scene {
+  margin: 0;
+  background: linear-gradient(180deg, rgba(20, 28, 53, 0.55), rgba(10, 14, 26, 0.2));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.carm-canvas {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 40vw, 470px);
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.carm-canvas:active {
+  cursor: grabbing;
+}
+
+.carm-console {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 24px;
+  padding: 14px 18px 16px;
+  border-top: 1px solid var(--border);
+  background: rgba(15, 22, 41, 0.85);
+}
+
+.carm-control {
+  display: grid;
+  grid-template-columns: auto 1fr 3.2em;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.carm-control input[type='range'] {
+  width: 100%;
+  accent-color: var(--accent-cyan);
+  min-height: 24px;
+}
+
+.carm-control output {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.carm-hint {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* Secciones */
+.landing-section {
+  padding: 72px var(--container-pad);
+}
+
+.landing-section-alt {
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-container {
+  max-width: var(--landing-max);
+  margin: 0 auto;
+}
+
+.landing-h2 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.landing-intro {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  max-width: 60ch;
+  margin-bottom: 36px;
+}
+
+/* Pasos: una línea vertical, como el recorrido del haz, con el número de cada paso */
+.landing-steps {
+  list-style: none;
+  counter-reset: paso;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 48px;
+}
+
+.landing-step {
+  counter-increment: paso;
+  position: relative;
+  padding: 4px 0 28px 64px;
+}
+
+.landing-step::before {
+  content: counter(paso);
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--accent-cyan);
+  border: 1px solid rgba(0, 212, 255, 0.5);
+  border-radius: 50%;
+  background: var(--bg-primary);
+}
+
+.landing-step::after {
+  content: '';
+  position: absolute;
+  left: 20px;
+  top: 44px;
+  bottom: 4px;
+  width: 1px;
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.45), rgba(0, 212, 255, 0));
+}
+
+.landing-step h3 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 8px 0 6px;
+}
+
+.landing-step p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  max-width: 52ch;
+}
+
+/* Módulos: filas desplegables separadas por una línea fina */
+.landing-modules {
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.landing-module {
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-module summary {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto 20px;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.landing-module summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing-module summary::after {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: rotate(45deg);
+  justify-self: center;
+  transition: transform 0.2s ease;
+}
+
+.landing-module details[open] summary::after {
+  transform: rotate(225deg);
+}
+
+.landing-module summary:hover .landing-module-title {
+  color: var(--accent-cyan);
+}
+
+.landing-module-number {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--accent-cyan);
+}
+
+.landing-module-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  transition: color 0.2s ease;
+}
+
+.landing-module-count {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.landing-module-body {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 48px;
+  padding: 0 4px 24px 76px;
+}
+
+.landing-module-body h3 {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.landing-module-body ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.landing-module-body li {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  padding-left: 16px;
+  position: relative;
+}
+
+.landing-module-body li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  opacity: 0.7;
+}
+
+/* Ficha del curso: como la ficha técnica de un equipo */
+.landing-spec-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.landing-spec > div {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.landing-spec > div:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.landing-spec dt {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.landing-spec dd {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  max-width: 62ch;
+}
+
+/* Instituciones */
+.landing-contact {
+  padding-top: 24px;
+}
+
+.landing-contact-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 40px;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(120deg, rgba(0, 212, 255, 0.08), rgba(20, 28, 53, 0.6));
+}
+
+.landing-contact-inner p {
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  max-width: 58ch;
+}
+
+.landing-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 900px) {
+  .landing-hero {
+    padding-top: 36px;
+  }
+
+  .landing-hero-inner,
+  .landing-spec-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .landing-hero h1 {
+    max-width: 20ch;
+  }
+
+  .landing-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-contact-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 28px 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .landing-section {
+    padding: 52px var(--container-pad);
+  }
+
+  .landing-lead {
+    font-size: 16px;
+  }
+
+  .carm-console {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .landing-module summary {
+    grid-template-columns: 36px minmax(0, 1fr) 20px;
+    gap: 12px;
+  }
+
+  .landing-module-count {
+    display: none;
+  }
+
+  .landing-module-number {
+    font-size: 26px;
+  }
+
+  .landing-module-title {
+    font-size: 17px;
+  }
+
+  .landing-module-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 4px;
+  }
+
+  .landing-spec > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
+
+/* Pie de página en columnas (2026-12-13) */
+.footer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+  text-align: left;
+  padding-bottom: 24px;
+}
+
+.footer-logo {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.footer-about,
+.footer-controller {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  max-width: 44ch;
+}
+
+.footer-controller {
+  margin-top: 8px;
+}
+
+.footer-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.footer-col.footer-links {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+
+.footer-heading {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.footer-col a {
+  font-size: 14px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.footer-col a:hover {
+  color: var(--accent-cyan);
+}
+
+.footer-bottom {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  align-items: flex-start;
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .footer-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
+}
