@@ -156,7 +156,7 @@ Locución exacta:
 # VIDEO 3 (`m3_v3`): Cinemática 8-DoF, Palancas y Protocolo Verbal en Bucle Cerrado
 * **Archivo destino:** `M03_V03_Cinematica_ProtocoloVerbal.mp4`
 * **Duración estimada:** ~3:15 minutos (~480 palabras)
-* **Objetivo pedagógico:** Enseñar el código de colores de las palancas y frenos mecánicos, el modelo cinemático de 8 grados de libertad (Shao et al., 2014) y el algoritmo CLIK para evitar colisiones y proteger las manos del cirujano, el aporte de la puntería láser y el protocolo universal de órdenes verbales estandarizadas (Yeo et al., 2013).
+* **Objetivo pedagógico:** Enseñar el código de colores de las palancas y frenos mecánicos, el modelo cinemático de 8 grados de libertad (Shao et al., 2014) y el algoritmo CLIK para evitar colisiones y proteger las manos del cirujano, el aporte de la puntería láser y el protocolo universal de órdenes verbales estandarizadas (Yeo et al., 2014).
 * **Siglas y términos en inglés explicados:** `Wig-Wag`, `8-DoF`, `CLIK`, `ALARA`.
 
 ## Prompt Maestro Listo para Copiar y Pegar en HeyGen Video Agent
@@ -241,7 +241,7 @@ Locución exacta:
   * `CM_PEDIATRIC_GRID_LEFT_IN`: Mantuvo la rejilla antidifusora puesta en paciente pediátrico/extremidad delgada.
 
 ### 3. `m3_s3` — Minijuego 3: Navegador 8-DoF (`M03_MG3_KinematicsNavigator`, `Modulo03`, Fase 3)
-* **Premisa clínica:** Maniobra espacial en quirófano congestionado y comunicación estandarizada (Shao 2014 + Yeo 2013).
+* **Premisa clínica:** Maniobra espacial en quirófano congestionado y comunicación estandarizada (Shao 2014 + Yeo 2014).
 * **Mecánica en Unity (3 misiones):**
   1. **Palancas cromáticas:** Desbloquear la palanca correcta por color (Azul Orbital, Amarillo Wig-Wag, Naranja Horizontal, Verde Vertical) para sortear una mesa auxiliar sin colisionar con el campo estéril.
   2. **Protección geométrica de manos:** En un escenario con manos cerca del campo, ajustar la angulación redundante del cono de haz para apartar el haz primario de los dedos manteniendo centrada la fractura.
