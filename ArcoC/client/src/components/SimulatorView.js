@@ -620,7 +620,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
 
       {isPreview && (
         <div className="card p-16 mb-16 access-banner" id="practice-preview-banner" role="status">
-          👁️ <strong>Modo revisión del administrador:</strong> las partidas quedan registradas con su nivel para
+          👁️ <strong>Modo revisión:</strong> las partidas quedan registradas con su nivel para
           reproducir lo que reporta un estudiante, pero no suman Puntos de Reserva ni avance y la práctica no se finaliza.
         </div>
       )}
@@ -640,7 +640,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
                     {lastResult.pointsAwarded > 0
                       ? <>Ganaste <strong className="text-amber">+{lastResult.pointsAwarded} Puntos de Reserva ⚡</strong>.</>
                       : 'Esta partida no sumó Puntos de Reserva.'}
-                    {lastResult.preview && ' En modo revisión las partidas del administrador no suman puntos ni avance.'}
+                    {lastResult.preview && ' En modo revisión las partidas no suman puntos ni avance.'}
                   </p>
                 </div>
               )}

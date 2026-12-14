@@ -64,7 +64,7 @@ router.get('/questions', authenticateToken, rejectPreviewUser, async (req, res) 
 // las pruebas el endpoint no existe.
 router.post('/add-points', authenticateToken, async (req, res) => {
   if (!testEndpointsEnabled()) {
-    return res.status(404).json({ error: 'Endpoint not found' });
+    return res.status(404).json({ error: 'Ruta no encontrada.' });
   }
   try {
     const input = parseInput(addPointsSchema, req.body);

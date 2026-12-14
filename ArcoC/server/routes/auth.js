@@ -218,6 +218,29 @@ router.post('/logout', async (req, res) => {
   res.json({ success: true });
 });
 
+// GET /api/auth/session — ¿hay una sesión vigente? Responde 200 siempre: { loggedIn: false } sin
+// sesión, o { loggedIn: true, student }. Lo usa AuthContext en todas las páginas: con /student/me,
+// cada página pública sin sesión dejaba un 401 en la consola del navegador (Lighthouse 2026-12-14).
+router.get('/auth/session', async (req, res) => {
+  try {
+    const token = req.cookies?.token;
+    if (!token) return res.json({ loggedIn: false });
+    let payload;
+    try {
+      payload = jwt.verify(token, JWT_SECRET);
+    } catch {
+      return res.json({ loggedIn: false });
+    }
+    const session = await validateSession(payload);
+    if (session.error) return res.json({ loggedIn: false, code: session.code });
+    const student = await get(`SELECT ${STUDENT_DTO_COLUMNS} FROM students WHERE id = ?`, [payload.id]);
+    if (!student) return res.json({ loggedIn: false });
+    res.json({ loggedIn: true, student: await buildStudentDto(student) });
+  } catch {
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
 // GET /api/student/me
 router.get('/student/me', authenticateToken, async (req, res) => {
   try {

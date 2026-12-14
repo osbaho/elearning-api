@@ -367,7 +367,7 @@ if (testEndpointsEnabled()) {
 
 // 404 handler for unknown API routes
 app.use('/api', (req, res) => {
-  res.status(404).json({ error: 'Endpoint not found' });
+  res.status(404).json({ error: 'Ruta no encontrada.' });
 });
 
 // SPA fallback replaced with 404 since UI is now in Next.js
@@ -392,7 +392,7 @@ app.use((err, req, res, _next) => {
   }
   console.error(`Error no controlado en ${req.method} ${req.originalUrl.split('?')[0]}:`, err);
   // requestId: el estudiante o el admin lo pueden reportar y soporte lo busca en el registro
-  res.status(500).json({ error: 'Internal server error', requestId: req.requestId });
+  res.status(500).json({ error: 'Error del servidor. Si se repite, avisa al administrador con este código.', requestId: req.requestId });
 });
 
 // ─── Socket.io: supervisión del examen en vivo (server/services/proctoringSocket.js) ───────────

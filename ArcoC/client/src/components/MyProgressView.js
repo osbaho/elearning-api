@@ -102,7 +102,7 @@ export default function MyProgressView() {
     return (
       <div className="container py-course" id="my-progress">
         <div className="card p-20 access-banner" role="status">
-          👁️ En modo revisión el administrador no tiene progreso propio. El avance de cada estudiante está en su ficha del panel.
+          👁️ En modo revisión no tienes progreso propio. El avance de cada estudiante está en su ficha del panel.
         </div>
       </div>
     );

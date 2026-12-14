@@ -217,7 +217,7 @@ export default function Course() {
 
           {isPreview ? (
             <div className="card mx-auto mt-24 p-16 access-banner course-progress-container" id="admin-preview-banner" role="status">
-              <strong>👁️ Modo revisión del administrador</strong>
+              <strong>👁️ Modo revisión</strong>
               <p className="text-secondary text-sm m-0 mt-4">
                 Puedes abrir cualquier paso sin seguir el orden, adelantar los videos y jugar los minijuegos para
                 reproducir lo que reporta un estudiante. Nada se registra como avance ni suma Puntos de Reserva, y el
@@ -267,7 +267,7 @@ export default function Course() {
         
         {/* Sidebar Estático */}
         <aside className="bg-dark-light border-cyan-transparent radius-lg p-20 course-sidebar">
-          <h3 className="sidebar-title">Módulos</h3>
+          <h2 className="sidebar-title">Módulos</h2>
           <div className="course-sidebar-nav">
             {courseModules.map((mod) => {
               // Avance del módulo a la vista: el estudiante sabe dónde va sin abrir cada uno
@@ -335,7 +335,7 @@ export default function Course() {
           )}
           {!examPassed && user.examModality === 'video_call' && (
             <div className="card mb-24 animate-fade-in" id="video-call-notice">
-              <h3 className="text-cyan font-bold mb-4">📹 Tu examen final será por videollamada</h3>
+              <h2 className="card-heading text-cyan font-bold mb-4">📹 Tu examen final será por videollamada</h2>
               <p className="text-secondary text-sm m-0">
                 {user.videoCall?.current
                   ? `Programada para el ${new Date(user.videoCall.current.scheduledFor).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })} con ${user.videoCall.current.auditor}.`
@@ -345,7 +345,7 @@ export default function Course() {
           )}
           {examPassed && user.practical && user.practical.status !== 'approved' && (
             <div className="card mb-24 animate-fade-in" id="practical-pending">
-              <h3 className="text-cyan font-bold mb-4">🎓 Aprobaste el examen final ({user.examScore}%)</h3>
+              <h2 className="card-heading text-cyan font-bold mb-4">🎓 Aprobaste el examen final ({user.examScore}%)</h2>
               <p className="text-secondary text-sm m-0">
                 {user.practical.status === 'not_approved'
                   ? `Tu práctica presencial en el simulador de realidad virtual del ${user.practical.assessedOn} no quedó aprobada. Tu coordinador te indicará cómo repetirla; al aprobarla podrás descargar tu constancia.`
@@ -356,7 +356,7 @@ export default function Course() {
           {examPassed && (!user.practical || user.practical.status === 'approved') && (
             <div className="card mb-24 flex-between items-center flex-wrap gap-16 animate-fade-in card-course-passed">
               <div>
-                <h3 className="text-cyan font-bold mb-4 title-passed">🎓 ¡Felicitaciones! Has aprobado el curso</h3>
+                <h2 className="card-heading text-cyan font-bold mb-4 title-passed">🎓 ¡Felicitaciones! Has aprobado el curso</h2>
                 <p className="text-secondary text-sm m-0">
                   Puntaje en evaluación final: <strong>{user.examScore}%</strong>. Tu constancia está generada y lista para descargar.
                 </p>
