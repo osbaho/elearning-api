@@ -7,18 +7,18 @@ using UnityEngine.UI;
 namespace ArcoC.Simulador.Kit
 {
     /// <summary>
-    /// Diseño compacto para teléfono (F7, decisión D1; ArcoC/DOCUMENTATION.md, sección 15.3.25).
+    /// Diseño compacto para teléfono (F7, decisión D1; ArcoC/DOCUMENTATION.md, secciones 15.3.25 y 15.3.26).
     ///
     /// La plataforma lo pide con <c>layout=compact</c> en la URL cuando el lado corto de la pantalla mide menos de
     /// 500 px, el mismo criterio de su aviso de pantalla chica. El lienzo sigue siendo de 1920×1080 con match 0,5: en un
     /// teléfono horizontal de 844×390 queda a escala 0,398, así que 44 px son 110 unidades y una letra de 24 pt mide
     /// unos 10 px. En el diseño compacto cada control mide al menos <see cref="Tactil"/> por lado.
     ///
-    /// Se adaptan solos la barra, la Dra. Nova, el cierre, las fichas de la sala y el dosímetro. La perilla y el dictado
-    /// compactos necesitan más alto (unos 180 y 650), así que solo los piden los juegos que tienen su disposición compacta
-    /// (<see cref="Perilla.CrearCompacta"/>, <see cref="DictadoOrdenes.Crear"/>): en los demás, una perilla compacta no
-    /// cabría en su lugar. La etapa 1 del rediseño cubre los 5 juegos con los controles más chicos (Centinela,
-    /// Ortogonalidad y Láser, Navegador, Comando Isocentro y Muñeca y Manos).
+    /// Se adaptan solos la barra, la Dra. Nova, el cierre, las fichas de la sala y el dosímetro. Además, cada juego tiene
+    /// su disposición compacta, con la perilla y el dictado compactos (<see cref="Perilla.CrearCompacta"/>,
+    /// <see cref="DictadoOrdenes.Crear"/>), que necesitan más alto (unos 180 y 650): una perilla compacta no cabría en el
+    /// lugar de la de siempre. La etapa 1 del rediseño hizo la de los 5 juegos con los controles más chicos (Centinela,
+    /// Ortogonalidad y Láser, Navegador, Comando Isocentro y Muñeca y Manos), y la etapa 2, la de los otros 10.
     /// </summary>
     public static class Pantalla
     {

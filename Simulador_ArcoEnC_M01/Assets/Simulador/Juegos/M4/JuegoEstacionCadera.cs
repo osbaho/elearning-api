@@ -71,10 +71,22 @@ namespace ArcoC.Simulador.Juegos.M4
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
 
-            txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
 
             var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.03f), new Vector2(0.98f, 0.98f)).transform;
+            if (Pantalla.Compacta)
+            {
+                // Teléfono (Kit/Pantalla.cs): renglones de alto fijo, con botones de 44 px o más; terminan a 372 del borde
+                const float T = Pantalla.Tactil;
+                Pantalla.Texto("TitLado", der, "2. UBICACIÓN EN AXIAL TRANSLATERAL", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.04f, 0.96f, 12f, 36f, negrita: true);
+                bLadoIzq = Pantalla.Boton("LadoIzq", der, "EQUIPO A LA IZQUIERDA", Ui.Boton, () => ElegirLado(false), 0.04f, 0.49f, 56f, T, 22);
+                bLadoDer = Pantalla.Boton("LadoDer", der, "EQUIPO A LA DERECHA", Ui.Boton, () => ElegirLado(true), 0.51f, 0.96f, 56f, T, 22);
+                Pantalla.Texto("TitTad", der, "3. MEDICIÓN DEL TAD Y DECISIÓN", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.04f, 0.96f, 76f + T, 36f, negrita: true);
+                bAceptar = Pantalla.Boton("Aceptar", der, "ACEPTAR LA GUÍA", Ui.Boton, () => Decidir(true), 0.04f, 0.49f, 132f + T, T, 22);
+                bReposicionar = Pantalla.Boton("Reposicionar", der, "REPOSICIONAR LA GUÍA", Ui.Boton, () => Decidir(false), 0.51f, 0.96f, 132f + T, T, 22);
+                return;
+            }
             Ui.Texto("TitLado", der, "2. UBICACIÓN EN AXIAL TRANSLATERAL", 16, Ui.Cian, TextAlignmentOptions.TopLeft,
                 new Vector2(0.04f, 0.80f), new Vector2(0.96f, 0.96f), negrita: true);
             bLadoIzq = Ui.BotonAnclado("LadoIzq", der, "EQUIPO A LA IZQUIERDA", Ui.Boton, () => ElegirLado(false),

@@ -77,35 +77,63 @@ namespace ArcoC.Simulador.Juegos.M1
 
         public override void Construir(RectTransform area)
         {
-            sala = SalaVista.Crear(area, new Vector2(0.02f, 0.20f), new Vector2(0.62f, 0.98f));
+            // Teléfono (Kit/Pantalla.cs): el pedal, el modo y el aviso van en un renglón debajo de la sala, de 44 px o más.
+            // A la derecha quedan tu equipo, con sus nombres de 44 px o más, el dosímetro y, junto al aviso, su estado.
+            bool c = Pantalla.Compacta;
+            const float T = Pantalla.Tactil;
+            sala = SalaVista.Crear(area, new Vector2(0.02f, c ? 0f : 0.20f), new Vector2(0.62f, 0.98f));
+            if (c) Ui.Anclar((RectTransform)sala.transform, new Vector2(0.02f, 0f), new Vector2(0.62f, 0.98f), new Vector2(0f, 24f + T), Vector2.zero);
             sala.PrepararParticulas(SalaVista.MaxParticulasPorTanda); // una tanda por disparo
             sala.PrepararFichas(SalaComun.FichasPorCaso);
             sala.ArcoTocable(true);
             sala.AlTocarArco += () => Tocar(SalaSegura.Tubo);
 
-            pedal = PedalDeExposicion.Crear(area, new Vector2(0.02f, 0.03f), new Vector2(0.62f, 0.17f));
+            pedal = c
+                ? PedalDeExposicion.Crear(area, new Vector2(0.02f, 0f), new Vector2(0.30f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T))
+                : PedalDeExposicion.Crear(area, new Vector2(0.02f, 0.03f), new Vector2(0.62f, 0.17f));
             pedal.AlPresionar += Presionar;
             pedal.AlMantener += Mantener;
             pedal.AlSoltar += Soltar;
 
             // La silueta del operador con lo que lleva puesto (F7): lo que falta no se dibuja. Cada prenda se toca sobre la
-            // silueta o en su nombre
-            var equipo = Ui.Caja("TuEquipo", area, new Color(0.03f, 0.10f, 0.14f, 0.95f), new Vector2(0.65f, 0.62f), new Vector2(0.98f, 0.98f));
-            Ui.Texto("Titulo", equipo.transform, "TU EQUIPO (TOCA LO QUE FALTE)", 18, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -34f), new Vector2(-16f, -6f), negrita: true);
-            operador = VistaOperador.Crear(equipo.transform, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.86f),
-                () => Tocar(SalaSegura.OpDelantal), () => Tocar(SalaSegura.OpTiroides), () => Tocar(SalaSegura.OpDosimetro));
+            // silueta o en su nombre (en el teléfono, solo en su nombre). Ahí la caja mide 460 de alto desde arriba: los
+            // nombres miden unas 122 de alto
+            var fondoEquipo = new Color(0.03f, 0.10f, 0.14f, 0.95f);
+            var equipo = c
+                ? Ui.Caja("TuEquipo", area, fondoEquipo, new Vector2(0.65f, 0.98f), new Vector2(0.98f, 0.98f), new Vector2(0f, -460f), Vector2.zero)
+                : Ui.Caja("TuEquipo", area, fondoEquipo, new Vector2(0.65f, 0.62f), new Vector2(0.98f, 0.98f));
+            Ui.Texto("Titulo", equipo.transform, "TU EQUIPO (TOCA LO QUE FALTE)", Pantalla.Letra(18, 24), Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, c ? -46f : -34f), new Vector2(-16f, -6f), negrita: true);
+            operador = c
+                ? VistaOperador.Crear(equipo.transform, Vector2.zero, Vector2.one,
+                    () => Tocar(SalaSegura.OpDelantal), () => Tocar(SalaSegura.OpTiroides), () => Tocar(SalaSegura.OpDosimetro),
+                    new Vector2(8f, 8f), new Vector2(-8f, -52f))
+                : VistaOperador.Crear(equipo.transform, new Vector2(0.02f, 0.02f), new Vector2(0.98f, 0.86f),
+                    () => Tocar(SalaSegura.OpDelantal), () => Tocar(SalaSegura.OpTiroides), () => Tocar(SalaSegura.OpDosimetro));
 
-            bModo = Ui.BotonAnclado("ModoPedal", area, "", Ui.Boton, () => Tocar(SalaSegura.Pedal),
-                new Vector2(0.65f, 0.51f), new Vector2(0.98f, 0.60f), Vector2.zero, Vector2.zero, 20);
+            bModo = c
+                ? Ui.BotonAnclado("ModoPedal", area, "", Ui.Boton, () => Tocar(SalaSegura.Pedal),
+                    new Vector2(0.31f, 0f), new Vector2(0.46f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T), 22)
+                : Ui.BotonAnclado("ModoPedal", area, "", Ui.Boton, () => Tocar(SalaSegura.Pedal),
+                    new Vector2(0.65f, 0.51f), new Vector2(0.98f, 0.60f), Vector2.zero, Vector2.zero, 20);
 
-            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.65f, 0.33f), new Vector2(0.98f, 0.49f));
+            // En el teléfono, debajo de tu equipo: termina a 582 del borde, y el estado del aviso empieza a 600 aun con el
+            // iframe en la página (unos 812×292)
+            dosimetro = c
+                ? Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.65f, 0.98f), new Vector2(0.98f, 0.98f), new Vector2(0f, -582f), new Vector2(0f, -472f))
+                : Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.65f, 0.33f), new Vector2(0.98f, 0.49f));
             dosimetro.AgregarPersona("op", "Tú", 0.002, "mSv", propia: true, tasaReferenciaClics: 0.0005);
 
-            bAviso = Ui.BotonAnclado("Aviso", area, "AVISAR «¡RAYOS!»", Ui.Accion, Avisar,
-                new Vector2(0.65f, 0.18f), new Vector2(0.98f, 0.30f), Vector2.zero, Vector2.zero, 22);
-            textoAviso = Ui.Texto("EstadoAviso", area, "", 17, Ui.TextoTenue, TextAlignmentOptions.Center,
-                new Vector2(0.65f, 0.09f), new Vector2(0.98f, 0.17f));
+            bAviso = c
+                ? Ui.BotonAnclado("Aviso", area, "AVISAR «¡RAYOS!»", Ui.Accion, Avisar,
+                    new Vector2(0.47f, 0f), new Vector2(0.62f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T), 22)
+                : Ui.BotonAnclado("Aviso", area, "AVISAR «¡RAYOS!»", Ui.Accion, Avisar,
+                    new Vector2(0.65f, 0.18f), new Vector2(0.98f, 0.30f), Vector2.zero, Vector2.zero, 22);
+            textoAviso = c
+                ? Ui.Texto("EstadoAviso", area, "", 22, Ui.TextoTenue, TextAlignmentOptions.Center,
+                    new Vector2(0.65f, 0f), new Vector2(0.98f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T))
+                : Ui.Texto("EstadoAviso", area, "", 17, Ui.TextoTenue, TextAlignmentOptions.Center,
+                    new Vector2(0.65f, 0.09f), new Vector2(0.98f, 0.17f));
         }
 
         public override void EmpezarCaso(int indice)

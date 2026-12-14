@@ -378,6 +378,9 @@ test.describe('Módulo 1: malla, videos y simulador', () => {
       await expect(aviso).toBeVisible();
       await expect(aviso).toContainText('tableta o un computador');
       await expect(aviso).toContainText('Los videos y el examen');
+      // Desde la etapa 2 del diseño compacto, los controles miden 44 px o más en los 15: el aviso habla de la letra y las imágenes
+      await expect(aviso).toContainText('la letra y las imágenes quedan chicas');
+      await expect(aviso).not.toContainText('botones');
       // «Ahora no» no abre nada
       await aviso.locator('button:has-text("Ahora no")').click();
       await expect(aviso).toHaveCount(0);

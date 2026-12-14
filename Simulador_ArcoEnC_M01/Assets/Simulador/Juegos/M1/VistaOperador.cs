@@ -13,10 +13,16 @@ namespace ArcoC.Simulador.Juegos.M1
     /// Lo que falta no se marca (pilar 4): no se dibuja, y se ve el pijama o el cuello. Cada prenda se toca sobre la
     /// silueta o en su nombre, que no dice si está puesta. Con el tutor activo, el nombre de la que falta se pinta en
     /// rojo, como las fichas de la sala.
+    ///
+    /// En el teléfono (Kit/Pantalla.cs), cada prenda se toca solo en su nombre, de 44 px o más: sobre la silueta, el
+    /// protector y el dosímetro medían menos de 20 px y se tocaban entre sí. El lienzo es más alto (600×360) para que
+    /// los nombres midan 110 de alto.
     /// </summary>
     public class VistaOperador
     {
-        /// <summary>Zonas sobre la silueta; el puente de pruebas las pulsa como a los botones de antes.</summary>
+        /// <summary>
+        /// Zonas sobre la silueta (en el teléfono, los nombres); el puente de pruebas las pulsa como a los botones de antes.
+        /// </summary>
         public Button Delantal { get; private set; }
         public Button Tiroides { get; private set; }
         public Button Dosimetro { get; private set; }
@@ -30,11 +36,15 @@ namespace ArcoC.Simulador.Juegos.M1
         private static readonly Color Ribete = new Color(0.55f, 0.60f, 0.66f, 1f);
         private static readonly Color Gorro = new Color(0.30f, 0.62f, 0.70f, 1f);
 
-        // Lienzo de 600×300: la silueta a la izquierda y los nombres a la derecha, cada uno con su línea a la prenda
-        public static VistaOperador Crear(Transform padre, Vector2 aMin, Vector2 aMax, Action alDelantal, Action alTiroides, Action alDosimetro)
+        // Lienzo de 600×300 (600×360 en el teléfono): la silueta a la izquierda y los nombres a la derecha, cada uno con su
+        // línea a la prenda
+        public static VistaOperador Crear(Transform padre, Vector2 aMin, Vector2 aMax, Action alDelantal, Action alTiroides, Action alDosimetro,
+            Vector2 oMin = default, Vector2 oMax = default)
         {
             var v = new VistaOperador();
-            var e = Esquema.Crear(padre, "Silueta", aMin, aMax, 600f, 300f);
+            bool c = Pantalla.Compacta;
+            var e = Esquema.Crear(padre, "Silueta", aMin, aMax, 600f, c ? 360f : 300f);
+            Ui.Anclar((RectTransform)e.transform, aMin, aMax, oMin, oMax);
 
             // Cuerpo, de pie y de frente: piernas, brazos, tronco con el pijama, cuello y cabeza con el gorro
             e.Caja("PiernaI", new Vector2(148f, 52f), new Vector2(30f, 104f), Pijama);
@@ -63,15 +73,24 @@ namespace ArcoC.Simulador.Juegos.M1
             e.Caja("Clip", new Vector2(204f, 211f), new Vector2(10f, 6f), Ribete, 0f, g);
             v.dosimetro = g.gameObject;
 
+            // Los nombres se tocan: en un teléfono son el único blanco, y miden 110 de alto
+            Button bTiroides, bDosimetro, bDelantal;
+            float alto = c ? 110f : 66f;
+            (v.nTiroides, bTiroides) = Nombre(e, "Tiroides", "PROTECTOR TIROIDEO", new Vector2(190f, 228f), c ? 300f : 262f, alto, alTiroides);
+            (v.nDosimetro, bDosimetro) = Nombre(e, "Dosimetro", "DOSÍMETRO", new Vector2(214f, 196f), c ? 180f : 184f, alto, alDosimetro);
+            (v.nDelantal, bDelantal) = Nombre(e, "Delantal", "DELANTAL PLOMADO", new Vector2(222f, 120f), c ? 60f : 106f, alto, alDelantal);
+            if (c)
+            {
+                v.Delantal = bDelantal;
+                v.Tiroides = bTiroides;
+                v.Dosimetro = bDosimetro;
+                return v;
+            }
+
             // Zonas que se tocan sobre la silueta (transparentes). La del dosímetro va encima de la del delantal
             v.Delantal = Zona(e, "Delantal", new Vector2(150f, 130f), new Vector2(140f, 150f), alDelantal);
             v.Tiroides = Zona(e, "Tiroides", new Vector2(166f, 228f), new Vector2(110f, 40f), alTiroides);
             v.Dosimetro = Zona(e, "Dosimetro", new Vector2(212f, 190f), new Vector2(56f, 52f), alDosimetro);
-
-            // Los nombres también se tocan: en un teléfono son el blanco más grande
-            v.nTiroides = Nombre(e, "Tiroides", "PROTECTOR TIROIDEO", new Vector2(190f, 228f), 262f, alTiroides);
-            v.nDosimetro = Nombre(e, "Dosimetro", "DOSÍMETRO", new Vector2(214f, 196f), 184f, alDosimetro);
-            v.nDelantal = Nombre(e, "Delantal", "DELANTAL PLOMADO", new Vector2(222f, 120f), 106f, alDelantal);
             return v;
         }
 
@@ -91,17 +110,18 @@ namespace ArcoC.Simulador.Juegos.M1
 
         // Rótulo con fondo de botón entre x = 300 y 590, a la altura y; la línea sale de la prenda. El fondo y el texto
         // van en un grupo: las piezas se ubican respecto de un grupo, que no tiene tamaño, y no de una caja
-        private static TMP_Text Nombre(Esquema e, string nombre, string texto, Vector2 desde, float y, Action alTocar)
+        private static (TMP_Text texto, Button boton) Nombre(Esquema e, string nombre, string texto, Vector2 desde, float y, float alto, Action alTocar)
         {
             e.Linea("Linea" + nombre, desde, new Vector2(300f, y), 2f, Ui.TextoTenue);
             var centro = new Vector2(445f, y);
             var g = e.Grupo("Nombre" + nombre, centro);
-            var fondo = e.Caja("Fondo", centro, new Vector2(290f, 66f), Ui.Boton, 0f, g);
+            var fondo = e.Caja("Fondo", centro, new Vector2(290f, alto), Ui.Boton, 0f, g);
             fondo.raycastTarget = true;
             var b = fondo.gameObject.AddComponent<Button>();
             b.targetGraphic = fondo;
             b.onClick.AddListener(() => alTocar?.Invoke());
-            return e.Rotulo("Texto", texto, centro, new Vector2(270f, 60f), 22, Ui.Claro, TextAlignmentOptions.Center, negrita: true, padre: g);
+            var t = e.Rotulo("Texto", texto, centro, new Vector2(270f, alto - 6f), Pantalla.Letra(22, 26), Ui.Claro, TextAlignmentOptions.Center, negrita: true, padre: g);
+            return (t, b);
         }
 
         /// <summary>Lo que lleva puesto el operador. <c>marcar…</c>: la prenda que el tutor señala en rojo.</summary>

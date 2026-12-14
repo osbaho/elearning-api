@@ -85,6 +85,7 @@ namespace ArcoC.Simulador.EditorTools
         /// <summary>Un control que se toca y su tamaño en pantalla.</summary>
         public struct Control
         {
+            public GameObject Objeto;
             public string Ruta, Tipo;
             public float Ancho, Alto;
             public bool Visible;
@@ -113,6 +114,7 @@ namespace ArcoC.Simulador.EditorTools
                     var area = AreaTocable(c, rt);
                     lista.Add(new Control
                     {
+                        Objeto = c.gameObject,
                         Ruta = ruta,
                         Tipo = tipo,
                         Ancho = area.width,
@@ -181,14 +183,15 @@ namespace ArcoC.Simulador.EditorTools
         /// <summary>
         /// Controles que se enciman o se salen de la vista del juego, en px. Compara los que se ven juntos: los visibles
         /// entre sí y los de cada capa oculta entre sí (una etapa que todavía no se ve, la tarjeta, el cierre). No cuenta dos
-        /// fichas, ni una pieza con una zona de soltar: se enciman al jugar.
+        /// fichas, ni una pieza con una zona de soltar: se enciman al jugar. Dos que se reparten los toques donde se montan
+        /// (<see cref="IReparteToques"/>: una ficha y la zona del arco, en el teléfono) van aparte, como «repartidos».
         /// </summary>
         public static string Solapes()
         {
             var controles = Controles();
             var vista = new Rect(0f, 0f, Screen.width, Screen.height);
             var sb = new StringBuilder();
-            int encimados = 0, fuera = 0;
+            int encimados = 0, repartidos = 0, fuera = 0;
             for (int i = 0; i < controles.Count; i++)
             {
                 var a = controles[i];
@@ -204,13 +207,22 @@ namespace ArcoC.Simulador.EditorTools
                     float ancho = Mathf.Min(a.Zona.xMax, b.Zona.xMax) - Mathf.Max(a.Zona.xMin, b.Zona.xMin);
                     float alto = Mathf.Min(a.Zona.yMax, b.Zona.yMax) - Mathf.Max(a.Zona.yMin, b.Zona.yMin);
                     if (ancho <= 1f || alto <= 1f) continue;
+                    if (SeReparten(a.Objeto, b.Objeto))
+                    {
+                        repartidos++;
+                        sb.Append(string.Format(CultureInfo.InvariantCulture, "REPARTE\t{0:0}×{1:0}\t{2}\t{3}\n", ancho, alto, a.Ruta, b.Ruta));
+                        continue;
+                    }
                     encimados++;
                     sb.Append(string.Format(CultureInfo.InvariantCulture, "ENCIMA\t{0:0}×{1:0}\t{2}\t{3}\n", ancho, alto, a.Ruta, b.Ruta));
                 }
             }
             string diseno = Pantalla.Compacta ? " · diseño compacto" : "";
-            return $"pantalla {Screen.width}×{Screen.height}{diseno} · {controles.Count} controles · {encimados} encimados · {fuera} fuera de la vista\n" + sb;
+            return $"pantalla {Screen.width}×{Screen.height}{diseno} · {controles.Count} controles · {encimados} encimados · {repartidos} repartidos · {fuera} fuera de la vista\n" + sb;
         }
+
+        private static bool SeReparten(GameObject a, GameObject b) =>
+            (a.TryGetComponent<IReparteToques>(out var ra) && ra.ReparteCon(b)) || (b.TryGetComponent<IReparteToques>(out var rb) && rb.ReparteCon(a));
 
         private static bool SeEncimanAlJugar(string a, string b) =>
             (a == "Ficha" && b == "Ficha") || (a == "Pieza" && b == "Zona de soltar") || (a == "Zona de soltar" && b == "Pieza");

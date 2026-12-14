@@ -43,6 +43,7 @@ namespace ArcoC.Simulador.Juegos.M5
         private TMP_Text txtEstado;
         private bool pausa = true;
         private bool grasheyOk, calcarOk;
+        private GameObject panelGrashey, panelRotacion, panelCodo; // solo en el teléfono: una etapa a la vez
         // Mientras se ve lo que pasa con la elección del codo: la tarjeta espera al final (regla R4)
         private bool animando;
         private int? anguloDisparado;
@@ -77,8 +78,14 @@ namespace ArcoC.Simulador.Juegos.M5
             monitor.AlTocar += TocarMonitor;
             // Etapa 3: el codo visto desde los pies ocupa el lugar del monitor (F7)
             vistaCodo = VistaCodo.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
-            txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
+
+            if (Pantalla.Compacta)
+            {
+                ConstruirCompacto(area);
+                return;
+            }
 
             var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
             pGrashey = Perilla.Crear(der, "1. Angulación del arco", 10f, 50f, 10f, 3f, v => $"{v:0}°", new Vector2(0.03f, 0.78f), new Vector2(0.97f, 0.98f));
@@ -87,13 +94,48 @@ namespace ArcoC.Simulador.Juegos.M5
 
             pRotacion = Perilla.Crear(der, "2. Rotación del húmero (fluoroscopia en vivo)", -40f, 40f, 0f, 5f, v => $"{v:+0;-0;0}°", new Vector2(0.03f, 0.43f), new Vector2(0.97f, 0.63f));
             pRotacion.AlCambiar += RotarHumero;
-            Ui.Texto("AyudaCalcar", der, "Si un tornillo asoma, tócalo en la imagen. Tocar donde no asoma es una falsa alarma.", 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.35f), new Vector2(0.97f, 0.42f));
+            Ui.Texto("AyudaCalcar", der, AyudaCalcar, 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.35f), new Vector2(0.97f, 0.42f));
             Ui.BotonAnclado("CalcarNada", der, "NADA QUE SEÑALAR EN LA ROTACIÓN", Ui.Boton, () => ConfirmarCalcar(false), new Vector2(0.03f, 0.25f), new Vector2(0.97f, 0.34f), Vector2.zero, Vector2.zero, 15);
 
             Ui.Texto("Tit3", der, "3. LATERAL DE CODO", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.16f), new Vector2(0.97f, 0.23f), negrita: true);
             Ui.BotonAnclado("Flex", der, "FLEXIONAR EL CODO", Ui.Boton, () => ConfirmarCodo(LateralCodo.FlexionarCodo), new Vector2(0.03f, 0.03f), new Vector2(0.33f, 0.15f), Vector2.zero, Vector2.zero, 14);
             Ui.BotonAnclado("RotarArco", der, "ROTAR EL ARCO 90°", Ui.Boton, () => ConfirmarCodo(LateralCodo.RotarArco), new Vector2(0.35f, 0.03f), new Vector2(0.65f, 0.15f), Vector2.zero, Vector2.zero, 14);
             Ui.BotonAnclado("ArcCodo", der, "RETIRAR LA MESA Y ROTAR EL ARCO", Ui.Boton, () => ConfirmarCodo(LateralCodo.RetirarMesaYRotar), new Vector2(0.67f, 0.03f), new Vector2(0.97f, 0.15f), Vector2.zero, Vector2.zero, 14);
+        }
+
+        private const string AyudaCalcar = "Si un tornillo asoma, tócalo en la imagen. Tocar donde no asoma es una falsa alarma.";
+
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): cada etapa tiene toda la columna derecha, con perillas compactas y botones de 44 px
+        /// o más. <see cref="Pintar"/> muestra la de la etapa en curso.
+        /// </summary>
+        private void ConstruirCompacto(RectTransform area)
+        {
+            const float T = Pantalla.Tactil;
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.02f), new Vector2(0.98f, 0.98f)).transform;
+
+            panelGrashey = Ui.Rect("Grashey", der, Vector2.zero, Vector2.one).gameObject;
+            var pg = panelGrashey.transform;
+            pGrashey = Perilla.CrearCompacta(pg, "1. Angulación del arco", 10f, 50f, 10f, 3f, v => $"{v:0}°", 0.03f, 0.97f, 12f, 180f);
+            Pantalla.BotonAbajo("DispGrashey", pg, "DISPARAR", Ui.Accion, DispararGrashey, 0.03f, 0.49f);
+            Pantalla.BotonAbajo("UsarGrashey", pg, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarGrashey, 0.51f, 0.97f);
+
+            panelRotacion = Ui.Rect("Rotacion", der, Vector2.zero, Vector2.one).gameObject;
+            var pr = panelRotacion.transform;
+            pRotacion = Perilla.CrearCompacta(pr, "2. Rotación del húmero (fluoroscopia en vivo)", -40f, 40f, 0f, 5f, v => $"{v:+0;-0;0}°",
+                0.03f, 0.97f, 12f, 180f);
+            pRotacion.AlCambiar += RotarHumero;
+            Pantalla.Texto("AyudaCalcar", pr, AyudaCalcar, 22, Ui.TextoTenue, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 204f, 84f);
+            Pantalla.BotonAbajo("CalcarNada", pr, "NADA QUE SEÑALAR EN LA ROTACIÓN", Ui.Boton, () => ConfirmarCalcar(false), 0.03f, 0.97f);
+
+            // Las tres opciones, una debajo de otra: terminan a 444 del borde
+            panelCodo = Ui.Rect("Codo", der, Vector2.zero, Vector2.one).gameObject;
+            var pc = panelCodo.transform;
+            Pantalla.Texto("Tit3", pc, "3. LATERAL DE CODO", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+            Pantalla.Boton("Flex", pc, "FLEXIONAR EL CODO", Ui.Boton, () => ConfirmarCodo(LateralCodo.FlexionarCodo), 0.03f, 0.97f, 60f);
+            Pantalla.Boton("RotarArco", pc, "ROTAR EL ARCO 90°", Ui.Boton, () => ConfirmarCodo(LateralCodo.RotarArco), 0.03f, 0.97f, 72f + T);
+            Pantalla.Boton("ArcCodo", pc, "RETIRAR LA MESA Y ROTAR EL ARCO", Ui.Boton, () => ConfirmarCodo(LateralCodo.RetirarMesaYRotar),
+                0.03f, 0.97f, 84f + 2f * T);
         }
 
         public override void EmpezarCaso(int indice)
@@ -266,6 +308,12 @@ namespace ArcoC.Simulador.Juegos.M5
             string etapa = !grasheyOk ? "Etapa 1 de 3: Grashey" : !calcarOk ? $"Etapa 2 de 3: calcar (rotación revisada hasta {rotacionMaxima}°)" : "Etapa 3 de 3: lateral de codo";
             vistaCodo.Raiz.SetActive(calcarOk);
             monitor.gameObject.SetActive(!calcarOk);
+            if (panelGrashey != null)
+            {
+                panelGrashey.SetActive(!grasheyOk);
+                panelRotacion.SetActive(grasheyOk && !calcarOk);
+                panelCodo.SetActive(calcarOk);
+            }
             txtEstado.text = etapa + (anguloDisparado != null && !grasheyOk ? $" · última imagen a {anguloDisparado}°" : "");
         }
 
