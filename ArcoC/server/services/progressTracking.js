@@ -1,3 +1,4 @@
+import { scopeFilter } from './staffScope.js';
 import { all } from '../config/db.js';
 import { COURSE_STEPS, TOTAL_COURSE_STEPS, PRACTICE_STEPS } from '../config/curriculum.js';
 import { MAX_EXAM_ATTEMPTS, isExamPassingScore, maxAttemptsFor } from '../config/examRules.js';
@@ -169,9 +170,14 @@ const STATUS_FILTERS = {
   inactive: 'COALESCE(s.is_active, 1) = 0',
 };
 
-function studentFilter({ cohort = null, search = null, status = null, studentId = null } = {}) {
-  const where = [`s.role != 'admin'`];
+function studentFilter({ cohort = null, search = null, status = null, studentId = null, scope = null } = {}) {
+  const where = [`s.role = 'student'`];
   const params = [];
+  const scoped = scopeFilter(scope, 's');
+  if (scoped) {
+    where.push(scoped.sql);
+    params.push(...scoped.params);
+  }
   if (studentId) {
     where.push('s.id = ?');
     params.push(studentId);

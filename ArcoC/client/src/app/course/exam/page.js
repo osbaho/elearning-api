@@ -10,6 +10,7 @@ import useSWR from 'swr';
 import Link from 'next/link';
 import { ALL_STEPS } from '../../../lib/courseConfig';
 import { useCertificateDownload } from '../../../hooks/useCertificateDownload';
+import { isStaffUser } from '../../../lib/roles';
 
 // Igual que el servidor (courseIncompleteMessage en server/routes/exam.js): el curso completo solo se exige en
 // producción; en desarrollo las pruebas llegan al examen sin recorrer los 30 pasos.
@@ -390,7 +391,7 @@ export default function ExamPage() {
   if (loading || !user) return null;
 
   // Modo revisión: el admin ve la página, pero no abre intentos (la API los rechaza)
-  if (user.role === 'admin') {
+  if (isStaffUser(user)) {
     return (
       <div className="container py-course">
         <h1 className="title-lg">Evaluación Final</h1>

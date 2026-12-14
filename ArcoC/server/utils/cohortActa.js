@@ -21,7 +21,7 @@ export async function generateCohortActaPDF(cohortName, res) {
     SELECT id, name, email, id_type, id_number, institution, 
            exam_score, exam_attempts, is_onboarded, start_date, created_at
     FROM students 
-    WHERE ${cohortSql()} = ? AND role != 'admin' AND ${realStudentsOnly()}
+    WHERE ${cohortSql()} = ? AND role = 'student' AND ${realStudentsOnly()}
     ORDER BY name ASC
   `, [targetCohort]);
 

@@ -11,6 +11,8 @@ import {
   sendReinforcements,
 } from '../services/reinforcement.js';
 import { idParam } from '../utils/ids.js';
+import { all } from '../config/db.js';
+import { studentInScope } from '../services/staffScope.js';
 
 /**
  * Bandeja de alertas y correos de refuerzo (Fase 5):
@@ -28,6 +30,18 @@ const router = express.Router();
 router.use(authenticateToken, requireAdmin);
 
 const DECISION_ACTIONS = ['send', 'postpone', 'dismiss'];
+
+/** Las alertas de la lista que están dentro del alcance de quien decide (todas para el admin). */
+async function alertIdsInScope(ids, scope) {
+  if (!scope || scope.all) return ids;
+  const rows = await all(
+    `SELECT e.id, s.role, s.cohort FROM alert_inbox e JOIN students s ON s.id = e.student_id
+      WHERE e.id IN (${ids.map(() => '?').join(', ')})`,
+    ids
+  );
+  const allowed = new Set(rows.filter((r) => studentInScope(scope, r)).map((r) => Number(r.id)));
+  return ids.filter((id) => allowed.has(Number(id)));
+}
 const text = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
 router.get('/alerts', async (req, res) => {
@@ -40,6 +54,7 @@ router.get('/alerts', async (req, res) => {
       cohort: text(req.query.cohort),
       code: text(req.query.code),
       search: text(req.query.search),
+      scope: req.staffScope,
       page,
       limit,
     }, { rows });
@@ -53,7 +68,7 @@ router.get('/alerts', async (req, res) => {
       },
       ...result,
       // Totales sin filtros, para el contador de la pestaña
-      summary: await inboxSummary(),
+      summary: await inboxSummary(req.staffScope),
     });
   } catch (err) {
     console.error('Error listing alert inbox:', err);
@@ -64,7 +79,7 @@ router.get('/alerts', async (req, res) => {
 router.get('/alerts/summary', async (req, res) => {
   try {
     await syncAlertInbox();
-    res.json({ success: true, ...(await inboxSummary()) });
+    res.json({ success: true, ...(await inboxSummary(req.staffScope)) });
   } catch (err) {
     console.error('Error summarizing alert inbox:', err);
     res.status(500).json({ error: 'Error al consultar la bandeja de alertas.' });
@@ -88,16 +103,19 @@ router.post('/alerts/decide', async (req, res) => {
   try {
     const parsed = parseDecision(req.body, { actions: DECISION_ACTIONS });
     if (parsed.error) return res.status(400).json({ error: parsed.error });
-    const { action, ids, note } = parsed.value;
+    const { action, note } = parsed.value;
+    // Coordinador: las alertas fuera de sus promociones cuentan como inexistentes
+    const ids = await alertIdsInScope(parsed.value.ids, req.staffScope);
+    if (!ids.length) return res.status(404).json({ error: 'La alerta no existe.', results: [], done: 0, summary: await inboxSummary(req.staffScope) });
     let results;
     if (action === 'send') {
       const rows = await loadProgressRows({});
       results = await sendReinforcements({ ids, note, adminId: req.user.id, rowsById: new Map(rows.map((r) => [r.id, r])) });
     } else {
-      results = await withTransaction((tx) => decideEntries(tx, { ...parsed.value, adminId: req.user.id }));
+      results = await withTransaction((tx) => decideEntries(tx, { ...parsed.value, ids, adminId: req.user.id }));
     }
     const done = results.filter((r) => r.ok).length;
-    const summary = await inboxSummary();
+    const summary = await inboxSummary(req.staffScope);
     if (done === 0) {
       const status = results.every((r) => r.notFound) ? 404 : results.every((r) => r.limited) ? 429 : 409;
       return res.status(status).json({ error: results[0].error, results, done, summary });

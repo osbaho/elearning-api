@@ -38,7 +38,7 @@ export async function cohortSealPayload(cohortName, closedAt, db = { all }) {
     SELECT s.id, s.name, s.id_type, s.id_number, s.exam_score, s.is_onboarded, cp.certificate_code
       FROM students s
       LEFT JOIN course_progress cp ON cp.student_id = s.id AND cp.module_id = 'exam' AND cp.status = 'completed'
-     WHERE ${cohortSql('s')} = ? AND s.role != 'admin' AND ${realStudentsOnly('s')}
+     WHERE ${cohortSql('s')} = ? AND s.role = 'student' AND ${realStudentsOnly('s')}
      ORDER BY s.id ASC
   `, [cohortName]);
   const rows = students.map((s) => [

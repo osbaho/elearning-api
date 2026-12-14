@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '../../context/AuthContext';
 import SiteFooter from '../../components/SiteFooter';
 import PasswordInput from '../../components/PasswordInput';
+import { isStaffUser } from '../../lib/roles';
 
 export default function Login() {
   const router = useRouter();
@@ -17,7 +18,7 @@ export default function Login() {
 
   useEffect(() => {
     if (!loading && user) {
-      if (user.role === 'admin') router.replace('/admin');
+      if (isStaffUser(user)) router.replace('/admin');
       else if (!user.isOnboarded) router.replace('/onboarding');
       else router.replace('/course');
     }

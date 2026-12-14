@@ -7,6 +7,7 @@ import ReportProblemButton from './ReportProblemButton';
 import ModalDialog from './ModalDialog';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { isStaffUser } from '../lib/roles';
 
 /**
  * SimulatorView — página de práctica de un minijuego (paso mX_sY del curso).
@@ -171,7 +172,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
   const hasSimulator = stepInfo?.available === true;
   const canSimulateInDev = IS_DEV && stepInfo?.canSimulate === true;
   // Modo revisión del admin: juega cualquier minijuego; nada suma puntos ni avance
-  const isPreview = user?.role === 'admin';
+  const isPreview = isStaffUser(user);
 
   const modKey = moduleId?.slice(0, 2) || 'm1';
   const guideData = MODULE_GUIDE_ASSETS[modKey];

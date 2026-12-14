@@ -13,6 +13,7 @@ import { logAdminAction } from '../services/adminActions.js';
 import { cohortSealPayload, sealOf } from '../utils/integrity.js';
 import { csvCell } from '../utils/csv.js';
 import { listStudents } from '../services/adminStudentList.js';
+import { scopeFilter } from '../services/staffScope.js';
 import { idParam } from '../utils/ids.js';
 import { filenamePart } from '../utils/filenames.js';
 import { cohortOf, cohortSql } from '../config/cohorts.js';
@@ -27,7 +28,7 @@ const checkAdmin = requireAdmin;
 // (consulta y forma de cada fila en services/adminStudentList.js)
 router.get('/students', authenticateToken, checkAdmin, async (req, res) => {
   try {
-    res.json({ success: true, ...(await listStudents(req.query)) });
+    res.json({ success: true, ...(await listStudents(req.query, undefined, req.staffScope)) });
   } catch (err) {
     console.error('Error fetching admin students:', err);
     res.status(500).json({ error: 'Error del servidor al consultar estudiantes' });
@@ -212,9 +213,14 @@ router.get('/export-audit', authenticateToken, checkAdmin, async (req, res) => {
              (SELECT p.assessed_on FROM practical_assessments p WHERE p.student_id = s.id ORDER BY p.id DESC LIMIT 1) AS practical_on
       FROM students s
       LEFT JOIN course_progress cp ON cp.student_id = s.id AND cp.module_id = 'exam' AND cp.status = 'completed'
-      WHERE s.role != 'admin' AND ${realStudentsOnly('s')}
+      WHERE s.role = 'student' AND ${realStudentsOnly('s')}
     `;
     const params = [];
+    const scoped = scopeFilter(req.staffScope, 's');
+    if (scoped) {
+      query += ` AND ${scoped.sql}`;
+      params.push(...scoped.params);
+    }
     if (cohortFilter) {
       query += ` AND ${cohortSql('s')} = ?`;
       params.push(cohortFilter);

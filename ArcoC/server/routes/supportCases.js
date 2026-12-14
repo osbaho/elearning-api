@@ -13,7 +13,7 @@ const router = express.Router();
 
 router.post('/support-cases', authenticateToken, async (req, res) => {
   try {
-    if (req.user.role === 'admin') {
+    if (req.user.role !== 'student') {
       return res.status(403).json({ error: 'Los casos los reportan los estudiantes. Para probarlo, usa un estudiante de prueba.' });
     }
     const parsed = validateNewCase(req.body);

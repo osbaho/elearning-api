@@ -38,15 +38,15 @@ test('comodín: opciones eliminadas en sus tres formatos y comodines usados', ()
 });
 
 test('listado del admin: paginación con topes y los mismos filtros para la página y el total', () => {
-  assert.deepEqual(studentListFilter({}), { page: 1, limit: MAX_PAGE_SIZE, offset: 0, where: '1=1', params: [] });
+  assert.deepEqual(studentListFilter({}), { page: 1, limit: MAX_PAGE_SIZE, offset: 0, where: "role = 'student'", params: [] });
   const f = studentListFilter({ page: '3', limit: '20', cohort: ' Promo 2 ', search: ' ANA ', status: 'pending' });
   assert.equal(f.offset, 40);
   assert.deepEqual(f.params, ['Promo 2', '%ana%', '%ana%', '%ana%']);
   assert.match(f.where, /COALESCE\(cohort, 'Promoción 1'\) = \? AND \(LOWER\(name\) LIKE \?.*password_set_at IS NULL/);
   assert.equal(studentListFilter({ limit: '5000', page: '-2' }).limit, MAX_PAGE_SIZE);
   assert.equal(studentListFilter({ page: '-2' }).page, 1);
-  assert.equal(studentListFilter({ cohort: 'all', status: 'otro', search: '   ' }).where, '1=1');
-  assert.equal(studentListFilter({ search: ['a', 'b'] }).where, '1=1', 'un parámetro repetido no rompe la consulta');
+  assert.equal(studentListFilter({ cohort: 'all', status: 'otro', search: '   ' }).where, "role = 'student'");
+  assert.equal(studentListFilter({ search: ['a', 'b'] }).where, "role = 'student'", 'un parámetro repetido no rompe la consulta');
 });
 
 test('listado del admin: una sola consulta de avance para toda la página (sin N+1)', async () => {

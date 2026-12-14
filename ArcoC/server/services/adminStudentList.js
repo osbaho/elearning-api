@@ -1,6 +1,7 @@
 import { all } from '../config/db.js';
 import { maxAttemptsFor } from '../config/examRules.js';
 import { cohortOf, cohortSql } from '../config/cohorts.js';
+import { scopeFilter } from './staffScope.js';
 
 /**
  * Listado de estudiantes del panel del admin (GET /api/admin/students): filtros, paginación y la
@@ -19,13 +20,19 @@ const STATUS_FILTERS = {
 
 /**
  * Página y filtros a partir de la query (?page, ?limit, ?cohort, ?search, ?status). Devuelve la
- * condición WHERE y sus parámetros, iguales para la página y para el total.
+ * condición WHERE y sus parámetros, iguales para la página y para el total. Solo lista cuentas de
+ * estudiante (no al personal) y, para un coordinador, solo las de sus promociones (`scope`).
  */
-export function studentListFilter(query = {}) {
+export function studentListFilter(query = {}, scope = null) {
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, parseInt(query.limit, 10) || MAX_PAGE_SIZE));
-  const conditions = ['1=1'];
+  const conditions = ["role = 'student'"];
   const params = [];
+  const scoped = scopeFilter(scope, '');
+  if (scoped) {
+    conditions.push(scoped.sql);
+    params.push(...scoped.params);
+  }
 
   const cohort = typeof query.cohort === 'string' && query.cohort !== 'all' ? query.cohort.trim() : '';
   if (cohort) {
@@ -81,8 +88,8 @@ export function studentListItem(s, completedModules = [], certificate = null) {
 }
 
 /** Página del listado: { students, page, limit, total }. El avance va en una sola consulta (sin N+1). */
-export async function listStudents(query, db = { all }) {
-  const { page, limit, offset, where, params } = studentListFilter(query);
+export async function listStudents(query, db = { all }, scope = null) {
+  const { page, limit, offset, where, params } = studentListFilter(query, scope);
   const students = await db.all(
     `SELECT id, name, username, email, role, id_number, id_type, institution,
             is_onboarded, exam_score, exam_attempts, exam_bonus_attempts, reserve_points,

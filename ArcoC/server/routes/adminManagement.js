@@ -1,6 +1,4 @@
 import express from 'express';
-import bcrypt from 'bcryptjs';
-import crypto from 'crypto';
 import { get, all, withTransaction } from '../config/db.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
 import { logAdminAction, listAdminActions } from '../services/adminActions.js';
@@ -18,6 +16,8 @@ import { getSealedCohorts } from '../services/cohorts.js';
 import { DEFAULT_COHORT } from '../config/cohorts.js';
 import { idParam } from '../utils/ids.js';
 import { isUniqueViolation } from '../utils/dbErrors.js';
+import { cohortInScope } from '../services/staffScope.js';
+import { getUnusablePasswordHash, uniqueUsername } from '../services/accounts.js';
 
 /**
  * Gestión del administrador: matrícula (individual y por CSV), edición, estado de la cuenta y
@@ -29,24 +29,6 @@ router.use(authenticateToken, requireAdmin);
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_IMPORT_ROWS = 500;
-
-// Las cuentas creadas por el admin no tienen contraseña hasta que el estudiante la crea con su
-// enlace: se guarda el hash de un secreto aleatorio que nadie conoce (se descarta al generarlo).
-let unusablePasswordHash = null;
-function getUnusablePasswordHash() {
-  if (!unusablePasswordHash) unusablePasswordHash = bcrypt.hashSync(crypto.randomBytes(32).toString('hex'), 10);
-  return unusablePasswordHash;
-}
-
-async function uniqueUsername(db, email) {
-  const base = email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '') || 'estudiante';
-  let candidate = base;
-  for (let i = 0; i < 8; i++) {
-    if (!(await db.get('SELECT id FROM students WHERE username = ?', [candidate]))) return candidate;
-    candidate = `${base}_${crypto.randomInt(100, 99999)}`;
-  }
-  throw new Error('No se pudo generar un nombre de usuario único.');
-}
 
 async function insertStudent(db, { name, email, idType, idNumber, institution, cohort, startDate, isTest = false }) {
   const username = await uniqueUsername(db, email);
@@ -60,6 +42,21 @@ async function insertStudent(db, { name, email, idType, idNumber, institution, c
 }
 
 // ─── Estudiantes ─────────────────────────────────────────────────────────────
+
+/**
+ * Límites del coordinador al matricular o editar (services/staffScope.js): solo en sus promociones
+ * (no crea promociones nuevas) y sin estudiantes de prueba, que son una herramienta del
+ * administrador. `cohort` es la promoción de destino (null si no cambia) e `isTest` si se pide
+ * crear o cambiar la marca de prueba. Devuelve el error o null.
+ */
+function coordinatorStudentError(scope, { cohort, isTest }) {
+  if (!scope || scope.all) return null;
+  if (isTest) return 'Los estudiantes de prueba solo los gestiona el administrador.';
+  if (cohort !== null && cohort !== undefined && !cohortInScope(scope, cohort)) {
+    return `La promoción "${cohort}" no está asignada a tu cuenta.`;
+  }
+  return null;
+}
 
 /**
  * Campos que van al CSV de auditoría y a las actas: sin fórmulas de hoja de cálculo y con un
@@ -94,6 +91,8 @@ router.post('/students', async (req, res) => {
     if (validation.error) return res.status(400).json({ error: validation.error });
     // Estudiante de prueba: no cuenta en estadísticas, actas, CSV ni sellos (sección 10.12)
     const student = { ...validation.data, isTest: body.isTest === true };
+    const scopeError = coordinatorStudentError(req.staffScope, { cohort: student.cohort, isTest: student.isTest });
+    if (scopeError) return res.status(403).json({ error: scopeError });
 
     if (await get('SELECT id FROM students WHERE LOWER(email) = ?', [student.email])) {
       return res.status(409).json({ error: 'Ya existe un estudiante registrado con este correo electrónico.' });
@@ -192,6 +191,7 @@ router.post('/students/import', async (req, res) => {
         else seen.set(data.email, record.line);
       }
       if (!cohorts.has(data.cohort)) errors.push(`La promoción "${data.cohort}" no existe: créala antes de importar.`);
+      else if (!cohortInScope(req.staffScope, data.cohort)) errors.push(`La promoción "${data.cohort}" no está asignada a tu cuenta.`);
       else if (sealed.has(data.cohort)) errors.push(`La promoción "${data.cohort}" está sellada.`);
       return { line: record.line, ...data, status: errors.length ? 'error' : 'ok', errors };
     });
@@ -331,6 +331,11 @@ router.patch('/students/:id', async (req, res) => {
       cohort: body.cohort !== undefined ? next.cohort : '',
     });
     if (fieldError) return res.status(400).json({ error: fieldError });
+    const scopeError = coordinatorStudentError(req.staffScope, {
+      cohort: body.cohort !== undefined ? next.cohort : null,
+      isTest: body.isTest !== undefined && next.is_test !== Number(student.is_test || 0),
+    });
+    if (scopeError) return res.status(403).json({ error: scopeError });
 
     const current = { ...student, is_test: Number(student.is_test || 0) };
     const changed = Object.keys(next).filter((k) => (next[k] ?? null) !== (current[k] ?? null));

@@ -21,6 +21,11 @@ router.use('/cohorts', authenticateToken, requireAdmin);
 // GET /api/admin/cohorts — promociones con fechas, estado de acceso, métricas y sello
 router.get('/cohorts', async (req, res) => {
   try {
+    // Coordinador: solo sus promociones
+    const scope = req.staffScope;
+    const scopeIds = scope && !scope.all ? scope.cohortIds : null;
+    const scopeWhere = scopeIds ? (scopeIds.length ? `WHERE c.id IN (${scopeIds.map(() => '?').join(', ')})` : 'WHERE 1 = 0') : '';
+    const scopeParams = scopeIds || [];
     // CAST(... AS NUMERIC): en PostgreSQL ROUND(x, 2) solo existe para NUMERIC. Todas las
     // columnas no agregadas van en el GROUP BY (PostgreSQL lo exige).
     const rows = await all(`
@@ -34,11 +39,12 @@ router.get('/cohorts', async (req, res) => {
              COALESCE(SUM(COALESCE(s.proctoring_incidents, 0) + COALESCE(s.focus_violations, 0)), 0) AS total_incidents,
              cc.closed_at, cc.cohort_seal_hash
         FROM cohorts c
-        LEFT JOIN students s ON s.cohort = c.name AND s.role != 'admin' AND ${realStudentsOnly('s')}
+        LEFT JOIN students s ON s.cohort = c.name AND s.role = 'student' AND ${realStudentsOnly('s')}
         LEFT JOIN cohort_closures cc ON cc.cohort_name = c.name
+       ${scopeWhere}
        GROUP BY c.id, c.name, c.starts_on, c.ends_on, c.description, cc.closed_at, cc.cohort_seal_hash
        ORDER BY c.name ASC
-    `, [EXAM_PASS_SCORE_PERCENT, EXAM_PASS_SCORE_PERCENT]);
+    `, [EXAM_PASS_SCORE_PERCENT, EXAM_PASS_SCORE_PERCENT, ...scopeParams]);
 
     res.json({
       success: true,

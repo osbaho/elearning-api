@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import ProtectedRoute from '../../components/ProtectedRoute';
 
 export default function AdminLayout({ children }) {
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
 
   return (
     <ProtectedRoute requireAdmin={true}>
@@ -13,7 +13,7 @@ export default function AdminLayout({ children }) {
         <div className="header-inner">
           <Link href="/admin" className="header-logo">⚙️ Auditoría IES — C-Arm Master</Link>
           <nav className="header-nav" aria-label="Navegación principal">
-            <span className="badge-admin">Rol Administrador</span>
+            <span className="badge-admin" id="staff-role-badge">{user?.role === 'coordinator' ? 'Rol Coordinador' : 'Rol Administrador'}</span>
             <button onClick={logout} className="btn-logout" aria-label="Cerrar sesión">Cerrar sesión</button>
           </nav>
         </div>

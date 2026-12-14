@@ -38,7 +38,8 @@ export async function getStudentAccess(studentId, db = { get }) {
     [studentId]
   );
   if (!row) return null;
-  if (row.role === 'admin') return { state: 'open', cohort: null, startsOn: null, endsOn: null };
+  // El personal (admin y coordinador) recorre el curso en modo revisión, sin fechas de promoción
+  if (row.role === 'admin' || row.role === 'coordinator') return { state: 'open', cohort: null, startsOn: null, endsOn: null };
   const startsOn = row.start_date || row.starts_on || null;
   const endsOn = row.ends_on || null;
   return { state: accessStateFor({ startsOn, endsOn }), cohort: row.cohort, startsOn, endsOn };
