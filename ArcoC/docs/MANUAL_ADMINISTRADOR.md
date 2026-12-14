@@ -460,6 +460,7 @@ Los textos legales y los datos del responsable del tratamiento se cambian en el 
 | Al estudiante no le llegó el correo de bienvenida | Pídele que revise el correo no deseado. Si no está, en **⚙️ Gestionar** pulsa **🔗 Enviar nuevo enlace de activación** y, si hace falta, cópiale el enlace por otro medio. Revisa el estado en la **✉️ Bitácora de Correos**. |
 | Ningún correo sale y la bitácora dice «simulado» | El servidor no tiene configurado el envío de correos (SMTP). Lo configura la persona técnica (§10.5). Mientras tanto, usa **Copiar enlace**. |
 | El enlace de activación «venció» o «ya se usó» | Envía uno nuevo desde **⚙️ Gestionar**. |
+| El estudiante ve «Demasiados intentos de inicio de sesión» o «Ya te enviamos varios enlaces» | Es una protección: se equivocó de contraseña 10 veces o pidió más de 3 enlaces en 15 minutos. Que espere 15 minutos, o envíale tú un enlace desde **⚙️ Gestionar**. Un grupo completo puede entrar a la vez desde la misma red del hospital sin bloquearse. |
 | El estudiante no puede entrar y la plataforma le dice desde cuándo tendrá acceso | Su promoción (o su fecha individual) aún no empieza. Cambia la fecha si corresponde. |
 | El estudiante entra pero no puede avanzar | Su promoción ya cerró: está en modo consulta. Si debe seguir, amplía la fecha de cierre (si la promoción no está sellada). |
 | Un minijuego se cerró por una falla técnica y perdió su partida | Pide que lo reporte (o hazlo constar en la bitácora) y usa **↺ Reabrir** en ese minijuego. |
