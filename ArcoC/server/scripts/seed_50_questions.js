@@ -232,7 +232,7 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Mecánica y Operación del Arco en C',
-    text: 'En la comunicación estandarizada en quirófano (Yeo et al., 2013), ¿cómo deben formularse las instrucciones verbales al operador del arco para reducir a la mitad el tiempo y los disparos?',
+    text: 'En la comunicación estandarizada en quirófano (Yeo et al., 2014), ¿cómo deben formularse las instrucciones verbales al operador del arco para reducir a la mitad el tiempo y los disparos?',
     a: 'Frases informales y breves como "un poco más", "un pelo" o "gíralo hacia mí"',
     b: 'Dirección anatómica y magnitud exacta, p. ej. "caudal 5 cm" u "orbital 15°"',
     c: 'Dejar que el tecnólogo decida todas las proyecciones sin hablar',
