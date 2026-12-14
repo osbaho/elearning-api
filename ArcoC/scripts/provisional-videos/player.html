@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Video provisional</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script>
+// Marco común de los videos provisionales: fondo, encabezado, rótulo «Versión preliminar»,
+// subtítulos y transiciones. Las escenas de cada video (window.SCENES) dibujan el contenido.
+const W = 1920, H = 1080;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const C = {
+  bg0: '#061424', bg1: '#0a2240', grid: 'rgba(63,208,232,0.06)',
+  cyan: '#3fd0e8', cyanSoft: 'rgba(63,208,232,0.35)', amber: '#f5b041', green: '#5bd68a',
+  red: '#ff4d5e', text: '#e8f4f8', muted: '#8fb0c4', bone: 'rgba(214,226,236,0.42)',
+};
+const FONT = "'Bahnschrift', 'Segoe UI', system-ui, sans-serif";
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+/** Progreso suavizado entre los segundos a y b. */
+const prog = (t, a, b, ease = easeInOut) => ease(clamp((t - a) / Math.max(1e-6, b - a)));
+
+function font(size, weight = 400) { return `${weight} ${size}px ${FONT}`; }
+
+function wrapText(text, maxWidth) {
+  const words = text.split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = w; } else line = test;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawBackground() {
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, C.bg1); g.addColorStop(1, C.bg0);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 60) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); }
+  for (let y = 0; y <= H; y += 60) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); }
+  ctx.stroke();
+  // Esquinas
+  ctx.strokeStyle = 'rgba(63,208,232,0.55)'; ctx.lineWidth = 3;
+  const m = 36, L = 34;
+  for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]]) {
+    ctx.beginPath(); ctx.moveTo(x, y + sy * L); ctx.lineTo(x, y); ctx.lineTo(x + sx * L, y); ctx.stroke();
+  }
+}
+
+function drawChrome(meta) {
+  ctx.textBaseline = 'alphabetic';
+  ctx.font = font(26, 500); ctx.fillStyle = C.muted; ctx.textAlign = 'left';
+  ctx.fillText(`C-Arm Master  ·  ${meta.label}`, 84, 92);
+  // Rótulo de versión provisional
+  ctx.font = font(22, 600);
+  const label = 'Versión preliminar';
+  const w = ctx.measureText(label).width + 36;
+  const x = W - 84 - w, y = 64;
+  ctx.strokeStyle = 'rgba(245,176,65,0.8)'; ctx.lineWidth = 2;
+  roundRect(x, y, w, 40, 20); ctx.stroke();
+  ctx.fillStyle = C.amber; ctx.textAlign = 'center'; ctx.fillText(label, x + w / 2, y + 28);
+}
+
+function drawHeading(text, alpha) {
+  if (!text) return;
+  ctx.globalAlpha = alpha;
+  ctx.font = font(50, 600); ctx.fillStyle = C.text; ctx.textAlign = 'left';
+  ctx.fillText(text, 84, 170);
+  ctx.fillStyle = C.cyan; ctx.fillRect(84, 192, 120 * alpha, 5);
+  ctx.globalAlpha = 1;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+/** Subtítulo de la frase en curso, partido en tramos de hasta dos líneas. */
+function drawCaption(sentence, t) {
+  if (!sentence) return;
+  ctx.font = font(36, 500);
+  const maxW = 1480;
+  const lines = wrapText(sentence.caption, maxW);
+  const chunks = [];
+  for (let i = 0; i < lines.length; i += 2) chunks.push(lines.slice(i, i + 2));
+  // Cada tramo dura en proporción a sus caracteres.
+  const total = lines.join(' ').length;
+  const local = clamp((t - sentence.start) / sentence.duration, 0, 0.9999);
+  let acc = 0, chunk = chunks[0];
+  for (const c of chunks) { const f = c.join(' ').length / total; if (local < acc + f) { chunk = c; break; } acc += f; }
+  const lh = 48, padY = 18;
+  const boxH = chunk.length * lh + padY * 2 - 8;
+  const boxW = Math.max(...chunk.map((l) => ctx.measureText(l).width)) + 64;
+  const y0 = H - 70 - boxH;
+  ctx.fillStyle = 'rgba(3,10,20,0.78)';
+  roundRect((W - boxW) / 2, y0, boxW, boxH, 14); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  chunk.forEach((l, i) => ctx.fillText(l, W / 2, y0 + padY + 34 + i * lh));
+}
+
+window.renderAt = function renderAt(t) {
+  const TL = window.TIMELINE;
+  drawBackground();
+  const scene = TL.scenes.find((s) => t >= s.start && t < s.end) || TL.scenes[TL.scenes.length - 1];
+  const local = t - scene.start;
+  const dur = scene.end - scene.start;
+  const cues = scene.sentences.map((s) => s.start - scene.start);
+  cues.push(dur);
+  const fadeIn = clamp(local / 0.6), fadeOut = clamp((dur - local) / 0.5);
+  const alpha = scene === TL.scenes[TL.scenes.length - 1] ? fadeIn : Math.min(fadeIn, fadeOut);
+  const draw = window.SCENES[scene.id];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (draw) draw(ctx, { t: local, dur, cue: (i) => cues[Math.min(i, cues.length - 1)], alpha, H: { C, font, prog, lerp, clamp, easeOut, easeInOut, roundRect, wrapText } });
+  ctx.restore();
+  drawChrome(TL);
+  drawHeading(scene.heading, alpha);
+  const sentence = scene.sentences.find((s) => t >= s.start && t < s.start + s.duration + 0.25);
+  drawCaption(sentence, t);
+  // Fundido final
+  const end = TL.duration;
+  if (t > end - 1.2) { ctx.fillStyle = `rgba(0,0,0,${clamp((t - (end - 1.2)) / 1.2)})`; ctx.fillRect(0, 0, W, H); }
+  return canvas.toDataURL('image/jpeg', 0.93);
+};
+</script>
+</body>
+</html>
