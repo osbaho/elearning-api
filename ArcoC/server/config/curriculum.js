@@ -65,7 +65,7 @@ export const VIDEO_DURATION_SECONDS = Object.freeze({
 
 const VIDEO_STEP_PATTERN = /^m\d+_v\d+$/;
 const WATCH_FRACTION = 0.9;          // el reproductor marca "visto" al 90 %
-const MAX_PLAYBACK_RATE = 2;         // velocidad máxima que ofrece el reproductor
+const MAX_PLAYBACK_RATE = 1.5;       // velocidad máxima del reproductor (MAX_PLAYBACK_RATE de VideoPlayer.js)
 const WATCH_TOLERANCE_SECONDS = 5;
 
 export function isVideoStep(stepId) {

@@ -7,6 +7,9 @@ const SAVE_EVERY_MS = 10000;
 // Por debajo de esto no se ofrece retomar; si quedó a menos de esto del final, empieza de nuevo
 const MIN_RESUME_SECONDS = 5;
 const END_MARGIN_SECONDS = 3;
+// Velocidad máxima de reproducción. Debe coincidir con MAX_PLAYBACK_RATE de server/config/curriculum.js,
+// que calcula con ella el tiempo mínimo para registrar un video como visto.
+export const MAX_PLAYBACK_RATE = 1.5;
 
 function clock(seconds) {
   const s = Math.max(0, Math.floor(seconds));
@@ -16,6 +19,7 @@ function clock(seconds) {
 /**
  * Reproductor de los videos del curso:
  *   - no deja adelantar más allá de lo ya visto hasta completarlo;
+ *   - no deja reproducir a más de 1.5x (MAX_PLAYBACK_RATE), salvo en el modo revisión del admin;
  *   - cuenta como visto al llegar al 90 % (onComplete) y avisa el primer play (onStart);
  *   - retoma donde quedó el estudiante (GET/POST /api/progress/:id/position), también en otro
  *     dispositivo, y recuerda hasta dónde llegó para que pueda moverse por lo ya visto;
@@ -26,6 +30,8 @@ export default function VideoPlayer({ src, moduleKey, isCompleted, onComplete, o
   const videoRef = useRef(null);
   const [progress, setProgress] = useState(0);
   const [showSeekWarning, setShowSeekWarning] = useState(false);
+  const [showRateWarning, setShowRateWarning] = useState(false);
+  const rateWarningTimer = useRef(null);
   // Posición guardada que se ofrece retomar (null = nada que retomar)
   const [resumeAt, setResumeAt] = useState(null);
   const maxTimeWatched = useRef(0);
@@ -166,6 +172,29 @@ export default function VideoPlayer({ src, moduleKey, isCompleted, onComplete, o
     };
   }, [moduleKey, isCompleted, onComplete, onStart, savePosition]);
 
+  // Tope de velocidad: el menú del navegador ofrece hasta 2x; si se elige más de 1.5x, vuelve a 1.5x.
+  // El admin en modo revisión no tiene tope.
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || preview) return undefined;
+    const clampRate = () => {
+      if (video.playbackRate > MAX_PLAYBACK_RATE) {
+        video.playbackRate = MAX_PLAYBACK_RATE;
+        setShowRateWarning(true);
+        if (rateWarningTimer.current) clearTimeout(rateWarningTimer.current);
+        rateWarningTimer.current = setTimeout(() => setShowRateWarning(false), 3000);
+      }
+      // El navegador también restaura la velocidad por defecto al cargar otro video
+      if (video.defaultPlaybackRate > MAX_PLAYBACK_RATE) video.defaultPlaybackRate = MAX_PLAYBACK_RATE;
+    };
+    clampRate();
+    video.addEventListener('ratechange', clampRate);
+    return () => {
+      video.removeEventListener('ratechange', clampRate);
+      if (rateWarningTimer.current) clearTimeout(rateWarningTimer.current);
+    };
+  }, [preview]);
+
   const restart = () => {
     const video = videoRef.current;
     if (video) video.currentTime = 0;
@@ -183,6 +212,11 @@ export default function VideoPlayer({ src, moduleKey, isCompleted, onComplete, o
       {showSeekWarning && (
         <div className="video-seek-warning" role="alert" aria-live="assertive">
           ⚠️ No está permitido adelantar el video antes de finalizarlo
+        </div>
+      )}
+      {showRateWarning && (
+        <div className="video-seek-warning video-rate-warning" role="alert" aria-live="assertive">
+          ⚠️ La velocidad máxima es 1.5x
         </div>
       )}
       <video
