@@ -505,7 +505,8 @@ export function legalInfo(env = process.env) {
     version: LEGAL_VERSION,
     updatedOn: LEGAL_UPDATED_ON,
     draft: LEGAL_DRAFT,
-    contact: { email: controllerFromEnv(env).email },
+    // Nombre del responsable: lo muestra el pie de página
+    contact: { email: controllerFromEnv(env).email, name: controllerFromEnv(env).name },
     consent: { ...CONSENT_TEXTS },
     documents: {
       privacy: fillDocument(PRIVACY_POLICY, values),
