@@ -46,31 +46,56 @@ namespace ArcoC.Simulador.Juegos.M3
 
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(0.54f, 0.98f));
-            txtSsd = Ui.Texto("SsdEstado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
-                new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.12f), negrita: true);
+            // Teléfono (Kit/Pantalla.cs): la consola ocupa la mitad derecha en dos columnas, las perillas y la rejilla a la
+            // izquierda y los otros cambios a la derecha, con «Disparar» abajo a todo el ancho; todo de 44 px o más. El
+            // monitor queda del mismo tamaño: lo limita el alto, no el ancho.
+            bool c = Pantalla.Compacta;
+            const float T = Pantalla.Tactil;
+            float borde = c ? 0.50f : 0.54f;
+            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.14f), new Vector2(borde, 0.98f));
+            txtSsd = Ui.Texto("SsdEstado", area, "", Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                new Vector2(0.02f, 0.02f), new Vector2(borde, 0.12f), negrita: true);
 
-            var der = Ui.Caja("Consola", area, Ui.Panel, new Vector2(0.56f, 0.27f), new Vector2(0.98f, 0.98f)).transform;
-            pPps = Perilla.Crear(der, "Tasa de pulsos (pps)", 1f, 30f, 15f, 1f, v => $"{v:0} pps",
-                new Vector2(0.04f, 0.76f), new Vector2(0.96f, 0.96f));
+            var der = Ui.Caja("Consola", area, Ui.Panel, new Vector2(borde + 0.02f, c ? 0.02f : 0.27f), new Vector2(0.98f, 0.98f)).transform;
+            UnityEngine.Events.UnityAction cine = () => { consola.ModoCine = !consola.ModoCine; Pintar(); };
+            UnityEngine.Events.UnityAction zoom = () => { consola.ZoomActivo = !consola.ZoomActivo; Pintar(); };
+            UnityEngine.Events.UnityAction metal = () => { consola.MetalMode = !consola.MetalMode; Pintar(); };
+            UnityEngine.Events.UnityAction retirar = () => { consola.SeparadorRetirado = !consola.SeparadorRetirado; Pintar(); };
+            UnityEngine.Events.UnityAction rejilla = () => { consola.RejillaPuestaEstado = !consola.RejillaPuestaEstado; Pintar(); };
+            if (c)
+            {
+                // Cuatro renglones a cada lado (el cuarto a 408): terminan a 528 del borde y «Disparar» empieza a 578 aun
+                // con el iframe en la página (unos 812×292)
+                pPps = Perilla.CrearCompacta(der, "Tasa de pulsos (pps)", 1f, 30f, 15f, 1f, v => $"{v:0} pps", 0.03f, 0.49f, 12f, 180f);
+                pSsd = Perilla.CrearCompacta(der, "Distancia foco-piel (SSD)", 15f, 40f, 22f, 2f, v => $"{v:0} cm", 0.03f, 0.49f, 204f, 180f);
+                bRejilla = Pantalla.Boton("Rejilla", der, "", Ui.Boton, rejilla, 0.03f, 0.49f, 12f + 3f * (T + 12f), T, 22);
+                bCine = Pantalla.Boton("Cine", der, "", Ui.Boton, cine, 0.51f, 0.97f, 12f, T, 22);
+                bZoom = Pantalla.Boton("Zoom", der, "", Ui.Boton, zoom, 0.51f, 0.97f, 12f + (T + 12f), T, 22);
+                bMetal = Pantalla.Boton("Metal", der, "", Ui.Boton, metal, 0.51f, 0.97f, 12f + 2f * (T + 12f), T, 22);
+                bRetirar = Pantalla.Boton("RetirarSep", der, "", Ui.Boton, retirar, 0.51f, 0.97f, 12f + 3f * (T + 12f), T, 22);
+                bDisparar = Pantalla.BotonAbajo("Disparar", der, "DISPARAR", Ui.Accion, Disparar, 0.03f, 0.97f);
+            }
+            else
+            {
+                pPps = Perilla.Crear(der, "Tasa de pulsos (pps)", 1f, 30f, 15f, 1f, v => $"{v:0} pps",
+                    new Vector2(0.04f, 0.76f), new Vector2(0.96f, 0.96f));
+                pSsd = Perilla.Crear(der, "Distancia foco-piel (SSD)", 15f, 40f, 22f, 2f, v => $"{v:0} cm",
+                    new Vector2(0.04f, 0.54f), new Vector2(0.96f, 0.74f));
+                bCine = Ui.BotonAnclado("Cine", der, "", Ui.Boton, cine,
+                    new Vector2(0.04f, 0.43f), new Vector2(0.49f, 0.52f), Vector2.zero, Vector2.zero, 15);
+                bZoom = Ui.BotonAnclado("Zoom", der, "", Ui.Boton, zoom,
+                    new Vector2(0.51f, 0.43f), new Vector2(0.96f, 0.52f), Vector2.zero, Vector2.zero, 15);
+                bMetal = Ui.BotonAnclado("Metal", der, "", Ui.Boton, metal,
+                    new Vector2(0.04f, 0.32f), new Vector2(0.49f, 0.41f), Vector2.zero, Vector2.zero, 15);
+                bRetirar = Ui.BotonAnclado("RetirarSep", der, "", Ui.Boton, retirar,
+                    new Vector2(0.51f, 0.32f), new Vector2(0.96f, 0.41f), Vector2.zero, Vector2.zero, 15);
+                bRejilla = Ui.BotonAnclado("Rejilla", der, "", Ui.Boton, rejilla,
+                    new Vector2(0.04f, 0.20f), new Vector2(0.96f, 0.30f), Vector2.zero, Vector2.zero, 15);
+                bDisparar = Ui.BotonAnclado("Disparar", der, "DISPARAR", Ui.Accion, Disparar,
+                    new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.17f), Vector2.zero, Vector2.zero, 17);
+            }
             pPps.AlCambiar += v => { consola.PulsosPorSegundo = Mathf.RoundToInt(v); Pintar(); };
-
-            pSsd = Perilla.Crear(der, "Distancia foco-piel (SSD)", 15f, 40f, 22f, 2f, v => $"{v:0} cm",
-                new Vector2(0.04f, 0.54f), new Vector2(0.96f, 0.74f));
             pSsd.AlCambiar += v => { consola.SsdCm = Mathf.RoundToInt(v); Pintar(); };
-
-            bCine = Ui.BotonAnclado("Cine", der, "", Ui.Boton, () => { consola.ModoCine = !consola.ModoCine; Pintar(); },
-                new Vector2(0.04f, 0.43f), new Vector2(0.49f, 0.52f), Vector2.zero, Vector2.zero, 15);
-            bZoom = Ui.BotonAnclado("Zoom", der, "", Ui.Boton, () => { consola.ZoomActivo = !consola.ZoomActivo; Pintar(); },
-                new Vector2(0.51f, 0.43f), new Vector2(0.96f, 0.52f), Vector2.zero, Vector2.zero, 15);
-            bMetal = Ui.BotonAnclado("Metal", der, "", Ui.Boton, () => { consola.MetalMode = !consola.MetalMode; Pintar(); },
-                new Vector2(0.04f, 0.32f), new Vector2(0.49f, 0.41f), Vector2.zero, Vector2.zero, 15);
-            bRetirar = Ui.BotonAnclado("RetirarSep", der, "", Ui.Boton, () => { consola.SeparadorRetirado = !consola.SeparadorRetirado; Pintar(); },
-                new Vector2(0.51f, 0.32f), new Vector2(0.96f, 0.41f), Vector2.zero, Vector2.zero, 15);
-            bRejilla = Ui.BotonAnclado("Rejilla", der, "", Ui.Boton, () => { consola.RejillaPuestaEstado = !consola.RejillaPuestaEstado; Pintar(); },
-                new Vector2(0.04f, 0.20f), new Vector2(0.96f, 0.30f), Vector2.zero, Vector2.zero, 15);
-            bDisparar = Ui.BotonAnclado("Disparar", der, "DISPARAR", Ui.Accion, Disparar,
-                new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.17f), Vector2.zero, Vector2.zero, 17);
         }
 
         public override void EmpezarCaso(int indice)

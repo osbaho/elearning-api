@@ -14,6 +14,10 @@ namespace ArcoC.Simulador.Kit
     ///
     /// El plano mide 6 × 4 m con el centro del haz en (0, 0); el paciente va a lo largo del eje X, con la
     /// cabeza hacia la izquierda. Todo se dibuja con uGUI: sin 3D y barato en un teléfono.
+    ///
+    /// El nombre de cada ficha va debajo o arriba de su disco, donde menos se monte, y el rótulo del arco elige su esquina
+    /// (<see cref="AcomodarRotulos"/>). En el teléfono, cada toque va a la ficha o al arco más cercano
+    /// (<see cref="EsDeLaFicha"/>).
     /// </summary>
     public class SalaVista : MonoBehaviour
     {
@@ -28,6 +32,9 @@ namespace ArcoC.Simulador.Kit
         private RectTransform perimetro, alcance;
         private Image tubo, detector, haz;
         private TMP_Text rotuloArco;
+        // La placa del rótulo del arco: roja con el tubo arriba, oscura si no. El rótulo era rojo sobre el mapa de
+        // dispersión, rojo en el centro, y no se leía
+        private Image placaArco;
         private Button botonArco;
         private readonly Dictionary<string, Ficha> fichas = new Dictionary<string, Ficha>();
         // Fichas ocultas para el caso siguiente. Antes cada caso destruía sus fichas y creaba otras: cada una es un objeto
@@ -55,8 +62,24 @@ namespace ArcoC.Simulador.Kit
         private (bool lateral, bool tuboPositivo, double detectorCm, double colimacion, bool tuboArriba)? arcoDibujado;
         private Image alcanceImagen;
         private int alcanceDibujado = -1;
+        // Los nombres de las fichas se acomodan al final del cuadro en que una se movió o cambió su texto
+        private bool rotulosSucios;
+        private readonly List<Ficha> rotulosOrden = new List<Ficha>();
+        // Las cajas de cada nombre, debajo y arriba de su disco, y lo que pisa en cada lugar sin contar los otros nombres
+        private readonly List<Rect> cajasAbajo = new List<Rect>(), cajasArriba = new List<Rect>();
+        private readonly List<float> costoAbajo = new List<float>(), costoArriba = new List<float>();
+        // Los rótulos de la sala («2 m», «CABEZA» y el del arco, que elige su esquina): los nombres los esquivan igual que a
+        // los demás. En Zona Segura, el del estudiante tapaba «CABEZA» y se leía un solo texto revuelto (2026-12-13)
+        private readonly List<TMP_Text> rotulosFijos = new List<TMP_Text>();
+        private readonly List<Rect> fijosEnPlano = new List<Rect>();
+        private static readonly Vector3[] esquinas = new Vector3[4];
 
         private static Sprite circulo, anillo;
+        // Los nombres y los rótulos de la sala llevan borde negro: en rojo o en ámbar, sobre el mapa de dispersión y el
+        // tubo rojo, no se leían (2026-12-13). Es el material «Outline» de LiberationSans, que está en Resources: entra en
+        // el build con su variante (OUTLINE_ON), cosa que no pasaría con un material armado en el momento
+        private static Material conBorde;
+        private static bool conBordeBuscado;
 
         /// <summary>Se tocó el arco (para voltear el tubo).</summary>
         public event Action AlTocarArco;
@@ -97,8 +120,10 @@ namespace ArcoC.Simulador.Kit
             for (int y = 1; y < AltoM; y++) Linea(new Vector2(0f, y / AltoM), new Vector2(1f, y / AltoM), 0.05f);
 
             perimetro = Anillo("Perimetro2m", Dispersion.PerimetroSeguroM, new Color(Ui.Ambar.r, Ui.Ambar.g, Ui.Ambar.b, 0.7f));
-            Ui.Texto("RotuloPerimetro", perimetro, "2 m", 16, Ui.Ambar, TextAlignmentOptions.Top,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-30f, -22f), new Vector2(30f, 0f), negrita: true);
+            // En el teléfono, los rótulos fijos de la sala van más grandes: a 14–16 pt quedaban de unos 6 px
+            bool c = Pantalla.Compacta;
+            rotulosFijos.Add(Ui.Texto("RotuloPerimetro", perimetro, "2 m", Pantalla.Letra(16, 22), Ui.Ambar, TextAlignmentOptions.Top,
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), c ? new Vector2(-40f, -30f) : new Vector2(-30f, -22f), c ? new Vector2(40f, 0f) : new Vector2(30f, 0f), negrita: true));
             alcance = Anillo("Alcance", CentinelaDosimetrico.AlcanceAyudanteM, new Color(Ui.Verde.r, Ui.Verde.g, Ui.Verde.b, 0.8f));
             alcance.gameObject.SetActive(false);
 
@@ -107,16 +132,22 @@ namespace ArcoC.Simulador.Kit
             Rectangulo("Paciente", new Pos(-0.1, 0), 1.75f, 0.42f, new Color(0.55f, 0.66f, 0.70f, 1f));
             var cabeza = Rectangulo("Cabeza", new Pos(-1.12, 0), 0.24f, 0.24f, new Color(0.55f, 0.66f, 0.70f, 1f));
             cabeza.sprite = Circulo;
-            Ui.Texto("Cabecera", plano, "CABEZA", 14, Ui.TextoTenue, TextAlignmentOptions.Center,
-                AUi(new Pos(-1.45, 0.55)), AUi(new Pos(-1.45, 0.55)), new Vector2(-40f, -10f), new Vector2(40f, 10f));
+            rotulosFijos.Add(Ui.Texto("Cabecera", plano, "CABEZA", Pantalla.Letra(14, 20), Ui.TextoTenue, TextAlignmentOptions.Center,
+                AUi(new Pos(-1.45, 0.55)), AUi(new Pos(-1.45, 0.55)), c ? new Vector2(-60f, -14f) : new Vector2(-40f, -10f), c ? new Vector2(60f, 14f) : new Vector2(40f, 10f)));
 
             // Arco
             capaArco = Ui.Rect("Arco", plano, Vector2.zero, Vector2.one);
             haz = Rectangulo("Haz", new Pos(0, 0), 0.35f, 0.35f, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.18f), capaArco);
             tubo = Rectangulo("Tubo", new Pos(0, 0.6), 0.34f, 0.22f, new Color(0.85f, 0.55f, 0.20f, 1f), capaArco);
             detector = Rectangulo("Detector", new Pos(0, -0.45), 0.42f, 0.14f, new Color(0.35f, 0.75f, 0.90f, 1f), capaArco);
-            rotuloArco = Ui.Texto("RotuloArco", capaArco, "", 15, Ui.Claro, TextAlignmentOptions.Center,
-                AUi(new Pos(0.62, 0.95)), AUi(new Pos(0.62, 0.95)), new Vector2(-90f, -14f), new Vector2(90f, 14f), negrita: true);
+            var lugarArco = AUi(LugaresRotuloArco[0]);
+            placaArco = Ui.Caja("PlacaArco", capaArco, new Color(0f, 0f, 0f, 0.6f), lugarArco, lugarArco,
+                c ? new Vector2(-130f, -20f) : new Vector2(-90f, -14f), c ? new Vector2(130f, 20f) : new Vector2(90f, 14f));
+            rotuloArco = Ui.Texto("RotuloArco", placaArco.transform, "", Pantalla.Letra(15, 20), Ui.Claro, TextAlignmentOptions.Center,
+                Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f), negrita: true);
+            placaArco.gameObject.SetActive(false); // hasta que se pinte el arco
+            rotulosFijos.Add(rotuloArco);
+            foreach (var t in rotulosFijos) ConBorde(t);
 
             capaParticulas = Ui.Rect("Particulas", plano, Vector2.zero, Vector2.one);
             Ui.LienzoPropio(capaParticulas); // se mueven en cada cuadro mientras hay rayos
@@ -209,7 +240,10 @@ namespace ArcoC.Simulador.Kit
                 tubo.color = a.TuboArriba ? Ui.Rojo : new Color(0.85f, 0.55f, 0.20f, 0.35f);
                 rotuloArco.text = a.TuboArriba ? "AP · TUBO ARRIBA" : "AP · TUBO ABAJO";
             }
-            rotuloArco.color = !a.Lateral && a.TuboArriba ? Ui.Rojo : Ui.Claro;
+            placaArco.color = !a.Lateral && a.TuboArriba ? new Color(Ui.Rojo.r, Ui.Rojo.g, Ui.Rojo.b, 0.9f) : new Color(0f, 0f, 0f, 0.6f);
+            placaArco.gameObject.SetActive(true);
+            AjustarPlaca();
+            rotulosSucios = true; // el rótulo del arco pudo aparecer (empieza vacío)
         }
 
         /// <summary>Hace tocable el arco (para voltear el tubo).</summary>
@@ -224,6 +258,192 @@ namespace ArcoC.Simulador.Kit
                 botonArco.onClick.AddListener(() => AlTocarArco?.Invoke());
             }
             if (botonArco != null) botonArco.gameObject.SetActive(si);
+        }
+
+        // ── Reparto de toques (teléfono) ─────────────────────────────────────
+
+        /// <summary>
+        /// En el teléfono, el área de toque de una ficha (120×120, Kit/AreaDeToque.cs) se monta sobre la de otra ficha o
+        /// sobre la zona del arco cuando están cerca. Cada toque va al más cercano por su centro, entre los que lo tienen en
+        /// su área y reciben algo (un toque o un arrastre); antes iba al de arriba. Una ficha que no recibe nada (la meta de
+        /// Navegador) cede siempre. El disco de una ficha, que se ve, no cede.
+        /// </summary>
+        internal bool EsDeLaFicha(Ficha f, Vector2 sp, Camera cam)
+        {
+            bool recibe = f.Recibe;
+            float propia = (sp - CentroEnPantalla(f.Rt, cam)).sqrMagnitude;
+            foreach (var otra in fichas.Values)
+            {
+                if (otra == f || otra.Area == null || !otra.Recibe || !otra.isActiveAndEnabled) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(otra.Area.rectTransform, sp, cam)
+                    && (!recibe || (sp - CentroEnPantalla(otra.Rt, cam)).sqrMagnitude < propia)) return false;
+            }
+            if (botonArco != null && botonArco.isActiveAndEnabled)
+            {
+                var zona = (RectTransform)botonArco.transform;
+                if (RectTransformUtility.RectangleContainsScreenPoint(zona, sp, cam)
+                    && (!recibe || (sp - CentroEnPantalla(zona, cam)).sqrMagnitude < propia)) return false;
+            }
+            return true;
+        }
+
+        internal bool EsZonaDelArco(GameObject go) => botonArco != null && go == botonArco.gameObject;
+
+        private static Vector2 CentroEnPantalla(RectTransform rt, Camera cam) =>
+            RectTransformUtility.WorldToScreenPoint(cam, rt.TransformPoint(rt.rect.center));
+
+        // ── Nombres de las fichas ────────────────────────────────────────────
+
+        /// <summary>Pone el borde negro a un texto de la sala, si usa la fuente del material con borde.</summary>
+        internal static void ConBorde(TMP_Text t)
+        {
+            if (!conBordeBuscado)
+            {
+                conBordeBuscado = true;
+                conBorde = Resources.Load<Material>("Fonts & Materials/LiberationSans SDF - Outline");
+            }
+            if (conBorde != null && t.font != null && conBorde.mainTexture == t.font.atlasTexture) t.fontSharedMaterial = conBorde;
+        }
+
+        /// <summary>Una ficha se movió o cambió su texto: los nombres se acomodan al final del cuadro.</summary>
+        internal void RotulosCambiaron() => rotulosSucios = true;
+
+        private void LateUpdate()
+        {
+            if (!rotulosSucios) return;
+            rotulosSucios = false;
+            AcomodarRotulos();
+        }
+
+        // El tamaño de la sala en el lienzo cambió (otra pantalla): las fichas, que no cambian de tamaño, quedan más
+        // juntas o más separadas
+        private void OnRectTransformDimensionsChange() => rotulosSucios = true;
+
+        /// <summary>
+        /// Primero el rótulo del arco elige su esquina (<see cref="AcomodarRotuloArco"/>). Después, el nombre de cada ficha
+        /// va debajo o arriba de su disco: de todas las combinaciones, la que menos se monta sobre otros nombres, otras
+        /// fichas, los rótulos de la sala y el borde; si nada estorba, debajo. Antes, el Cirujano y el Instrumentador,
+        /// juntos a un lado de la mesa, encimaban sus nombres.
+        /// </summary>
+        private void AcomodarRotulos()
+        {
+            rotulosOrden.Clear();
+            foreach (var f in fichas.Values)
+                if (f.gameObject.activeSelf) rotulosOrden.Add(f);
+            rotulosOrden.Sort(DeArribaAAbajo.Comparador);
+            var tam = plano.rect.size;
+            fijosEnPlano.Clear();
+            foreach (var t in rotulosFijos)
+                if (t != rotuloArco && t.isActiveAndEnabled && t.text.Length > 0) fijosEnPlano.Add(EnPlano(t.rectTransform));
+            if (rotuloArco.isActiveAndEnabled && rotuloArco.text.Length > 0) fijosEnPlano.Add(AcomodarRotuloArco(tam));
+
+            int n = Mathf.Min(rotulosOrden.Count, MaxNombresCombinados);
+            cajasAbajo.Clear(); cajasArriba.Clear(); costoAbajo.Clear(); costoArriba.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                var f = rotulosOrden[i];
+                Rect abajo = f.RotuloEn(false, tam), arriba = f.RotuloEn(true, tam);
+                cajasAbajo.Add(abajo);
+                cajasArriba.Add(arriba);
+                costoAbajo.Add(Encima(abajo, f, tam));
+                costoArriba.Add(Encima(arriba, f, tam) + PreferirAbajo);
+            }
+            // De todas las combinaciones (2^n; en las salas hay a lo sumo 5 fichas, 32), la que menos se monta en total.
+            // Antes se ponían de a uno, de arriba abajo, y dos nombres podían quedar encimados aunque otra combinación los
+            // separara (Cirujano y Ayudante junto al arco, en Zona Segura)
+            int mejor = 0;
+            float costoMejor = float.MaxValue;
+            for (int m = 0; m < 1 << n; m++)
+            {
+                float costo = 0f;
+                for (int i = 0; i < n && costo < costoMejor; i++)
+                {
+                    bool arriba = (m & (1 << i)) != 0;
+                    costo += arriba ? costoArriba[i] : costoAbajo[i];
+                    var caja = arriba ? cajasArriba[i] : cajasAbajo[i];
+                    for (int j = 0; j < i; j++)
+                        costo += Interseccion(caja, (m & (1 << j)) != 0 ? cajasArriba[j] : cajasAbajo[j]);
+                }
+                if (costo < costoMejor) { costoMejor = costo; mejor = m; }
+            }
+            for (int i = 0; i < rotulosOrden.Count; i++) rotulosOrden[i].PonerRotulo(i < n && (mejor & (1 << i)) != 0);
+        }
+
+        // Más fichas que estas no hay en ninguna sala; si las hubiera, los nombres de las demás irían debajo
+        private const int MaxNombresCombinados = 10;
+        // Desempate (en unidades²): si nada estorba, el nombre va debajo del disco
+        private const float PreferirAbajo = 1f;
+
+        // Cuánto se monta un nombre (en unidades²) sin contar los otros nombres: lo que sale de la sala, más lo que pisa de
+        // los rótulos fijos y de los discos de las otras fichas
+        private float Encima(Rect r, Ficha propia, Vector2 tam)
+        {
+            float total = r.width * r.height - Interseccion(r, new Rect(Vector2.zero, tam));
+            foreach (var p in fijosEnPlano) total += Interseccion(r, p);
+            foreach (var f in rotulosOrden)
+                if (f != propia) total += Interseccion(r, f.DiscoEn(tam));
+            return total;
+        }
+
+        // El rótulo del arco va en la esquina del arco que menos pisa: las fichas (se dibujan encima y lo tapaban), sus
+        // nombres debajo del disco (donde van casi siempre), los otros rótulos fijos y el borde de la sala. Si nada
+        // estorba, queda arriba a la derecha, donde iba siempre
+        private static readonly Pos[] LugaresRotuloArco = { new Pos(0.62, 0.95), new Pos(-0.62, 0.95), new Pos(0.62, -0.95), new Pos(-0.62, -0.95) };
+
+        // La placa toma el tamaño de su texto, de un renglón («AP · TUBO ARRIBA») o de dos (los del lateral), con 6 de
+        // margen a los lados y 2 arriba y abajo. Con un tamaño fijo, el lateral se cortaba en el diseño de siempre
+        private void AjustarPlaca()
+        {
+            float maximo = Pantalla.Compacta ? 280f : 210f;
+            var medida = rotuloArco.GetPreferredValues(rotuloArco.text, maximo - 12f, 1000f);
+            float ancho = Mathf.Min(maximo, medida.x + 12f), alto = medida.y + 4f;
+            var rt = placaArco.rectTransform;
+            rt.offsetMin = new Vector2(-ancho / 2f, -alto / 2f);
+            rt.offsetMax = new Vector2(ancho / 2f, alto / 2f);
+        }
+
+        private Rect AcomodarRotuloArco(Vector2 tam)
+        {
+            var rt = placaArco.rectTransform;
+            Vector2 dMin = rt.offsetMin, dMax = rt.offsetMax;
+            Rect mejor = default;
+            Vector2 anclaMejor = rt.anchorMin;
+            float costoMejor = float.MaxValue;
+            foreach (var lugar in LugaresRotuloArco)
+            {
+                var ancla = AUi(lugar);
+                var c = Vector2.Scale(ancla, tam);
+                var r = Rect.MinMaxRect(c.x + dMin.x, c.y + dMin.y, c.x + dMax.x, c.y + dMax.y);
+                float costo = r.width * r.height - Interseccion(r, new Rect(Vector2.zero, tam));
+                foreach (var p in fijosEnPlano) costo += Interseccion(r, p);
+                foreach (var f in rotulosOrden) costo += 2f * Interseccion(r, f.DiscoEn(tam)) + Interseccion(r, f.RotuloEn(false, tam));
+                if (costo < costoMejor) { costoMejor = costo; mejor = r; anclaMejor = ancla; }
+            }
+            if (rt.anchorMin != anclaMejor) rt.anchorMin = rt.anchorMax = anclaMejor;
+            return mejor;
+        }
+
+        // La caja de un rótulo en las coordenadas en que se acomodan los nombres: desde la esquina de abajo a la izquierda
+        // del plano
+        private Rect EnPlano(RectTransform r)
+        {
+            r.GetWorldCorners(esquinas);
+            Vector2 min = plano.InverseTransformPoint(esquinas[0]), max = plano.InverseTransformPoint(esquinas[2]);
+            var origen = plano.rect.min;
+            return Rect.MinMaxRect(min.x - origen.x, min.y - origen.y, max.x - origen.x, max.y - origen.y);
+        }
+
+        private static float Interseccion(Rect a, Rect b)
+        {
+            float w = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+            float h = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+            return w > 0f && h > 0f ? w * h : 0f;
+        }
+
+        private sealed class DeArribaAAbajo : IComparer<Ficha>
+        {
+            public static readonly DeArribaAAbajo Comparador = new DeArribaAAbajo();
+            public int Compare(Ficha a, Ficha b) => b.Rt.anchorMin.y.CompareTo(a.Rt.anchorMin.y);
         }
 
         public void MostrarAlcance(bool si, bool resaltado = false)
@@ -463,7 +683,7 @@ namespace ArcoC.Simulador.Kit
     /// Ficha de una persona en la sala: un círculo con sus iniciales, su nombre y su protección escrita (no
     /// solo de color). Se toca (Sala Segura) o se arrastra (Centinela, Zona Segura).
     /// </summary>
-    public class Ficha : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public class Ficha : MonoBehaviour, IPointerClickHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IReparteToques
     {
         public const float Diametro = 56f;
 
@@ -491,6 +711,17 @@ namespace ArcoC.Simulador.Kit
         private Color colorBase;
         private bool arrastrando;
         private float golpe;
+        private AreaDeToque area; // solo en el teléfono
+        private bool rotuloArriba;
+        // El nombre va en una caja de este ancho y alto, a 2 unidades del disco. En el teléfono, de 24 pt y con lugar para
+        // sus dos renglones («Circulante» y «SIN DELANTAL»): en 220×42 y a 20 pt, se achicaban a unos 17 pt (7 px)
+        private static float AnchoRotulo => Pantalla.Compacta ? 240f : 160f;
+        private static float AltoRotulo => Pantalla.Compacta ? 58f : 38f;
+
+        internal RectTransform Rt => rt;
+        internal AreaDeToque Area => area;
+        /// <summary>Recibe algo al tocarla: se arrastra o alguien escucha su toque.</summary>
+        internal bool Recibe => Arrastrable || AlTocar != null;
 
         public static Ficha Crear(SalaVista sala, RectTransform capa, string id, string iniciales, string nombre, Color color, bool arrastrable)
         {
@@ -506,19 +737,25 @@ namespace ArcoC.Simulador.Kit
             f.disco.sprite = SalaVista.Circulo;
             f.disco.color = color;
             f.disco.raycastTarget = true;
-            // En el teléfono (Kit/Pantalla.cs) se toca en 44 px o más, aunque el disco se vea del mismo tamaño
-            if (Pantalla.Compacta) AreaDeToque.Crear(go.transform, new Vector2(Pantalla.Tactil, Pantalla.Tactil));
+            // En el teléfono (Kit/Pantalla.cs) se toca en 44 px o más, aunque el disco se vea del mismo tamaño. Donde el área
+            // se monta sobre la de otra ficha o la del arco, el toque va al más cercano (SalaVista.EsDeLaFicha)
+            if (Pantalla.Compacta)
+            {
+                f.area = AreaDeToque.Crear(go.transform, new Vector2(Pantalla.Tactil, Pantalla.Tactil));
+                f.area.Acepta = f.EsMioElToque;
+            }
             f.colorBase = color;
             f.contorno = go.AddComponent<Outline>();
             f.contorno.effectDistance = new Vector2(3f, -3f);
             f.contorno.effectColor = new Color(0, 0, 0, 0);
             f.iniciales = Ui.Texto("Iniciales", go.transform, iniciales, Pantalla.Letra(20, 24), Color.black, TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, negrita: true);
-            bool c = Pantalla.Compacta;
-            f.etiqueta = Ui.Texto("Nombre", go.transform, nombre, c ? 20 : 15, Ui.Claro, TextAlignmentOptions.Top,
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), c ? new Vector2(-110f, -44f) : new Vector2(-80f, -40f),
-                c ? new Vector2(110f, -2f) : new Vector2(80f, -2f), negrita: true);
+            // En un renglón: «POSTE» y «ENTRE» (Estación Cadera) se partían en dos dentro del disco
+            f.iniciales.textWrappingMode = TextWrappingModes.NoWrap;
+            f.etiqueta = Ui.Texto("Nombre", go.transform, nombre, Pantalla.Letra(15, 24), Ui.Claro, TextAlignmentOptions.Top,
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-AnchoRotulo / 2f, -2f - AltoRotulo), new Vector2(AnchoRotulo / 2f, -2f), negrita: true);
             f.etiqueta.textWrappingMode = TextWrappingModes.NoWrap;
+            SalaVista.ConBorde(f.etiqueta);
             return f;
         }
 
@@ -544,6 +781,7 @@ namespace ArcoC.Simulador.Kit
             etiqueta.color = Ui.Claro;
             transform.SetAsLastSibling(); // encima de las anteriores, como una ficha nueva
             gameObject.SetActive(true);
+            sala.RotulosCambiaron();
         }
 
         public void Mover(Pos p)
@@ -552,14 +790,51 @@ namespace ArcoC.Simulador.Kit
             var a = SalaVista.AUi(p);
             rt.anchorMin = rt.anchorMax = a;
             rt.anchoredPosition = Vector2.zero;
+            sala.RotulosCambiaron();
         }
 
         /// <summary>Texto bajo la ficha (nombre y protección) y color del contorno (resaltado o no).</summary>
         public void Rotular(string texto, Color colorTexto)
         {
+            if (etiqueta.text != texto) sala.RotulosCambiaron();
             etiqueta.text = texto;
             etiqueta.color = colorTexto;
         }
+
+        // ── Nombre debajo o arriba (SalaVista.AcomodarRotulos) ───────────────
+
+        /// <summary>El disco, en unidades del plano desde su esquina de abajo a la izquierda (<paramref name="tam"/>: su tamaño).</summary>
+        internal Rect DiscoEn(Vector2 tam)
+        {
+            var c = Vector2.Scale(rt.anchorMin, tam);
+            return new Rect(c.x - Diametro / 2f, c.y - Diametro / 2f, Diametro, Diametro);
+        }
+
+        /// <summary>El nombre, debajo o arriba del disco, en unidades del plano; tan ancho como su texto.</summary>
+        internal Rect RotuloEn(bool arriba, Vector2 tam)
+        {
+            float ancho = Mathf.Min(AnchoRotulo, etiqueta.preferredWidth), alto = AltoRotulo;
+            var centro = Vector2.Scale(rt.anchorMin, tam);
+            float abajo = arriba ? centro.y + Diametro / 2f + 2f : centro.y - Diametro / 2f - 2f - alto;
+            return new Rect(centro.x - ancho / 2f, abajo, ancho, alto);
+        }
+
+        internal void PonerRotulo(bool arriba)
+        {
+            if (arriba == rotuloArriba) return;
+            rotuloArriba = arriba;
+            float medio = AnchoRotulo / 2f, alto = AltoRotulo;
+            if (arriba) Ui.Anclar(etiqueta.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(-medio, 2f), new Vector2(medio, 2f + alto));
+            else Ui.Anclar(etiqueta.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-medio, -2f - alto), new Vector2(medio, -2f));
+            etiqueta.alignment = arriba ? TextAlignmentOptions.Bottom : TextAlignmentOptions.Top;
+        }
+
+        // ── Reparto de toques (SalaVista.EsDeLaFicha) ────────────────────────
+
+        private bool EsMioElToque(Vector2 sp, Camera cam) => sala.EsDeLaFicha(this, sp, cam);
+
+        /// <summary>Con otra ficha o con la zona del arco de su sala, en el teléfono.</summary>
+        public bool ReparteCon(GameObject otro) => area != null && (otro.GetComponent<Ficha>() != null || sala.EsZonaDelArco(otro));
 
         public void Resaltar(bool si, Color color = default)
         {

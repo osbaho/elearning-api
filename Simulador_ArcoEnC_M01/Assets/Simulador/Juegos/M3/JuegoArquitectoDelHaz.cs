@@ -72,13 +72,13 @@ namespace ArcoC.Simulador.Juegos.M3
             capaArrastre = Ui.Rect("CapaArrastre", area, Vector2.zero, Vector2.one);
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
-            txtInfo = Ui.Texto("Info", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtInfo = Ui.Texto("Info", area, "", Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
             // Diagrama del arco: cuatro posiciones a lo largo del haz, de abajo arriba
             diagrama = Ui.Caja("Diagrama", area, new Color(0.04f, 0.12f, 0.16f, 1f), new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f)).gameObject;
             Ui.Caja("Haz", diagrama.transform, new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.12f), new Vector2(0.42f, 0.06f), new Vector2(0.58f, 0.94f));
-            Ui.Texto("HazT", diagrama.transform, "HAZ", 15, Ui.Cian, TextAlignmentOptions.Center, new Vector2(0.60f, 0.45f), new Vector2(0.75f, 0.55f), negrita: true);
+            Ui.Texto("HazT", diagrama.transform, "HAZ", Pantalla.Letra(15, 20), Ui.Cian, TextAlignmentOptions.Center, new Vector2(0.60f, 0.45f), new Vector2(0.75f, 0.55f), negrita: true);
             for (int i = 0; i < ArquitectoDelHaz.CaminoDelHaz.Length; i++)
             {
                 float y0 = 0.06f + i * 0.22f;
@@ -86,16 +86,21 @@ namespace ArcoC.Simulador.Juegos.M3
                     new Vector2(0.20f, y0), new Vector2(0.80f, y0 + 0.18f)));
             }
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, Pantalla.Compacta ? 0.02f : 0.30f), new Vector2(0.98f, 0.98f)).transform;
+            if (Pantalla.Compacta)
+            {
+                ConstruirCompacto(der);
+                capaArrastre.SetAsLastSibling();
+                return;
+            }
 
             panelBloques = Ui.Rect("Bloques", der, Vector2.zero, Vector2.one).gameObject;
-            Ui.Texto("TB", panelBloques.transform, "1. EL CAMINO DEL HAZ (de abajo arriba)", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.90f), new Vector2(0.97f, 0.98f), negrita: true);
+            Ui.Texto("TB", panelBloques.transform, TituloBloques, 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.90f), new Vector2(0.97f, 0.98f), negrita: true);
             bandeja = Ui.Rect("Bandeja", panelBloques.transform, new Vector2(0f, 0.22f), new Vector2(1f, 0.88f)).gameObject;
-            var nombres = new (string id, string rot)[] { ("receptor", "Receptor de imagen"), ("monitor", "Monitor"), ("tubo", "Tubo de rayos X"), ("paciente", "Paciente"), ("colimador", "Colimador") };
-            for (int i = 0; i < nombres.Length; i++)
+            for (int i = 0; i < Bloques.Length; i++)
             {
                 float x0 = i % 2 == 0 ? 0.03f : 0.51f, y1 = 0.97f - (i / 2) * 0.32f;
-                var p = PiezaArrastrable.Crear(bandeja.transform, capaArrastre, posiciones, nombres[i].id, nombres[i].rot,
+                var p = PiezaArrastrable.Crear(bandeja.transform, capaArrastre, posiciones, Bloques[i].id, Bloques[i].rot,
                     new Vector2(x0, y1 - 0.26f), new Vector2(x0 + 0.46f, y1));
                 p.FijarBandeja(bandeja.transform);
                 p.AlSoltar += (_, __) => Ctx.Audio.Toque();
@@ -104,18 +109,71 @@ namespace ArcoC.Simulador.Juegos.M3
             Ui.BotonAnclado("ListoB", panelBloques.transform, "LISTO", Ui.Accion, EvaluarBloques, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.18f), Vector2.zero, Vector2.zero, 18);
 
             panelReceptor = Ui.Rect("Receptor", der, Vector2.zero, Vector2.one).gameObject;
-            Ui.Texto("TR", panelReceptor.transform, "2. ¿QUÉ IMAGEN VIENE DE UN INTENSIFICADOR (II)?", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.88f), new Vector2(0.97f, 0.98f), negrita: true);
-            Ui.Texto("AR", panelReceptor.transform, "En el monitor está el mismo clavo recto visto con dos equipos distintos. Toca la imagen del intensificador.", 16, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.55f), new Vector2(0.97f, 0.86f));
+            Ui.Texto("TR", panelReceptor.transform, TituloReceptor, 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.88f), new Vector2(0.97f, 0.98f), negrita: true);
+            Ui.Texto("AR", panelReceptor.transform, AyudaReceptor, 16, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.55f), new Vector2(0.97f, 0.86f));
 
             panelLih = Ui.Rect("Lih", der, Vector2.zero, Vector2.one).gameObject;
-            Ui.Texto("TL", panelLih.transform, "3. SOBRE LA ÚLTIMA IMAGEN RETENIDA", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.90f), new Vector2(0.97f, 0.98f), negrita: true);
+            Ui.Texto("TL", panelLih.transform, TituloLih, 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.90f), new Vector2(0.97f, 0.98f), negrita: true);
             pColimacion = Perilla.Crear(panelLih.transform, "Colimador (iris)", 0.3f, 1.0f, 1.0f, 0.05f, v => $"{v * 100f:0} %", new Vector2(0.03f, 0.64f), new Vector2(0.97f, 0.88f));
-            pColimacion.AlCambiar += v => { if (silencio || arq == null) return; arq.ColimacionLih = v; monitor.MarcoColimacion(v); };
-            Ui.Texto("AL", panelLih.transform, "Para medir el trazo, toca sus dos bordes en la imagen.", 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.52f), new Vector2(0.97f, 0.62f));
+            pColimacion.AlCambiar += Colimar;
+            Ui.Texto("AL", panelLih.transform, AyudaLih, 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.52f), new Vector2(0.97f, 0.62f));
             Ui.BotonAnclado("Pedal", panelLih.transform, "PISAR EL PEDAL DE NUEVO", Ui.Boton, PisarPedal, new Vector2(0.03f, 0.22f), new Vector2(0.97f, 0.36f), Vector2.zero, Vector2.zero, 15);
             Ui.BotonAnclado("ListoL", panelLih.transform, "PLANIFICACIÓN LISTA", Ui.Boton, EvaluarLih, new Vector2(0.03f, 0.04f), new Vector2(0.97f, 0.18f), Vector2.zero, Vector2.zero, 16);
 
             capaArrastre.SetAsLastSibling();
+        }
+
+        private static readonly (string id, string rot)[] Bloques =
+            { ("receptor", "Receptor de imagen"), ("monitor", "Monitor"), ("tubo", "Tubo de rayos X"), ("paciente", "Paciente"), ("colimador", "Colimador") };
+        private const string TituloBloques = "1. EL CAMINO DEL HAZ (de abajo arriba)";
+        private const string TituloReceptor = "2. ¿QUÉ IMAGEN VIENE DE UN INTENSIFICADOR (II)?";
+        private const string AyudaReceptor = "En el monitor está el mismo clavo recto visto con dos equipos distintos. Toca la imagen del intensificador.";
+        private const string TituloLih = "3. SOBRE LA ÚLTIMA IMAGEN RETENIDA";
+        private const string AyudaLih = "Para medir el trazo, toca sus dos bordes en la imagen.";
+
+        private void Colimar(float v)
+        {
+            if (silencio || arq == null) return;
+            arq.ColimacionLih = v;
+            monitor.MarcoColimacion(v);
+        }
+
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): la columna derecha ocupa todo el alto y cada etapa muestra solo lo suyo, en renglones
+        /// de alto fijo, con piezas, perilla y botones de 44 px o más.
+        /// </summary>
+        private void ConstruirCompacto(Transform der)
+        {
+            const float T = Pantalla.Tactil;
+            panelBloques = Ui.Rect("Bloques", der, Vector2.zero, Vector2.one).gameObject;
+            var pb = panelBloques.transform;
+            Pantalla.Texto("TB", pb, TituloBloques, 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+            bandeja = Ui.Rect("Bandeja", pb, Vector2.zero, Vector2.one).gameObject;
+            for (int i = 0; i < Bloques.Length; i++)
+            {
+                // Tres renglones de dos: terminan a 444 del borde, y «Listo» empieza a 578 aun con el iframe en la página
+                float x0 = i % 2 == 0 ? 0.03f : 0.51f;
+                var p = PiezaArrastrable.Crear(bandeja.transform, capaArrastre, posiciones, Bloques[i].id, Bloques[i].rot,
+                    x0, x0 + 0.46f, 60f + (i / 2) * (T + 12f), T);
+                p.FijarBandeja(bandeja.transform);
+                p.AlSoltar += (_, __) => Ctx.Audio.Toque();
+                piezas.Add(p);
+            }
+            Pantalla.BotonAbajo("ListoB", pb, "LISTO", Ui.Accion, EvaluarBloques, 0.03f, 0.97f);
+
+            panelReceptor = Ui.Rect("Receptor", der, Vector2.zero, Vector2.one).gameObject;
+            var pr = panelReceptor.transform;
+            Pantalla.Texto("TR", pr, TituloReceptor, 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+            Pantalla.Texto("AR", pr, AyudaReceptor, 22, Ui.Claro, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 52f, 110f);
+
+            panelLih = Ui.Rect("Lih", der, Vector2.zero, Vector2.one).gameObject;
+            var pl = panelLih.transform;
+            Pantalla.Texto("TL", pl, TituloLih, 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+            pColimacion = Perilla.CrearCompacta(pl, "Colimador (iris)", 0.3f, 1.0f, 1.0f, 0.05f, v => $"{v * 100f:0} %", 0.03f, 0.97f, 52f, 180f);
+            pColimacion.AlCambiar += Colimar;
+            Pantalla.Texto("AL", pl, AyudaLih, 22, Ui.TextoTenue, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 244f, 60f);
+            Pantalla.BotonAbajo("Pedal", pl, "PISAR EL PEDAL DE NUEVO", Ui.Boton, PisarPedal, 0.03f, 0.97f, 24f + T);
+            Pantalla.BotonAbajo("ListoL", pl, "PLANIFICACIÓN LISTA", Ui.Boton, EvaluarLih, 0.03f, 0.97f);
         }
 
         public override void EmpezarCaso(int indice)

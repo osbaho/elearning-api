@@ -29,7 +29,7 @@ namespace ArcoC.Simulador.Kit
             var borde = img.gameObject.AddComponent<Outline>();
             borde.effectColor = new Color(Ui.Cian.r, Ui.Cian.g, Ui.Cian.b, 0.45f);
             borde.effectDistance = new Vector2(1.5f, -1.5f);
-            Ui.Texto("Rotulo", img.transform, rotulo, 15, Ui.TextoTenue, TextAlignmentOptions.Top,
+            Ui.Texto("Rotulo", img.transform, rotulo, Pantalla.Letra(15, 20), Ui.TextoTenue, TextAlignmentOptions.Top,
                 Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -4f), negrita: true);
             return z;
         }
@@ -54,7 +54,7 @@ namespace ArcoC.Simulador.Kit
         public event Action<PiezaArrastrable, string> AlSoltar;
 
         private RectTransform rt, capa;
-        private Vector2 aMinBandeja, aMaxBandeja;
+        private Vector2 aMinBandeja, aMaxBandeja, oMinBandeja, oMaxBandeja;
         private List<ZonaDeSoltar> zonas;
         private ZonaDeSoltar sobre;
         private int indiceEnZona;
@@ -73,8 +73,23 @@ namespace ArcoC.Simulador.Kit
             var borde = img.gameObject.AddComponent<Outline>();
             borde.effectColor = Ui.Cian;
             borde.effectDistance = new Vector2(2f, -2f);
-            Ui.Texto("Rotulo", img.transform, rotulo, 16, Ui.Claro, TextAlignmentOptions.Center,
+            Ui.Texto("Rotulo", img.transform, rotulo, Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.Center,
                 Vector2.zero, Vector2.one, new Vector2(6f, 2f), new Vector2(-6f, -2f), negrita: true);
+            return p;
+        }
+
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): la pieza en un renglón de alto fijo de la bandeja, a <paramref name="arriba"/>
+        /// unidades de su borde superior y entre las fracciones <paramref name="x0"/> y <paramref name="x1"/> de su ancho.
+        /// Mide lo mismo en cualquier teléfono, aunque cambie el alto de la bandeja.
+        /// </summary>
+        public static PiezaArrastrable Crear(Transform bandeja, RectTransform capaArrastre, List<ZonaDeSoltar> zonas, string id, string rotulo,
+            float x0, float x1, float arriba, float alto)
+        {
+            var p = Crear(bandeja, capaArrastre, zonas, id, rotulo, new Vector2(x0, 1f), new Vector2(x1, 1f));
+            p.oMinBandeja = new Vector2(0f, -arriba - alto);
+            p.oMaxBandeja = new Vector2(0f, -arriba);
+            Ui.Anclar(p.rt, p.aMinBandeja, p.aMaxBandeja, p.oMinBandeja, p.oMaxBandeja);
             return p;
         }
 
@@ -83,14 +98,18 @@ namespace ArcoC.Simulador.Kit
         {
             ZonaActual = null;
             rt.SetParent(bandeja, false);
-            Ui.Anclar(rt, aMinBandeja, aMaxBandeja);
+            Ui.Anclar(rt, aMinBandeja, aMaxBandeja, oMinBandeja, oMaxBandeja);
         }
 
         public void OnBeginDrag(PointerEventData e)
         {
             if (!Habilitada) return;
+            var antes = rt.parent;
             rt.SetParent(capa, true);
             rt.SetAsLastSibling();
+            // En el teléfono, las que quedan en la zona se vuelven a apilar: si no, quedaba el hueco de esta y las demás
+            // seguían del alto que tenían con ella
+            if (Pantalla.Compacta && antes != null && antes.GetComponent<ZonaDeSoltar>() != null) Apilar((RectTransform)antes);
         }
 
         public void OnDrag(PointerEventData e)
@@ -125,15 +144,38 @@ namespace ArcoC.Simulador.Kit
                 rt.SetParent(z.Rect, false);
                 indiceEnZona = 0;
                 foreach (Transform h in z.Rect) if (h != rt && h.GetComponent<PiezaArrastrable>() != null) indiceEnZona++;
-                float y0 = 0.05f + 0.22f * indiceEnZona;
-                Ui.Anclar(rt, new Vector2(0.06f, y0), new Vector2(0.94f, Mathf.Min(0.95f, y0 + 0.2f)));
+                if (Pantalla.Compacta) Apilar(z.Rect);
+                else
+                {
+                    float y0 = 0.05f + 0.22f * indiceEnZona;
+                    Ui.Anclar(rt, new Vector2(0.06f, y0), new Vector2(0.94f, Mathf.Min(0.95f, y0 + 0.2f)));
+                }
             }
             else
             {
                 rt.SetParent(transformBandeja != null ? transformBandeja : capa, false);
-                Ui.Anclar(rt, aMinBandeja, aMaxBandeja);
+                Ui.Anclar(rt, aMinBandeja, aMaxBandeja, oMinBandeja, oMaxBandeja);
             }
             AlSoltar?.Invoke(this, ZonaActual);
+        }
+
+        /// <summary>
+        /// Teléfono: las piezas de una zona, de abajo arriba, de 120 de alto (44 px o más) si caben; si no, más bajas, hasta
+        /// la mitad, para que quepan todas, y si ni así caben, las últimas se apilan arriba, dentro de la zona. Un quinto
+        /// de la zona, como en el diseño normal, quedaba de unos 10 px y no se podía volver a tomar.
+        /// </summary>
+        private static void Apilar(RectTransform zona)
+        {
+            int n = 0;
+            foreach (Transform h in zona) if (h.GetComponent<PiezaArrastrable>() != null) n++;
+            float alto = Mathf.Clamp((zona.rect.height - 10f - 4f * (n - 1)) / n, Pantalla.Tactil / 2f, Pantalla.Tactil);
+            int k = 0;
+            foreach (Transform h in zona)
+            {
+                if (h.GetComponent<PiezaArrastrable>() == null) continue;
+                float abajo = Mathf.Min(6f + (alto + 4f) * k++, Mathf.Max(6f, zona.rect.height - alto - 4f));
+                Ui.Anclar((RectTransform)h, new Vector2(0.06f, 0f), new Vector2(0.94f, 0f), new Vector2(0f, abajo), new Vector2(0f, abajo + alto));
+            }
         }
 
         private Transform transformBandeja;

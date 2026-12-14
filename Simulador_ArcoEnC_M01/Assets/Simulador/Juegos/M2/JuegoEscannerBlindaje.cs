@@ -65,35 +65,70 @@ namespace ArcoC.Simulador.Juegos.M2
 
         public override void Construir(RectTransform area)
         {
+            // Teléfono (Kit/Pantalla.cs): la columna derecha ocupa todo el alto y cada estación muestra solo lo suyo, en
+            // renglones de alto fijo, con piezas, «Frotar» y «Listo» de 44 px o más. Las zonas de la silueta crecen.
+            bool c = Pantalla.Compacta;
+            const float T = Pantalla.Tactil, debajoDelTexto = 150f;
             capaArrastre = Ui.Rect("CapaArrastre", area, Vector2.zero, Vector2.one);
 
-            txtEstado = Ui.Texto("Estado", area, "", 17, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(17, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
-            txtEstacion = Ui.Texto("Estacion", der, "", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.91f), new Vector2(0.97f, 0.98f), negrita: true);
-            txtIndicacion = Ui.Texto("Indicacion", der, "", 17, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.90f));
+            // Los controles de cada estación van en su panel, para ocultarse con él, con anclas del área: así siguen en su
+            // lugar si cambia el tamaño del lienzo, como al entrar en pantalla completa
+            var colMin = new Vector2(0.56f, c ? 0.02f : 0.30f);
+            var colMax = new Vector2(0.98f, 0.98f);
+            var bajoTexto = c ? colMax : new Vector2(0.98f, colMin.y + 0.68f * (colMax.y - colMin.y));
+            var der = Ui.Caja("Controles", area, Ui.Panel, colMin, colMax).transform;
+            if (c)
+            {
+                txtEstacion = Pantalla.Texto("Estacion", der, "", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+                txtIndicacion = Pantalla.Texto("Indicacion", der, "", 22, Ui.Claro, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 52f, 84f);
+            }
+            else
+            {
+                txtEstacion = Ui.Texto("Estacion", der, "", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.91f), new Vector2(0.97f, 0.98f), negrita: true);
+                txtIndicacion = Ui.Texto("Indicacion", der, "", 17, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.90f));
+            }
 
             // 1. Radioscopia
             panelQc = Ui.Rect("Qc", area, Vector2.zero, Vector2.one).gameObject;
             monitor = MonitorFluoroscopico.Crear(panelQc.transform, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
-            var qcBotones = Ui.Rect("QcBotones", der, Vector2.zero, new Vector2(1f, 0.68f));
-            qcBotones.SetParent(panelQc.transform, true);
-            Ui.BotonAnclado("Colgar", qcBotones, "COLGAR EN LA PERCHA", Ui.Boton, () => Decidir(false),
-                new Vector2(0.03f, 0.55f), new Vector2(0.97f, 0.85f), Vector2.zero, Vector2.zero, 18);
-            Ui.BotonAnclado("Retirar", qcBotones, "RETIRAR DE SERVICIO", Ui.Boton, () => Decidir(true),
-                new Vector2(0.03f, 0.15f), new Vector2(0.97f, 0.45f), Vector2.zero, Vector2.zero, 18);
+            var qcBotones = Ui.Rect("QcBotones", panelQc.transform, colMin, bajoTexto);
+            if (c)
+            {
+                Pantalla.Boton("Colgar", qcBotones, "COLGAR EN LA PERCHA", Ui.Boton, () => Decidir(false), 0.03f, 0.97f, debajoDelTexto);
+                Pantalla.Boton("Retirar", qcBotones, "RETIRAR DE SERVICIO", Ui.Boton, () => Decidir(true), 0.03f, 0.97f, debajoDelTexto + T + 12f);
+            }
+            else
+            {
+                Ui.BotonAnclado("Colgar", qcBotones, "COLGAR EN LA PERCHA", Ui.Boton, () => Decidir(false),
+                    new Vector2(0.03f, 0.55f), new Vector2(0.97f, 0.85f), Vector2.zero, Vector2.zero, 18);
+                Ui.BotonAnclado("Retirar", qcBotones, "RETIRAR DE SERVICIO", Ui.Boton, () => Decidir(true),
+                    new Vector2(0.03f, 0.15f), new Vector2(0.97f, 0.45f), Vector2.zero, Vector2.zero, 18);
+            }
 
-            // 2. Vestir: silueta a la izquierda, bandeja a la derecha
+            // 2. Vestir: silueta a la izquierda, bandeja a la derecha. En el teléfono, los ojos y el cuello miden un 19 % de
+            // la silueta: 120 unidades aun con el iframe en la página, donde la silueta mide unas 636
             panelVestir = Ui.Rect("Vestir", area, Vector2.zero, Vector2.one).gameObject;
             var silueta = Ui.Caja("Silueta", panelVestir.transform, new Color(0.04f, 0.12f, 0.16f, 1f), new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f)).transform;
-            Zona(zonasVestir, silueta, EscannerBlindaje.Ojos, "OJOS", 0.30f, 0.70f, 0.84f, 0.97f);
-            Zona(zonasVestir, silueta, EscannerBlindaje.Cuello, "CUELLO", 0.30f, 0.70f, 0.70f, 0.82f);
-            Zona(zonasVestir, silueta, EscannerBlindaje.Solapa, "SOLAPA\n(sobre el delantal)", 0.03f, 0.28f, 0.48f, 0.80f);
-            Zona(zonasVestir, silueta, EscannerBlindaje.Tronco, "TRONCO", 0.30f, 0.70f, 0.40f, 0.68f);
-            Zona(zonasVestir, silueta, EscannerBlindaje.AbdomenBajo, "ABDOMEN\n(bajo el delantal)", 0.30f, 0.70f, 0.08f, 0.38f);
-            bandejaVestir = Ui.Rect("BandejaVestir", der, Vector2.zero, new Vector2(1f, 0.68f)).gameObject;
-            bandejaVestir.transform.SetParent(panelVestir.transform, true);
+            if (c)
+            {
+                Zona(zonasVestir, silueta, EscannerBlindaje.Ojos, "OJOS", 0.30f, 0.70f, 0.80f, 0.99f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.Cuello, "CUELLO", 0.30f, 0.70f, 0.60f, 0.79f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.Solapa, "SOLAPA\n(sobre el delantal)", 0.03f, 0.28f, 0.40f, 0.79f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.Tronco, "TRONCO", 0.30f, 0.70f, 0.31f, 0.59f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.AbdomenBajo, "ABDOMEN\n(bajo el delantal)", 0.30f, 0.70f, 0.01f, 0.30f);
+            }
+            else
+            {
+                Zona(zonasVestir, silueta, EscannerBlindaje.Ojos, "OJOS", 0.30f, 0.70f, 0.84f, 0.97f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.Cuello, "CUELLO", 0.30f, 0.70f, 0.70f, 0.82f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.Solapa, "SOLAPA\n(sobre el delantal)", 0.03f, 0.28f, 0.48f, 0.80f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.Tronco, "TRONCO", 0.30f, 0.70f, 0.40f, 0.68f);
+                Zona(zonasVestir, silueta, EscannerBlindaje.AbdomenBajo, "ABDOMEN\n(bajo el delantal)", 0.30f, 0.70f, 0.08f, 0.38f);
+            }
+            bandejaVestir = Ui.Rect("BandejaVestir", panelVestir.transform, colMin, bajoTexto).gameObject;
             var piezas = new (string id, string rot)[]
             {
                 (EscannerBlindaje.Collar, "Collar tiroideo"), (EscannerBlindaje.DelantalExtra, "Delantal adicional"),
@@ -101,44 +136,72 @@ namespace ArcoC.Simulador.Juegos.M2
             };
             for (int i = 0; i < piezas.Length; i++)
             {
-                float x0 = i % 2 == 0 ? 0.03f : 0.51f, y1 = 0.97f - (i / 2) * 0.17f;
-                var p = PiezaArrastrable.Crear(bandejaVestir.transform, capaArrastre, zonasVestir, piezas[i].id, piezas[i].rot,
-                    new Vector2(x0, y1 - 0.15f), new Vector2(x0 + 0.46f, y1));
+                PiezaArrastrable p;
+                if (c)
+                {
+                    float x0 = 0.03f + (i % 3) * 0.32f, arriba = debajoDelTexto + (i / 3) * (T + 12f);
+                    p = PiezaArrastrable.Crear(bandejaVestir.transform, capaArrastre, zonasVestir, piezas[i].id, piezas[i].rot, x0, x0 + 0.30f, arriba, T);
+                }
+                else
+                {
+                    float x0 = i % 2 == 0 ? 0.03f : 0.51f, y1 = 0.97f - (i / 2) * 0.17f;
+                    p = PiezaArrastrable.Crear(bandejaVestir.transform, capaArrastre, zonasVestir, piezas[i].id, piezas[i].rot,
+                        new Vector2(x0, y1 - 0.15f), new Vector2(x0 + 0.46f, y1));
+                }
                 p.FijarBandeja(bandejaVestir.transform);
                 p.AlSoltar += (_, __) => Ctx.Audio.Toque();
                 prendas.Add(p);
             }
-            frotar = BotonSostenido.Crear(bandejaVestir.transform, "FROTAR EL COLLAR CON TOALLITA (mantener)", 2.5f,
-                new Vector2(0.03f, 0.24f), new Vector2(0.97f, 0.40f), 15);
+            if (c)
+            {
+                frotar = BotonSostenido.Crear(bandejaVestir.transform, "FROTAR EL COLLAR CON TOALLITA (mantener)", 2.5f, Vector2.zero, Vector2.one, 22);
+                Ui.Anclar((RectTransform)frotar.transform, new Vector2(0.03f, 0f), new Vector2(0.97f, 0f), new Vector2(0f, 24f + T), new Vector2(0f, 24f + 2f * T));
+                Pantalla.BotonAbajo("ListoVestir", bandejaVestir.transform, "LISTO", Ui.Accion, EvaluarVestido, 0.03f, 0.97f);
+            }
+            else
+            {
+                frotar = BotonSostenido.Crear(bandejaVestir.transform, "FROTAR EL COLLAR CON TOALLITA (mantener)", 2.5f,
+                    new Vector2(0.03f, 0.24f), new Vector2(0.97f, 0.40f), 15);
+                Ui.BotonAnclado("ListoVestir", bandejaVestir.transform, "LISTO", Ui.Accion, EvaluarVestido,
+                    new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.20f), Vector2.zero, Vector2.zero, 18);
+            }
             frotar.AlCompletar += () => { Ctx.Audio.Toque(); frotar.Rotular("COLLAR FROTADO CON TOALLITA"); };
-            Ui.BotonAnclado("ListoVestir", bandejaVestir.transform, "LISTO", Ui.Accion, EvaluarVestido,
-                new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.20f), Vector2.zero, Vector2.zero, 18);
 
             // 3. Tela DRF: corte del paciente con la zona de interés al centro
             panelDrf = Ui.Rect("Drf", area, Vector2.zero, Vector2.one).gameObject;
             var mesa = Ui.Caja("Mesa", panelDrf.transform, new Color(0.04f, 0.12f, 0.16f, 1f), new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f)).transform;
-            Ui.Texto("Haz", mesa, "TUBO (abajo) · el haz sube", 15, Ui.Ambar, TextAlignmentOptions.Center, new Vector2(0f, 0.01f), new Vector2(1f, 0.07f), negrita: true);
-            Ui.Texto("Det", mesa, "DETECTOR (arriba)", 15, Ui.Cian, TextAlignmentOptions.Center, new Vector2(0f, 0.93f), new Vector2(1f, 0.99f), negrita: true);
+            Ui.Texto("Haz", mesa, "TUBO (abajo) · el haz sube", Pantalla.Letra(15, 20), Ui.Ambar, TextAlignmentOptions.Center, new Vector2(0f, 0.01f), new Vector2(1f, 0.07f), negrita: true);
+            Ui.Texto("Det", mesa, "DETECTOR (arriba)", Pantalla.Letra(15, 20), Ui.Cian, TextAlignmentOptions.Center, new Vector2(0f, 0.93f), new Vector2(1f, 0.99f), negrita: true);
             var paciente = Ui.Caja("Paciente", mesa, new Color(0.55f, 0.66f, 0.70f, 0.35f), new Vector2(0.08f, 0.40f), new Vector2(0.92f, 0.60f));
             Ui.Caja("Roi", paciente.transform, new Color(Ui.Ambar.r, Ui.Ambar.g, Ui.Ambar.b, 0.45f), new Vector2(0.38f, 0f), new Vector2(0.62f, 1f));
-            Ui.Texto("RoiT", paciente.transform, "PACIENTE · zona de interés al centro", 14, Ui.Claro, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, negrita: true);
+            Ui.Texto("RoiT", paciente.transform, "PACIENTE · zona de interés al centro", Pantalla.Letra(14, 20), Ui.Claro, TextAlignmentOptions.Center, Vector2.zero, Vector2.one, negrita: true);
             // Adelante = hacia el detector (arriba); detrás = hacia el tubo (abajo)
             Zona(zonasDrf, mesa, EscannerBlindaje.AdelanteFuera, "ADELANTE · fuera de la zona", 0.04f, 0.36f, 0.62f, 0.90f);
             Zona(zonasDrf, mesa, EscannerBlindaje.AdelanteRoi, "ADELANTE · sobre la zona", 0.37f, 0.63f, 0.62f, 0.90f);
             Zona(zonasDrf, mesa, EscannerBlindaje.DetrasFuera, "DETRÁS · fuera de la zona", 0.64f, 0.96f, 0.10f, 0.38f);
             Zona(zonasDrf, mesa, EscannerBlindaje.DetrasRoi, "DETRÁS · bajo la zona", 0.37f, 0.63f, 0.10f, 0.38f);
-            bandejaDrf = Ui.Rect("BandejaDrf", der, Vector2.zero, new Vector2(1f, 0.68f)).gameObject;
-            bandejaDrf.transform.SetParent(panelDrf.transform, true);
+            bandejaDrf = Ui.Rect("BandejaDrf", panelDrf.transform, colMin, bajoTexto).gameObject;
             for (int i = 0; i < 4; i++)
             {
-                float x0 = i % 2 == 0 ? 0.03f : 0.51f, y1 = 0.97f - (i / 2) * 0.2f;
-                var p = PiezaArrastrable.Crear(bandejaDrf.transform, capaArrastre, zonasDrf, "tela_" + i, "Tela DRF",
-                    new Vector2(x0, y1 - 0.17f), new Vector2(x0 + 0.46f, y1));
+                PiezaArrastrable p;
+                float x0 = i % 2 == 0 ? 0.03f : 0.51f;
+                if (c)
+                {
+                    p = PiezaArrastrable.Crear(bandejaDrf.transform, capaArrastre, zonasDrf, "tela_" + i, "Tela DRF",
+                        x0, x0 + 0.46f, debajoDelTexto + (i / 2) * (T + 12f), T);
+                }
+                else
+                {
+                    float y1 = 0.97f - (i / 2) * 0.2f;
+                    p = PiezaArrastrable.Crear(bandejaDrf.transform, capaArrastre, zonasDrf, "tela_" + i, "Tela DRF",
+                        new Vector2(x0, y1 - 0.17f), new Vector2(x0 + 0.46f, y1));
+                }
                 p.FijarBandeja(bandejaDrf.transform);
                 p.AlSoltar += (_, __) => Ctx.Audio.Toque();
                 telas.Add(p);
             }
-            Ui.BotonAnclado("ListoDrf", bandejaDrf.transform, "LISTO", Ui.Accion, EvaluarDrf,
+            if (c) Pantalla.BotonAbajo("ListoDrf", bandejaDrf.transform, "LISTO", Ui.Accion, EvaluarDrf, 0.03f, 0.97f);
+            else Ui.BotonAnclado("ListoDrf", bandejaDrf.transform, "LISTO", Ui.Accion, EvaluarDrf,
                 new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.20f), Vector2.zero, Vector2.zero, 18);
 
             capaArrastre.SetAsLastSibling();

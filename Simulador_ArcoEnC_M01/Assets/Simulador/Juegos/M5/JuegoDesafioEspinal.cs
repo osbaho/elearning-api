@@ -42,6 +42,7 @@ namespace ArcoC.Simulador.Juegos.M5
         private TMP_Text txtEstado;
         private bool pausa = true;
         private bool parOk, latOk, gafas, manosFuera, traccion;
+        private GameObject panelParalelaje, panelLateral, panelCbct; // solo en el teléfono: una etapa a la vez
         private float? desfaseDisparado;
         private bool cabezaDuranteTodoElDisparo;
         private readonly float[] buffer = new float[MonitorFluoroscopico.Resolucion * MonitorFluoroscopico.Resolucion];
@@ -70,8 +71,14 @@ namespace ArcoC.Simulador.Juegos.M5
         {
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
-            txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
+
+            if (Pantalla.Compacta)
+            {
+                ConstruirCompacto(area);
+                return;
+            }
 
             var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
             pParalelaje = Perilla.Crear(der, "1. Centrado de la vértebra", -0.7f, 0.7f, 0f, 0.08f, _ => "ajustar en la imagen",
@@ -85,14 +92,57 @@ namespace ArcoC.Simulador.Juegos.M5
             bTraccion = Ui.BotonAnclado("Tracc", der, "", Ui.Boton, () => Alternar(ref traccion), new Vector2(0.03f, 0.44f), new Vector2(0.97f, 0.52f), Vector2.zero, Vector2.zero, 14);
             giroCabeza = BotonSostenido.Crear(der, "GIRAR LA CABEZA (mantener)", 0.01f, new Vector2(0.03f, 0.33f), new Vector2(0.49f, 0.43f), 14);
             pedal = PedalDeExposicion.Crear(der, new Vector2(0.51f, 0.33f), new Vector2(0.97f, 0.43f));
+            PrepararPedal();
+
+            Ui.Texto("Tit3", der, "3. CBCT AXIAL", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.24f), new Vector2(0.97f, 0.30f), negrita: true);
+            Ui.Texto("Ayuda3", der, AyudaCbct, 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.16f), new Vector2(0.97f, 0.23f));
+            Ui.BotonAnclado("Nada", der, "NADA QUE SEÑALAR EN EL CORTE", Ui.Boton, () => CerrarCbct(false), new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.15f), Vector2.zero, Vector2.zero, 15);
+        }
+
+        private const string AyudaCbct = "Si un tornillo entra al canal, tócalo en la imagen.";
+
+        private void PrepararPedal()
+        {
             pedal.TextoEnReposo("PEDAL (mantener o barra)");
             pedal.AlPresionar += () => cabezaDuranteTodoElDisparo = giroCabeza.Presionado;
             pedal.AlMantener += _ => { if (!giroCabeza.Presionado) cabezaDuranteTodoElDisparo = false; };
             pedal.AlSoltar += SoltarPedal;
+        }
 
-            Ui.Texto("Tit3", der, "3. CBCT AXIAL", 15, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.24f), new Vector2(0.97f, 0.30f), negrita: true);
-            Ui.Texto("Ayuda3", der, "Si un tornillo entra al canal, tócalo en la imagen.", 14, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.16f), new Vector2(0.97f, 0.23f));
-            Ui.BotonAnclado("Nada", der, "NADA QUE SEÑALAR EN EL CORTE", Ui.Boton, () => CerrarCbct(false), new Vector2(0.03f, 0.03f), new Vector2(0.97f, 0.15f), Vector2.zero, Vector2.zero, 15);
+        /// <summary>
+        /// Teléfono (Kit/Pantalla.cs): cada etapa tiene toda la columna derecha, con controles de 44 px o más.
+        /// <see cref="Pintar"/> muestra la de la etapa en curso. En la lateral, «Girar la cabeza» y el pedal van abajo,
+        /// uno al lado del otro, para sostenerlos con los dos pulgares.
+        /// </summary>
+        private void ConstruirCompacto(RectTransform area)
+        {
+            const float T = Pantalla.Tactil;
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.02f), new Vector2(0.98f, 0.98f)).transform;
+
+            panelParalelaje = Ui.Rect("Paralelaje", der, Vector2.zero, Vector2.one).gameObject;
+            var p1 = panelParalelaje.transform;
+            pParalelaje = Perilla.CrearCompacta(p1, "1. Centrado de la vértebra", -0.7f, 0.7f, 0f, 0.08f, _ => "ajustar en la imagen", 0.03f, 0.97f, 12f, 180f);
+            Pantalla.BotonAbajo("DispPar", p1, "DISPARAR", Ui.Accion, DispararParalelaje, 0.03f, 0.49f);
+            Pantalla.BotonAbajo("UsarPar", p1, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarParalelaje, 0.51f, 0.97f);
+
+            // Dos renglones arriba (terminan a 312 del borde) y el gesto doble abajo, que empieza a 578 aun con el iframe en
+            // la página (unos 812×292)
+            panelLateral = Ui.Rect("Lateral", der, Vector2.zero, Vector2.one).gameObject;
+            var p2 = panelLateral.transform;
+            Pantalla.Texto("Tit2", p2, "2. LATERAL", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+            bGafas = Pantalla.Boton("Gafas", p2, "", Ui.Boton, () => Alternar(ref gafas), 0.03f, 0.49f, 60f, T, 22);
+            bManos = Pantalla.Boton("Manos", p2, "", Ui.Boton, () => Alternar(ref manosFuera), 0.51f, 0.97f, 60f, T, 22);
+            bTraccion = Pantalla.Boton("Tracc", p2, "", Ui.Boton, () => Alternar(ref traccion), 0.03f, 0.97f, 72f + T, T, 22);
+            giroCabeza = BotonSostenido.Crear(p2, "GIRAR LA CABEZA (mantener)", 0.01f, Vector2.zero, Vector2.one, 22);
+            Ui.Anclar((RectTransform)giroCabeza.transform, new Vector2(0.03f, 0f), new Vector2(0.49f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T));
+            pedal = PedalDeExposicion.Crear(p2, new Vector2(0.51f, 0f), new Vector2(0.97f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T));
+            PrepararPedal();
+
+            panelCbct = Ui.Rect("Cbct", der, Vector2.zero, Vector2.one).gameObject;
+            var p3 = panelCbct.transform;
+            Pantalla.Texto("Tit3", p3, "3. CBCT AXIAL", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+            Pantalla.Texto("Ayuda3", p3, AyudaCbct, 22, Ui.TextoTenue, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 52f, 60f);
+            Pantalla.BotonAbajo("Nada", p3, "NADA QUE SEÑALAR EN EL CORTE", Ui.Boton, () => CerrarCbct(false), 0.03f, 0.97f);
         }
 
         public override void EmpezarCaso(int indice)
@@ -280,6 +330,12 @@ namespace ArcoC.Simulador.Juegos.M5
         private void Pintar()
         {
             txtEstado.text = !parOk ? "Etapa 1 de 3: paralelaje" : !latOk ? "Etapa 2 de 3: lateral" : "Etapa 3 de 3: CBCT axial";
+            if (panelParalelaje != null)
+            {
+                panelParalelaje.SetActive(!parOk);
+                panelLateral.SetActive(parOk && !latOk);
+                panelCbct.SetActive(latOk);
+            }
             Ui.EtiquetaDe(bGafas, gafas ? "Gafas plomadas: PUESTAS" : "Gafas plomadas: NO");
             Ui.EtiquetaDe(bManos, manosFuera ? "Tus manos: FUERA DEL CAMPO" : "Tus manos: SOSTIENEN AL PACIENTE");
             Ui.EtiquetaDe(bTraccion, traccion ? "Tracción de hombros: APLICADA" : "Tracción de hombros: NO");

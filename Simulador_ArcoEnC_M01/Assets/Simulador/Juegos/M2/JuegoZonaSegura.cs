@@ -96,42 +96,79 @@ namespace ArcoC.Simulador.Juegos.M2
 
         public override void Construir(RectTransform area)
         {
-            sala = SalaVista.Crear(area, new Vector2(0.02f, 0.20f), new Vector2(0.62f, 0.98f));
+            // Teléfono (Kit/Pantalla.cs): tres columnas. A la izquierda, la sala con el pedal y el aviso debajo; al centro,
+            // la consola con sus perillas compactas y el modo, y a la derecha, el protocolo 5-P y el dosímetro. Renglones de
+            // alto fijo, con controles de 44 px o más. La sala se ve algo más chica (unos 847×565 en vez de 1000×667 en un
+            // teléfono de 844×390), pero las fichas se siguen tocando en 120×120.
+            bool c = Pantalla.Compacta;
+            const float T = Pantalla.Tactil;
+            sala = SalaVista.Crear(area, new Vector2(0.02f, 0.20f), new Vector2(c ? 0.42f : 0.62f, 0.98f));
+            if (c) Ui.Anclar((RectTransform)sala.transform, new Vector2(0.02f, 0f), new Vector2(0.42f, 0.98f), new Vector2(0f, 24f + T), Vector2.zero);
             sala.PrepararParticulas(SalaVista.MaxParticulasPorTanda); // una tanda por disparo
             sala.PrepararFichas(SalaComun.FichasPorCaso);
             sala.ArcoTocable(true);
             sala.AlTocarArco += GirarTubo;
 
-            pedal = PedalDeExposicion.Crear(area, new Vector2(0.02f, 0.03f), new Vector2(0.40f, 0.17f));
+            pedal = c
+                ? PedalDeExposicion.Crear(area, new Vector2(0.02f, 0f), new Vector2(0.26f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T))
+                : PedalDeExposicion.Crear(area, new Vector2(0.02f, 0.03f), new Vector2(0.40f, 0.17f));
             pedal.AlPresionar += Presionar;
             pedal.AlMantener += Mantener;
             pedal.AlSoltar += Soltar;
-            bAviso = Ui.BotonAnclado("Aviso", area, "AVISAR «¡DISPARO!»", Ui.Accion, Avisar,
-                new Vector2(0.42f, 0.03f), new Vector2(0.62f, 0.17f), Vector2.zero, Vector2.zero, 20);
+            bAviso = c
+                ? Ui.BotonAnclado("Aviso", area, "AVISAR «¡DISPARO!»", Ui.Accion, Avisar,
+                    new Vector2(0.27f, 0f), new Vector2(0.42f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T), 22)
+                : Ui.BotonAnclado("Aviso", area, "AVISAR «¡DISPARO!»", Ui.Accion, Avisar,
+                    new Vector2(0.42f, 0.03f), new Vector2(0.62f, 0.17f), Vector2.zero, Vector2.zero, 20);
 
-            var consola = Ui.Caja("Consola", area, new Color(0.03f, 0.10f, 0.14f, 0.95f), new Vector2(0.65f, 0.55f), new Vector2(0.98f, 0.98f));
-            Ui.Texto("Titulo", consola.transform, "CONSOLA DEL ARCO", 18, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -34f), new Vector2(-16f, -6f), negrita: true);
-            detector = Perilla.Crear(consola.transform, "Detector · distancia a la piel", 5f, 40f, 30f, 1f, v => $"{v:0} cm",
-                new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.86f));
-            campo = Perilla.Crear(consola.transform, "Campo · colimación", 0.3f, 1f, 1f, 0.05f, v => $"{v * 100f:0} %",
-                new Vector2(0.03f, 0.25f), new Vector2(0.97f, 0.55f));
+            var fondoConsola = new Color(0.03f, 0.10f, 0.14f, 0.95f);
+            var consola = c
+                ? Ui.Caja("Consola", area, fondoConsola, new Vector2(0.44f, 0.02f), new Vector2(0.72f, 0.98f))
+                : Ui.Caja("Consola", area, fondoConsola, new Vector2(0.65f, 0.55f), new Vector2(0.98f, 0.98f));
+            Ui.Texto("Titulo", consola.transform, "CONSOLA DEL ARCO", Pantalla.Letra(18, 24), Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, c ? -46f : -34f), new Vector2(-16f, -6f), negrita: true);
+            Func<float, string> fDetector = v => $"{v:0} cm", fCampo = v => $"{v * 100f:0} %";
+            if (c)
+            {
+                // Debajo del título: terminan a 564 del borde, y la consola mide unas 710 aun con el iframe en la página
+                detector = Perilla.CrearCompacta(consola.transform, "Detector · distancia a la piel", 5f, 40f, 30f, 1f, fDetector, 0.04f, 0.96f, 60f, 180f);
+                campo = Perilla.CrearCompacta(consola.transform, "Campo · colimación", 0.3f, 1f, 1f, 0.05f, fCampo, 0.04f, 0.96f, 252f, 180f);
+                bModo = Pantalla.Boton("Modo", consola.transform, "", Ui.Boton, CambiarModo, 0.04f, 0.96f, 444f, T, 22);
+            }
+            else
+            {
+                detector = Perilla.Crear(consola.transform, "Detector · distancia a la piel", 5f, 40f, 30f, 1f, fDetector,
+                    new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.86f));
+                campo = Perilla.Crear(consola.transform, "Campo · colimación", 0.3f, 1f, 1f, 0.05f, fCampo,
+                    new Vector2(0.03f, 0.25f), new Vector2(0.97f, 0.55f));
+                bModo = Ui.BotonAnclado("Modo", consola.transform, "", Ui.Boton, CambiarModo,
+                    new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.22f), Vector2.zero, Vector2.zero, 19);
+            }
             detector.AlCambiar += v => { estado.Arco.DetectorCm = v; Pintar(); };
             campo.AlCambiar += v => { estado.Arco.Colimacion = v; Pintar(); };
-            bModo = Ui.BotonAnclado("Modo", consola.transform, "", Ui.Boton, CambiarModo,
-                new Vector2(0.04f, 0.03f), new Vector2(0.96f, 0.22f), Vector2.zero, Vector2.zero, 19);
 
-            var lista = Ui.Caja("Lista5P", area, Ui.Panel, new Vector2(0.65f, 0.21f), new Vector2(0.98f, 0.53f));
-            Ui.Texto("Titulo", lista.transform, "PROTOCOLO 5-P", 18, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -34f), new Vector2(-16f, -6f), negrita: true);
+            // En el teléfono, a la derecha y desde arriba: la lista mide 290 y el dosímetro termina a 412 del borde
+            var lista = c
+                ? Ui.Caja("Lista5P", area, Ui.Panel, new Vector2(0.74f, 0.98f), new Vector2(0.98f, 0.98f), new Vector2(0f, -290f), Vector2.zero)
+                : Ui.Caja("Lista5P", area, Ui.Panel, new Vector2(0.65f, 0.21f), new Vector2(0.98f, 0.53f));
+            Ui.Texto("Titulo", lista.transform, "PROTOCOLO 5-P", Pantalla.Letra(18, 24), Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, c ? -46f : -34f), new Vector2(-16f, -6f), negrita: true);
             for (int i = 0; i < 5; i++)
             {
+                if (c)
+                {
+                    filas5P[i] = Ui.Texto("P" + i, lista.transform, "", 22, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+                        new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -52f - 44f * (i + 1)), new Vector2(-12f, -52f - 44f * i), negrita: true);
+                    continue;
+                }
                 float y1 = 0.82f - i * 0.16f;
                 filas5P[i] = Ui.Texto("P" + i, lista.transform, "", 19, Ui.Claro, TextAlignmentOptions.MidlineLeft,
                     new Vector2(0f, y1 - 0.16f), new Vector2(1f, y1), new Vector2(18f, 0f), new Vector2(-12f, 0f), negrita: true);
             }
 
-            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.65f, 0.03f), new Vector2(0.98f, 0.19f));
+            dosimetro = c
+                ? Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.74f, 0.98f), new Vector2(0.98f, 0.98f), new Vector2(0f, -412f), new Vector2(0f, -302f))
+                : Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.65f, 0.03f), new Vector2(0.98f, 0.19f));
             dosimetro.AgregarPersona("op", "Tú", 0.002, "mSv", propia: true, tasaReferenciaClics: 0.0005);
         }
 

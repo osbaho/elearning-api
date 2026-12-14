@@ -69,48 +69,86 @@ namespace ArcoC.Simulador.Juegos.M4
 
         public override void Construir(RectTransform area)
         {
+            // Teléfono (Kit/Pantalla.cs): la columna derecha ocupa todo el alto y cada etapa muestra solo lo suyo, con
+            // perillas compactas y botones de 44 px o más. Los obstáculos del plano miden 120 de alto.
+            bool c = Pantalla.Compacta;
+            const float T = Pantalla.Tactil;
             capaArrastre = Ui.Rect("CapaArrastre", area, Vector2.zero, Vector2.one);
             monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f));
             monitor.AlTocar += TocarMonitor;
-            txtEstado = Ui.Texto("Estado", area, "", 16, Ui.Claro, TextAlignmentOptions.MidlineLeft,
+            txtEstado = Ui.Texto("Estado", area, "", Pantalla.Letra(16, 24), Ui.Claro, TextAlignmentOptions.MidlineLeft,
                 new Vector2(0.02f, 0.02f), new Vector2(0.54f, 0.10f), negrita: true);
 
             // Plano del arco para el barrido: el radio de giro es la bandeja de los obstáculos
             sala = Ui.Caja("PlanoBarrido", area, new Color(0.04f, 0.12f, 0.16f, 1f), new Vector2(0.02f, 0.12f), new Vector2(0.54f, 0.98f)).gameObject;
             var radio = Ui.Caja("RadioDeGiro", sala.transform, new Color(Ui.Ambar.r, Ui.Ambar.g, Ui.Ambar.b, 0.12f), new Vector2(0.08f, 0.30f), new Vector2(0.62f, 0.92f));
-            Ui.Texto("RadioT", radio.transform, "RADIO DE GIRO DEL ARCO", 15, Ui.Ambar, TextAlignmentOptions.Top, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -6f), negrita: true);
+            Ui.Texto("RadioT", radio.transform, "RADIO DE GIRO DEL ARCO", Pantalla.Letra(15, 20), Ui.Ambar, TextAlignmentOptions.Top, Vector2.zero, Vector2.one, new Vector2(4f, 4f), new Vector2(-4f, -6f), negrita: true);
             Ui.Caja("Pierna", radio.transform, new Color(0.55f, 0.66f, 0.70f, 0.6f), new Vector2(0.42f, 0.05f), new Vector2(0.58f, 0.80f));
             radioDeGiro = radio.transform;
             zonas.Add(ZonaDeSoltar.Crear(sala.transform, FueraDelRadio, "FUERA DEL RADIO DE GIRO", new Color(1f, 1f, 1f, 0.05f), new Vector2(0.66f, 0.30f), new Vector2(0.97f, 0.92f)));
             var nombres = new[] { "Cable del pedal", "Soporte de pierna", "Mesa de Mayo" };
             for (int i = 0; i < nombres.Length; i++)
             {
-                float y1 = 0.70f - i * 0.22f;
-                var p = PiezaArrastrable.Crear(radioDeGiro, capaArrastre, zonas, "obst_" + i, nombres[i],
-                    new Vector2(i % 2 == 0 ? 0.04f : 0.60f, y1 - 0.12f), new Vector2(i % 2 == 0 ? 0.40f : 0.96f, y1));
+                PiezaArrastrable p;
+                float x0 = i % 2 == 0 ? 0.04f : 0.60f, x1 = i % 2 == 0 ? 0.40f : 0.96f;
+                if (c)
+                {
+                    // Debajo del rótulo: los dos de la izquierda, uno sobre otro, y el de la derecha, a media altura.
+                    // Terminan a 296 del borde del radio, que mide unas 394 aun con el iframe en la página
+                    p = PiezaArrastrable.Crear(radioDeGiro, capaArrastre, zonas, "obst_" + i, nombres[i], x0, x1, 44f + i * (T + 12f) / 2f, T);
+                }
+                else
+                {
+                    float y1 = 0.70f - i * 0.22f;
+                    p = PiezaArrastrable.Crear(radioDeGiro, capaArrastre, zonas, "obst_" + i, nombres[i],
+                        new Vector2(x0, y1 - 0.12f), new Vector2(x1, y1));
+                }
                 p.FijarBandeja(radioDeGiro);
                 p.AlSoltar += (_, __) => { Ctx.Audio.Toque(); Pintar(); };
                 obstaculos.Add(p);
             }
 
-            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, 0.30f), new Vector2(0.98f, 0.98f)).transform;
+            var der = Ui.Caja("Controles", area, Ui.Panel, new Vector2(0.56f, c ? 0.02f : 0.30f), new Vector2(0.98f, 0.98f)).transform;
             panelMortaja = Ui.Rect("Mortaja", der, Vector2.zero, Vector2.one).gameObject;
-            pRotacion = Perilla.Crear(panelMortaja.transform, "1. Rotación interna del tobillo", 0f, 30f, 0f, 3f, _ => "ajustar en la imagen",
-                new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.96f));
-            Ui.BotonAnclado("Disp", panelMortaja.transform, "DISPARAR", Ui.Accion, DispararMortaja, new Vector2(0.03f, 0.52f), new Vector2(0.49f, 0.66f), Vector2.zero, Vector2.zero, 16);
-            Ui.BotonAnclado("Usar", panelMortaja.transform, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarMortaja, new Vector2(0.51f, 0.52f), new Vector2(0.97f, 0.66f), Vector2.zero, Vector2.zero, 15);
-
+            var pm = panelMortaja.transform;
             panelDespeje = Ui.Rect("Despeje", der, Vector2.zero, Vector2.one).gameObject;
-            Ui.Texto("TDesp", panelDespeje.transform, "2. ANTES DEL BARRIDO 3D", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.88f), new Vector2(0.97f, 0.97f), negrita: true);
-            Ui.Texto("ADesp", panelDespeje.transform, "El arco gira 190° alrededor de la pierna. Arrastra en el plano lo que haga falta y ejecuta el barrido.", 16, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.62f), new Vector2(0.97f, 0.86f));
-            Ui.BotonAnclado("Barrido", panelDespeje.transform, "EJECUTAR BARRIDO 3D", Ui.Accion, EjecutarBarrido, new Vector2(0.03f, 0.44f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero, 17);
-
+            var pd = panelDespeje.transform;
             panelMpr = Ui.Rect("Mpr", der, Vector2.zero, Vector2.one).gameObject;
-            pCortes = Perilla.Crear(panelMpr.transform, "3. Cortes MPR", 1f, MortajaBarrido3D.Cortes, 1f, 1f, v => $"Corte {v:0}/{MortajaBarrido3D.Cortes}",
-                new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.96f));
+            var pr = panelMpr.transform;
+            const string ayudaDespeje = "El arco gira 190° alrededor de la pierna. Arrastra en el plano lo que haga falta y ejecuta el barrido.";
+            const string ayudaMpr = "Si un tornillo cruza una línea articular, tócalo en la imagen.";
+            System.Func<float, string> formatoCorte = v => $"Corte {v:0}/{MortajaBarrido3D.Cortes}";
+            if (c)
+            {
+                pRotacion = Perilla.CrearCompacta(pm, "1. Rotación interna del tobillo", 0f, 30f, 0f, 3f, _ => "ajustar en la imagen", 0.03f, 0.97f, 12f, 180f);
+                Pantalla.BotonAbajo("Disp", pm, "DISPARAR", Ui.Accion, DispararMortaja, 0.03f, 0.49f);
+                Pantalla.BotonAbajo("Usar", pm, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarMortaja, 0.51f, 0.97f);
+
+                Pantalla.Texto("TDesp", pd, "2. ANTES DEL BARRIDO 3D", 24, Ui.Cian, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 12f, 36f, negrita: true);
+                Pantalla.Texto("ADesp", pd, ayudaDespeje, 22, Ui.Claro, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 52f, 110f);
+                Pantalla.BotonAbajo("Barrido", pd, "EJECUTAR BARRIDO 3D", Ui.Accion, EjecutarBarrido, 0.03f, 0.97f);
+
+                pCortes = Perilla.CrearCompacta(pr, "3. Cortes MPR", 1f, MortajaBarrido3D.Cortes, 1f, 1f, formatoCorte, 0.03f, 0.97f, 12f, 180f);
+                Pantalla.Texto("AMpr", pr, ayudaMpr, 22, Ui.TextoTenue, TextAlignmentOptions.TopLeft, 0.03f, 0.97f, 204f, 60f);
+                Pantalla.BotonAbajo("Nada", pr, "NADA QUE SEÑALAR EN LOS CORTES", Ui.Boton, () => Cerrar(false, false), 0.03f, 0.97f);
+            }
+            else
+            {
+                pRotacion = Perilla.Crear(pm, "1. Rotación interna del tobillo", 0f, 30f, 0f, 3f, _ => "ajustar en la imagen",
+                    new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.96f));
+                Ui.BotonAnclado("Disp", pm, "DISPARAR", Ui.Accion, DispararMortaja, new Vector2(0.03f, 0.52f), new Vector2(0.49f, 0.66f), Vector2.zero, Vector2.zero, 16);
+                Ui.BotonAnclado("Usar", pm, "USAR ESTA PROYECCIÓN", Ui.Boton, UsarMortaja, new Vector2(0.51f, 0.52f), new Vector2(0.97f, 0.66f), Vector2.zero, Vector2.zero, 15);
+
+                Ui.Texto("TDesp", pd, "2. ANTES DEL BARRIDO 3D", 16, Ui.Cian, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.88f), new Vector2(0.97f, 0.97f), negrita: true);
+                Ui.Texto("ADesp", pd, ayudaDespeje, 16, Ui.Claro, TextAlignmentOptions.TopLeft, new Vector2(0.03f, 0.62f), new Vector2(0.97f, 0.86f));
+                Ui.BotonAnclado("Barrido", pd, "EJECUTAR BARRIDO 3D", Ui.Accion, EjecutarBarrido, new Vector2(0.03f, 0.44f), new Vector2(0.97f, 0.58f), Vector2.zero, Vector2.zero, 17);
+
+                pCortes = Perilla.Crear(pr, "3. Cortes MPR", 1f, MortajaBarrido3D.Cortes, 1f, 1f, formatoCorte,
+                    new Vector2(0.03f, 0.70f), new Vector2(0.97f, 0.96f));
+                Ui.Texto("AMpr", pr, ayudaMpr, 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.68f));
+                Ui.BotonAnclado("Nada", pr, "NADA QUE SEÑALAR EN LOS CORTES", Ui.Boton, () => Cerrar(false, false), new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.54f), Vector2.zero, Vector2.zero, 15);
+            }
             pCortes.AlCambiar += v => { if (silencio || mortaja == null) return; mortaja.VerCorte(Mathf.RoundToInt(v)); PintarMpr(); Pintar(); };
-            Ui.Texto("AMpr", panelMpr.transform, "Si un tornillo cruza una línea articular, tócalo en la imagen.", 15, Ui.TextoTenue, TextAlignmentOptions.MidlineLeft, new Vector2(0.03f, 0.56f), new Vector2(0.97f, 0.68f));
-            Ui.BotonAnclado("Nada", panelMpr.transform, "NADA QUE SEÑALAR EN LOS CORTES", Ui.Boton, () => Cerrar(false, false), new Vector2(0.03f, 0.40f), new Vector2(0.97f, 0.54f), Vector2.zero, Vector2.zero, 15);
 
             capaArrastre.SetAsLastSibling();
         }

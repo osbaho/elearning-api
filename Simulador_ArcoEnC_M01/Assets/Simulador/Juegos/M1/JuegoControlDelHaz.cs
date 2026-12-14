@@ -90,46 +90,90 @@ namespace ArcoC.Simulador.Juegos.M1
 
         public override void Construir(RectTransform area)
         {
-            monitor = MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.23f), new Vector2(0.52f, 0.98f));
+            // Teléfono (Kit/Pantalla.cs): tres columnas. A la izquierda, el monitor y el pedal; al centro, la consola con
+            // sus tres perillas compactas, y a la derecha, el dosímetro, el ánodo y el paso atrás. Renglones de alto fijo,
+            // con controles de 44 px o más. El monitor no se achica, salvo con el iframe en la página.
+            bool c = Pantalla.Compacta;
+            const float T = Pantalla.Tactil;
+            monitor = c
+                ? MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0f), new Vector2(0.34f, 0.98f), new Vector2(0f, 24f + T), Vector2.zero)
+                : MonitorFluoroscopico.Crear(area, new Vector2(0.02f, 0.23f), new Vector2(0.52f, 0.98f));
 
-            pedal = PedalDeExposicion.Crear(area, new Vector2(0.02f, 0.03f), new Vector2(0.52f, 0.19f));
+            pedal = c
+                ? PedalDeExposicion.Crear(area, new Vector2(0.02f, 0f), new Vector2(0.34f, 0f), new Vector2(0f, 12f), new Vector2(0f, 12f + T))
+                : PedalDeExposicion.Crear(area, new Vector2(0.02f, 0.03f), new Vector2(0.52f, 0.19f));
             pedal.AlPresionar += Presionar;
             pedal.AlMantener += Mantener;
             pedal.AlSoltar += Soltar;
 
             // Consola
-            var consola = Ui.Caja("Consola", area, new Color(0.03f, 0.10f, 0.14f, 0.95f), new Vector2(0.55f, 0.62f), new Vector2(0.98f, 0.98f));
-            Ui.Texto("Titulo", consola.transform, "CONSOLA DEL ARCO", 20, Ui.Cian, TextAlignmentOptions.TopLeft,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, -38f), new Vector2(-18f, -8f), negrita: true);
-            kvp = Perilla.Crear(consola.transform, "kVp · penetración", 40f, 120f, KvpInicial, 1f, v => $"{v:0} kVp",
-                new Vector2(0.03f, 0.58f), new Vector2(0.97f, 0.84f));
-            mA = Perilla.Crear(consola.transform, "mA · cantidad", 0.5f, 8f, MaInicial, 0.1f, v => $"{v:0.0} mA",
-                new Vector2(0.03f, 0.30f), new Vector2(0.97f, 0.56f));
-            campo = Perilla.Crear(consola.transform, "Campo · colimación", 0.3f, 1f, 1f, 0.05f, v => $"{v * 100f:0} %",
-                new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.28f));
+            var consola = Ui.Caja("Consola", area, new Color(0.03f, 0.10f, 0.14f, 0.95f),
+                c ? new Vector2(0.36f, 0.02f) : new Vector2(0.55f, 0.62f), c ? new Vector2(0.66f, 0.98f) : new Vector2(0.98f, 0.98f));
+            Ui.Texto("Titulo", consola.transform, "CONSOLA DEL ARCO", Pantalla.Letra(20, 26), Ui.Cian, TextAlignmentOptions.TopLeft,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(18f, c ? -50f : -38f), new Vector2(-18f, -8f), negrita: true);
+            Func<float, string> fKvp = v => $"{v:0} kVp", fMa = v => $"{v:0.0} mA", fCampo = v => $"{v * 100f:0} %";
+            if (c)
+            {
+                // Debajo del título: terminan a 624 del borde, y la consola mide unas 710 aun con el iframe en la página
+                // (unos 812×292)
+                kvp = Perilla.CrearCompacta(consola.transform, "kVp · penetración", 40f, 120f, KvpInicial, 1f, fKvp, 0.04f, 0.96f, 60f, 180f);
+                mA = Perilla.CrearCompacta(consola.transform, "mA · cantidad", 0.5f, 8f, MaInicial, 0.1f, fMa, 0.04f, 0.96f, 252f, 180f);
+                campo = Perilla.CrearCompacta(consola.transform, "Campo · colimación", 0.3f, 1f, 1f, 0.05f, fCampo, 0.04f, 0.96f, 444f, 180f);
+            }
+            else
+            {
+                kvp = Perilla.Crear(consola.transform, "kVp · penetración", 40f, 120f, KvpInicial, 1f, fKvp,
+                    new Vector2(0.03f, 0.58f), new Vector2(0.97f, 0.84f));
+                mA = Perilla.Crear(consola.transform, "mA · cantidad", 0.5f, 8f, MaInicial, 0.1f, fMa,
+                    new Vector2(0.03f, 0.30f), new Vector2(0.97f, 0.56f));
+                campo = Perilla.Crear(consola.transform, "Campo · colimación", 0.3f, 1f, 1f, 0.05f, fCampo,
+                    new Vector2(0.03f, 0.02f), new Vector2(0.97f, 0.28f));
+            }
             campo.AlCambiar += v => monitor.MarcoColimacion(v);
             kvp.AlCambiar += _ => Ctx.Audio.Toque();
             mA.AlCambiar += _ => Ctx.Audio.Toque();
 
-            dosimetro = Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.55f, 0.41f), new Vector2(0.98f, 0.60f));
+            // En el teléfono, la columna derecha (sin fondo) con renglones desde arriba: terminan a 436 del borde
+            var colDer = c ? Ui.Rect("ColumnaDerecha", area, new Vector2(0.68f, 0.02f), new Vector2(0.98f, 0.98f)) : null;
+            dosimetro = c
+                ? Dosimetro.Crear(colDer, "DOSÍMETRO ACTIVO", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -160f), Vector2.zero)
+                : Dosimetro.Crear(area, "DOSÍMETRO ACTIVO", new Vector2(0.55f, 0.41f), new Vector2(0.98f, 0.60f));
             // Escala de 5 µSv: un disparo justo desde 2 m apenas mueve la barra; uno largo y de cerca la llena
             dosimetro.AgregarPersona("op", "Tú", 0.005, "mSv", propia: true, tasaReferenciaClics: 0.0005);
             dosimetro.AgregarPersona("pac", "Paciente", 5, "mGy");
 
             // Ánodo: 99 % del trabajo del tubo es calor
-            Ui.Texto("AnodoRotulo", area, "ÁNODO", 18, Ui.TextoTenue, TextAlignmentOptions.Left,
-                new Vector2(0.55f, 0.345f), new Vector2(0.75f, 0.385f), negrita: true);
-            var fondoAnodo = Ui.Caja("Anodo", area, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.55f, 0.30f), new Vector2(0.75f, 0.34f));
+            Image fondoAnodo;
+            if (c)
+            {
+                Pantalla.Texto("AnodoRotulo", colDer, "ÁNODO", 24, Ui.TextoTenue, TextAlignmentOptions.Left, 0f, 1f, 176f, 36f, negrita: true);
+                fondoAnodo = Ui.Caja("Anodo", colDer, new Color(1f, 1f, 1f, 0.08f), Vector2.zero, Vector2.one);
+                Pantalla.Renglon(fondoAnodo.rectTransform, 0f, 1f, 218f, 30f);
+            }
+            else
+            {
+                Ui.Texto("AnodoRotulo", area, "ÁNODO", 18, Ui.TextoTenue, TextAlignmentOptions.Left,
+                    new Vector2(0.55f, 0.345f), new Vector2(0.75f, 0.385f), negrita: true);
+                fondoAnodo = Ui.Caja("Anodo", area, new Color(1f, 1f, 1f, 0.08f), new Vector2(0.55f, 0.30f), new Vector2(0.75f, 0.34f));
+            }
             Ui.LienzoPropio(fondoAnodo); // el calor sube en cada cuadro con el pedal pisado
             rellenoAnodo = Ui.Caja("Calor", fondoAnodo.transform, Ui.Cian, Vector2.zero, new Vector2(0f, 1f));
             barraAnodo = rellenoAnodo.rectTransform;
-            textoAnodo = Ui.Texto("AnodoValor", area, "0 %", 18, Ui.TextoTenue, TextAlignmentOptions.Right,
-                new Vector2(0.55f, 0.345f), new Vector2(0.75f, 0.385f));
-
-            pasoAtras = Ui.BotonAnclado("PasoAtras", area, "DAR UN PASO ATRÁS", Ui.Boton, CambiarDistancia,
-                new Vector2(0.77f, 0.29f), new Vector2(0.98f, 0.39f), Vector2.zero, Vector2.zero, 20);
-            estadoPaso = Ui.Texto("Distancia", area, "", 18, Ui.TextoTenue, TextAlignmentOptions.Center,
-                new Vector2(0.77f, 0.235f), new Vector2(0.98f, 0.285f));
+            if (c)
+            {
+                textoAnodo = Pantalla.Texto("AnodoValor", colDer, "0 %", 24, Ui.TextoTenue, TextAlignmentOptions.Right, 0f, 1f, 176f, 36f);
+                pasoAtras = Pantalla.Boton("PasoAtras", colDer, "DAR UN PASO ATRÁS", Ui.Boton, CambiarDistancia, 0f, 1f, 268f);
+                estadoPaso = Pantalla.Texto("Distancia", colDer, "", 22, Ui.TextoTenue, TextAlignmentOptions.Center, 0f, 1f, 276f + T, 40f);
+            }
+            else
+            {
+                textoAnodo = Ui.Texto("AnodoValor", area, "0 %", 18, Ui.TextoTenue, TextAlignmentOptions.Right,
+                    new Vector2(0.55f, 0.345f), new Vector2(0.75f, 0.385f));
+                pasoAtras = Ui.BotonAnclado("PasoAtras", area, "DAR UN PASO ATRÁS", Ui.Boton, CambiarDistancia,
+                    new Vector2(0.77f, 0.29f), new Vector2(0.98f, 0.39f), Vector2.zero, Vector2.zero, 20);
+                estadoPaso = Ui.Texto("Distancia", area, "", 18, Ui.TextoTenue, TextAlignmentOptions.Center,
+                    new Vector2(0.77f, 0.235f), new Vector2(0.98f, 0.285f));
+            }
 
             monitor.MarcoColimacion(campo.Valor);
             semilla = Environment.TickCount;

@@ -37,8 +37,9 @@ const IS_DEV = process.env.NODE_ENV !== 'production';
 const LOADING_FALLBACK_MS = 60000;
 // Pantalla chica (F7, decisión D1 del 2026-12-12). Si el lado corto de la pantalla mide menos de 500 px, como en un
 // teléfono, antes de abrir un minijuego se recomienda una tableta o un computador: el simulador se diseñó para
-// 1920×1080, y en un teléfono horizontal la letra queda chica y, en los minijuegos todavía sin diseño compacto, también
-// muchos controles. No bloquea: se puede seguir, y el simulador se abre en su diseño compacto (buildSimulatorUrl).
+// 1920×1080, y en un teléfono horizontal la letra y las imágenes quedan chicas. Los controles no: en el diseño compacto
+// miden 44 px o más en los 15 minijuegos (etapas 1 y 2, 2026-12-13). No bloquea: se puede seguir, y el simulador se abre
+// en su diseño compacto (buildSimulatorUrl).
 // Se mira la pantalla y no la ventana, para no avisar en un computador con la ventana angosta.
 const SMALL_SCREEN_SHORT_SIDE = 500;
 const isSmallScreen = () =>
@@ -810,7 +811,7 @@ export default function SimulatorView({ moduleId, title, subtitle }) {
               <h3 className="title-sm m-0 text-cyan">Mejor en una tableta o un computador</h3>
             </div>
             <div className="modal-body">
-              <p className="mb-8">Los minijuegos están pensados para pantallas más grandes. En esta, la letra queda chica y, en varios minijuegos, también los botones y controles.</p>
+              <p className="mb-8">Los minijuegos están pensados para pantallas más grandes. En esta se pueden jugar, pero la letra y las imágenes quedan chicas.</p>
               <ul className="instructions-list mb-16">
                 <li>Si puedes, abre este paso en una tableta o un computador con tu misma cuenta: tu avance te espera ahí.</li>
                 <li>Los videos y el examen sí se pueden hacer en el teléfono.</li>

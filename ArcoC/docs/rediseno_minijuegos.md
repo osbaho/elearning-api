@@ -657,7 +657,7 @@ Ramas `feature/simulador-f6-pilar4`. Cada juego se jugó en el editor con la CLI
 
 ### 10.5 Lo que queda: decisiones de diseño o de contenido
 
-1. **Objetivos táctiles en teléfono (pilar 8).** Estimado con las anclas de cada control en un teléfono horizontal de 844×390: al menos 45 de 67 controles miden menos de 44 px (alto típico de 12 a 36 px). Los peores son Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Sala Segura. En una tableta o un portátil miden el doble y casi todos pasan. Corregirlo pide un diseño para teléfono, no un ajuste. **Medido el 2026-12-12** en la escena real: 153 de 200 controles (sección 11.2, punto 1).
+1. **Objetivos táctiles en teléfono (pilar 8).** Estimado con las anclas de cada control en un teléfono horizontal de 844×390: al menos 45 de 67 controles miden menos de 44 px (alto típico de 12 a 36 px). Los peores son Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Sala Segura. En una tableta o un portátil miden el doble y casi todos pasan. Corregirlo pide un diseño para teléfono, no un ajuste. **Medido el 2026-12-12** en la escena real: 153 de 200 controles (sección 11.2, punto 1). **Desde el 2026-12-13**, en el diseño compacto, ninguno de los 15 juegos tiene controles de menos de 44 px en 844×390 (sección 11.2, punto 3).
 2. **Las vistas que proponía la auditoría de origen:** silueta del operador (Sala Segura), esquema del arco con las palancas (Navegador), colisión del codo (Hombro) y vista superior del mini arco (Muñeca).
 3. **Hombro y Codo:** tocar la imagen nunca cuesta, porque no hay código de falsa alarma: se puede tocar por todas partes hasta acertar. Agregar la falsa alarma cambia el puntaje. **Hecho el 2026-12-12** (sección 11, decisión D2).
 4. **Voz de la Dra. Nova (P5)** y el presentador del video M3 V3.
@@ -707,12 +707,17 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
    * Ningún control puede tapar lo que el estudiante necesita ver para decidir.
    * Se comprueba con la herramienta del punto 1 y jugando las 15 partidas en el navegador con el perfil `celular`.
    * **Etapa 1 hecha (2026-12-13):** diseño compacto para teléfono (`DOCUMENTATION.md`, sección 15.3.25).
-     * **Cuáles:** el medidor del punto 1 cambió la lista. Los 5 con más controles chicos son Centinela Dosimétrico, Ortogonalidad y Láser, Navegador del Arco, Comando Isocentro y Muñeca y Manos. Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Codo y Sala Segura quedan para la etapa 2.
+     * **Cuáles:** el medidor del punto 1 cambió la lista. Los 5 con más controles chicos son Centinela Dosimétrico, Ortogonalidad y Láser, Navegador del Arco, Comando Isocentro y Muñeca y Manos. Control del Haz, Maestro de Consola, Desafío Espinal, Hombro y Codo y Sala Segura quedaron para la etapa 2.
      * **Cuándo se usa:** la plataforma pide el diseño compacto (`layout=compact` en la URL del simulador) con el mismo criterio del aviso de pantalla chica.
      * **En los 15 juegos:** la barra superior, los mensajes y las tarjetas de la Dra. Nova, el cierre, las fichas de la sala y el dosímetro tienen controles de 44 px o más y letras más grandes.
      * **En los 5:** el teléfono horizontal tiene poco alto, así que una franja inferior achicaba el monitor. En vez de eso, lo que hay que mirar queda a la izquierda y la columna derecha muestra solo los controles de la etapa en curso, con perillas y dictado de tamaño de teléfono.
      * Ningún control tapa el monitor ni la sala, y la tarjeta de consecuencia se cierra tocándola en cualquier parte. En pantalla completa, «✕ Salir» de la plataforma va en una franja al costado del juego: encima tapaba botones de la esquina de abajo a la derecha.
      * **Se comprobó** con el medidor en seis tamaños, del teléfono en pantalla completa al iframe en la página, y jugando las 15 partidas en el navegador como teléfono y como computador.
+   * **Etapa 2 hecha (2026-12-13):** los otros 10 juegos (`DOCUMENTATION.md`, sección 15.3.26). En 844×390, ninguno de los 15 tiene controles de menos de 44 px.
+     * **La disposición:** la misma de la etapa 1. En los juegos de una sola pantalla, como Control del Haz, Zona Segura y Maestro de Consola, el lugar se reparte en columnas. En Sala Segura, cada prenda se toca en su nombre y la silueta queda como dibujo.
+     * **La sala:** el toque donde se montan dos fichas, o una ficha y el arco, va a la más cercana. Los nombres de las fichas, más grandes y con borde negro, eligen arriba o abajo del disco sin encimarse, y el rótulo del arco va en una placa que elige su esquina.
+     * **El aviso de pantalla chica** sigue, por la letra y las imágenes, pero ya no dice que los botones queden chicos.
+     * **Se comprobó** con el medidor, en 844×390 en los dos diseños y en otros cinco tamaños en el compacto, y jugando los 15 juegos en el editor en los dos diseños y en el navegador como teléfono y como computador.
 4. **La falsa alarma de Hombro y Codo, si D2 es a).** El código va en `Logica/` con su prueba: un caso bien resuelto, una falsa alarma y el tutor al tercer error.
    * **Hecho (2026-12-12):** `HombroYCodo.ClasificarToque` y `SE_FALSE_ALARM` en `Logica/LogicaM5.cs`, con 4 pruebas en `Pruebas/HombroYCodoTests.cs`. Dentro del campo de la imagen, todo toque es una respuesta: sobre la punta visible, la señala; cerca de ella (a menos de 0,30) o sobre el tornillo que asoma, solo se pide precisión, porque el tornillo ya se ve; en cualquier otro lugar, es una falsa alarma. El anillo negro alrededor de la imagen no cuenta.
 
@@ -731,6 +736,6 @@ Los puntos 1 y 2 no esperan ninguna decisión. El 3 depende de D1 y el 4 de D2.
 2. Hacer la herramienta de objetivos táctiles (11.2, punto 1). **Hecho el 2026-12-12.**
 3. Poner el aviso de pantalla chica, si D1 es b) o c). **Hecho el 2026-12-12:** la plataforma lo muestra antes de abrir un minijuego si el lado corto de la pantalla mide menos de 500 px (`DOCUMENTATION.md`, sección 15.3.21).
 4. Hacer las cuatro vistas (11.2, punto 2). **Hecho el 2026-12-13** (`DOCUMENTATION.md`, sección 15.3.24).
-5. Rediseñar para teléfono los 5 juegos más afectados, y después el resto (11.2, punto 3). **Etapa 1 hecha el 2026-12-13:** los 5 juegos con más controles chicos y lo común a los 15 (`DOCUMENTATION.md`, sección 15.3.25). Falta la etapa 2, con los otros 10 juegos.
+5. Rediseñar para teléfono los 5 juegos más afectados, y después el resto (11.2, punto 3). **Etapa 1 hecha el 2026-12-13:** los 5 juegos con más controles chicos y lo común a los 15 (`DOCUMENTATION.md`, sección 15.3.25). **Etapa 2 hecha el 2026-12-13:** los otros 10 (sección 15.3.26).
 6. Agregar la falsa alarma de Hombro y Codo (11.2, punto 4). **Hecho el 2026-12-12.**
 7. Al cerrar: jugar las 15 partidas en el navegador, repetir la auditoría de la sección 10 y medir en equipos reales (11.3).
