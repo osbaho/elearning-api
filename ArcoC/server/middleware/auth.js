@@ -1,5 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { get } from '../config/db.js';
+import { FULL_SCOPE, loadScope, coordinatorRouteCheck } from '../services/staffScope.js';
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -55,10 +56,35 @@ export async function authenticateToken(req, res, next) {
   }
 }
 
-/** Solo administradores. Va después de authenticateToken (que lee el rol de la base). */
-export function requireAdmin(req, res, next) {
-  if (req.user?.role !== 'admin') {
-    return res.status(403).json({ error: 'Forbidden. Admin role required.' });
+/**
+ * Personal del panel. Va después de authenticateToken (que lee el rol de la base).
+ * El administrador pasa siempre. El coordinador solo pasa por las rutas que tiene abiertas y con
+ * un objetivo dentro de sus promociones (services/staffScope.js). Deja el alcance en
+ * req.staffScope para que los listados se filtren. Varios routers del panel lo aplican a la misma
+ * petición: la decisión se guarda en la petición y se reutiliza.
+ */
+export async function requireAdmin(req, res, next) {
+  try {
+    if (!req.staffDecision) {
+      const role = req.user?.role;
+      if (role === 'admin') {
+        req.staffScope = FULL_SCOPE;
+        req.staffDecision = { ok: true };
+      } else if (role === 'coordinator') {
+        req.staffScope = await loadScope(req.user);
+        const denied = await coordinatorRouteCheck(req, req.staffScope);
+        req.staffDecision = denied ? { ok: false, ...denied } : { ok: true };
+      } else {
+        req.staffDecision = { ok: false, status: 403, error: 'Forbidden. Admin role required.' };
+      }
+    }
+    const decision = req.staffDecision;
+    if (!decision.ok) {
+      return res.status(decision.status).json({ error: decision.error, ...(decision.code ? { code: decision.code } : {}) });
+    }
+    next();
+  } catch (err) {
+    console.error('Error verificando el permiso del panel:', err.message);
+    res.status(500).json({ error: 'Error del servidor' });
   }
-  next();
 }

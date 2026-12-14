@@ -152,6 +152,45 @@ export async function sendWelcomeInductionEmail({ studentId, name, email, cohort
   });
 }
 
+/**
+ * Invitación de un coordinador: el administrador le crea la cuenta y le asigna promociones. Con
+ * `activationUrl` invita a crear la contraseña; el panel se abre en /admin.
+ */
+export function buildCoordinatorInviteEmail({ name, email, cohorts = [], activationUrl }) {
+  const subject = '🏥 C-Arm Master: tu cuenta de coordinador';
+  const cohortList = cohorts.length ? cohorts.join(', ') : 'el administrador te las asignará';
+  const html = layout({
+    title: 'Tu cuenta de coordinador',
+    badge: 'Panel de seguimiento',
+    bodyHtml: `
+      <p>Estimado(a) <strong>${escapeHtml(name)}</strong>,</p>
+      <p>El administrador del curso de operación del Arco en C te creó una cuenta de coordinador. Desde el panel acompañas a los estudiantes de tus promociones: su avance, las alertas, los reportes de problemas, la práctica presencial y el examen por videollamada.</p>
+      <div class="box">
+        <div>• <strong>Usuario:</strong> ${escapeHtml(email)}</div>
+        <div>• <strong>Promociones:</strong> ${escapeHtml(cohortList)}</div>
+        <div style="margin-top: 10px;">Crea tu contraseña con el botón de abajo. El enlace es personal, sirve una sola vez y vence en ${ACTIVATION_DAYS} días.</div>
+      </div>
+      <a href="${activationUrl}" class="btn">Activar mi cuenta ▶</a>
+      <div class="muted">Si el botón no funciona, copia este enlace en tu navegador: ${activationUrl}</div>`,
+  });
+  const text = [
+    `Estimado(a) ${name},`,
+    'El administrador del curso de operación del Arco en C te creó una cuenta de coordinador.',
+    `Usuario: ${email}`,
+    `Promociones: ${cohortList}`,
+    `Activa tu cuenta y crea tu contraseña (enlace personal, de un solo uso, vence en ${ACTIVATION_DAYS} días):`,
+    activationUrl,
+  ].join('\n');
+  return { subject, html, text };
+}
+
+export async function sendCoordinatorInviteEmail({ coordinatorId, name, email, cohorts, activationUrl, adminId = null }) {
+  return queueEmail({
+    studentId: coordinatorId, to: email, ...buildCoordinatorInviteEmail({ name, email, cohorts, activationUrl }),
+    template: 'coordinator_invite', secrets: [activationUrl], adminId,
+  });
+}
+
 export function buildPasswordResetEmail({ name, resetUrl }) {
   const subject = '🔑 C-Arm Master: Restablece tu contraseña';
   const html = layout({

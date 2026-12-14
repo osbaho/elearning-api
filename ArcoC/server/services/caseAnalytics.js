@@ -9,6 +9,7 @@
 import { all as dbAll } from '../config/db.js';
 import { PRACTICE_STEPS } from '../config/curriculum.js';
 import { cohortSql } from '../config/cohorts.js';
+import { scopeFilter } from './staffScope.js';
 import { realStudentsOnly } from './testStudents.js';
 import { getSimulatorEntry } from '../config/simulatorCatalog.js';
 import { getCasePool, readCaseIds } from './simulatorCases.js';
@@ -80,13 +81,18 @@ export function summarizeCaseAnalytics(attempts, { steps = PRACTICE_STEPS, poolO
 }
 
 /** Partidas con puntos de los estudiantes reales (opcionalmente de una promoción) y su resumen. */
-export async function loadCaseAnalytics({ cohort = null } = {}, db = { all: dbAll }) {
+export async function loadCaseAnalytics({ cohort = null, scope = null } = {}, db = { all: dbAll }) {
   const params = [];
   let where = `a.voided_at IS NULL AND COALESCE(a.practice, 0) = 0 AND a.status IN ('completed', 'abandoned')
                AND s.role = 'student' AND ${realStudentsOnly('s')}`;
   if (cohort) {
     where += ` AND ${cohortSql('s')} = ?`;
     params.push(cohort);
+  }
+  const scoped = scopeFilter(scope, 's');
+  if (scoped) {
+    where += ` AND ${scoped.sql}`;
+    params.push(...scoped.params);
   }
   const attempts = await db.all(
     `SELECT a.step_id, a.case_ids, a.error_detail, a.status

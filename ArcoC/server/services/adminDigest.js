@@ -70,7 +70,7 @@ export async function digestRecipients(env = process.env, db = { all }) {
 }
 
 // Estudiantes reales: ni admins, ni de prueba, ni anonimizados
-const REAL_STUDENT = `s.role != 'admin' AND ${realStudentsOnly('s')} AND s.anonymized_at IS NULL`;
+const REAL_STUDENT = `s.role = 'student' AND ${realStudentsOnly('s')} AND s.anonymized_at IS NULL`;
 
 /**
  * Reúne lo que necesita atención el día `day` (por defecto, hoy en APP_TIMEZONE). Revisa antes la

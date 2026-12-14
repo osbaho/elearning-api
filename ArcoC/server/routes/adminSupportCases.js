@@ -6,6 +6,7 @@ import { sendCaseAnsweredEmail } from '../services/emailService.js';
 import { CASE_STATUSES, caseDto, validateResolution } from '../services/supportCases.js';
 import { notifyStudent } from '../services/studentNotifications.js';
 import { idParam } from '../utils/ids.js';
+import { scopeFilter } from '../services/staffScope.js';
 
 /**
  * Bandeja de casos reportados (Fase 4).
@@ -37,12 +38,22 @@ router.get('/support-cases', async (req, res) => {
       where.push('c.student_id = ?');
       params.push(studentId);
     }
+    // Coordinador: solo los casos de estudiantes de sus promociones
+    const scoped = scopeFilter(req.staffScope, 's');
+    if (scoped) {
+      where.push(scoped.sql);
+      params.push(...scoped.params);
+    }
     const rows = await all(
       `${CASE_SELECT} ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY c.id DESC LIMIT 200`,
       params
     );
     const counts = { open: 0, resolved: 0, rejected: 0 };
-    for (const r of await all('SELECT status, COUNT(*) AS n FROM support_cases GROUP BY status')) {
+    for (const r of await all(
+      `SELECT c.status, COUNT(*) AS n FROM support_cases c JOIN students s ON s.id = c.student_id
+        ${scoped ? `WHERE ${scoped.sql}` : ''} GROUP BY c.status`,
+      scoped ? scoped.params : []
+    )) {
       if (r.status in counts) counts[r.status] = Number(r.n);
     }
     res.json({ success: true, counts, cases: rows.map((row) => caseDto(row, { withStudent: true })) });

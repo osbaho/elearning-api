@@ -12,6 +12,7 @@ import {
   EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, WILDCARD_COST, EXAM_TIME_LIMIT_MINUTES, maxAttemptsFor
 } from '../config/examRules.js';
 import { getStudentAccess, accessBlockedMessage } from '../services/access.js';
+import { coordinatorCohorts } from '../services/staffScope.js';
 import {
   TOKEN_PURPOSES, TOKEN_ERROR_MESSAGES, issueToken, findToken, consumeToken
 } from '../services/authTokens.js';
@@ -102,6 +103,8 @@ async function buildStudentDto(student) {
     name: student.name,
     email: student.email,
     role: student.role,
+    // Coordinador: las promociones que acompaña (services/staffScope.js)
+    ...(student.role === 'coordinator' ? { cohorts: (await coordinatorCohorts(student.id)).map((c) => c.name) } : {}),
     completedModules,
     reservePoints: student.reserve_points ?? 0,
     examScore: student.exam_score ?? null,

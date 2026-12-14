@@ -7,13 +7,14 @@ import ProtectedRoute from '../../components/ProtectedRoute';
 import NotificationsBell from '../../components/NotificationsBell';
 import ConsentRenewalModal from '../../components/ConsentRenewalModal';
 import SiteFooter from '../../components/SiteFooter';
+import { isStaffUser } from '../../lib/roles';
 
 export default function CourseLayout({ children }) {
   const { logout, user, checkSession } = useAuth();
   const pathname = usePathname();
 
   // El admin entra al curso en modo revisión (ve todo, nada se registra)
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isStaffUser(user);
   // Fase 7: sin la autorización vigente de los datos, el curso queda detrás del aviso de renovación
   const needsConsent = !isAdmin && Boolean(user?.isOnboarded) && user?.consent?.upToDate === false;
 

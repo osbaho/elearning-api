@@ -140,6 +140,7 @@ ArcoC/
 │   │   ├── simulator.js           # Partidas del simulador Unity y resultados por fase
 │   │   ├── admin.js               # Listado, auditoría IES, CSV, PDF, sellado, reenvío y recordatorios
 │   │   ├── adminCohorts.js        # Promociones: listado con métricas, creación y edición de fechas y nombre
+│   │   ├── adminCoordinators.js   # Coordinadores (solo admin): crear, asignar promociones, desactivar, enlaces (sección 10.20)
 │   │   ├── adminManagement.js     # Matrícula (individual y CSV), edición, estado de cuentas, bitácora
 │   │   ├── adminProgress.js       # Seguimiento del avance por promoción y ficha del estudiante
 │   │   ├── adminTestStudents.js   # Herramientas para estudiantes de prueba (reiniciar, llevar a un paso, copiar)
@@ -171,7 +172,9 @@ ArcoC/
 │   │   ├── adminStudentList.js    # Listado del panel: filtros, paginación, forma de cada fila y avance sin N+1
 │   │   ├── cohorts.js             # Promociones selladas, forma de respuesta y reglas de fechas
 │   │   ├── proctoringSocket.js    # Supervisión en vivo por Socket.io: autenticación del socket y monitor de latidos
-│   │   ├── preview.js             # Modo revisión del administrador (recorre el curso sin registrar nada)
+│   │   ├── preview.js             # Modo revisión del personal (admin y coordinador): recorre el curso sin registrar nada
+│   │   ├── staffScope.js          # Rol coordinador: rutas abiertas y filtro por sus promociones (sección 10.20)
+│   │   ├── accounts.js            # Cuentas creadas desde el panel: contraseña inutilizable y usuario único
 │   │   ├── launchReadiness.js     # Qué falta para el lanzamiento: videos, minijuegos, banco de preguntas, documentos legales y configuración del servidor
 │   │   ├── logger.js              # Registro en JSON en producción, X-Request-Id y aviso de respuestas 5xx y lentas
 │   │   ├── progressTracking.js    # Avance, mejor nivel por minijuego, última actividad, alertas y ficha
@@ -1371,6 +1374,29 @@ Cierra con la actividad de las últimas 24 horas (exámenes aprobados y práctic
 | `GET /api/admin/digest/preview` | `{ config: { enabled, hour, fromEnv }, recipients, attention, lines, data, subject, html, recent }` (solo admin) |
 | `POST /api/test-digest` | Solo con `ENABLE_TEST_ENDPOINTS=1`: `{ day: 'AAAA-MM-DD', emails?, failAfterQueued?, staleClaim? }` prepara el resumen de ese día; `failAfterQueued` simula un fallo tras encolar n correos y `staleClaim` deja antes la reserva de un proceso cortado. La suite E2E apaga el envío automático (`ADMIN_DIGEST_ENABLED=0` en `playwright.config.js`) |
 
+### 10.20 Rol Coordinador ([`server/services/staffScope.js`](server/services/staffScope.js))
+
+El coordinador es personal de la institución que acompaña solo a **las promociones que le asigna el administrador**. Usa el mismo panel (`/admin`), con sus datos limitados a esas promociones y sin las funciones de administración. Es la persona a la que se refieren los textos del curso con «tu coordinador».
+
+* **Cuenta:** el administrador la crea en **👥 Coordinadores** con nombre, correo y promociones. Como con los estudiantes, nunca se envía una contraseña: le llega un enlace de activación (plantilla `coordinator_invite`) y entra por `/login`, que lo lleva al panel. El administrador puede editar sus datos y promociones, reenviar el enlace o restablecer la contraseña, y desactivarla (cierra sus sesiones). Todo queda en la bitácora con `target_type = 'coordinator'`.
+* **Datos:** `students.role = 'coordinator'` y la tabla `coordinator_cohorts` (migración 25), que guarda la promoción por id: renombrarla no rompe la asignación. Cambiar las promociones rige desde la siguiente petición, sin volver a iniciar sesión.
+* **Puede**, en sus promociones: ver la lista, el seguimiento, la ficha y el análisis por caso; matricular (individual o CSV) y editar estudiantes; desactivar, reactivar y enviar enlaces de acceso; decidir las alertas y enviar correos de refuerzo (las plantillas solo las consulta); responder reportes; reabrir pasos; registrar la práctica presencial; programar y abrir el examen por videollamada; descargar la constancia, el acta y el CSV de auditoría, y verificar el sello. Recorre el curso en **modo revisión** (sección 10.11), sin registrar avance, sin examen y sin abrir reportes.
+* **No puede:** crear, editar, cerrar ni sellar promociones; matricular en una promoción ajena o nueva, ni mover a un estudiante a una ajena; crear o marcar estudiantes de prueba ni usar sus herramientas; ver la bitácora general de acciones o de correos, la preparación del lanzamiento, el resumen diario, las versiones de los documentos legales ni gestionar coordinadores; editar plantillas.
+* **Cómo se aplica:** `requireAdmin` ([`server/middleware/auth.js`](server/middleware/auth.js)) deja pasar siempre al administrador. Al coordinador solo lo deja pasar por las rutas de la lista `COORDINATOR_ROUTES`: una ruta nueva del panel queda solo para el administrador hasta que se agregue ahí. Si la ruta apunta a un estudiante, una promoción, una alerta o un caso fuera de sus promociones, responde `404`, como si no existiera; una ruta que no es suya responde `403` con `code: 'ADMIN_ONLY'`. Los listados (estudiantes, seguimiento, promociones, alertas, reportes, análisis y CSV) se filtran con `scopeFilter()`. Un coordinador sin promociones no ve a nadie.
+* **Listas del personal:** el listado, el seguimiento, el acta, el sello, el CSV y el resumen diario cuentan solo cuentas con `role = 'student'`, así que ni el administrador ni los coordinadores aparecen como estudiantes.
+* **Resumen diario (10.19):** sigue llegando solo a las cuentas de administrador.
+
+| Endpoint (solo admin) | Descripción |
+| :--- | :--- |
+| `GET /api/admin/coordinators` | Coordinadores con sus promociones, estado de la cuenta y último ingreso |
+| `POST /api/admin/coordinators` | `{ name, email, cohortIds }`: crea la cuenta, asigna promociones y envía la invitación; devuelve `activationUrl` por si el correo no llega |
+| `PATCH /api/admin/coordinators/:id` | `{ name?, email?, cohortIds?, reason? }` |
+| `POST /api/admin/coordinators/:id/deactivate` | `{ reason }` (obligatorio) |
+| `POST /api/admin/coordinators/:id/reactivate` | `{ reason? }` |
+| `POST /api/admin/coordinators/:id/access-link` | Nuevo enlace de activación o de restablecimiento; `{ sendEmail? = true }` |
+
+La sesión del coordinador (`/api/student/me` y el login) incluye `cohorts`: los nombres de sus promociones, que el panel muestra bajo el título.
+
 ---
 
 ## 11. Seguridad, Criptografía y Anti-Fraude
@@ -1826,12 +1852,12 @@ npm run load-test -- --json --max-p95 500                       # JSON; sale con
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`) y el alcance del coordinador (filtro por promociones y lista cerrada de rutas, `alcance-coordinador.test.js`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **240 pruebas E2E automatizadas** organizadas en **59 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **248 pruebas E2E automatizadas** organizadas en **60 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 59 suites E2E (240 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 60 suites E2E (248 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1926,7 +1952,7 @@ En cada push a `main` y en cada pull request:
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 * **Rojo desde el 2026-12-01 hasta el 2026-12-02 (corregido):** no era la cuenta (el bloqueo por facturación del 2026-11-24 ya estaba resuelto). La suite 55 (axe) trataba como error de la página el 404 del video del módulo 1, que en el runner no existe porque los videos no se versionan; ahora ignora solo los 404 de `/videos/*.mp4` y, en cualquier otro «Failed to load resource», muestra la URL del recurso. La suite 14 recargaba la página tras una pausa fija de 300 ms, que en el runner a veces no alcanzaba para guardar la respuesta; ahora espera a que esté guardada. Para reproducir el CI en local: apartar `client/public/videos` y `client/public/webgl` y correr la suite.
 
-### Matriz de Cobertura de Pruebas (240 Tests / 59 Suites)
+### Matriz de Cobertura de Pruebas (248 Tests / 60 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -1991,6 +2017,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **57** | **`57-attack-hostile-inputs.test.js`** | **Ataque: entradas hostiles** en todas las rutas, cada una con la sesión que le corresponde: 13 cuerpos hostiles (arreglos, tipos cruzados, operadores tipo NoSQL, contaminación de prototipo, inyección SQL, fórmulas y HTML, textos de 9000 caracteres, números extremos, JSON anidado 200 niveles), JSON malformado, parámetros de ruta hostiles (recorrido de directorios, nulos, SQL, números enormes) y consultas hostiles en los listados. Nunca `5xx`; los errores salen en JSON con `error` y sin detalles internos. La contaminación de prototipo no da privilegios de admin. |
 | **58** | **`58-attack-idor-and-races.test.js`** | **Ataque: datos ajenos y carreras.** Un estudiante no puede enviar el resultado de la partida de otro (y la partida sigue sirviéndole a su dueño); los casos de soporte no se ven desde otra cuenta. Solicitudes simultáneas: el mismo resultado 6 veces suma puntos una vez; el mismo paso 8 veces no duplica el avance; el mismo correo 5 veces crea una cuenta (un `201`); la misma promoción 5 veces deja una; un enlace de activación usado 5 veces activa una vez; el examen enviado 5 veces se califica una vez. |
 | **59** | **`59-attack-rule-bypass.test.js`** | **Ataque: saltarse las reglas por la API.** Pasos fuera de orden o sin jugar, ids de paso inventados; partidas de un paso no alcanzado, con otra fase, puntaje mayor al máximo o negativo, «aprobado» con 0, tiempo o errores negativos, y el reenvío de un intento con otro puntaje; examen enviado sin empezar, con preguntas ajenas, la mitad, repetidas, fuera de a–d o una de más, y comodín sobre una pregunta ajena; posiciones de video imposibles. Tras cada intento se compara la huella del estudiante: nada cambia. |
+| **60** | **`60-coordinator-role.test.js`** | **Rol coordinador.** El admin crea un coordinador con una promoción y este activa su cuenta. Solo ve a los estudiantes, el seguimiento, las promociones y el CSV de la suya; un estudiante de otra promoción le responde 404 (ficha, detalle, práctica, cumplimiento, acta, editar, desactivar). Las funciones de administración le responden 403 `ADMIN_ONLY`. Matricula solo en su promoción, sin estudiantes de prueba, sin mover a nadie a una promoción ajena, y la importación marca como error las filas ajenas. Recorre el curso en modo revisión y no abre reportes. El admin no lo ve como estudiante, lo reasigna (rige de inmediato) y lo desactiva (cierra su sesión). |
 
 ---
 

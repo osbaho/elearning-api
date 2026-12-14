@@ -3,9 +3,10 @@
 import { useAuth } from '../context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
+import { isStaffUser } from '../lib/roles';
 
 /**
- * Protege las páginas según la sesión y el rol.
+ *   requireAdmin       solo el personal del curso: administrador y coordinador (el panel)
  *   requireAdmin       solo administradores (el panel)
  *   allowAdminPreview  el admin también entra, en modo revisión (el curso): ve todo sin que se
  *                      registre avance; no pasa por el onboarding
@@ -15,7 +16,7 @@ export default function ProtectedRoute({ children, requireAdmin = false, allowPr
   const { user, loading } = useAuth();
   const router = useRouter();
 
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isStaffUser(user);
   const adminPreview = !requireAdmin && allowAdminPreview && isAdmin;
 
   useEffect(() => {

@@ -33,7 +33,7 @@ const MINIGAME_COLUMNS = PRACTICE_STEPS.map((stepId) => {
 // GET /api/admin/analytics/cases?cohort= — por fase y caso: partidas, errores y los más frecuentes
 router.get('/analytics/cases', async (req, res) => {
   try {
-    const steps = await loadCaseAnalytics({ cohort: text(req.query.cohort) });
+    const steps = await loadCaseAnalytics({ cohort: text(req.query.cohort), scope: req.staffScope });
     res.json({ success: true, steps });
   } catch (err) {
     console.error('Error en el análisis por caso:', err);
@@ -50,6 +50,7 @@ router.get('/progress', async (req, res) => {
       cohort: text(req.query.cohort),
       search: text(req.query.search),
       status: text(req.query.status),
+      scope: req.staffScope,
     });
     // El resumen es de todo el filtro; "solo con alertas" acota la lista, no los totales
     const listed = req.query.alerts === '1' ? rows.filter((r) => r.alerts.length > 0) : rows;

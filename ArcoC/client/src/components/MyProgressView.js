@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest, downloadFromApi, formatDateTime, formatDay, formatRelative } from '../lib/api';
 import { STEP_INFO } from '../lib/courseConfig';
 import ReportProblemButton from './ReportProblemButton';
+import { isStaffUser } from '../lib/roles';
 
 const TIERS = {
   perfect: { label: 'Perfecta', className: 'mg-badge tier-perfect' },
@@ -84,7 +85,7 @@ export default function MyProgressView() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [downloadError, setDownloadError] = useState(null);
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = isStaffUser(user);
 
   useEffect(() => {
     if (!user || isAdmin) return undefined;

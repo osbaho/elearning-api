@@ -3,6 +3,7 @@ import { logAdminAction } from './adminActions.js';
 import { todayIso } from './access.js';
 import { loadProgressRows, toIso } from './progressTracking.js';
 import { cohortOf, cohortSql } from '../config/cohorts.js';
+import { scopeFilter } from './staffScope.js';
 
 /**
  * Bandeja de alertas (Fase 5). Las alertas del seguimiento (computeAlerts) llegan a una bandeja
@@ -180,9 +181,14 @@ export function syncAlertInbox(options) {
   return inflight;
 }
 
-function entryFilter({ statuses = null, cohort = null, code = null, search = null, studentId = null } = {}) {
+function entryFilter({ statuses = null, cohort = null, code = null, search = null, studentId = null, scope = null } = {}) {
   const where = [];
   const params = [];
+  const scoped = scopeFilter(scope, 's');
+  if (scoped) {
+    where.push(scoped.sql);
+    params.push(...scoped.params);
+  }
   if (statuses) {
     where.push(`e.status IN (${statuses.map(() => '?').join(', ')})`);
     params.push(...statuses);
@@ -268,21 +274,25 @@ export async function countEntries(filters = {}) {
 }
 
 /** Resumen para el panel: pendientes por tipo de alerta y pospuestas. */
-export async function inboxSummary() {
-  const counts = await countEntries();
+export async function inboxSummary(scope = null) {
+  const counts = await countEntries({ scope });
   const byCode = {};
-  for (const r of await all(`SELECT alert_code, COUNT(*) AS n FROM alert_inbox WHERE status = 'pending' GROUP BY alert_code`)) {
+  const { where, params } = entryFilter({ scope, statuses: ['pending'] });
+  for (const r of await all(
+    `SELECT e.alert_code, COUNT(*) AS n FROM alert_inbox e JOIN students s ON s.id = e.student_id WHERE ${where} GROUP BY e.alert_code`,
+    params
+  )) {
     byCode[r.alert_code] = Number(r.n);
   }
   return { pending: counts.pending, postponed: counts.postponed, byCode };
 }
 
 /** Una página de la bandeja (pendientes, pospuestas o historial) con el avance de cada estudiante. */
-export async function listInbox({ view = 'pending', cohort = null, code = null, search = null, studentId = null, page = 1, limit = 50 } = {},
+export async function listInbox({ view = 'pending', cohort = null, code = null, search = null, studentId = null, scope = null, page = 1, limit = 50 } = {},
   { rows = [] } = {}) {
   const viewKey = INBOX_VIEWS[view] ? view : 'pending';
   const { statuses, order } = INBOX_VIEWS[viewKey];
-  const filters = { cohort, code, search, studentId };
+  const filters = { cohort, code, search, studentId, scope };
   const { where, params } = entryFilter({ ...filters, statuses });
   const total = await get(
     `SELECT COUNT(*) AS n FROM alert_inbox e JOIN students s ON s.id = e.student_id WHERE ${where}`,

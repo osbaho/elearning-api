@@ -11,6 +11,7 @@ import 'driver.js/dist/driver.css';
 
 import { courseModules, ALL_STEPS } from '../../lib/courseConfig';
 import { useCertificateDownload } from '../../hooks/useCertificateDownload';
+import { isStaffUser } from '../../lib/roles';
 
 function moduleIdOfStep(stepKey) {
   return courseModules.find(m => m.items.some(i => i.key === stepKey))?.id ?? null;
@@ -32,7 +33,7 @@ export default function Course() {
   const tourInitialized = useRef(false);
 
   // Modo revisión: el admin recorre el curso sin orden; nada se registra como avance
-  const isPreview = user?.role === 'admin';
+  const isPreview = isStaffUser(user);
   const completedModules = user?.completedModules || [];
 
   const TOTAL_STEPS = ALL_STEPS.length;
@@ -107,7 +108,7 @@ export default function Course() {
   // Con el aviso de renovación de la autorización abierto (Fase 7), espera a que acepte.
   // Depende de un booleano y no del objeto `user`: cada refresco de la sesión crea un objeto nuevo,
   // y antes eso cancelaba el recorrido antes de mostrarse y lo marcaba como visto (nunca aparecía).
-  const tourEligible = Boolean(user) && user.role !== 'admin' && user.consent?.upToDate !== false;
+  const tourEligible = Boolean(user) && !isStaffUser(user) && user.consent?.upToDate !== false;
   const passScoreRef = useRef(passScore);
   useEffect(() => {
     passScoreRef.current = passScore;

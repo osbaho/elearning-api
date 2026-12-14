@@ -634,4 +634,25 @@ export const MIGRATIONS = [
       await db.addColumnIfMissing('simulator_attempts', 'case_ids', 'TEXT');
     },
   },
+  {
+    version: 25,
+    name: 'rol_coordinador',
+    // Coordinadores (students.role = 'coordinator'): personal de la institución que acompaña solo
+    // a las promociones que el administrador le asigna (services/staffScope.js). La asignación va
+    // por id de la promoción, así que renombrarla no la rompe.
+    async up(db) {
+      const { id, datetime } = db.types;
+      await db.run(`
+        CREATE TABLE IF NOT EXISTS coordinator_cohorts (
+          id ${id},
+          coordinator_id INTEGER NOT NULL,
+          cohort_id INTEGER NOT NULL,
+          assigned_at ${datetime},
+          assigned_by_admin_id INTEGER,
+          UNIQUE (coordinator_id, cohort_id)
+        )
+      `);
+      await db.run('CREATE INDEX IF NOT EXISTS idx_coordinator_cohorts_coordinator ON coordinator_cohorts (coordinator_id)');
+    },
+  },
 ];

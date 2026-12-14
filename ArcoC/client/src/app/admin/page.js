@@ -17,6 +17,7 @@ import ProgressTrackingView from './_components/ProgressTrackingView';
 import AlertInboxView from './_components/AlertInboxView';
 import SupportCasesButton from './_components/SupportCasesButton';
 import DailyDigestButton from './_components/DailyDigestButton';
+import CoordinatorsModal from './_components/CoordinatorsModal';
 import { EMAIL_STATUS, accountStatus } from './_components/adminLabels';
 import ModalDialog from '../../components/ModalDialog';
 
@@ -50,6 +51,10 @@ export default function AdminPage() {
   const { user, loading: authLoading } = useAuth();
   const { addToast } = useToast();
   const router = useRouter();
+  // Personal del panel: el administrador ve todo; el coordinador, solo sus promociones y sin las
+  // funciones de administración (server/services/staffScope.js)
+  const isAdmin = user?.role === 'admin';
+  const isStaff = isAdmin || user?.role === 'coordinator';
 
   const [students, setStudents] = useState([]);
   // Momento en que se cargó la lista: referencia del cálculo de rezago (el render no lee el reloj)
@@ -72,6 +77,7 @@ export default function AdminPage() {
   const [isCohortManagerOpen, setIsCohortManagerOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
+  const [isCoordinatorsOpen, setIsCoordinatorsOpen] = useState(false);
   // 'audit' = tabla oficial de auditoría IES; 'tracking' = seguimiento del avance por promoción
   const [view, setView] = useState('audit');
   // Alertas pendientes en la bandeja (contador de la pestaña)
@@ -116,21 +122,21 @@ export default function AdminPage() {
       router.push('/login');
       return;
     }
-    if (user.role !== 'admin') {
+    if (!isStaff) {
       return;
     }
     fetchCohortsAndStudents(selectedCohort, searchQuery, statusFilter);
-  }, [user, authLoading, router, selectedCohort, searchQuery, statusFilter, fetchCohortsAndStudents]);
+  }, [user, isStaff, authLoading, router, selectedCohort, searchQuery, statusFilter, fetchCohortsAndStudents]);
 
   // Contador de la pestaña de alertas (abrir el panel revisa la bandeja)
   useEffect(() => {
-    if (authLoading || user?.role !== 'admin') return;
+    if (authLoading || !isStaff) return;
     let cancelled = false;
     apiRequest('/admin/alerts/summary').then((res) => {
       if (!cancelled && res.ok) setAlertsPending(res.data.pending);
     });
     return () => { cancelled = true; };
-  }, [user, authLoading]);
+  }, [isStaff, authLoading]);
 
   const reloadPanel = () => fetchCohortsAndStudents(selectedCohort, searchQuery, statusFilter);
 
@@ -325,7 +331,7 @@ export default function AdminPage() {
     return <div className="container py-course text-center">Cargando panel de administración y promociones...</div>;
   }
 
-  if (user && user.role !== 'admin') {
+  if (user && !isStaff) {
     return (
       <div className="container py-course text-center">
         <div className="card max-w-500 mx-auto p-32">
@@ -374,12 +380,26 @@ export default function AdminPage() {
           <p className="text-secondary m-0">
             Supervisión académica, control de promociones (cohortes) y validación de estándares para convalidación ministerial e institucional.
           </p>
+          {!isAdmin && (
+            <p className="text-sm m-0 mt-8" id="coordinator-scope">
+              👥 Coordinador de {user?.cohorts?.length
+                ? user.cohorts.join(', ')
+                : 'ninguna promoción todavía: pide al administrador que te asigne las tuyas'}.
+            </p>
+          )}
         </div>
         {/* La acción principal va primero (también en el orden del teclado); en móvil, en dos columnas */}
         <div className="flex gap-12 items-center flex-wrap admin-actions">
           <button
             className="btn btn-primary text-sm flex items-center gap-6 admin-actions-primary"
-            onClick={() => setIsRegisterModalOpen(true)}
+            onClick={() => {
+              // El coordinador solo matricula en sus promociones abiertas
+              if (!isAdmin) {
+                const own = cohorts.filter(c => !c.isClosed).map(c => c.name);
+                setRegForm(f => (own.includes(f.cohort) ? f : { ...f, cohort: own[0] ?? '', isTest: false }));
+              }
+              setIsRegisterModalOpen(true);
+            }}
             id="btn-register-student-modal"
           >
             ➕ Registrar Estudiante en Promoción
@@ -393,14 +413,16 @@ export default function AdminPage() {
             👁️ Ver el curso (revisión)
           </Link>
           <SupportCasesButton addToast={addToast} />
-          <DailyDigestButton />
-          <button
-            className="btn btn-secondary text-sm flex items-center gap-6"
-            onClick={openEmailLogsModal}
-            id="btn-open-email-logs"
-          >
-            ✉️ Bitácora de Correos
-          </button>
+          {isAdmin && <DailyDigestButton />}
+          {isAdmin && (
+            <button
+              className="btn btn-secondary text-sm flex items-center gap-6"
+              onClick={openEmailLogsModal}
+              id="btn-open-email-logs"
+            >
+              ✉️ Bitácora de Correos
+            </button>
+          )}
           <button 
             className="btn btn-secondary text-sm flex items-center gap-6"
             onClick={() => downloadCohortActa(selectedCohort)}
@@ -416,20 +438,31 @@ export default function AdminPage() {
           >
             📊 Exportar Auditoría (CSV)
           </button>
-          <button
-            className="btn btn-secondary text-sm flex items-center gap-6"
-            onClick={() => setIsActionsOpen(true)}
-            id="btn-open-admin-actions"
-          >
-            🧾 Bitácora de Acciones
-          </button>
-          <button
-            className="btn btn-secondary text-sm flex items-center gap-6"
-            onClick={() => setIsCohortManagerOpen(true)}
-            id="btn-open-cohorts"
-          >
-            🗂️ Promociones
-          </button>
+          {isAdmin && (
+            <>
+              <button
+                className="btn btn-secondary text-sm flex items-center gap-6"
+                onClick={() => setIsActionsOpen(true)}
+                id="btn-open-admin-actions"
+              >
+                🧾 Bitácora de Acciones
+              </button>
+              <button
+                className="btn btn-secondary text-sm flex items-center gap-6"
+                onClick={() => setIsCohortManagerOpen(true)}
+                id="btn-open-cohorts"
+              >
+                🗂️ Promociones
+              </button>
+              <button
+                className="btn btn-secondary text-sm flex items-center gap-6"
+                onClick={() => setIsCoordinatorsOpen(true)}
+                id="btn-open-coordinators"
+              >
+                👥 Coordinadores
+              </button>
+            </>
+          )}
           <button
             className="btn btn-secondary text-sm flex items-center gap-6"
             onClick={() => setIsImportOpen(true)}
@@ -441,7 +474,7 @@ export default function AdminPage() {
       </div>
 
       {/* Qué falta para el lanzamiento: videos, minijuegos y banco de preguntas */}
-      <LaunchReadinessCard />
+      {isAdmin && <LaunchReadinessCard />}
 
       {/* Última matrícula: enlace de activación por si el correo no llega */}
       {lastEnrollment && (
@@ -526,7 +559,7 @@ export default function AdminPage() {
                 >
                   🔒 Promoción Sellada IES (sello HMAC-SHA256: {selectedCohortObj.sealHash?.substring(0, 10)}...)
                 </span>
-              ) : (
+              ) : isAdmin && (
                 <button
                   className="btn btn-secondary text-xs px-12 py-6 border-amber text-amber"
                   onClick={() => handleCloseCohort(selectedCohort)}
@@ -869,8 +902,8 @@ export default function AdminPage() {
                       {cohorts.filter(c => !c.isClosed).map(c => (
                         <option key={c.id ?? c.name} value={c.name}>{c.name}</option>
                       ))}
-                      {!cohorts.some(c => c.name === DEFAULT_COHORT) && <option value={DEFAULT_COHORT}>{DEFAULT_COHORT}</option>}
-                      <option value="OTRA">+ Crear Nueva Promoción...</option>
+                      {isAdmin && !cohorts.some(c => c.name === DEFAULT_COHORT) && <option value={DEFAULT_COHORT}>{DEFAULT_COHORT}</option>}
+                      {isAdmin && <option value="OTRA">+ Crear Nueva Promoción...</option>}
                     </select>
                   </div>
                   <div>
@@ -940,6 +973,7 @@ export default function AdminPage() {
                   </div>
                 </div>
 
+                {isAdmin && (
                 <label className="text-xs flex items-center gap-8 mt-16" htmlFor="reg-input-is-test">
                   <input
                     type="checkbox"
@@ -949,6 +983,7 @@ export default function AdminPage() {
                   />
                   🧪 Estudiante de prueba: para reproducir casos. No cuenta en estadísticas, actas, CSV ni sellos y su constancia no es verificable.
                 </label>
+                )}
 
               </div>
 
@@ -1170,7 +1205,7 @@ export default function AdminPage() {
       {isImportOpen && (
         <ImportStudentsModal
           cohorts={cohorts}
-          defaultCohort={selectedCohort !== 'all' ? selectedCohort : DEFAULT_COHORT}
+          defaultCohort={selectedCohort !== 'all' ? selectedCohort : (isAdmin ? DEFAULT_COHORT : (cohorts[0]?.name ?? DEFAULT_COHORT))}
           onClose={() => setIsImportOpen(false)}
           onImported={reloadPanel}
           addToast={addToast}
@@ -1179,11 +1214,20 @@ export default function AdminPage() {
 
       {isActionsOpen && <AdminActionsModal onClose={() => setIsActionsOpen(false)} />}
 
+      {isCoordinatorsOpen && (
+        <CoordinatorsModal
+          cohorts={cohorts}
+          onClose={() => setIsCoordinatorsOpen(false)}
+          addToast={addToast}
+        />
+      )}
+
       {manageStudentId && (
         <StudentManageModal
           key={manageStudentId}
           studentId={manageStudentId}
           cohorts={cohorts}
+          isAdmin={isAdmin}
           onClose={() => setManageStudentId(null)}
           onChanged={reloadPanel}
           addToast={addToast}

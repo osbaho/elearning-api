@@ -24,7 +24,7 @@ function formFromStudent(s) {
  * Gestión de un estudiante: datos, promoción, enlace de acceso, estado de la cuenta e historial
  * (acciones del admin y correos). Cada cambio queda en la bitácora con el admin que lo hizo.
  */
-export default function StudentManageModal({ studentId, cohorts, onClose, onChanged, addToast }) {
+export default function StudentManageModal({ studentId, cohorts, isAdmin = true, onClose, onChanged, addToast }) {
   const [detail, setDetail] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [form, setForm] = useState(null);
@@ -205,16 +205,19 @@ export default function StudentManageModal({ studentId, cohorts, onClose, onChan
                   <input id="manage-input-reason" className="input text-sm w-full" placeholder="Ej. Corrección de documento solicitada por el estudiante"
                     value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} />
                 </div>
-                <label className="text-xs flex items-center gap-8 mb-12" htmlFor="manage-input-is-test">
-                  <input type="checkbox" id="manage-input-is-test" checked={form.isTest}
-                    onChange={(e) => setForm({ ...form, isTest: e.target.checked })} />
-                  🧪 Estudiante de prueba (no cuenta en estadísticas, actas, CSV ni sellos; su constancia no es verificable)
-                </label>
+                {/* Estudiantes de prueba y sus herramientas: solo el administrador */}
+                {isAdmin && (
+                  <label className="text-xs flex items-center gap-8 mb-12" htmlFor="manage-input-is-test">
+                    <input type="checkbox" id="manage-input-is-test" checked={form.isTest}
+                      onChange={(e) => setForm({ ...form, isTest: e.target.checked })} />
+                    🧪 Estudiante de prueba (no cuenta en estadísticas, actas, CSV ni sellos; su constancia no es verificable)
+                  </label>
+                )}
                 <button type="submit" id="btn-save-student" className="btn btn-primary text-sm" disabled={saving}>Guardar cambios</button>
               </form>
 
               {/* Herramientas de prueba: solo para cuentas de prueba, cada uso queda en la bitácora */}
-              {student.isTest && (
+              {isAdmin && student.isTest && (
                 <div className="mb-20 p-12 rounded bg-card border border-amber" id="test-tools">
                   <h4 className="text-xs font-bold uppercase tracking-wider text-amber mb-8">🧪 Herramientas de prueba</h4>
                   <p className="text-xs text-secondary mb-12">
