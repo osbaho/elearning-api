@@ -100,7 +100,7 @@ ArcoC/
 │   ├── auditoria_game_feel_minijuegos.md # Auditoría de game feel y juice de los 15 minijuegos (2026-12-02)
 │   ├── rediseno_minijuegos.md     # Rediseño de los 15 minijuegos: pilares, datos verificados, kit común, fichas y plan
 │   └── guiones/                   # Guiones técnicos audiovisuales para generación IA (Módulos 1-5)
-│       └── provisionales/         # Guiones de los videos provisionales sin presentadora (m4_v3), para demostraciones
+│       └── provisionales/         # Guiones de los videos provisionales sin presentadora (m4_v3 y m5_v1–v3), para demostraciones
 │
 ├── public/
 │   └── documents/                 # Fuentes en Markdown (Lecturas 1-5, Guía Rápida de Bolsillo, convert.js); no se publican por HTTP
@@ -542,9 +542,9 @@ El programa académico consta de **5 módulos temáticos** y **30 pasos obligato
 | `m1_v3` | Video 3: Geometría del Arco en C | `/videos/modulo1/M01_V03_Geometria.mp4` |
 | `m1_s3` | Minijuego 3: Comando Isocentro | escena `Simulador`, fase 3 (`MG3_IsocenterCommand`) |
 
-**Módulos 2–5 (6 pasos cada uno; los 12 minijuegos publicados; faltan los 3 videos del módulo 5; el `m4_v3` es provisional):**
+**Módulos 2–5 (6 pasos cada uno; los 12 minijuegos y los 12 videos publicados; el `m4_v3` y los 3 del módulo 5 son provisionales):**
 * Los 3 videos (`v1`, `v2`, `v3`) de cada módulo tienen su título, descripción (`courseConfig.js`) y guion maestro para **HeyGen Video Agent** en `docs/guiones/guion_modulo_2.md`–`guion_modulo_5.md` (3 cápsulas temáticas sin video recopilatorio).
-* **Videos publicados (11 de 15, desde el 2026-11-30):** los de los módulos 2 y 3 completos y los videos 1 y 2 del módulo 4, con su duración registrada:
+* **Videos publicados (los 12 de los módulos 2–5):** los definitivos de HeyGen (módulos 2 y 3 completos y los videos 1 y 2 del módulo 4, desde el 2026-11-30), con su duración registrada, más los provisionales (abajo):
 
 | Paso | Archivo | Duración |
 | :--- | :--- | :--- |
@@ -557,8 +557,17 @@ El programa académico consta de **5 módulos temáticos** y **30 pasos obligato
 | `m4_v1` | `/videos/modulo4/M04_V01_Pelvis_Cadera.mp4` | 151 s |
 | `m4_v2` | `/videos/modulo4/M04_V02_Rodilla_Laser.mp4` | 185 s |
 
-* **Videos pendientes:** los 3 del módulo 5. Mientras no se preparen sus `.mp4`, muestran un placeholder (duración `null` en `VIDEO_DURATION_SECONDS`).
-* **Video provisional (2026-12-13):** el `m4_v3` (Tobillo y mortaja) tiene una versión sin presentadora, hecha para mostrar el curso a inversores mientras se financia su producción en HeyGen (§15.3). Para la plataforma es un video publicado más: tiene duración y archivo `M04_V03_Tobillo_Mortaja_3D.mp4`. Cuando llegue el definitivo, basta con reemplazar el master y volver a ejecutar `prepare-module-videos.ps1` y actualizar su duración.
+* **Videos pendientes:** ninguno desde el 2026-12-14. Un video sin `.mp4` mostraría un placeholder (duración `null` en `VIDEO_DURATION_SECONDS`); la suite 19 sigue aceptando ese caso.
+* **Videos provisionales:** el `m4_v3` (Tobillo y mortaja, 2026-12-13) y los 3 del módulo 5 (2026-12-14) tienen una versión sin presentadora, hecha para mostrar el curso a inversores mientras se financia su producción en HeyGen (§15.3). Para la plataforma son videos publicados: tienen duración y archivo:
+
+| Paso | Archivo | Duración |
+| :--- | :--- | :--- |
+| `m4_v3` | `/videos/modulo4/M04_V03_Tobillo_Mortaja_3D.mp4` | 249 s |
+| `m5_v1` | `/videos/modulo5/M05_V01_Hombro_Codo.mp4` | 218 s |
+| `m5_v2` | `/videos/modulo5/M05_V02_Muneca_MiniCArm.mp4` | 267 s |
+| `m5_v3` | `/videos/modulo5/M05_V03_Columna_Cierre.mp4` | 234 s |
+
+  Cuando llegue el definitivo de HeyGen, basta con reemplazar el master, volver a ejecutar `prepare-module-videos.ps1` y actualizar su duración.
 * Los 12 minijuegos tienen su `minigameId`, `title` y fase en `simulatorCatalog.js`; su diseño y sus códigos de error están en [`docs/rediseno_minijuegos.md`](docs/rediseno_minijuegos.md). **Publicados (`ready: true`) desde el 2 de diciembre de 2026.** Un minijuego sin publicar se mostraría «en desarrollo» (sección 6); la suite 26 prueba ese caso con una entrada simulada (`attemptBlockReason(…, { entry })`).
 * **En Unity:** desde el 2026-12-02 los 15 minijuegos son el simulador 2D de una sola escena (`Assets/Simulador`, sección 15.3); los controladores y escenas 3D (`Modulo01`–`Modulo05`) se borraron en la etapa F5.
 * El panel del admin lista lo que falta en **Preparación del lanzamiento** (sección 10.9).
@@ -1094,7 +1103,7 @@ La plataforma sale con los 5 módulos completos, el banco oficial de preguntas, 
 
 * **En el panel:** la tarjeta **🚀 Preparación del lanzamiento** (`#launch-readiness`) muestra cada verificación y, con **Ver pendientes**, los pasos que faltan agrupados por módulo. Con todo listo queda en una línea.
 * **Al arrancar en producción:** el servidor registra un aviso (`⚠️ Preparación del lanzamiento incompleta → …`) si algo falta.
-* **Hoy faltan:** 3 videos (los del módulo 5; el `m4_v3` es provisional), la revisión legal de los documentos (borrador) y, en desarrollo, la configuración de producción. La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
+* **Hoy faltan:** ningún video (el `m4_v3` y los 3 del módulo 5 son provisionales, sin presentadora), la revisión legal de los documentos (borrador) y, en desarrollo, la configuración de producción. La base de desarrollo tiene las 5 preguntas iniciales; `npm run seed:questions` carga el banco oficial.
 
 ### 10.10 Seguimiento del Avance y Ficha del Estudiante ([`server/services/progressTracking.js`](server/services/progressTracking.js))
 El servidor calcula el seguimiento con lo que ya guarda la base: `course_progress`, `simulator_attempts`, `video_views` y `exam_attempts`. Antes el panel calculaba el avance en el navegador y solo con los primeros 100 estudiantes.
@@ -2096,12 +2105,12 @@ Las lecturas académicas residen en formato Markdown estructurado en `public/doc
 El directorio `docs/guiones/` contiene los libretos de producción técnica:
 * **Módulo 1 (`guion_modulo_1.md`):** Guion histórico de referencia (el módulo 1 ya cuenta con sus 3 videos definitivos publicados en `client/public/videos/modulo1/`).
 * **Módulos 2–5 (`guion_modulo_2.md`–`guion_modulo_5.md`):** Rebalanceados en **3 videos por módulo** (~3:05 a 3:25 min cada uno, sin video recopilatorio) y redactados como **prompts maestros listos para copiar y pegar en HeyGen Video Agent** (`16:9`, presentadora única *Custom Avatar* **Dra. Nova**, recursos de archivo sin copyright y *motion graphics* limpios, dirigidos a todo el equipo de quirófano y explicando cada sigla en inglés primero en inglés y luego en español), junto con la especificación mecánica y de códigos de error de los 12 minijuegos (`m2_s1`–`m5_s3`).
-* **Provisionales (`provisionales/`, desde el 2026-12-13):** guiones de videos hechos **sin HeyGen** para demostraciones (inversores) mientras se consigue el financiamiento. No reemplazan a los de producción: el prompt de HeyGen sigue en su `guion_modulo_N.md`, que remite al provisional. Hoy: `guion_m4_v3_provisional.md` (Tobillo, mortaja y control 3D). Al adaptarlo se revisaron las cifras: se quitaron «−38 % de desviación», «uno de cada cinco tornillos invisibles en 2D» y «reoperaciones de 15–20 % a menos de 2 %», sin fuente, y se usaron Shuler 2013 (láser: −19 % total, −29 % tobillo) y Keil 2023 (corrección en el mismo acto tras el 3D: 22,3 % tobillo, 36,0 % calcáneo; 4721 pacientes). La rotación de 15–20° y los valores del espacio claro (Harper y Keller 1989) siguen por confirmar con el equipo clínico.
+* **Provisionales (`provisionales/`, desde el 2026-12-13):** guiones de videos hechos **sin HeyGen** para demostraciones (inversores) mientras se consigue el financiamiento. No reemplazan a los de producción: el prompt de HeyGen sigue en su `guion_modulo_N.md`, que remite al provisional. Hoy: `guion_m4_v3_provisional.md` (Tobillo, mortaja y control 3D) y, desde el 2026-12-14, `guion_m5_v1_provisional.md` (Hombro y codo), `guion_m5_v2_provisional.md` (Radio distal, escafoides y mini arco) y `guion_m5_v3_provisional.md` (Columna y cierre del curso). Cada uno lista sus diferencias con el de HeyGen y sus fuentes. Al adaptar el `m4_v3` se revisaron las cifras: se quitaron «−38 % de desviación», «uno de cada cinco tornillos invisibles en 2D» y «reoperaciones de 15–20 % a menos de 2 %», sin fuente, y se usaron Shuler 2013 (láser: −19 % total, −29 % tobillo) y Keil 2023 (corrección en el mismo acto tras el 3D: 22,3 % tobillo, 36,0 % calcáneo; 4721 pacientes). La rotación de 15–20° y los valores del espacio claro (Harper y Keller 1989) siguen por confirmar con el equipo clínico. **Al adaptar los del módulo 5 apareció un error de fondo:** el material decía que el mini arco «emite mucha menos radiación por caso»; en Vosbikian 2014 la salida por caso fue **mayor** en el mini arco (mediana 10 frente a 0,7 mGy) y las manos del cirujano recibieron cerca del doble. Se corrigió en el guion de HeyGen, en la lectura 5 (y su PDF), en `rediseno_minijuegos.md`, en `justificacion_comercial_y_cientifica.md` y en la pregunta del examen sobre Vosbikian, que daba por correcto un «table effect» ×10 que el estudio no menciona (hay que volver a ejecutar `npm run seed:questions` en cada base). También se corrigieron las descripciones de los pasos del módulo 5 en `courseConfig.js` («oblicuas a 20°–30°», «efecto mesa x10», «giro cefálico 90°»).
 * **Cómo se generan (`scripts/provisional-videos/`):** `node scripts/provisional-videos/build.mjs m4_v3 --out <carpeta de masters>\M04` arma el master 1920×1080 a 30 fps:
   * **Voz:** [Piper](https://github.com/rhasspy/piper) (gratuito y local), voz `es_MX-claude-high`. Se instala fuera del repositorio; la carpeta se indica con `PIPER_DIR` (por defecto `C:\Oscar\Aplicativo\tools\piper_dl`) y la voz con `PIPER_VOICE`. Cada frase se sintetiza por separado y se guarda en caché.
   * **Narración y subtítulos:** `<id>.narration.json`, frase por frase: `caption` es el subtítulo y `say`, si existe, lo que se lee (números en letras y siglas en inglés escritas como se pronuncian).
-  * **Imagen:** `player.html` (fondo, encabezado, rótulo «Versión preliminar», subtítulos y fundidos) más `<id>.scenes.js` (esquemas animados de cada escena), dibujados cuadro a cuadro en el Chromium de Playwright. Las animaciones se sincronizan con el inicio de cada frase.
-  * **Montaje:** FFmpeg, con la voz llevada a −17,5 LUFS, la sonoridad de los videos de HeyGen. Después, `prepare-module-videos.ps1 -Module 4 -SourceDir <carpeta>` hace la versión web como con cualquier master.
+  * **Imagen:** `player.html` (fondo, encabezado, rótulo «Versión preliminar», subtítulos y fundidos), `lib.js` (piezas comunes: monitor, paneles, marcas, barras, portada y cierre; las usan los del módulo 5) y `<id>.scenes.js` (esquemas animados de cada escena), dibujados cuadro a cuadro en el Chromium de Playwright. Las animaciones se sincronizan con el inicio de cada frase.
+  * **Montaje:** FFmpeg, con la voz llevada a −17,5 LUFS, la sonoridad de los videos de HeyGen. Después, `prepare-module-videos.ps1 -Module N -SourceDir <carpeta>` hace la versión web como con cualquier master.
   * `--stills 12,40,95` dibuja solo esos segundos, para revisar el diseño sin generar el video. Los temporales quedan en `scripts/provisional-videos/.work/` (ignorado por git).
 
 ### 15.3.1 Auditoría y rediseño de los minijuegos (2026-12-02)

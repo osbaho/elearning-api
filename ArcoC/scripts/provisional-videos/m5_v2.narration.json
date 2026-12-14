@@ -1,0 +1,83 @@
+{
+  "id": "m5_v2",
+  "output": "M05_V02_Muneca_MiniCArm.mp4",
+  "label": "Módulo 5 · Video 2",
+  "title": "Radio distal, escafoides y mini arco en C",
+  "guion": "docs/guiones/provisionales/guion_m5_v2_provisional.md",
+  "scenes": [
+    {
+      "id": "portada",
+      "silence": 4.5,
+      "sentences": []
+    },
+    {
+      "id": "articular",
+      "heading": "Radio distal: ¿entró un tornillo en la articulación?",
+      "sentences": [
+        { "caption": "En este segundo video bajamos a la muñeca, donde un milímetro separa una mano funcional de una lesión crónica." },
+        { "caption": "En las fracturas del radio distal fijadas con placa volar, cada pregunta del cirujano tiene su proyección." },
+        { "caption": "Primera pregunta: ¿entró un tornillo en la articulación?" },
+        { "caption": "La superficie articular del radio está inclinada. En una toma recta, el haz la cruza en diagonal y la punta de un tornillo puede esconderse." },
+        { "caption": "Por eso se usa una PA inclinada unos 11 grados y una lateral inclinada unos 22 grados, que siguen la inclinación natural del radio.", "say": "Por eso se usa una P A inclinada unos once grados, y una lateral inclinada unos veintidós grados, que siguen la inclinación natural del radio." },
+        { "caption": "Así el haz corre paralelo a la superficie articular, y cualquier punta que la cruce se ve." }
+      ]
+    },
+    {
+      "id": "dorsal",
+      "heading": "DRUJ y tendón EPL: oblicuas y tangencial dorsal",
+      "sentences": [
+        { "caption": "Segunda pregunta: ¿entró un tornillo en la articulación radiocubital distal? En inglés, Distal Radioulnar Joint, o DRUJ.", "say": "Segunda pregunta: ¿entró un tornillo en la articulación radiocubital distal? En inglés se llama Dístal Ráidio-Úlnar Yóint." },
+        { "caption": "Se revisa con oblicuas a 45 grados. Un tornillo dentro de esa articulación bloquearía el giro del antebrazo.", "say": "Se revisa con oblicuas a cuarenta y cinco grados. Un tornillo dentro de esa articulación bloquearía el giro del antebrazo." },
+        { "caption": "Tercera pregunta: ¿sobresale un tornillo por el dorso? Para eso está la vista tangencial dorsal, que mira el dorso del radio de punta." },
+        { "caption": "Un tornillo demasiado largo cerca del tubérculo de Lister puede rozar y romper el tendón extensor largo del pulgar, EPL por su nombre en inglés, Extensor Pollicis Longus.", "say": "Un tornillo demasiado largo cerca del tubérculo de Líster puede rozar y romper el tendón extensor largo del pulgar, conocido por su nombre en inglés, Ekstensor Pólisis Lóngus." },
+        { "caption": "Ojo: en la lateral, ese tornillo puede quedar escondido. En la tangencial dorsal se ve." }
+      ]
+    },
+    {
+      "id": "escafoides",
+      "heading": "Escafoides: alargarlo para verlo",
+      "sentences": [
+        { "caption": "En el escafoides, el problema es otro: el hueso está inclinado, y en una toma normal se ve acortado y montado sobre sus vecinos." },
+        { "caption": "Para verlo largo y despejado, la muñeca se lleva a desviación cubital, es decir, hacia el meñique." },
+        { "caption": "Y se suma una inclinación de unos 15 a 30 grados, extendiendo la muñeca o angulando el haz hacia el codo.", "say": "Y se suma una inclinación de unos quince a treinta grados, extendiendo la muñeca, o angulando el haz hacia el codo." },
+        { "caption": "Después se cierra el colimador sobre el escafoides." }
+      ]
+    },
+    {
+      "id": "miniarco",
+      "heading": "La paradoja del mini arco en C (Vosbikian et al., 2014)",
+      "sentences": [
+        { "caption": "Ahora, una de las alertas de seguridad más importantes del curso." },
+        { "caption": "En cirugía de mano se usa mucho un equipo pequeño, el mini arco en C. Por su tamaño, muchos creen que casi no irradia." },
+        { "caption": "Vosbikian y colaboradores compararon en 2014 ciento sesenta cirugías reales de dos cirujanos de mano, uno con cada equipo.", "say": "Vosbikian y colaboradores compararon, en dos mil catorce, ciento sesenta cirugías reales de dos cirujanos de mano, uno con cada equipo." },
+        { "caption": "La salida que mostró el mini arco por caso fue mayor: una mediana de 10 miligray, frente a 0,7 del arco grande.", "say": "La salida que mostró el mini arco por caso fue mayor: una mediana de diez miligray, frente a cero coma siete del arco grande." },
+        { "caption": "Y el dosímetro de anillo en las manos del cirujano registró cerca del doble de dosis por caso." },
+        { "caption": "El mini arco dispersa menos radiación hacia la sala, pero eso no lo hace más seguro para las manos: el tubo trabaja muy cerca y las manos quedan junto al haz." },
+        { "caption": "La posición del equipo también cuenta: en otro estudio, con el mini arco en horizontal, la mano recibió muchísimo más que con el equipo vertical." },
+        { "caption": "La mano del paciente sí puede apoyarse sobre el detector. Las del equipo, en cambio, trabajan del lado del detector, lejos del tubo, y fuera del haz." }
+      ]
+    },
+    {
+      "id": "guante",
+      "heading": "El mito del guante plomado",
+      "sentences": [
+        { "caption": "Otro mito peligroso: creer que un guante plomado permite meter los dedos en el haz directo." },
+        { "caption": "Si el guante entra en la imagen, el control automático de brillo detecta esa zona densa y sube la técnica para atravesarla." },
+        { "caption": "El resultado es más radiación para el paciente y para la parte de la mano que el guante no cubre." },
+        { "caption": "La regla es simple: las manos, fuera del haz primario. Para sujetar, se usan pinzas largas o sujetadores radiolúcidos." }
+      ]
+    },
+    {
+      "id": "cierre",
+      "heading": "Lo que harás en el minijuego",
+      "tail": 3.5,
+      "sentences": [
+        { "caption": "Proteger el tendón del paciente y proteger tus propias manos van juntos." },
+        { "caption": "En el minijuego Muñeca y Manos Fuera del Haz vas a elegir la proyección para cada pregunta del cirujano y tocar el tornillo que falla," },
+        { "caption": "a alargar el escafoides," },
+        { "caption": "y a armar el mini arco con las manos fuera del haz." },
+        { "caption": "Nos vemos en el último video del curso." }
+      ]
+    }
+  ]
+}
