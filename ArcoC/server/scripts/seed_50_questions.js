@@ -282,11 +282,13 @@ export const QUESTION_BANK = [
   },
   {
     category: 'Protocolos de Seguridad en Sala',
-    text: 'En cirugía de extremidades con Mini Arco en C (Mini C-arm), ¿qué práctica documentaron Vosbikian et al. (2014) que multiplica por 10 la dosis a las manos del cirujano?',
-    a: 'Usar gafas plomadas con protección lateral durante todo el caso',
-    b: 'Usar el detector como mesa de apoyo de la mano ("table effect")',
-    c: 'Apoyar la mano en una mesa independiente y sujetarla con pinzas largas',
-    d: 'Utilizar fluoroscopia pulsada a baja frecuencia en todas las tomas',
+    // Corregida el 2026-12-14: la versión anterior atribuía a Vosbikian un «table effect» que multiplicaba
+    // por 10 la dosis en las manos; el estudio no dice eso (docs/rediseno_minijuegos.md, sección 2).
+    text: 'Vosbikian et al. (2014) compararon en cirugía de mano el Mini Arco en C (Mini C-arm) con el arco en C grande. ¿Qué encontraron en las manos del cirujano?',
+    a: 'Con el mini arco, las manos no recibieron ninguna dosis que se pudiera medir',
+    b: 'Con el mini arco, las manos del cirujano recibieron cerca del doble de dosis',
+    c: 'Con el mini arco, las manos recibieron diez veces menos dosis que con el grande',
+    d: 'Las manos recibieron la misma dosis con los dos equipos, sin ninguna diferencia',
   },
   {
     category: 'Protocolos de Seguridad en Sala',

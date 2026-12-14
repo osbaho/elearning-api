@@ -1,0 +1,70 @@
+{
+  "id": "m5_v1",
+  "output": "M05_V01_Hombro_Codo.mp4",
+  "label": "Módulo 5 · Video 1",
+  "title": "Hombro, húmero y codo",
+  "guion": "docs/guiones/provisionales/guion_m5_v1_provisional.md",
+  "scenes": [
+    {
+      "id": "portada",
+      "silence": 4.5,
+      "sentences": []
+    },
+    {
+      "id": "torax",
+      "heading": "Miembro superior: cerca del tórax",
+      "sentences": [
+        { "caption": "Bienvenidos al quinto y último módulo del curso: miembro superior y columna.", "say": "Bienvenidos al quinto y último módulo del curso: miembro superior, y columna." },
+        { "caption": "En el brazo, los huesos son más delgados que en la pierna y las articulaciones se mueven con facilidad." },
+        { "caption": "Pero el hombro tiene un reto: está pegado al tórax." },
+        { "caption": "Cuando el haz atraviesa el hombro y parte del tórax, el control automático de brillo sube la técnica para atravesar más tejido." },
+        { "caption": "Más técnica significa más radiación dispersa hacia la cara, los ojos y la tiroides del equipo. Por eso el orden en la sala importa desde el inicio." }
+      ]
+    },
+    {
+      "id": "grashey",
+      "heading": "Húmero proximal: AP verdadera (Grashey)",
+      "sentences": [
+        { "caption": "En las fracturas del húmero proximal, el paciente suele operarse semisentado, en posición de silla de playa, en inglés Beach Chair.", "say": "En las fracturas del húmero proximal, el paciente suele operarse semisentado, en posición de silla de playa, en inglés, Bich Chéer." },
+        { "caption": "La escápula no mira de frente: descansa sobre la parrilla costal, inclinada unos 35 a 45 grados respecto del plano del cuerpo.", "say": "La escápula no mira de frente: descansa sobre la parrilla costal, inclinada unos treinta y cinco a cuarenta y cinco grados respecto del plano del cuerpo." },
+        { "caption": "Si se dispara de frente, la cabeza del húmero se monta sobre la glena y el espacio articular no se ve." },
+        { "caption": "Por eso se inclina el haz esos mismos grados, hasta quedar paralelo a la superficie de la glena: es la AP verdadera, en inglés True AP, o vista de Grashey.", "say": "Por eso se inclina el haz esos mismos grados, hasta quedar paralelo a la superficie de la glena: es la A P verdadera, en inglés, Trú Ei Pi, o vista de Grashey." },
+        { "caption": "En ella, la interlínea entre la cabeza del húmero y la glena se ve abierta, como una franja oscura y limpia." },
+        { "caption": "Se complementa con una vista perpendicular, la Y de la escápula o la axilar, para saber si la cabeza está centrada hacia adelante y hacia atrás.", "say": "Se complementa con una vista perpendicular, la i griega de la escápula, o la axilar, para saber si la cabeza está centrada hacia adelante y hacia atrás." }
+      ]
+    },
+    {
+      "id": "calcar",
+      "heading": "Tornillos del calcar: rotar bajo fluoroscopia",
+      "sentences": [
+        { "caption": "Al fijar el húmero proximal con una placa bloqueada, los tornillos inferiores e internos, llamados tornillos del calcar, sostienen la cabeza para que no se hunda." },
+        { "caption": "Una sola imagen no basta: la cabeza del húmero es casi una esfera, y la punta de un tornillo puede parecer dentro del hueso aunque haya salido de la superficie articular." },
+        { "caption": "Por eso, con disparos cortos, el cirujano rota el brazo hacia adentro y hacia afuera, y el equipo revisa cada tornillo en varias posiciones." },
+        { "caption": "Si en algún ángulo una punta asoma fuera del contorno de la cabeza, hay que detenerse y avisar: ese tornillo es más largo de lo que debe." }
+      ]
+    },
+    {
+      "id": "codo",
+      "heading": "Codo: se mueve el brazo, no el arco",
+      "sentences": [
+        { "caption": "En el codo y el húmero distal, el brazo suele apoyarse sobre una mesa auxiliar radiolúcida." },
+        { "caption": "Para la lateral del codo, girar el arco 90 grados alrededor de esa mesa es lento, y arriesga chocar con los soportes y contaminar el campo.", "say": "Para la lateral del codo, girar el arco noventa grados alrededor de esa mesa es lento, y arriesga chocar con los soportes y contaminar el campo." },
+        { "caption": "Lo práctico es dejar el arco quieto, con el haz vertical, y mover al paciente: se flexiona el codo a 90 grados, con el antebrazo apoyado sobre su borde cubital y el pulgar hacia el techo.", "say": "Lo práctico es dejar el arco quieto, con el haz vertical, y mover al paciente: se flexiona el codo a noventa grados, con el antebrazo apoyado sobre su borde cubital, y el pulgar hacia el techo." },
+        { "caption": "Con un solo disparo se obtiene la lateral." },
+        { "caption": "Solo si una lesión impide flexionar el codo, primero se retira la mesa auxiliar y después se rota el arco." }
+      ]
+    },
+    {
+      "id": "cierre",
+      "heading": "Lo que harás en el minijuego",
+      "tail": 3.5,
+      "sentences": [
+        { "caption": "Posicionar bien al paciente suele ser más rápido y más seguro que forzar la máquina." },
+        { "caption": "En el minijuego Hombro y Codo vas a angular el arco hasta abrir la interlínea en la vista de Grashey," },
+        { "caption": "a rotar el húmero para encontrar el tornillo del calcar que asoma," },
+        { "caption": "y a tomar la lateral del codo sin chocar con la mesa." },
+        { "caption": "Nos vemos en el segundo video." }
+      ]
+    }
+  ]
+}

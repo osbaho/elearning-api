@@ -98,6 +98,7 @@ const narration = path.join(work, 'narration.wav');
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 await page.goto(pathToFileURL(path.join(HERE, 'player.html')).href);
+await page.addScriptTag({ path: path.join(HERE, 'lib.js') }); // piezas comunes (window.PV)
 await page.addScriptTag({ path: path.join(HERE, `${id}.scenes.js`) });
 await page.evaluate((tl) => { window.TIMELINE = tl; }, timeline);
 await page.evaluate(() => document.fonts.ready);

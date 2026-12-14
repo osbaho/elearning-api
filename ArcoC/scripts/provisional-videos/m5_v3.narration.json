@@ -1,0 +1,80 @@
+{
+  "id": "m5_v3",
+  "output": "M05_V03_Columna_Cierre.mp4",
+  "label": "Módulo 5 · Video 3",
+  "title": "Columna vertebral y cierre del curso",
+  "guion": "docs/guiones/provisionales/guion_m5_v3_provisional.md",
+  "scenes": [
+    {
+      "id": "portada",
+      "silence": 4.5,
+      "sentences": []
+    },
+    {
+      "id": "paralaje",
+      "heading": "Columna: el efecto de paralelaje",
+      "sentences": [
+        { "caption": "Llegamos al último video del curso, con el territorio más delicado: la columna vertebral." },
+        { "caption": "Aquí, unos milímetros de desvío en un tornillo pedicular pueden comprometer la médula o una raíz nerviosa." },
+        { "caption": "Recuerda el efecto de paralelaje: los rayos salen del tubo abriéndose en cono, y solo los del centro atraviesan la vértebra de frente." },
+        { "caption": "Si la vértebra queda en el borde de la imagen, los rayos la cruzan en diagonal y sus platillos se ven dobles." },
+        { "caption": "Por eso, la vértebra que se opera va siempre al centro de la imagen." }
+      ]
+    },
+    {
+      "id": "ap",
+      "heading": "AP verdadera y lateral cervicotorácica",
+      "sentences": [
+        { "caption": "En una AP verdadera, cada platillo, el superior y el inferior, se ve como una sola línea nítida.", "say": "En una A P verdadera, cada platillo, el superior y el inferior, se ve como una sola línea nítida." },
+        { "caption": "Y la apófisis espinosa queda en el centro, a igual distancia de los dos pedículos." },
+        { "caption": "Si la espinosa se corre hacia un lado, la vértebra se ve rotada: se ajusta el arco antes de seguir." },
+        { "caption": "En la lateral de la unión cervicotorácica, entre la séptima vértebra cervical y la primera torácica, los hombros tapan el hueso." },
+        { "caption": "Suele hacer falta una tracción suave de los hombros hacia los pies para despejarla." }
+      ]
+    },
+    {
+      "id": "dosis",
+      "heading": "Dosis en columna (Lee et al., Spine 2012)",
+      "sentences": [
+        { "caption": "En columna, la lateral atraviesa mucho tejido y se dispara a menudo, así que la radiación dispersa es alta." },
+        { "caption": "Lee y colaboradores, en la revista Spine, en 2012, midieron esa dispersión con un maniquí sobre la mesa de operaciones.", "say": "Lee y colaboradores, en la revista Spáin, en dos mil doce, midieron esa dispersión con un maniquí sobre la mesa de operaciones." },
+        { "caption": "De los órganos sensibles del cirujano, la mama fue la que más dosis dispersa recibió, y las gónadas, las que menos." },
+        { "caption": "La dosis del haz directo fue al menos 20 veces mayor que la dispersa: por eso las manos nunca entran en el haz.", "say": "La dosis del haz directo fue al menos veinte veces mayor que la dispersa: por eso las manos nunca entran en el haz." },
+        { "caption": "Y dos medidas sin costo redujeron la dosis en tiroides y ojos: el protector de tiroides, y girar la cabeza hacia el lado contrario al paciente en el momento del disparo." },
+        { "caption": "La distancia también protege: la dispersión bajó al alejarse del paciente." }
+      ]
+    },
+    {
+      "id": "cbct",
+      "heading": "Control 3D de los tornillos pediculares",
+      "sentences": [
+        { "caption": "Por esa exigencia milimétrica, en las cirugías complejas de columna se usan imágenes en tres dimensiones." },
+        { "caption": "Puede ser un arco con tomografía de haz cónico, CBCT por su sigla en inglés, o un sistema O-Arm, un anillo cerrado que gira alrededor del paciente.", "say": "Puede ser un arco con tomografía de haz cónico, ce, be, ce, te, por su sigla en inglés, o un sistema Ó Arm, un anillo cerrado que gira alrededor del paciente." },
+        { "caption": "En el corte axial se revisa cada tornillo: debe ir por dentro del pedículo, sin romper su pared interna hacia el canal medular." },
+        { "caption": "Si uno la rompe, se corrige antes de cerrar la herida." }
+      ]
+    },
+    {
+      "id": "recorrido",
+      "heading": "El recorrido del curso",
+      "sentences": [
+        { "caption": "Colegas de todo el equipo quirúrgico: han recorrido el curso completo." },
+        { "caption": "Desde la física de la radiación y los pilares S.E.R., seguridad, eficiencia y responsabilidad,", "say": "Desde la física de la radiación y los pilares ese, e, erre: seguridad, eficiencia y responsabilidad," },
+        { "caption": "pasando por la dosis y la protección, y por la consola y los movimientos del arco," },
+        { "caption": "hasta las proyecciones de pelvis, miembro inferior, miembro superior y columna." },
+        { "caption": "Dominar el arco en C es cuidar al paciente y a los compañeros que trabajan a su lado." }
+      ]
+    },
+    {
+      "id": "cierre",
+      "heading": "Lo que sigue",
+      "tail": 4,
+      "sentences": [
+        { "caption": "Para cerrar la parte práctica, entra al último minijuego, Desafío Espinal." },
+        { "caption": "Vas a centrar la vértebra hasta que los platillos se vean como una sola línea, sostener el giro de cabeza mientras disparas la lateral, y tocar en el corte axial el tornillo que entra al canal." },
+        { "caption": "Al terminarlo se abre el examen final: necesitas un 90 % para obtener tu certificado.", "say": "Al terminarlo se abre el examen final: necesitas un noventa por ciento para obtener tu certificado." },
+        { "caption": "Mucho éxito, y nos vemos en el quirófano." }
+      ]
+    }
+  ]
+}
