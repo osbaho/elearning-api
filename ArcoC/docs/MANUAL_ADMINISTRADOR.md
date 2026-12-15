@@ -446,6 +446,7 @@ Para probar el examen de punta a punta, o reproducir el estado exacto de un estu
 ## 17. Datos personales
 
 - **Autorización:** al registrarse, cada estudiante acepta los términos y la política de datos. Si se publica una versión nueva de esos textos, se le pide aceptarla en su próximo ingreso. La ficha muestra su historial de aceptaciones.
+- **Manual interno de datos:** antes de usar el panel, lee el [manual interno de protección de datos](legal/MANUAL_INTERNO_DATOS.md): plazos para responder solicitudes, qué hacer ante un incidente y el compromiso de confidencialidad.
 - **Retiro por el propio estudiante:** en «Mi progreso» tiene el botón **Retirar mi autorización**. Se borra su registro facial, su examen pasa a videollamada y la acción queda en la bitácora; te aparecerá en **📹 Videollamada por programar**.
 - **Revocar el dato biométrico:** si un estudiante retira su autorización del reconocimiento facial, en su ficha, sección «Autorización de datos», pulsa **🗑️ Eliminar dato biométrico** y escribe el motivo. Se borra su registro facial y vuelve al registro, donde puede elegir la videollamada. No se puede hacer con un intento del examen en curso.
 - **Conservación automática:** la plataforma borra o anonimiza datos sola, según los plazos de la política: el registro facial a los 30 días de aprobar o del cierre de la promoción; la actividad del curso a los 2 años del cierre; el registro de la constancia a los 10 años; las cuentas de administradores y coordinadores desactivadas, a los 2 años (se anonimizan nombre y correo). No tienes que hacer nada.
