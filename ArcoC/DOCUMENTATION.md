@@ -99,6 +99,7 @@ ArcoC/
 │
 ├── docs/
 │   ├── AUDITORIA_LEGAL.md         # Auditoría legal (2026-12-15): L-01 a L-37, licencias y fuentes
+│   ├── legal/                     # Borradores para el abogado: evaluación de impacto del reconocimiento facial y manual interno de datos
 │   ├── MANUAL_ADMINISTRADOR.md    # Instructivo del panel para quien administra el curso
 │   ├── justificacion_comercial_y_cientifica.md # Justificación científica, técnica y de población para Marketing (B2B/B2C)
 │   ├── auditoria_game_feel_minijuegos.md # Auditoría de game feel y juice de los 15 minijuegos (2026-12-02)
@@ -1489,6 +1490,8 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 **Publicar una versión nueva** (por ejemplo, la revisada por el abogado): editar los textos, cambiar `LEGAL_VERSION` y `LEGAL_UPDATED_ON` y, con la revisión hecha, poner `LEGAL_DRAFT = false`. Cada estudiante verá el aviso de renovación en su próximo ingreso.
 
 > **Versión 2026-12-15 (correcciones de la auditoría legal):** administradores y coordinadores definidos en la política, sección «Personal que administra el curso», videollamada en 20 días hábiles sin «sujeta a disponibilidad», retiro de la autorización biométrica desde «Mi progreso», transmisión a encargados (no transferencia), proveedor de videollamada entre los encargados, aviso de no incluir datos sensibles en los reportes y leyenda de educación informal (Decreto 1075 de 2015) en la portada, los términos y la constancia. Cada correo lleva el aviso de privacidad con el enlace a `/privacidad`, los videos llevan el rótulo «Video generado con inteligencia artificial» y `deploy/backup.sh` no corre sin `BACKUP_PASSPHRASE_FILE` (`BACKUP_ALLOW_PLAIN=1` solo en pruebas locales).
+
+> **Borradores para el abogado (2026-12-15):** [`docs/legal/EIPD_RECONOCIMIENTO_FACIAL.md`](docs/legal/EIPD_RECONOCIMIENTO_FACIAL.md) (evaluación de impacto del reconocimiento facial, Circular SIC 002 de 2024) y [`docs/legal/MANUAL_INTERNO_DATOS.md`](docs/legal/MANUAL_INTERNO_DATOS.md) (manual interno de políticas y procedimientos, Ley 1581 art. 17 lit. k). Si cambia el modelo facial, el umbral, un proveedor o un plazo de conservación, actualízalos también.
 
 > **Auditoría legal del 2026-12-15:** [`docs/AUDITORIA_LEGAL.md`](docs/AUDITORIA_LEGAL.md) vuelve a verificar L-01 a L-17 y agrega L-18 a L-37 (portada y educación informal, roles en los textos, revocación biométrica, EIPD, videollamada, HeyGen, licencias). Lo que sigue abierto está en su sección 6.
 

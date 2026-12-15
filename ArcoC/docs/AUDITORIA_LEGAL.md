@@ -55,7 +55,9 @@ Las correcciones de código se aplicaron el mismo día (textos en la versión `2
 | L-29 | ✅ Los videos de HeyGen y las voces de ElevenLabs se generaron con planes de pago. Rótulo «Video generado con inteligencia artificial» bajo cada video |
 | L-34 | ✅ «Referencias», con la aclaración de que no es el curso de protección radiológica |
 | L-37 | ✅ El formulario y la política piden no incluir datos sensibles |
-| L-24, L-30 a L-33, L-35, L-36 | ⏳ Sin cambios: siguen como se describen abajo |
+| L-24 | 📝 Borrador en [`legal/EIPD_RECONOCIMIENTO_FACIAL.md`](legal/EIPD_RECONOCIMIENTO_FACIAL.md), para revisión del abogado y aprobación |
+| L-33 | 📝 Borrador del manual interno en [`legal/MANUAL_INTERNO_DATOS.md`](legal/MANUAL_INTERNO_DATOS.md), con el protocolo de incidentes, el compromiso de confidencialidad y los registros |
+| L-30 a L-32, L-35, L-36 | ⏳ Sin cambios: siguen como se describen abajo |
 
 `submitAnalytics` del proyecto de Unity se dejó igual: el build no contiene direcciones de servicios de Unity (L-31). El `package.json` de la raíz ahora declara `"license": "UNLICENSED"` y `"private": true`.
 
@@ -198,7 +200,7 @@ Los reportes de problemas son texto libre y un estudiante puede contar algo de s
 
 **Decisiones de SKILLSUP:** plataforma de videollamada y si se graba (L-25), proveedores de hospedaje y correo (L-26), uso del nombre de EAFIT (L-19), umbrales de Unity y del RNBD (L-31, L-32), marca (L-35).
 
-**Para el abogado:** la revisión de los textos corregidos (versión `2026-12-15-borrador`), el contrato con las instituciones (L-05, L-27), los contratos de transmisión con los proveedores (L-26), el manual interno y el protocolo de incidentes (L-33), y la EIPD (L-24), de la que se puede preparar un borrador.
+**Para el abogado:** la revisión de los textos corregidos (versión `2026-12-15-borrador`), el contrato con las instituciones (L-05, L-27), los contratos de transmisión con los proveedores (L-26), y los borradores del manual interno con su protocolo de incidentes (L-33) y de la EIPD (L-24), en `docs/legal/`.
 
 ---
 
