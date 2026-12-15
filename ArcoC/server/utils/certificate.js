@@ -11,7 +11,7 @@ import { filenamePart } from './filenames.js';
 
 /** Nota de alcance impresa en la constancia (revisión legal 2026-12-01, L-03). */
 export const CERTIFICATE_SCOPE_NOTE =
-  'Constancia de un curso de formación en el manejo y la operación del Arco en C. No es un título, no es un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exigen la Resolución 1811 de 2025 del Ministerio de Salud y Protección Social y las demás normas aplicables.';
+  'Constancia de un curso de educación informal (Decreto 1075 de 2015) en el manejo y la operación del Arco en C. No conduce a título ni a certificado de aptitud ocupacional, no es un curso de protección radiológica y no reemplaza la formación, la habilitación ni las licencias que exigen la Resolución 1811 de 2025 del Ministerio de Salud y Protección Social y las demás normas aplicables.';
 
 /**
  * Dirección que abre el QR: la página pública /verificar/CARM-… del frontend, legible para quien la

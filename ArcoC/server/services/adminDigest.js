@@ -181,7 +181,7 @@ export function digestLines(data, labels = {}) {
     lines.push({ key: 'video_call_today', text: `Videollamada hoy a las ${localTime(call.scheduledFor)}: ${call.name} (auditor: ${call.auditor})` });
   }
   if (data.videoCalls.overdue) {
-    lines.push({ key: 'video_call_overdue', text: `${plural(data.videoCalls.overdue, 'videollamada', 'videollamadas')} con el plazo de 30 días vencido sin programar` });
+    lines.push({ key: 'video_call_overdue', text: `${plural(data.videoCalls.overdue, 'videollamada', 'videollamadas')} con el plazo de 20 días hábiles vencido sin programar` });
   }
   if (data.alerts.pending) {
     const detail = Object.entries(data.alerts.byCode)

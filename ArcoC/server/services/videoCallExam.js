@@ -6,19 +6,25 @@ import { logAdminAction } from './adminActions.js';
  *
  * La Ley 1581 de 2012 y el Decreto 1377 de 2013 (art. 6) no permiten condicionar una actividad a
  * que el titular entregue un dato sensible. Quien no autoriza el vector facial presenta el examen
- * por videollamada con un auditor: el coordinador la programa dentro de los 30 días siguientes a la
- * solicitud (sujeto a la disponibilidad de quien presta el curso) y, durante la llamada, abre el
- * examen. El intento no usa la cámara de la plataforma (supervision = 'video_call').
+ * por videollamada con un auditor. Lo pide al registrarse (eligiendo la videollamada) o por correo a
+ * quien presta el curso, y el administrador la programa en un plazo máximo de 20 días hábiles desde la
+ * solicitud (decisión de SKILLSUP, 2026-12-15; antes eran 30 días calendario «sujetos a
+ * disponibilidad», ver docs/AUDITORIA_LEGAL.md L-23). Si el estudiante no puede asistir, queda para la
+ * siguiente fecha que se programe. Durante la llamada se abre el examen; el intento no usa la cámara de
+ * la plataforma (supervision = 'video_call').
  */
 
 export const EXAM_MODALITIES = Object.freeze({ BIOMETRIC: 'biometric', VIDEO_CALL: 'video_call' });
-export const VIDEO_CALL_DEADLINE_DAYS = 30;
+/** Días hábiles (lunes a viernes) para programar la videollamada desde la solicitud. */
+export const VIDEO_CALL_DEADLINE_BUSINESS_DAYS = 20;
+/** Colombia no cambia de horario: UTC−5 todo el año. */
+const COLOMBIA_OFFSET_MS = -5 * 3600000;
 /** Minutos que el examen queda abierto para empezarlo después de que el coordinador lo abre. */
 export const VIDEO_CALL_OPEN_MINUTES = 120;
 
 export const VIDEO_CALL_ERRORS = Object.freeze({
   VIDEO_CALL_NOT_OPEN:
-    'Tu examen es por videollamada: el coordinador lo abre durante la llamada con el auditor. Si aún no la tienes programada, el coordinador te contactará.',
+    'Tu examen es por videollamada: se abre durante la llamada con el auditor. Si aún no la tienes programada, te contactaremos para acordarla.',
 });
 
 const text = (value, max) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
@@ -28,11 +34,26 @@ export function isVideoCall(student) {
   return student?.exam_modality === EXAM_MODALITIES.VIDEO_CALL;
 }
 
-/** Fecha límite para programar la videollamada (solicitud + 30 días), en ISO, o null. */
+/**
+ * Suma días hábiles (lunes a viernes, en la hora de Colombia) a una fecha, conservando la hora. No
+ * descuenta los festivos: el plazo calculado queda igual o antes que el real, del lado seguro.
+ */
+export function addBusinessDays(time, days) {
+  let t = time;
+  let added = 0;
+  while (added < days) {
+    t += 86400000;
+    const weekday = new Date(t + COLOMBIA_OFFSET_MS).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) added += 1;
+  }
+  return t;
+}
+
+/** Fecha límite para programar la videollamada (solicitud + 20 días hábiles), en ISO, o null. */
 export function videoCallDeadline(requestedAt) {
   if (!requestedAt) return null;
   const t = Date.parse(requestedAt);
-  return Number.isNaN(t) ? null : new Date(t + VIDEO_CALL_DEADLINE_DAYS * 86400000).toISOString();
+  return Number.isNaN(t) ? null : new Date(addBusinessDays(t, VIDEO_CALL_DEADLINE_BUSINESS_DAYS)).toISOString();
 }
 
 /** Valida la programación que envía el admin. Devuelve { value } o { error }. */
@@ -78,7 +99,7 @@ export async function videoCallStatus(student, db = { all }, now = Date.now()) {
   return {
     requestedAt: toIso(student.video_call_requested_at),
     deadline,
-    // Venció el plazo de 30 días sin programarla (ni presentarla)
+    // Venció el plazo de 20 días hábiles sin programarla (ni presentarla)
     overdue: !current && !used && deadline !== null && Date.parse(deadline) < now,
     current,
     open: Boolean(current?.isOpen),

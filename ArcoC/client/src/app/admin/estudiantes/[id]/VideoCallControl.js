@@ -9,7 +9,7 @@ const STATUS = { scheduled: 'Programada', open: 'Examen abierto', used: 'Examen 
 
 /**
  * Examen por videollamada (modalidad sin dato biométrico): el coordinador la programa dentro de los
- * 30 días siguientes a la solicitud y, durante la llamada con el auditor, abre el examen (2 horas
+ * 20 días hábiles siguientes a la solicitud y, durante la llamada con el auditor, abre el examen (2 horas
  * para empezarlo). Cada paso queda en la bitácora.
  */
 export default function VideoCallControl({ studentId, videoCall, onDone }) {
@@ -38,7 +38,7 @@ export default function VideoCallControl({ studentId, videoCall, onDone }) {
         {current && !current.isOpen && `📅 Programada para ${when(current.scheduledFor)} (auditor: ${current.auditor})`}
         {!current && `⏳ Por programar: solicitó la videollamada el ${when(videoCall.requestedAt)}; plazo hasta ${when(videoCall.deadline)}`}
       </div>
-      {overdue && <div className="text-xs text-red mb-8" id="video-call-overdue">⚠️ Venció el plazo de 30 días para programarla.</div>}
+      {overdue && <div className="text-xs text-red mb-8" id="video-call-overdue">⚠️ Venció el plazo de 20 días hábiles para programarla.</div>}
       <div className="flex gap-6 flex-wrap">
         {current && !current.isOpen && (
           <button className="btn btn-primary text-xs px-8 py-4" disabled={saving} onClick={() => call('open')} id="btn-video-call-open"

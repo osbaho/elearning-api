@@ -14,6 +14,9 @@
  *     art. 28), para verificarla y responder por ella.
  *   - Registros técnicos con la dirección IP (accesos del proxy): 30 días.
  *   - Copias de seguridad: BACKUP_KEEP_DAYS (14 por defecto).
+ *   - Cuentas del personal (administradores y coordinadores): mientras estén activas y 2 años después de
+ *     desactivadas; después se anonimizan el nombre y el correo y la bitácora queda con el identificador
+ *     (auditoría legal 2026-12-15, L-21).
  *   - Registros de supervisión del examen: EXAM_LOG_RETENTION_DAYS (se recomienda 365).
  */
 export const RETENTION = Object.freeze({
@@ -23,4 +26,5 @@ export const RETENTION = Object.freeze({
   technicalLogDays: 30,
   defaultBackupDays: 14,
   recommendedExamLogDays: 365,
+  staffYearsAfterDeactivation: 2,
 });

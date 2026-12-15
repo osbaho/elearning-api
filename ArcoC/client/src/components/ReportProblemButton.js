@@ -86,7 +86,7 @@ export default function ReportProblemButton({ stepId = null, category = 'other',
                   <textarea id="report-description" className="input text-sm w-full" rows={5} maxLength={2000}
                     placeholder="Ej. El minijuego se quedó cargando después de la segunda fase."
                     value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                  <div className="text-xs text-muted mt-4">Mínimo {CASE_DESCRIPTION_MIN} caracteres.</div>
+                  <div className="text-xs text-muted mt-4">Mínimo {CASE_DESCRIPTION_MIN} caracteres. No incluyas datos de salud ni otros datos sensibles: no hacen falta para atender el reporte.</div>
                 </div>
                 <div className="modal-footer">
                   <button type="button" className="btn btn-secondary text-sm" onClick={close}>Cancelar</button>

@@ -26,7 +26,7 @@ export const ALERT_RULES = Object.freeze({
   STRUGGLING_ATTEMPTS: 1,
   BEHIND_SCHEDULE_MARGIN: 20,  // puntos porcentuales por debajo del avance esperado
   COHORT_CLOSING_DAYS: 7,      // días para el cierre de la promoción
-  VIDEO_CALL_WARNING_DAYS: 7,  // días antes del plazo de 30 días para programar la videollamada
+  VIDEO_CALL_WARNING_DAYS: 7,  // días antes del plazo de 20 días hábiles para programar la videollamada
 });
 
 const TIER_RANK = { perfect: 3, intermediate: 2, failed: 1 };

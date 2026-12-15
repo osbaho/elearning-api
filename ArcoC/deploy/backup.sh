@@ -8,7 +8,9 @@
 # Variables (del entorno o de .env.production):
 #   BACKUP_DIR               carpeta de los respaldos (./backups)
 #   BACKUP_KEEP_DAYS         días que se conservan (14)
-#   BACKUP_PASSPHRASE_FILE   si se define, el respaldo se cifra (AES-256, openssl) y termina en .dump.enc
+#   BACKUP_PASSPHRASE_FILE   archivo con la clave: el respaldo se cifra (AES-256, openssl) y termina en .dump.enc.
+#                            Es obligatorio: la política de datos promete copias cifradas (auditoría legal L-28).
+#   BACKUP_ALLOW_PLAIN=1     solo para pruebas locales: permite un respaldo sin cifrar
 #
 # El respaldo es un pg_dump en formato custom (comprimido, se restaura con pg_restore). Comprueba
 # que se puede restaurar con deploy/restore-test.sh.
@@ -37,6 +39,12 @@ KEEP_DAYS=$(env_value BACKUP_KEEP_DAYS 14)
 PASSPHRASE_FILE=$(env_value BACKUP_PASSPHRASE_FILE "")
 compose() { docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" "$@"; }
 
+ALLOW_PLAIN=$(env_value BACKUP_ALLOW_PLAIN "")
+if [ -z "$PASSPHRASE_FILE" ] && [ "$ALLOW_PLAIN" != "1" ]; then
+  echo "Falta BACKUP_PASSPHRASE_FILE: los respaldos deben ir cifrados (la política de datos lo promete)." >&2
+  echo "Crea la clave como indica GUIA_DEL_SERVIDOR.md §8 y defínela en .env.production." >&2
+  exit 1
+fi
 if [ -n "$PASSPHRASE_FILE" ] && [ ! -f "$PASSPHRASE_FILE" ]; then
   echo "No existe el archivo de la clave de los respaldos: $PASSPHRASE_FILE" >&2
   exit 1

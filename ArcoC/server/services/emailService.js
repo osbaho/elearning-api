@@ -2,7 +2,8 @@ import { TOTAL_COURSE_STEPS, COURSE_MODULE_COUNT } from '../config/curriculum.js
 import { EXAM_QUESTION_COUNT, EXAM_PASS_SCORE_PERCENT, MAX_EXAM_ATTEMPTS } from '../config/examRules.js';
 import { MAX_RESERVE_POINTS } from '../config/reservePoints.js';
 import { appUrl } from '../config/appUrls.js';
-import { queueEmail } from './mailer.js';
+import { queueEmail as queueMail } from './mailer.js';
+import { controllerFromEnv } from '../config/legalDocuments.js';
 import { formatDate } from './access.js';
 import { getSimulatorEntry } from '../config/simulatorCatalog.js';
 import { cohortOf } from '../config/cohorts.js';
@@ -18,6 +19,24 @@ const ACTIVATION_DAYS = 7;
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+/**
+ * Aviso de privacidad en cada correo (auditoría legal L-27): los datos del estudiante llegan de su
+ * institución antes de que acepte la política, así que el primer correo ya dice quién los trata y
+ * dónde está la política.
+ */
+function privacyNote() {
+  const controller = controllerFromEnv().name || 'quien presta el curso';
+  return {
+    html: `Tus datos personales los trata ${escapeHtml(controller)} según su <a href="${escapeHtml(appUrl('/privacidad'))}" style="color: #94a3b8;">Política de tratamiento de datos</a>. Si te inscribió tu institución, ella nos entregó tu nombre y tu correo para eso.`,
+    text: `Tus datos personales los trata ${controller} según su Política de tratamiento de datos: ${appUrl('/privacidad')}. Si te inscribió tu institución, ella nos entregó tu nombre y tu correo para eso.`,
+  };
+}
+
+/** Encola el correo con el aviso de privacidad también en la versión de texto. */
+function queueEmail(message) {
+  return queueMail({ ...message, text: `${message.text}\n\n--\n${privacyNote().text}` });
 }
 
 function layout({ title, badge, bodyHtml }) {
@@ -57,6 +76,7 @@ function layout({ title, badge, bodyHtml }) {
     <div class="footer">
       <div>C-Arm Master — Formación en Arco en C</div>
       <div>Correo automático. Si no reconoces esta inscripción, comunícate con la administración académica.</div>
+      <div style="margin-top: 8px;">${privacyNote().html}</div>
     </div>
   </div>
 </body>
@@ -66,7 +86,7 @@ function layout({ title, badge, bodyHtml }) {
 function courseGuideHtml() {
   return `
       <h3 style="color: #00f0ff; margin: 28px 0 16px;">📘 Cómo avanzar en el curso</h3>
-      <div class="step-item">1. <strong>Primer ingreso y registro biométrico:</strong> confirma tu documento e institución y registra tu rostro con la cámara; se usa para supervisar el examen.</div>
+      <div class="step-item">1. <strong>Primer ingreso:</strong> confirma tu documento e institución, acepta los términos y elige cómo presentarás el examen: con verificación facial (registras tu rostro; es opcional) o por videollamada con un auditor.</div>
       <div class="step-item">2. <strong>Ruta secuencial:</strong> ${COURSE_MODULE_COUNT} módulos y ${TOTAL_COURSE_STEPS} pasos entre videos y minijuegos, en orden. Cada módulo tiene su lectura en PDF.</div>
       <div class="step-item">3. <strong>Minijuegos y Puntos de Reserva:</strong> cada partida en el simulador suma puntos (hasta ${MAX_RESERVE_POINTS}) que puedes usar como comodín en el examen.</div>
       <div class="step-item">4. <strong>Examen final:</strong> se habilita al completar el curso. ${EXAM_QUESTION_COUNT} preguntas por intento, nota mínima del ${EXAM_PASS_SCORE_PERCENT}% y máximo ${MAX_EXAM_ATTEMPTS} intentos.</div>
@@ -76,7 +96,7 @@ function courseGuideHtml() {
 function courseGuideText() {
   return [
     'CÓMO AVANZAR EN EL CURSO',
-    '1. Primer ingreso: confirma tus datos y registra tu rostro (supervisión del examen).',
+    '1. Primer ingreso: confirma tus datos y elige cómo presentarás el examen: con verificación facial (opcional) o por videollamada.',
     `2. Ruta secuencial: ${COURSE_MODULE_COUNT} módulos y ${TOTAL_COURSE_STEPS} pasos en orden.`,
     `3. Minijuegos: suman Puntos de Reserva (hasta ${MAX_RESERVE_POINTS}) para usar como comodín.`,
     `4. Examen final: ${EXAM_QUESTION_COUNT} preguntas por intento, mínimo ${EXAM_PASS_SCORE_PERCENT}%, máximo ${MAX_EXAM_ATTEMPTS} intentos.`,
@@ -359,6 +379,7 @@ export function buildReinforcementEmail({ subject, body, badge = 'Seguimiento de
       ${paragraphs.map((p) => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('\n      ')}
       <a href="${loginUrl}" class="btn">Ir a mi curso ▶</a>`,
   });
-  const text = [...paragraphs, `Ingresa en ${loginUrl}`].join('\n\n');
+  // reinforcement.js lo encola directamente: el aviso de privacidad va aquí
+  const text = [...paragraphs, `Ingresa en ${loginUrl}`, `--\n${privacyNote().text}`].join('\n\n');
   return { subject, html, text };
 }

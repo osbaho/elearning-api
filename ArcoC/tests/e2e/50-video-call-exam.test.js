@@ -19,7 +19,7 @@ const DAY = 86400000;
 const onboardingData = { id_number: '1020304050', id_type: 'CC', institution: 'Hospital de Prueba', accept_terms: true, legal_version: LEGAL_VERSION };
 
 test.describe('Examen por videollamada (sin dato biométrico)', () => {
-  test('El registro sin dato biométrico deja la videollamada por programar con un plazo de 30 días', async () => {
+  test('El registro sin dato biométrico deja la videollamada por programar con un plazo de 20 días hábiles', async () => {
     const s = await studentSession(`vc_onb_${uniqueSuffix()}@test.com`, 'Videollamada2026!', { is_onboarded: 0 });
     try {
       const onboard = (body) => s.ctx.post(`${API}/student/onboarding`, { data: { ...onboardingData, ...body } });
@@ -35,7 +35,8 @@ test.describe('Examen por videollamada (sin dato biométrico)', () => {
       expect(me.consent).toMatchObject({ upToDate: true, biometric: false });
       expect(me.videoCall).toMatchObject({ current: null, open: false, overdue: false, sessions: [] });
       const deadline = Date.parse(me.videoCall.deadline);
-      expect(deadline - Date.parse(me.videoCall.requestedAt)).toBe(30 * DAY);
+      // 20 días hábiles = 4 semanas exactas, a la misma hora
+      expect(deadline - Date.parse(me.videoCall.requestedAt)).toBe(28 * DAY);
       expect(Date.parse(me.videoCall.requestedAt)).toBeGreaterThanOrEqual(before - 1000);
     } finally {
       await s.ctx.dispose();
@@ -107,13 +108,13 @@ test.describe('Examen por videollamada (sin dato biométrico)', () => {
     }
   });
 
-  test('La bandeja avisa cuando se acerca o vence el plazo de 30 días para programarla', async () => {
+  test('La bandeja avisa cuando se acerca o vence el plazo de 20 días hábiles para programarla', async () => {
     const admin = await adminSession();
     const email = `vc_alert_${uniqueSuffix()}@test.com`;
     const s = await studentSession(email, 'Videollamada2026!', {
       exam_modality: 'video_call',
-      // Solicitud de hace 25 días: el plazo vence en 5
-      video_call_requested_at: new Date(Date.now() - 25 * DAY).toISOString(),
+      // Solicitud de hace 24 días: el plazo (28 días calendario) vence en 4
+      video_call_requested_at: new Date(Date.now() - 24 * DAY).toISOString(),
     });
     const s2 = await studentSession(`vc_fresh_${uniqueSuffix()}@test.com`, 'Videollamada2026!', { exam_modality: 'video_call' });
     try {

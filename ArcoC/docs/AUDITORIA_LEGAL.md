@@ -37,6 +37,28 @@ Revisión del curso y del proyecto frente a la norma colombiana y a las licencia
 | L-36 | ⚪ | Derecho de cita de la guía ACHS en las lecturas | Abogado y contenido |
 | L-37 | ⚪ | Los reportes de problemas son texto libre y pueden traer datos de salud | Código |
 
+### Estado al cierre del 2026-12-15
+
+Las correcciones de código se aplicaron el mismo día (textos en la versión `2026-12-15-borrador`), con estas decisiones de SKILLSUP:
+
+| ID | Estado |
+| :--- | :--- |
+| L-18 | ✅ «Recibes tu constancia» y leyenda de educación informal en la portada, los términos y la constancia |
+| L-19 | ✅ Decidido: se conserva «Constancia de aprobación». El curso es educación informal por su intensidad, pero tiene el respaldo académico de la Universidad EAFIT. ⏳ Si la portada o la constancia van a nombrar a EAFIT, hacerlo en los términos del convenio (uso del nombre y del logo) |
+| L-20, L-21 | ✅ Roles definidos en la política, sección «Personal que administra el curso» y anonimización del personal 2 años después de desactivada la cuenta |
+| L-22 | ✅ Botón «Retirar mi autorización» en «Mi progreso» |
+| L-23 | ✅ Decidido: quien no autoriza el dato biométrico escribe a SKILLSUP (o lo elige al registrarse) y un administrador programa la videollamada en un plazo máximo de **20 días hábiles**; si el estudiante no puede ese día, queda para la siguiente programación. Sin «sujeta a disponibilidad» |
+| L-25 | ⏳ El proveedor de videollamada figura entre los encargados como «[pendiente]»; falta decidir cuál y si se graba |
+| L-26 | ✅ Redactado como transmisión a encargados con contrato. ⏳ Nombres y países de los proveedores |
+| L-27 | ✅ Aviso de privacidad con enlace a `/privacidad` en todos los correos. ⏳ Cláusula en el contrato con cada institución |
+| L-28 | ✅ `backup.sh` no corre sin la clave de cifrado |
+| L-29 | ✅ Los videos de HeyGen y las voces de ElevenLabs se generaron con planes de pago. Rótulo «Video generado con inteligencia artificial» bajo cada video |
+| L-34 | ✅ «Referencias», con la aclaración de que no es el curso de protección radiológica |
+| L-37 | ✅ El formulario y la política piden no incluir datos sensibles |
+| L-24, L-30 a L-33, L-35, L-36 | ⏳ Sin cambios: siguen como se describen abajo |
+
+`submitAnalytics` del proyecto de Unity se dejó igual: el build no contiene direcciones de servicios de Unity (L-31). El `package.json` de la raíz ahora declara `"license": "UNLICENSED"` y `"private": true`.
+
 ---
 
 ## 2. Seguimiento de la revisión del 2026-12-01
@@ -174,11 +196,9 @@ Los reportes de problemas son texto libre y un estudiante puede contar algo de s
 
 ## 6. Qué sigue
 
-**Corregible en el código ahora, sin decisiones pendientes:** L-18 (salvo el título de la constancia), L-20, L-21, L-22, L-26 (redacción), L-27 (enlaces en los correos), L-28, L-29 (rótulo en los videos), L-34, L-37. Los textos legales siguen en borrador hasta el abogado.
+**Decisiones de SKILLSUP:** plataforma de videollamada y si se graba (L-25), proveedores de hospedaje y correo (L-26), uso del nombre de EAFIT (L-19), umbrales de Unity y del RNBD (L-31, L-32), marca (L-35).
 
-**Decisiones de SKILLSUP:** plazo cierto de la videollamada (L-23), plataforma de videollamada y si se graba (L-25), plan de HeyGen (L-29), umbrales de Unity y del RNBD (L-31, L-32), marca (L-35).
-
-**Para el abogado:** el título de la constancia (L-19), la revisión de los textos ya corregidos, el contrato con las instituciones (L-05, L-27), los contratos de transmisión con los proveedores (L-26), el manual interno y el protocolo de incidentes (L-33), y la EIPD (L-24), de la que se puede preparar un borrador.
+**Para el abogado:** la revisión de los textos corregidos (versión `2026-12-15-borrador`), el contrato con las instituciones (L-05, L-27), los contratos de transmisión con los proveedores (L-26), el manual interno y el protocolo de incidentes (L-33), y la EIPD (L-24), de la que se puede preparar un borrador.
 
 ---
 
