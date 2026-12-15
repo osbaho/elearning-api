@@ -503,6 +503,8 @@ Puntos de `DOCUMENTATION.md` que no coinciden con el código:
 
 ## 6. Revisión legal (2026-12-01)
 
+> **Actualizada el 2026-12-15** en [`ArcoC/docs/AUDITORIA_LEGAL.md`](ArcoC/docs/AUDITORIA_LEGAL.md): seguimiento de L-01 a L-17 y hallazgos nuevos L-18 a L-37.
+
 Revisión de la política de datos, los términos, la autorización, la constancia y lo que hace el sistema frente a lo que prometen los textos (Ley 1581 de 2012, Decreto 1377 de 2013, Ley 1480 de 2011, Decreto 1075 de 2015, Resolución 1811 de 2025 de MinSalud). No reemplaza la revisión de un abogado: los documentos siguen como borrador (`LEGAL_DRAFT`).
 
 Decisiones del dueño del producto: responsable SKILLSUP S.A.S. (datos solo en `LEGAL_*` del entorno); venta solo B2B por ahora; práctica presencial en simulador de VR con auditor como requisito; referencia normativa colombiana: Resolución 1811 de 2025 (la ACHS chilena queda como guía); el curso no es de protección radiológica; contenidos creados con HeyGen; modalidad sin biometría por videollamada en 30 días, sujeta a disponibilidad.
