@@ -18,6 +18,7 @@ import AlertInboxView from './_components/AlertInboxView';
 import SupportCasesButton from './_components/SupportCasesButton';
 import DailyDigestButton from './_components/DailyDigestButton';
 import CoordinatorsModal from './_components/CoordinatorsModal';
+import AdministratorsModal from './_components/AdministratorsModal';
 import { EMAIL_STATUS, accountStatus } from './_components/adminLabels';
 import ModalDialog from '../../components/ModalDialog';
 
@@ -78,6 +79,7 @@ export default function AdminPage() {
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isActionsOpen, setIsActionsOpen] = useState(false);
   const [isCoordinatorsOpen, setIsCoordinatorsOpen] = useState(false);
+  const [isAdministratorsOpen, setIsAdministratorsOpen] = useState(false);
   // 'audit' = tabla oficial de auditoría IES; 'tracking' = seguimiento del avance por promoción
   const [view, setView] = useState('audit');
   // Alertas pendientes en la bandeja (contador de la pestaña)
@@ -460,6 +462,13 @@ export default function AdminPage() {
                 id="btn-open-coordinators"
               >
                 👥 Coordinadores
+              </button>
+              <button
+                className="btn btn-secondary text-sm flex items-center gap-6"
+                onClick={() => setIsAdministratorsOpen(true)}
+                id="btn-open-administrators"
+              >
+                🛡️ Administradores
               </button>
             </>
           )}
@@ -1218,6 +1227,13 @@ export default function AdminPage() {
         <CoordinatorsModal
           cohorts={cohorts}
           onClose={() => setIsCoordinatorsOpen(false)}
+          addToast={addToast}
+        />
+      )}
+
+      {isAdministratorsOpen && (
+        <AdministratorsModal
+          onClose={() => setIsAdministratorsOpen(false)}
           addToast={addToast}
         />
       )}

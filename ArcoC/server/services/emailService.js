@@ -191,6 +191,38 @@ export async function sendCoordinatorInviteEmail({ coordinatorId, name, email, c
   });
 }
 
+export function buildAdminInviteEmail({ name, email, activationUrl }) {
+  const subject = '🏥 C-Arm Master: tu cuenta de administrador';
+  const html = layout({
+    title: 'Tu cuenta de administrador',
+    badge: 'Panel de administración',
+    bodyHtml: `
+      <p>Estimado(a) <strong>${escapeHtml(name)}</strong>,</p>
+      <p>Te crearon una cuenta de administrador del curso de operación del Arco en C. Desde el panel matriculas estudiantes, gestionas las promociones y los coordinadores, y ves todo lo que pasa en el curso. El instructivo está en docs/MANUAL_ADMINISTRADOR.md del proyecto.</p>
+      <div class="box">
+        <div>• <strong>Usuario:</strong> ${escapeHtml(email)}</div>
+        <div style="margin-top: 10px;">Crea tu contraseña con el botón de abajo. El enlace es personal, sirve una sola vez y vence en ${ACTIVATION_DAYS} días. No lo reenvíes: quien lo abra controla la cuenta.</div>
+      </div>
+      <a href="${activationUrl}" class="btn">Activar mi cuenta ▶</a>
+      <div class="muted">Si el botón no funciona, copia este enlace en tu navegador: ${activationUrl}</div>`,
+  });
+  const text = [
+    `Estimado(a) ${name},`,
+    'Te crearon una cuenta de administrador del curso de operación del Arco en C.',
+    `Usuario: ${email}`,
+    `Activa tu cuenta y crea tu contraseña (enlace personal, de un solo uso, vence en ${ACTIVATION_DAYS} días; no lo reenvíes):`,
+    activationUrl,
+  ].join('\n');
+  return { subject, html, text };
+}
+
+export async function sendAdminInviteEmail({ accountId, name, email, activationUrl, adminId = null }) {
+  return queueEmail({
+    studentId: accountId, to: email, ...buildAdminInviteEmail({ name, email, activationUrl }),
+    template: 'admin_invite', secrets: [activationUrl], adminId,
+  });
+}
+
 export function buildPasswordResetEmail({ name, resetUrl }) {
   const subject = '🔑 C-Arm Master: Restablece tu contraseña';
   const html = layout({

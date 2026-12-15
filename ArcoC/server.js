@@ -38,6 +38,7 @@ import { applyRetention, startRetentionJob, stopRetentionJob } from './server/se
 import { runDailyDigest, startDigestJob, stopDigestJob } from './server/services/adminDigest.js';
 import adminDigestRoutes from './server/routes/adminDigest.js';
 import adminCoordinatorsRoutes from './server/routes/adminCoordinators.js';
+import adminAdministratorsRoutes from './server/routes/adminAdministrators.js';
 import { CONSENT_SOURCES, recordConsent } from './server/services/consent.js';
 import { installConsoleFormat, installProcessHandlers, requestContext } from './server/services/logger.js';
 import { attachProctoringSocket } from './server/services/proctoringSocket.js';
@@ -169,6 +170,7 @@ app.use('/api/admin', adminVideoCallRoutes);
 app.use('/api/admin', adminAlertsRoutes);
 app.use('/api/admin', adminDigestRoutes);
 app.use('/api/admin', adminCoordinatorsRoutes);
+app.use('/api/admin', adminAdministratorsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/simulator', simulatorRoutes);
 
