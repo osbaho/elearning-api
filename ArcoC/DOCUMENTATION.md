@@ -98,6 +98,8 @@ ArcoC/
 ├── .env.example                   # Plantilla de variables de entorno backend
 │
 ├── docs/
+│   ├── AUDITORIA_LEGAL.md         # Auditoría legal (2026-12-15): L-01 a L-37, licencias y fuentes
+│   ├── MANUAL_ADMINISTRADOR.md    # Instructivo del panel para quien administra el curso
 │   ├── justificacion_comercial_y_cientifica.md # Justificación científica, técnica y de población para Marketing (B2B/B2C)
 │   ├── auditoria_game_feel_minijuegos.md # Auditoría de game feel y juice de los 15 minijuegos (2026-12-02)
 │   ├── rediseno_minijuegos.md     # Rediseño de los 15 minijuegos: pilares, datos verificados, kit común, fichas y plan
@@ -1484,6 +1486,8 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 | `POST /api/admin/students/:id/biometric-revocation` | `{ reason }`: elimina el vector facial, marca revocadas las autorizaciones y devuelve al estudiante al registro (`is_onboarded = 0`). Motivo obligatorio (bitácora `student.biometric_revoked`); `409` si tiene un intento del examen en curso o no hay nada que revocar |
 
 **Publicar una versión nueva** (por ejemplo, la revisada por el abogado): editar los textos, cambiar `LEGAL_VERSION` y `LEGAL_UPDATED_ON` y, con la revisión hecha, poner `LEGAL_DRAFT = false`. Cada estudiante verá el aviso de renovación en su próximo ingreso.
+
+> **Auditoría legal del 2026-12-15:** [`docs/AUDITORIA_LEGAL.md`](docs/AUDITORIA_LEGAL.md) vuelve a verificar L-01 a L-17 y agrega L-18 a L-37 (portada y educación informal, roles en los textos, revocación biométrica, EIPD, videollamada, HeyGen, licencias). Lo que sigue abierto está en su sección 6.
 
 **Versión 2026-12-01 (revisión legal L-01 a L-17, ver `AUDITORIA.md` §6).** Sigue siendo borrador hasta que la revise el abogado. Cambios principales:
 * el dato biométrico es opcional y existe la modalidad por videollamada (sección 10.18);
