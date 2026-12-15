@@ -1983,6 +1983,8 @@ main {
   display: block;
 }
 
+.video-ai-notice { margin: 8px 0 0; }
+
 .video-progress-bar {
   display: flex;
   align-items: center;

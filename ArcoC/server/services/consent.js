@@ -11,6 +11,7 @@ import { LEGAL_VERSION } from '../config/legalDocuments.js';
 export const CONSENT_SOURCES = {
   ONBOARDING: 'onboarding', // primer registro
   RENEWAL: 'renewal',       // aceptó una versión nueva (o no había registro)
+  BIOMETRIC_WITHDRAWAL: 'biometric_withdrawal', // retiró la autorización biométrica desde «Mi progreso»
 };
 
 export const CONSENT_ERRORS = {

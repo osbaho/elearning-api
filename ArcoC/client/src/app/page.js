@@ -31,7 +31,7 @@ const STEPS = [
     text: `${HOURS.practical} horas en el simulador de realidad virtual, con un auditor que registra tu resultado.`,
   },
   {
-    title: 'Recibes tu certificado',
+    title: 'Recibes tu constancia',
     text: 'Lleva un código que cualquier persona puede verificar en línea.',
   },
 ];
@@ -160,8 +160,12 @@ export default function Home() {
                 <dd>En el navegador, sin instalar nada. Recomendamos computador o tableta; en el teléfono funciona, pero los minijuegos se ven pequeños.</dd>
               </div>
               <div>
-                <dt>Normativa</dt>
-                <dd>Resolución 1811 de 2025 del Ministerio de Salud de Colombia y recomendaciones de la ICRP.</dd>
+                <dt>Tipo de formación</dt>
+                <dd id="landing-informal-education">Educación informal (Decreto 1075 de 2015). La constancia no conduce a título ni a certificado de aptitud ocupacional.</dd>
+              </div>
+              <div>
+                <dt>Referencias</dt>
+                <dd>Resolución 1811 de 2025 del Ministerio de Salud de Colombia y recomendaciones de la ICRP. Es un curso de operación del equipo: no es el curso de protección radiológica que exige esa resolución.</dd>
               </div>
             </dl>
           </div>

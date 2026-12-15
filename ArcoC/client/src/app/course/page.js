@@ -339,7 +339,7 @@ export default function Course() {
               <p className="text-secondary text-sm m-0">
                 {user.videoCall?.current
                   ? `Programada para el ${new Date(user.videoCall.current.scheduledFor).toLocaleString('es-CO', { dateStyle: 'long', timeStyle: 'short' })} con ${user.videoCall.current.auditor}.`
-                  : `No autorizaste el dato biométrico, así que un auditor supervisará tu examen por videollamada. El coordinador te contactará para programarla${user.videoCall?.deadline ? ` antes del ${new Date(user.videoCall.deadline).toLocaleDateString('es-CO', { dateStyle: 'long' })}` : ''} (sujeto a disponibilidad).`}
+                  : `No autorizaste el dato biométrico, así que un auditor supervisará tu examen por videollamada. Te contactaremos para programarla${user.videoCall?.deadline ? ` antes del ${new Date(user.videoCall.deadline).toLocaleDateString('es-CO', { dateStyle: 'long' })}` : ''}. Si no puedes asistir en esa fecha, quedas para la siguiente que se programe.`}
               </p>
             </div>
           )}

@@ -13,6 +13,8 @@ import { RETENTION } from '../config/retention.js';
  *      videos, intentos, registros de supervisión, correos, avisos, reportes, alertas). Sin constancia,
  *      la identidad se anonimiza; con constancia se conserva lo mínimo para verificarla.
  *   C. Registro de la constancia: 10 años después de emitida se borra y la identidad se anonimiza.
+ *   D. Personal (administradores y coordinadores): 2 años después de desactivada la cuenta se
+ *      anonimizan el nombre y el correo; la bitácora queda con el identificador (auditoría legal L-21).
  *
  * Corre al arrancar y una vez al día. Es idempotente: cada paso marca lo que ya hizo.
  */
@@ -59,10 +61,11 @@ async function anonymizeIdentity(db, studentId, nowIso) {
  */
 export async function applyRetention({ now = new Date(), db = { all, run }, studentIds = null } = {}) {
   const ids = Array.isArray(studentIds) ? studentIds.map(Number).filter((n) => Number.isInteger(n) && n > 0) : null;
-  if (ids && ids.length === 0) return { biometricDeleted: 0, activityPurged: 0, identitiesAnonymized: 0, certificatesExpired: 0 };
+  const empty = { biometricDeleted: 0, activityPurged: 0, identitiesAnonymized: 0, certificatesExpired: 0, staffAnonymized: 0 };
+  if (ids && ids.length === 0) return empty;
   const nowMs = now.getTime();
   const nowIso = now.toISOString();
-  const result = { biometricDeleted: 0, activityPurged: 0, identitiesAnonymized: 0, certificatesExpired: 0 };
+  const result = { ...empty };
 
   const students = await db.all(
     `SELECT s.id, s.face_descriptor IS NOT NULL AS has_vector, s.exam_in_progress, s.retention_purged_at, s.anonymized_at,
@@ -115,6 +118,29 @@ export async function applyRetention({ now = new Date(), db = { all, run }, stud
         result.biometricDeleted += 1;
       }
     }
+  }
+
+  // D. Personal desactivado hace más de 2 años
+  const staff = await db.all(
+    `SELECT id, deactivated_at FROM students
+      WHERE role IN ('admin', 'coordinator') AND anonymized_at IS NULL AND COALESCE(is_active, 1) = 0
+        AND deactivated_at IS NOT NULL${ids ? ` AND id IN (${ids.map(() => '?').join(', ')})` : ''}`,
+    ids || []
+  );
+  for (const member of staff) {
+    const deactivatedMs = toMs(member.deactivated_at);
+    if (deactivatedMs === null || addYears(deactivatedMs, RETENTION.staffYearsAfterDeactivation) >= nowMs) continue;
+    const filler = crypto.randomBytes(24).toString('hex');
+    await db.run('DELETE FROM auth_tokens WHERE student_id = ?', [member.id]);
+    await db.run('DELETE FROM coordinator_cohorts WHERE coordinator_id = ?', [member.id]);
+    await db.run(
+      `UPDATE students
+          SET name = 'Personal anonimizado', email = ?, username = ?, password = ?,
+              token_version = COALESCE(token_version, 0) + 1, anonymized_at = ?
+        WHERE id = ?`,
+      [`personal-${member.id}@retencion.invalid`, `personal-${member.id}`, filler, nowIso, member.id]
+    );
+    result.staffAnonymized += 1;
   }
   return result;
 }

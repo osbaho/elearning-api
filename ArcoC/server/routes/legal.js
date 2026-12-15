@@ -3,7 +3,7 @@ import { get, run, withTransaction } from '../config/db.js';
 import { authenticateToken, requireAdmin } from '../middleware/auth.js';
 import { legalInfo } from '../config/legalDocuments.js';
 import { logAdminAction } from '../services/adminActions.js';
-import { isVideoCall } from '../services/videoCallExam.js';
+import { EXAM_MODALITIES, isVideoCall } from '../services/videoCallExam.js';
 import { archivedLegalVersion, listLegalVersions } from '../services/legalArchive.js';
 import {
   CONSENT_SOURCES, consentProblem, consentStatus, latestConsent, recordConsent, revokeConsents,
@@ -14,6 +14,7 @@ import { idParam } from '../utils/ids.js';
  * Documentos legales y autorización del tratamiento de datos (Fase 7):
  *   GET  /api/legal                                     público: versión, documentos y textos de la autorización
  *   POST /api/student/consent                           el estudiante acepta la versión vigente (renovación)
+ *   POST /api/student/biometric-withdrawal              el estudiante retira su autorización biométrica
  *   POST /api/admin/students/:id/biometric-revocation   { reason } el admin elimina el dato biométrico
  * El onboarding (routes/auth.js) registra la primera aceptación.
  */
@@ -73,6 +74,61 @@ router.post('/student/consent', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error('Error recording consent:', err);
     res.status(500).json({ error: 'Error al registrar tu autorización.' });
+  }
+});
+
+/**
+ * El estudiante retira por sí mismo la autorización del dato biométrico (Decreto 1377 de 2013, art. 9:
+ * revocar debe ser tan fácil como autorizar; auditoría legal L-22). Se borra el vector, la autorización
+ * vigente queda revocada y se registra otra sin dato biométrico (los términos siguen aceptados), y el
+ * examen pasa a la modalidad por videollamada, con su plazo contado desde hoy.
+ */
+router.post('/student/biometric-withdrawal', authenticateToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'student') {
+      return res.status(403).json({ error: 'Esta opción es para estudiantes.' });
+    }
+    const student = await get(
+      'SELECT id, face_descriptor, exam_in_progress, exam_modality FROM students WHERE id = ?', [req.user.id]
+    );
+    if (!student) return res.status(404).json({ error: 'Estudiante no encontrado.' });
+    if (Number(student.exam_in_progress)) {
+      return res.status(409).json({ error: 'Tienes un intento del examen en curso. Retira la autorización cuando termine.' });
+    }
+    const consent = consentStatus(await latestConsent(student.id));
+    if (isVideoCall(student) || (!student.face_descriptor && consent.biometric !== true)) {
+      return res.status(409).json({ error: 'No tienes una autorización biométrica vigente: tu examen ya es por videollamada.', code: 'NO_BIOMETRIC' });
+    }
+
+    const now = new Date();
+    await withTransaction(async (tx) => {
+      await tx.run(
+        'UPDATE students SET face_descriptor = NULL, exam_modality = ?, video_call_requested_at = ? WHERE id = ?',
+        [EXAM_MODALITIES.VIDEO_CALL, now.toISOString(), student.id]
+      );
+      await revokeConsents(tx, student.id, now);
+      // Los términos y la política siguen aceptados; solo cambia la autorización biométrica
+      if (consent.acceptedVersion) {
+        await recordConsent(tx, student.id, CONSENT_SOURCES.BIOMETRIC_WITHDRAWAL, now, { biometric: false });
+      }
+      // La bitácora registra quién lo hizo: el propio estudiante
+      await logAdminAction({
+        adminId: student.id,
+        action: 'student.biometric_withdrawn',
+        targetType: 'student',
+        targetId: student.id,
+        reason: 'Retiro de la autorización desde «Mi progreso»',
+        details: { hadDescriptor: Boolean(student.face_descriptor), consentVersion: consent.acceptedVersion },
+      }, tx);
+    });
+    res.json({
+      success: true,
+      consent: consentStatus(await latestConsent(student.id)),
+      message: 'Retiraste tu autorización: borramos tu vector facial y presentarás el examen por videollamada. Te contactaremos para programarla.',
+    });
+  } catch (err) {
+    console.error('Error withdrawing biometric consent:', err);
+    res.status(500).json({ error: 'Error al retirar tu autorización. Intenta de nuevo o escríbenos.' });
   }
 });
 

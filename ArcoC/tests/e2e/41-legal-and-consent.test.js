@@ -184,6 +184,41 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
     }
   });
 
+  test('El estudiante retira su autorización biométrica desde «Mi progreso» y pasa a videollamada (L-22)', async ({ page }) => {
+    const email = `legal_w_${uniqueSuffix()}@test.com`;
+    const s = await studentApi(email);
+    const admin = await adminSession();
+    try {
+      // Solo estudiantes
+      expect((await admin.post('/student/biometric-withdrawal', {})).status()).toBe(403);
+
+      await performLogin(page, email, PASSWORD, true);
+      await page.goto('/course/progreso');
+      await expect(page.locator('#progress-exam-modality')).toHaveAttribute('data-modality', 'biometric', { timeout: 15000 });
+      await page.click('#btn-biometric-withdrawal');
+      await page.click('#btn-biometric-withdrawal-confirm');
+      await expect(page.locator('#biometric-withdrawal-done')).toContainText('videollamada');
+      await expect(page.locator('#progress-exam-modality')).toHaveAttribute('data-modality', 'video_call');
+      await expect(page.locator('#btn-biometric-withdrawal')).toHaveCount(0);
+      await expect(page.locator('#progress-video-call')).toContainText('Por programar');
+
+      // Sin vector, con los términos aceptados y sin dato biométrico; plazo contado desde hoy
+      const me = await s.me();
+      expect(me).toMatchObject({ isOnboarded: true, hasFaceDescriptor: false, examModality: 'video_call' });
+      expect(me.consent).toMatchObject({ upToDate: true, biometric: false });
+      expect(me.videoCall.deadline).toBeTruthy();
+      expect(Date.now() - Date.parse(me.videoCall.requestedAt)).toBeLessThan(60000);
+
+      const detail = await (await admin.get(`/admin/students/${s.id}/detail`)).json();
+      expect(detail.adminActions.some((a) => a.action === 'student.biometric_withdrawn')).toBe(true);
+      // Ya no hay nada que retirar
+      expect((await s.post('/student/biometric-withdrawal', {})).status()).toBe(409);
+    } finally {
+      await admin.dispose();
+      await s.ctx.dispose();
+    }
+  });
+
   test('El texto de la versión vigente queda archivado con su hash (L-13)', async () => {
     const admin = await adminSession();
     try {

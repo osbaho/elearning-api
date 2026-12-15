@@ -5,6 +5,7 @@ import {
 } from './examRules.js';
 import { COURSE_HOURS } from './curriculum.js';
 import { RETENTION } from './retention.js';
+import { VIDEO_CALL_DEADLINE_BUSINESS_DAYS } from '../services/videoCallExam.js';
 
 /**
  * Documentos legales (Fase 7): política de tratamiento de datos personales, términos de uso y los
@@ -28,8 +29,8 @@ import { RETENTION } from './retention.js';
  * alguno, el texto muestra «[pendiente: …]» y la preparación del lanzamiento lo advierte.
  */
 
-export const LEGAL_VERSION = '2026-12-01-borrador';
-export const LEGAL_UPDATED_ON = '2026-12-01';
+export const LEGAL_VERSION = '2026-12-15-borrador';
+export const LEGAL_UPDATED_ON = '2026-12-15';
 export const LEGAL_DRAFT = true;
 
 /** Datos del responsable del tratamiento (Decreto 1377 de 2013, art. 13) y su variable de entorno. */
@@ -113,6 +114,8 @@ function placeholderValues(env) {
     aniosConstancia: String(RETENTION.certificateRecordYears),
     diasRegistrosTecnicos: String(RETENTION.technicalLogDays),
     diasRespaldos: String(backupDays(env)),
+    aniosPersonal: String(RETENTION.staffYearsAfterDeactivation),
+    diasVideollamada: String(VIDEO_CALL_DEADLINE_BUSINESS_DAYS),
     retencionRegistros: days ? `durante ${days} días; después se eliminan` : `durante el ${pending(LOG_RETENTION_LABEL)}`,
   };
 }
@@ -144,7 +147,8 @@ const PRIVACY_POLICY = {
       id: 'alcance',
       title: 'A quién aplica',
       content: [
-        'Aplica a las personas que reciben acceso al curso de operación del Arco en C (en adelante, «estudiantes») y a los coordinadores que lo administran. El curso lo contratan instituciones (hospitales, clínicas, universidades u otras organizaciones) para su personal; hoy no se vende a personas naturales.',
+        'Aplica a las personas que reciben acceso al curso de operación del Arco en C (en adelante, «estudiantes») y al personal que lo administra. El curso lo contratan instituciones (hospitales, clínicas, universidades u otras organizaciones) para su personal; hoy no se vende a personas naturales.',
+        'En esta política, «administradores» son las personas de {responsable} que gestionan el curso, y «coordinadores» son las personas que designa tu institución para acompañar a sus estudiantes: un coordinador solo ve a los estudiantes de las promociones que tiene asignadas.',
         'El curso está dirigido a personal de salud mayor de edad. La plataforma no está destinada a menores de 18 años: al registrarte declaras ser mayor de edad.',
       ],
     },
@@ -158,7 +162,7 @@ const PRIVACY_POLICY = {
             'Datos académicos: avance en el curso, videos vistos y el punto donde quedaste, partidas de los minijuegos (puntaje, errores, dosis simulada y tiempo), Puntos de Reserva, intentos y notas del examen final, el resultado de la práctica presencial en el simulador de realidad virtual y la constancia.',
             'Dato biométrico (dato sensible), solo si lo autorizas: un vector facial, es decir, 128 números que describen los rasgos de tu rostro. Se calcula en tu navegador a partir de la cámara; no guardamos ni enviamos fotos ni videos.',
             'Registros de supervisión del examen: eventos como ausencia de rostro, más de una persona frente a la cámara, rostro que no coincide con el registrado o salida de la ventana del examen, con la hora en que ocurrieron. Si presentas el examen por videollamada, la fecha de la llamada y el nombre del auditor.',
-            'Comunicaciones y soporte: los correos que te envía la plataforma (fecha y estado del envío), los reportes de problemas que abres, las respuestas del coordinador y los avisos dentro de la plataforma.',
+            'Comunicaciones y soporte: los correos que te envía la plataforma (fecha y estado del envío), los reportes de problemas que abres, las respuestas que recibes y los avisos dentro de la plataforma. Te pedimos no incluir en los reportes datos de salud u otros datos sensibles: no hacen falta para atenderlos.',
             'Datos técnicos: la fecha de tu último ingreso, una cookie de sesión y la dirección IP desde la que te conectas.',
           ],
         },
@@ -174,8 +178,8 @@ const PRIVACY_POLICY = {
             'Impartir el curso: mostrar los contenidos, guardar tu avance y calcular tus puntos.',
             'Verificar tu identidad durante el examen final, con el vector facial si lo autorizaste o con un auditor por videollamada si no, y supervisar que el examen se presente sin ayudas no permitidas.',
             'Registrar la práctica presencial en el simulador de realidad virtual, emitir tu constancia y permitir que terceros verifiquen que es auténtica (ver «Verificación de constancias»).',
-            'Enviarte los correos del curso: activación de la cuenta, restablecimiento de la contraseña, recordatorios y mensajes de refuerzo que aprueba el coordinador.',
-            'Acompañar tu avance: el coordinador del curso ve tu progreso, tus resultados y las alertas de acompañamiento, y puede generar informes de la promoción para tu institución.',
+            'Enviarte los correos del curso: activación de la cuenta, restablecimiento de la contraseña, recordatorios y mensajes de refuerzo que aprueba un administrador o tu coordinador.',
+            'Acompañar tu avance: los administradores y tu coordinador ven tu progreso, tus resultados y las alertas de acompañamiento, y generan informes de la promoción para tu institución.',
             'Atender tus reportes, consultas y reclamos.',
             'Proteger la plataforma, prevenir fraudes y limitar los intentos de acceso abusivos.',
           ],
@@ -191,11 +195,12 @@ const PRIVACY_POLICY = {
         {
           list: [
             'Con verificación facial: autorizas, de forma previa, expresa e informada, el tratamiento del vector facial y registras tu rostro. Durante el examen, tu navegador calcula el vector del cuadro de la cámara y lo envía cifrado (HTTPS) al servidor, que lo compara con el registrado y lo descarta: el vector de cada momento no se guarda.',
-            'Por videollamada, sin dato biométrico: un auditor supervisa tu examen en una videollamada. Se programa dentro de los 30 días siguientes a tu registro y está sujeta a la disponibilidad de {responsable}. No se registra ni se guarda tu vector facial.',
+            'Por videollamada, sin dato biométrico: un auditor supervisa tu examen en una videollamada. Elige esta opción al registrarte o escribe a {correo}; un administrador la programa en un plazo máximo de {diasVideollamada} días hábiles desde tu solicitud. Si no puedes asistir en esa fecha, quedas para la siguiente que se programe. No se registra ni se guarda tu vector facial.',
           ],
         },
         'El vector se cifra (AES-256-GCM) antes de guardarlo y solo se usa para verificar tu identidad en el examen. No se comparte con terceros ni con tu institución, ni se usa para otros fines.',
         'Se elimina automáticamente {diasBiometrico} días después de que apruebes el examen o de que se cierre tu promoción, lo que ocurra primero, o antes si revocas la autorización o pides suprimirlo.',
+        'Puedes retirar esta autorización cuando quieras, sin costo, desde «Mi progreso» en la plataforma o escribiendo a {correo}. El vector se borra de inmediato y presentas el examen por videollamada.',
         'Si tu institución es tu empleador, no puede exigirte el dato biométrico: la videollamada es siempre una opción.',
       ],
     },
@@ -219,12 +224,12 @@ const PRIVACY_POLICY = {
       content: [
         {
           list: [
-            'Con la institución que contrata el curso, por medio de su coordinador: avance, resultados, la práctica presencial, alertas e informes de la promoción. La institución trata lo que recibe como responsable, según su propia política de datos, y solo para gestionar la formación de su personal. Nunca recibe tu vector facial.',
-            'Con los proveedores que necesitamos para operar la plataforma, que actúan como encargados del tratamiento bajo un contrato de transmisión de datos: hospedaje del servidor y de la base de datos [pendiente: proveedor y país] y envío de correos [pendiente: proveedor y país].',
+            'Con la institución que contrata el curso, por medio de sus coordinadores y de los informes que le enviamos: avance, resultados, la práctica presencial, alertas e informes de la promoción. La institución trata lo que recibe como responsable, según su propia política de datos, y solo para gestionar la formación de su personal. Nunca recibe tu vector facial.',
+            'Con los proveedores que necesitamos para operar la plataforma, que actúan como encargados del tratamiento por nuestra cuenta y bajo un contrato de transmisión de datos: hospedaje del servidor y de la base de datos [pendiente: proveedor y país], envío de correos [pendiente: proveedor y país] y, si presentas el examen por videollamada, la plataforma de videollamada [pendiente: proveedor y país].',
             'Con las autoridades, cuando una norma o una orden judicial lo exija.',
           ],
         },
-        'Si alguno de estos proveedores guarda los datos fuera de Colombia, la transferencia se hará a países con un nivel adecuado de protección según la Superintendencia de Industria y Comercio, o con tu autorización expresa.',
+        'Si alguno de estos proveedores trata los datos fuera de Colombia, se trata de una transmisión internacional a un encargado, amparada por el contrato de transmisión (Decreto 1377 de 2013, arts. 24 y 25). No transferimos tus datos a otros responsables fuera de Colombia.',
       ],
     },
     {
@@ -236,7 +241,7 @@ const PRIVACY_POLICY = {
             'Conexión cifrada (HTTPS).',
             'Contraseñas guardadas con un algoritmo de un solo sentido (bcrypt): nadie puede leerlas.',
             'Vector facial cifrado con AES-256-GCM; el vector registrado nunca se envía a tu navegador.',
-            'Acceso por roles: solo los coordinadores del curso ven la información de los estudiantes, y sus acciones quedan registradas.',
+            'Acceso por roles: solo los administradores y los coordinadores (cada uno con sus promociones) ven la información de los estudiantes, y sus acciones quedan registradas.',
             'Copias de seguridad cifradas, que se conservan {diasRespaldos} días.',
           ],
         },
@@ -255,6 +260,7 @@ const PRIVACY_POLICY = {
             'Registros de supervisión del examen: {retencionRegistros}.',
             'Registros técnicos con tu dirección IP: {diasRegistrosTecnicos} días.',
             'Copias de seguridad: {diasRespaldos} días. Un dato que se elimina deja de estar en las copias cuando estas vencen.',
+            'Cuentas de administradores y coordinadores: mientras estén activas y hasta {aniosPersonal} años después de desactivadas. Después se anonimizan el nombre y el correo.',
           ],
         },
       ],
@@ -270,7 +276,7 @@ const PRIVACY_POLICY = {
             'Pedir prueba de la autorización que nos diste.',
             'Saber, si lo pides, qué uso le hemos dado a tus datos.',
             'Presentar quejas ante la Superintendencia de Industria y Comercio por infracciones a la ley, una vez agotado el trámite de consulta o reclamo ante nosotros.',
-            'Revocar la autorización o pedir que se eliminen tus datos. No procede cuando exista un deber legal o contractual de conservarlos, por ejemplo, el registro de una constancia ya emitida.',
+            'Revocar la autorización o pedir que se eliminen tus datos. No procede cuando exista un deber legal o contractual de conservarlos, por ejemplo, el registro de una constancia ya emitida. La autorización biométrica la puedes retirar tú mismo(a) desde «Mi progreso».',
             'Acceder gratis a tus datos personales.',
           ],
         },
@@ -291,6 +297,13 @@ const PRIVACY_POLICY = {
       title: 'Accesibilidad',
       content: [
         'Si tienes una discapacidad o una condición que te dificulte usar la cámara, los videos o los minijuegos, escríbenos a {correo}: buscaremos un ajuste razonable, como presentar el examen por videollamada o recibir los contenidos en otro formato.',
+      ],
+    },
+    {
+      id: 'personal',
+      title: 'Personal que administra el curso',
+      content: [
+        'De los administradores y coordinadores tratamos su nombre, su correo, las promociones asignadas, la fecha de su último ingreso y la bitácora de las acciones que hacen en el panel. Los usamos para darles acceso solo a lo que les corresponde y para poder demostrar quién hizo cada cambio. Quien ve datos de los estudiantes debe guardar reserva sobre ellos y usarlos solo para la formación.',
       ],
     },
     {
@@ -319,6 +332,7 @@ const TERMS_OF_USE = {
       title: 'Qué es la plataforma',
       content: [
         'C-Arm Master es un curso de formación en el manejo y la operación del Arco en C, con videos, lecturas, minijuegos de simulación, un examen final supervisado y una práctica presencial en un simulador de realidad virtual. Lo presta {responsable} (en adelante, «nosotros»).',
+        'Es un curso de educación informal (Decreto 1075 de 2015, art. 2.6.6.8): la constancia que recibes al aprobarlo no conduce a título ni a certificado de aptitud ocupacional.',
         'El curso lo contrata tu institución. Tu acceso depende de ese contrato y de las fechas de tu promoción; nosotros no te cobramos por él.',
         'Al aceptar estos términos en tu registro, declaras ser mayor de edad y te comprometes a usar la plataforma como aquí se describe.',
       ],
@@ -329,7 +343,7 @@ const TERMS_OF_USE = {
       content: [
         {
           list: [
-            'La cuenta la crea el coordinador de tu institución. La activas con un enlace personal que vence y solo sirve una vez.',
+            'La cuenta la crea un administrador o el coordinador de tu institución. La activas con un enlace personal que vence y solo sirve una vez.',
             'Es personal e intransferible: no compartas tu contraseña ni permitas que otra persona haga el curso o el examen por ti.',
             'Mantén tus datos al día; si ves un error, avísanos.',
             'Tienes acceso entre las fechas de inicio y cierre de tu promoción. Después del cierre puedes consultar tu avance, pero no registrar actividad nueva.',
@@ -346,9 +360,9 @@ const TERMS_OF_USE = {
             'El curso tiene una intensidad de {horasTotales} horas: unas {horasVirtuales} horas en línea (5 módulos de videos, lecturas y minijuegos que se completan en orden, y el examen final) y {horasPractica} horas de práctica presencial en un simulador de realidad virtual, con un auditor.',
             'Los videos no se pueden adelantar más allá de lo que ya viste.',
             'Los minijuegos otorgan Puntos de Reserva según tu desempeño. Un minijuego finalizado se puede seguir practicando, sin sumar puntos.',
-            'El examen final tiene {preguntas} preguntas tomadas de un banco más amplio y un máximo de {minutosExamen} minutos por intento. Necesitas {notaMinima}% para aprobar y tienes hasta {intentos} intentos; el coordinador puede conceder intentos adicionales después de revisar un caso.',
+            'El examen final tiene {preguntas} preguntas tomadas de un banco más amplio y un máximo de {minutosExamen} minutos por intento. Necesitas {notaMinima}% para aprobar y tienes hasta {intentos} intentos; un administrador o tu coordinador puede conceder intentos adicionales después de revisar un caso.',
             'Durante el examen puedes usar el comodín 50/50, que cuesta {costoComodin} Puntos de Reserva.',
-            'La práctica presencial la programa tu institución con nosotros; el coordinador registra su resultado en la plataforma.',
+            'La práctica presencial la programa tu institución con nosotros; un administrador o tu coordinador registra su resultado en la plataforma.',
           ],
         },
       ],
@@ -361,11 +375,11 @@ const TERMS_OF_USE = {
         {
           list: [
             'Con verificación facial: con la cámara encendida, la plataforma compara tu rostro con el vector facial registrado y detecta la ausencia de rostro, la presencia de otra persona y la salida de la ventana del examen.',
-            'Por videollamada: un auditor supervisa el examen en una videollamada, que se programa dentro de los 30 días siguientes a tu registro, sujeta a nuestra disponibilidad. El coordinador abre el examen durante la llamada.',
+            'Por videollamada: un auditor supervisa el examen en una videollamada. Elige esta opción al registrarte o escribe a {correo}; un administrador la programa en un plazo máximo de {diasVideollamada} días hábiles desde tu solicitud. Si no puedes asistir en esa fecha, quedas para la siguiente que se programe. El examen se abre durante la llamada.',
           ],
         },
         'Con verificación facial, una ausencia de rostro o una diferencia de identidad durante 30 segundos seguidos, o una pérdida de la señal de la cámara de más de 30 segundos, suspende el intento. Un intento con una interrupción de la supervisión de más de {segundosSinCamara} segundos no se puede calificar. El reconocimiento facial puede equivocarse (por la luz, la cámara o la conexión): por eso ninguna suspensión es definitiva sin la revisión de una persona.',
-        'Si tu intento se suspende o no se puede calificar, puedes reportarlo desde la plataforma. El coordinador revisa el caso en un plazo de 5 días hábiles y, si fue una falla técnica o un error del reconocimiento, te concede un intento adicional. Te informamos el resultado de la revisión.',
+        'Si tu intento se suspende o no se puede calificar, puedes reportarlo desde la plataforma. Un administrador o tu coordinador revisa el caso en un plazo de 5 días hábiles y, si fue una falla técnica o un error del reconocimiento, te concede un intento adicional. Te informamos el resultado de la revisión.',
       ],
     },
     {
@@ -377,7 +391,7 @@ const TERMS_OF_USE = {
             'No suplantes a otra persona ni dejes que alguien presente el examen por ti.',
             'No copies, grabes ni difundas las preguntas del examen ni el contenido del curso.',
             'No intentes alterar el funcionamiento de la plataforma o del simulador, ni acceder a información de otros usuarios.',
-            'Usa los reportes de problemas para lo que te pase en el curso; el coordinador te responde por la plataforma.',
+            'Usa los reportes de problemas para lo que te pase en el curso; te respondemos por la plataforma.',
           ],
         },
       ],
@@ -428,7 +442,7 @@ const TERMS_OF_USE = {
       title: 'Disponibilidad y soporte',
       content: [
         'Procuramos que la plataforma esté disponible de forma continua, pero puede haber interrupciones por mantenimiento o fallas. Si algo no funciona, repórtalo desde la plataforma o escribe a {correo}.',
-        'Tu avance se guarda en el servidor. Si una falla técnica afecta una partida o un intento del examen, el coordinador puede revisar el caso, reabrir el paso o conceder un intento adicional.',
+        'Tu avance se guarda en el servidor. Si una falla técnica afecta una partida o un intento del examen, un administrador o tu coordinador puede revisar el caso, reabrir el paso o conceder un intento adicional.',
       ],
     },
     {
@@ -449,7 +463,7 @@ const TERMS_OF_USE = {
       id: 'cierre',
       title: 'Suspensión y cierre de la cuenta',
       content: [
-        'El coordinador puede desactivar tu cuenta cuando termine tu vinculación con el curso o, con el procedimiento de «Incumplimientos y debido proceso», si incumples estos términos. Puedes pedir el cierre de tu cuenta escribiendo a {correo}.',
+        'Un administrador o tu coordinador puede desactivar tu cuenta cuando termine tu vinculación con el curso o, con el procedimiento de «Incumplimientos y debido proceso», si incumples estos términos. Puedes pedir el cierre de tu cuenta escribiendo a {correo}.',
       ],
     },
     {
@@ -480,9 +494,9 @@ const TERMS_OF_USE = {
 const CONSENT_TEXTS = {
   terms: 'Declaro ser mayor de edad y he leído y acepto los Términos de uso y la Política de tratamiento de datos personales.',
   biometric: 'Autorizo de forma previa, expresa e informada el tratamiento de mi dato biométrico (vector facial) para verificar mi identidad durante el examen del curso.',
-  biometricNote: 'Es un dato sensible: no estás obligado(a) a autorizarlo. El vector se calcula en tu navegador, se compara en el servidor y se guarda cifrado; no se guardan fotos ni videos. Se elimina al terminar tu examen o tu promoción.',
+  biometricNote: 'Es un dato sensible: no estás obligado(a) a autorizarlo. El vector se calcula en tu navegador, se compara en el servidor y se guarda cifrado; no se guardan fotos ni videos. Se elimina al terminar tu examen o tu promoción, y puedes retirar la autorización cuando quieras desde «Mi progreso».',
   videoCall: 'No autorizo el tratamiento de mi dato biométrico. Presentaré el examen por videollamada, supervisado por un auditor.',
-  videoCallNote: 'La videollamada se programa dentro de los 30 días siguientes a tu registro y está sujeta a la disponibilidad de quien presta el curso. El resto del curso lo haces igual, en línea.',
+  videoCallNote: `Un administrador la programa en un plazo máximo de ${VIDEO_CALL_DEADLINE_BUSINESS_DAYS} días hábiles. Si no puedes asistir en esa fecha, quedas para la siguiente que se programe. El resto del curso lo haces igual, en línea.`,
 };
 
 function fillDocument(doc, values) {

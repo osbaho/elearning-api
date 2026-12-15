@@ -84,4 +84,31 @@ test.describe('Retención de datos personales', () => {
       await admin.dispose();
     }
   });
+
+  test('Personal: dos años después de desactivada la cuenta se anonimizan su nombre y su correo', async () => {
+    const ctx = await newApiContext();
+    const admin = await adminSession();
+    try {
+      const email = `ret_staff_${uniqueSuffix()}@test.com`;
+      const created = await admin.post('/admin/coordinators', { name: 'Coordinadora Retención', email, cohortIds: [] });
+      expect(created.status()).toBe(201);
+      const staffId = (await created.json()).coordinator.id;
+      const retain = (now) => ctx.post(`${API}/test-retention`, { data: { now, studentIds: [staffId] } });
+
+      // Activa: no se toca nunca
+      expect(await (await retain(inDays(4000))).json()).toMatchObject({ staffAnonymized: 0 });
+      expect((await admin.post(`/admin/coordinators/${staffId}/deactivate`, { reason: 'Terminó su vinculación' })).status()).toBe(200);
+      // Desactivada hace menos de 2 años: todavía no
+      expect(await (await retain(inDays(700))).json()).toMatchObject({ staffAnonymized: 0 });
+      expect(await (await retain(inDays(2 * 366 + 2))).json()).toMatchObject({ staffAnonymized: 1 });
+      const row = (await (await admin.get('/admin/coordinators')).json()).coordinators.find((c) => c.id === staffId);
+      expect(row).toMatchObject({ name: 'Personal anonimizado', isActive: false });
+      expect(row.email).not.toBe(email);
+      // Idempotente
+      expect(await (await retain(inDays(2 * 366 + 3))).json()).toMatchObject({ staffAnonymized: 0 });
+    } finally {
+      await ctx.dispose();
+      await admin.dispose();
+    }
+  });
 });

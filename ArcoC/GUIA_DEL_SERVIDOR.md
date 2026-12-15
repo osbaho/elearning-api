@@ -99,7 +99,7 @@ openssl rand -base64 48    # ejecútalo una vez por cada secreto
 | `EXAM_LOG_RETENTION_DAYS` | 365 (ya viene en la plantilla; la política de datos lo cita) |
 | `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`, `LEGAL_CONTACT_PHONE` | Los datos del responsable del tratamiento, tal como aparecen en su certificado de existencia y representación legal (razón social, NIT, dirección, correo y teléfono). Salen en la política, los términos y la constancia |
 | `MEDIA_DIR` | Deja `./media` salvo que los videos vayan en otro disco |
-| `BACKUP_PASSPHRASE_FILE` | Ruta a un archivo con la clave de los respaldos (paso 8) |
+| `BACKUP_PASSPHRASE_FILE` | Ruta al archivo con la clave de los respaldos (paso 8). **Obligatoria:** sin ella `backup.sh` se detiene, porque la política de datos promete copias cifradas |
 
 **Guarda todos los secretos fuera del servidor** (gestor de contraseñas). Si se pierde `BIOMETRIC_ENCRYPTION_KEY`, los estudiantes tienen que volver a registrar su rostro; si se pierde `INTEGRITY_SIGNING_KEY`, los sellos de las promociones cerradas ya no se pueden verificar.
 

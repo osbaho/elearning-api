@@ -307,7 +307,9 @@ El **📬 Resumen diario** te recuerda quién aprobó el examen y espera el regi
 
 ## 12. Examen por videollamada
 
-El reconocimiento facial del examen es **opcional**: la ley no permite exigir un dato biométrico. Quien no lo autoriza presenta el examen por **videollamada con un auditor**, que se programa dentro de los **30 días** siguientes a su registro.
+El reconocimiento facial del examen es **opcional**: la ley no permite exigir un dato biométrico. Quien no lo autoriza presenta el examen por **videollamada con un auditor**, que se programa en un plazo máximo de **20 días hábiles** desde su solicitud. La pide al registrarse, escribiendo a SKILLSUP o retirando su autorización desde «Mi progreso». Si no puede asistir en la fecha acordada, queda para la siguiente que programes.
+
+Si la solicitud llega por correo y el estudiante ya tiene registro facial, pídele que use **Retirar mi autorización** en «Mi progreso», o hazlo tú con **🗑️ Eliminar dato biométrico** (sección 17).
 
 En la ficha del estudiante, sección **Examen por videollamada**, ves la fecha de la solicitud y el plazo (en rojo si venció).
 
@@ -444,8 +446,9 @@ Para probar el examen de punta a punta, o reproducir el estado exacto de un estu
 ## 17. Datos personales
 
 - **Autorización:** al registrarse, cada estudiante acepta los términos y la política de datos. Si se publica una versión nueva de esos textos, se le pide aceptarla en su próximo ingreso. La ficha muestra su historial de aceptaciones.
+- **Retiro por el propio estudiante:** en «Mi progreso» tiene el botón **Retirar mi autorización**. Se borra su registro facial, su examen pasa a videollamada y la acción queda en la bitácora; te aparecerá en **📹 Videollamada por programar**.
 - **Revocar el dato biométrico:** si un estudiante retira su autorización del reconocimiento facial, en su ficha, sección «Autorización de datos», pulsa **🗑️ Eliminar dato biométrico** y escribe el motivo. Se borra su registro facial y vuelve al registro, donde puede elegir la videollamada. No se puede hacer con un intento del examen en curso.
-- **Conservación automática:** la plataforma borra o anonimiza datos sola, según los plazos de la política: el registro facial a los 30 días de aprobar o del cierre de la promoción; la actividad del curso a los 2 años del cierre; el registro de la constancia a los 10 años. No tienes que hacer nada.
+- **Conservación automática:** la plataforma borra o anonimiza datos sola, según los plazos de la política: el registro facial a los 30 días de aprobar o del cierre de la promoción; la actividad del curso a los 2 años del cierre; el registro de la constancia a los 10 años; las cuentas de administradores y coordinadores desactivadas, a los 2 años (se anonimizan nombre y correo). No tienes que hacer nada.
 - **Corrección de datos:** si un estudiante pide corregir sus datos, hazlo en **⚙️ Gestionar** con el motivo (sección 6).
 
 Los textos legales y los datos del responsable del tratamiento se cambian en el servidor (§11).

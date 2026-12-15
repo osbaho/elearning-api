@@ -232,6 +232,10 @@ export default function VideoPlayer({ src, moduleKey, isCompleted, onComplete, o
         )}
         <p>Tu navegador no soporta el formato de video.</p>
       </video>
+      {/* Lo exigen los términos de HeyGen y la Circular 002 de 2024 de la SIC (auditoría legal L-29) */}
+      <p className="text-xs text-secondary video-ai-notice" id={`video-ai-notice-${moduleKey}`}>
+        🤖 Video generado con inteligencia artificial: la voz y, cuando aparece, el presentador no son personas reales.
+      </p>
       <div className="video-progress-bar">
         <div className="video-progress-fill" style={{ width: `${Math.round(progress)}%` }} />
         <span className="video-progress-label">{Math.round(progress)}% visto</span>

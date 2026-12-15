@@ -168,7 +168,12 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
       fs.writeFileSync(old, 'viejo');
       const longAgo = new Date(Date.now() - 30 * 24 * 3600 * 1000);
       fs.utimesSync(old, longAgo, longAgo);
-      const plain = run('backup.sh');
+      // Sin la clave de cifrado no corre: la política de datos promete copias cifradas (L-28)
+      const refused = run('backup.sh');
+      expect(refused.status).not.toBe(0);
+      expect(refused.stderr).toContain('BACKUP_PASSPHRASE_FILE');
+      // BACKUP_ALLOW_PLAIN=1 solo para pruebas locales
+      const plain = run('backup.sh', [], { BACKUP_ALLOW_PLAIN: '1' });
       expect(plain.status, plain.stderr).toBe(0);
       expect(plain.stdout).toContain('Respaldo listo');
       const dumps = fs.readdirSync(path.join(dir, 'respaldos')).filter((f) => /^carm-\d{8}-\d{6}\.dump$/.test(f));

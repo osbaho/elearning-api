@@ -25,6 +25,57 @@ const ACCESS_STATE = { open: 'Abierta', not_started: 'Por iniciar', closed: 'Cer
 
 const stepTitle = (stepId) => STEP_INFO[stepId]?.title || stepId;
 
+/**
+ * Retiro de la autorización biométrica (auditoría legal L-22): tan fácil como darla, con una
+ * confirmación. Borra el vector y pasa el examen a la modalidad por videollamada.
+ */
+function BiometricWithdrawal({ onDone }) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  const withdraw = async () => {
+    setBusy(true);
+    setMessage(null);
+    const res = await apiRequest('/student/biometric-withdrawal', { method: 'POST' });
+    setBusy(false);
+    if (!res.ok) {
+      setMessage({ error: true, text: res.error });
+      return;
+    }
+    setConfirming(false);
+    onDone(res.data.message);
+  };
+
+  return (
+    <div className="text-xs text-secondary mb-12" id="biometric-withdrawal">
+      {!confirming ? (
+        <>
+          Puedes retirar tu autorización del dato biométrico cuando quieras.{' '}
+          <button type="button" className="btn btn-secondary text-xs px-8 py-4" id="btn-biometric-withdrawal" onClick={() => setConfirming(true)}>
+            Retirar mi autorización
+          </button>
+        </>
+      ) : (
+        <div className="card p-16" role="alertdialog" aria-labelledby="biometric-withdrawal-title">
+          <strong id="biometric-withdrawal-title">¿Retirar tu autorización del dato biométrico?</strong>
+          <p className="m-0 mt-4">
+            Borraremos tu vector facial y presentarás el examen por videollamada con un auditor. Un administrador la
+            programará en un plazo máximo de 20 días hábiles; si no puedes asistir, quedas para la siguiente fecha.
+          </p>
+          <div className="flex gap-8 mt-8">
+            <button type="button" className="btn btn-primary text-xs px-8 py-4" id="btn-biometric-withdrawal-confirm" onClick={withdraw} disabled={busy}>
+              {busy ? 'Retirando…' : 'Sí, retirarla'}
+            </button>
+            <button type="button" className="btn btn-secondary text-xs px-8 py-4" onClick={() => setConfirming(false)} disabled={busy}>Cancelar</button>
+          </div>
+        </div>
+      )}
+      {message && <div className={message.error ? 'text-red mt-4' : 'mt-4'} role="status">{message.text}</div>}
+    </div>
+  );
+}
+
 function currentStepText(stepId) {
   if (stepId === null) return '🎓 Curso terminado y examen aprobado';
   if (stepId === 'exam') return '📝 Examen final';
@@ -81,10 +132,12 @@ function StepRow({ step }) {
  * la opción de pedir una corrección.
  */
 export default function MyProgressView() {
-  const { user } = useAuth();
+  const { user, checkSession } = useAuth();
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [downloadError, setDownloadError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const isAdmin = isStaffUser(user);
 
   useEffect(() => {
@@ -96,7 +149,14 @@ export default function MyProgressView() {
       else setError(res.error);
     });
     return () => { cancelled = true; };
-  }, [user, isAdmin]);
+  }, [user?.id, isAdmin, reloadKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const afterWithdrawal = async (text) => {
+    setNotice(text);
+    setReloadKey((k) => k + 1);
+    // El curso y el examen leen la modalidad de la sesión
+    await checkSession();
+  };
 
   if (isAdmin) {
     return (
@@ -222,15 +282,17 @@ export default function MyProgressView() {
         <p className="text-sm mb-12" style={{ marginTop: 0 }} id="progress-exam-modality" data-modality={examModality}>
           {examModality === 'video_call' ? '📹 Modalidad: por videollamada con un auditor (sin dato biométrico).' : '🎥 Modalidad: en línea con verificación facial.'}
         </p>
+        {notice && <div className="card p-16 mb-12" role="status" id="biometric-withdrawal-done">✅ {notice}</div>}
+        {examModality !== 'video_call' && <BiometricWithdrawal onDone={afterWithdrawal} />}
         {examModality === 'video_call' && videoCall && !exam.passed && (
           <div className="card p-16 mb-12" id="progress-video-call">
             {videoCall.open
               ? `🟢 Tu examen está abierto hasta el ${formatDateTime(videoCall.openUntil)}: empiézalo mientras sigues en la llamada.`
               : videoCall.scheduledFor
-                ? `📅 Videollamada programada para el ${formatDateTime(videoCall.scheduledFor)} con ${videoCall.auditor}. El coordinador abrirá el examen durante la llamada.`
+                ? `📅 Videollamada programada para el ${formatDateTime(videoCall.scheduledFor)} con ${videoCall.auditor}. El examen se abre durante la llamada.`
                 : videoCall.presented
-                  ? 'Ya presentaste un intento por videollamada. Para otro intento, el coordinador programará una nueva.'
-                  : `⏳ Por programar: el coordinador te contactará para acordarla${videoCall.deadline ? ` antes del ${formatDay(videoCall.deadline)}` : ''} (sujeto a disponibilidad).`}
+                  ? 'Ya presentaste un intento por videollamada. Para otro intento, se programará una nueva.'
+                  : `⏳ Por programar: te contactaremos para acordarla${videoCall.deadline ? ` antes del ${formatDay(videoCall.deadline)}` : ''}. Si no puedes asistir, quedas para la siguiente fecha que se programe.`}
           </div>
         )}
         {practical && (

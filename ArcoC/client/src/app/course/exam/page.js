@@ -477,12 +477,12 @@ export default function ExamPage() {
                         </p>
                       ) : videoCall?.current ? (
                         <p className="text-secondary m-0">
-                          📹 Tu videollamada está programada para el {formatWhen(videoCall.current.scheduledFor)} con {videoCall.current.auditor}. El coordinador abrirá el examen durante la llamada.
+                          📹 Tu videollamada está programada para el {formatWhen(videoCall.current.scheduledFor)} con {videoCall.current.auditor}. El examen se abre durante la llamada.
                         </p>
                       ) : (
                         <p className="text-secondary m-0">
-                          📹 Elegiste presentar el examen por videollamada. El coordinador te contactará para programarla
-                          {videoCall?.deadline ? ` antes del ${formatWhen(videoCall.deadline)}` : ''} (sujeto a disponibilidad).
+                          📹 Elegiste presentar el examen por videollamada. Te contactaremos para programarla
+                          {videoCall?.deadline ? ` antes del ${formatWhen(videoCall.deadline)}` : ''}. Si no puedes asistir en esa fecha, quedas para la siguiente que se programe.
                         </p>
                       )}
                     </div>

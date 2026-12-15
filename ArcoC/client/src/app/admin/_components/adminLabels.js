@@ -42,6 +42,7 @@ export const ACTION_LABELS = {
   'case.reject': 'Cerró sin cambios un reporte del estudiante',
   'student.reopen': 'Reabrió un paso del curso (reintento autorizado)',
   'student.biometric_revoked': 'Eliminó el dato biométrico (autorización revocada)',
+  'student.biometric_withdrawn': 'El estudiante retiró su autorización biométrica (pasa a videollamada)',
   'student.practical_recorded': 'Registró el resultado de la práctica presencial en VR',
   'student.video_call_scheduled': 'Programó el examen por videollamada',
   'student.video_call_opened': 'Abrió el examen por videollamada',
