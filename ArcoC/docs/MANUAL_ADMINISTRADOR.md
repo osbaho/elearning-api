@@ -23,7 +23,7 @@ Si buscas cómo está construida la plataforma (servidor, base de datos, pruebas
 11. [Práctica presencial en el simulador de realidad virtual](#11-práctica-presencial-en-el-simulador-de-realidad-virtual)
 12. [Examen por videollamada](#12-examen-por-videollamada)
 13. [Constancias, estándar IES, acta y cierre de la promoción](#13-constancias-estándar-ies-acta-y-cierre-de-la-promoción)
-14. [Coordinadores](#14-coordinadores)
+14. [Coordinadores y otros administradores](#14-coordinadores-y-otros-administradores)
 15. [Ver el curso como estudiante y estudiantes de prueba](#15-ver-el-curso-como-estudiante-y-estudiantes-de-prueba)
 16. [Bitácoras, resumen diario y preparación del lanzamiento](#16-bitácoras-resumen-diario-y-preparación-del-lanzamiento)
 17. [Datos personales](#17-datos-personales)
@@ -61,9 +61,9 @@ Si buscas cómo está construida la plataforma (servidor, base de datos, pruebas
 
 **Si olvidaste tu contraseña:** en la pantalla de inicio de sesión usa **«¿Olvidaste tu contraseña?»** (`/recuperar`). Te llega un enlace para crear una nueva; vence en 1 hora.
 
-**La primera cuenta de administrador** no se crea desde el panel. La crea la persona que instala el servidor, con el comando `npm run seed` y las variables `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME` (§12). Si recibes el proyecto, pide que te creen tu cuenta así, o que cambien el correo de la cuenta existente al tuyo. Después entra con **«¿Olvidaste tu contraseña?»** para crear una contraseña que solo tú conozcas.
+**La primera cuenta de administrador** no se crea desde el panel. La crea la persona que instala el servidor, con el comando `npm run seed` y las variables `ADMIN_EMAIL`, `ADMIN_PASSWORD` y `ADMIN_NAME` (§12).
 
-> Hoy el panel no tiene una pantalla para crear otros administradores. Para el día a día usa **coordinadores** (sección 14). Si de verdad hace falta otro administrador, lo crea la persona técnica.
+**Las demás se crean desde el panel**, en **🛡️ Administradores** (sección 14.4). Si recibes el proyecto, lo normal es que quien administraba te cree tu cuenta ahí antes de irse; te llega un correo para crear tu contraseña.
 
 ---
 
@@ -85,6 +85,7 @@ De arriba abajo, el panel tiene:
 | 🧾 Bitácora de Acciones | Todo lo que hizo cada administrador o coordinador. |
 | 🗂️ Promociones | Crear y editar promociones (sección 4). |
 | 👥 Coordinadores | Crear coordinadores y asignarles promociones (sección 14). |
+| 🛡️ Administradores | Crear otras cuentas de administrador, por ejemplo para quien te reemplace (sección 14.4). |
 | 📥 Importar CSV | Matricular a muchas personas con un archivo (sección 5.2). |
 
 **🚀 Preparación del lanzamiento:** una tarjeta que dice qué falta para salir a producción (sección 16).
@@ -359,7 +360,7 @@ La plataforma calcula un **sello criptográfico** con los datos de todos los est
 
 ---
 
-## 14. Coordinadores
+## 14. Coordinadores y otros administradores
 
 Un coordinador es una persona de la institución que acompaña a **sus** promociones: ve y gestiona solo a esos estudiantes. Úsalo para repartir el trabajo sin dar acceso a todo.
 
@@ -381,9 +382,28 @@ En la tabla de **👥 Coordinadores**, cada fila tiene:
 
 **Puede**, solo con los estudiantes de sus promociones: matricular (uno por uno o con CSV) y editar estudiantes; desactivarlos y enviarles enlaces; ver el seguimiento, la ficha y el análisis por caso; decidir alertas y enviar correos de refuerzo; responder reportes; reabrir pasos y conceder intentos; registrar la práctica presencial; programar y abrir el examen por videollamada; descargar constancias, el acta y el CSV; ver el curso en modo revisión.
 
-**No puede:** crear, editar, cerrar ni sellar promociones; matricular en otras promociones ni mover estudiantes a ellas; usar estudiantes de prueba; editar las plantillas de correo; ver la bitácora general de acciones o de correos, el resumen diario o la preparación del lanzamiento; gestionar coordinadores.
+**No puede:** crear, editar, cerrar ni sellar promociones; matricular en otras promociones ni mover estudiantes a ellas; usar estudiantes de prueba; editar las plantillas de correo; ver la bitácora general de acciones o de correos, el resumen diario o la preparación del lanzamiento; gestionar coordinadores ni administradores.
 
 En su panel, debajo del título, el coordinador ve de qué promociones está a cargo, y en la esquina dice **Rol Coordinador**. Un coordinador sin promociones asignadas no ve a ningún estudiante.
+
+### 14.4 Otros administradores
+
+Un administrador tiene el panel completo, igual que tú. Crea una cuenta solo para quien vaya a administrar el curso; para el personal de una institución usa coordinadores.
+
+1. Abre **🛡️ Administradores**.
+2. En **Nuevo administrador** escribe su nombre completo y su correo.
+3. Escribe **tu contraseña** para confirmar. Es una protección: si alguien encuentra tu sesión abierta, no puede darse acceso a sí mismo.
+4. Pulsa **Crear y enviar invitación**. Le llega un correo para crear su contraseña; arriba aparece su enlace por si el correo no llega. **Ese enlace solo debe verlo esa persona:** quien lo abra controla la cuenta.
+
+En la tabla, tu cuenta aparece con **(tú)**. Para las demás tienes **Editar**, **Reenviar activación** o **Restablecer contraseña**, y **Desactivar** (con motivo) o **Reactivar**.
+
+**No puedes desactivar tu propia cuenta.** Así nunca queda la plataforma sin un administrador activo. Si te vas, pide a otro administrador que te desactive después de entregarle el panel.
+
+**Para entregar la administración si dejas el proyecto:**
+
+1. Crea la cuenta de la persona que te reemplaza y espera a que la active (en la tabla pasa a **Activa**).
+2. Pídele que entre y revise el panel contigo, con este manual.
+3. Pídele que desactive tu cuenta, con el motivo «Entrega de la administración».
 
 ---
 
@@ -467,6 +487,7 @@ Los textos legales y los datos del responsable del tratamiento se cambian en el 
 | Agotó los 3 intentos del examen por un problema técnico | Revisa su reporte y, si se justifica, **＋ Conceder un intento extra**. |
 | Aprobó el examen pero no puede descargar su constancia | Falta registrar su **práctica presencial aprobada** (sección 11). |
 | Necesito saber quién cambió algo | **🧾 Bitácora de Acciones** o el historial en **⚙️ Gestionar**. |
+| Quien me reemplaza no recibió el correo de su cuenta de administrador | En **🛡️ Administradores** pulsa **Reenviar activación** y, si hace falta, dale el enlace en persona o por un medio privado. |
 | Un coordinador no ve a un estudiante | El estudiante está en una promoción que no le asignaste. Edítalo en **👥 Coordinadores**. |
 | Matriculé a alguien en la promoción equivocada | **⚙️ Gestionar** → cambia la promoción, con el motivo. |
 
@@ -478,10 +499,10 @@ Estas tareas las hace una persona técnica con acceso al servidor. Están descri
 
 - Instalar y actualizar el servidor, el dominio y los certificados (§12).
 - Configurar el envío de correos (SMTP) y el resumen diario (§10.5, §10.19).
-- Crear la cuenta de administrador o una adicional (sección 2 de este manual).
+- Crear la primera cuenta de administrador, al instalar (sección 2 de este manual). Las demás se crean desde el panel.
 - Cargar el banco oficial de preguntas del examen con `npm run seed:questions`. Hay que hacerlo en cada base de datos cada vez que cambian las preguntas.
 - Publicar videos y minijuegos nuevos (§«Cómo incorporar el siguiente módulo»).
 - Cambiar los textos legales y los datos del responsable del tratamiento (§11).
 - Copias de seguridad y restauración de la base de datos (§12).
 
-Si dejas el proyecto, entrega a quien te reemplace: el acceso a su cuenta de administrador (o la creación de una nueva), el contacto de la persona técnica y este manual.
+Si dejas el proyecto: créale a quien te reemplace su cuenta en **🛡️ Administradores** (sección 14.4), entrégale el contacto de la persona técnica y este manual, y pídele que desactive tu cuenta cuando ya tenga el panel.

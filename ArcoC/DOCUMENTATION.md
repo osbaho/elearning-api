@@ -143,6 +143,7 @@ ArcoC/
 │   │   ├── admin.js               # Listado, auditoría IES, CSV, PDF, sellado, reenvío y recordatorios
 │   │   ├── adminCohorts.js        # Promociones: listado con métricas, creación y edición de fechas y nombre
 │   │   ├── adminCoordinators.js   # Coordinadores (solo admin): crear, asignar promociones, desactivar, enlaces (sección 10.20)
+│   │   ├── adminAdministrators.js # Otros administradores (solo admin, con confirmación de contraseña) (sección 10.21)
 │   │   ├── adminManagement.js     # Matrícula (individual y CSV), edición, estado de cuentas, bitácora
 │   │   ├── adminProgress.js       # Seguimiento del avance por promoción y ficha del estudiante
 │   │   ├── adminTestStudents.js   # Herramientas para estudiantes de prueba (reiniciar, llevar a un paso, copiar)
@@ -1393,7 +1394,7 @@ El coordinador es personal de la institución que acompaña solo a **las promoci
 * **Cuenta:** el administrador la crea en **👥 Coordinadores** con nombre, correo y promociones. Como con los estudiantes, nunca se envía una contraseña: le llega un enlace de activación (plantilla `coordinator_invite`) y entra por `/login`, que lo lleva al panel. El administrador puede editar sus datos y promociones, reenviar el enlace o restablecer la contraseña, y desactivarla (cierra sus sesiones). Todo queda en la bitácora con `target_type = 'coordinator'`.
 * **Datos:** `students.role = 'coordinator'` y la tabla `coordinator_cohorts` (migración 25), que guarda la promoción por id: renombrarla no rompe la asignación. Cambiar las promociones rige desde la siguiente petición, sin volver a iniciar sesión.
 * **Puede**, en sus promociones: ver la lista, el seguimiento, la ficha y el análisis por caso; matricular (individual o CSV) y editar estudiantes; desactivar, reactivar y enviar enlaces de acceso; decidir las alertas y enviar correos de refuerzo (las plantillas solo las consulta); responder reportes; reabrir pasos; registrar la práctica presencial; programar y abrir el examen por videollamada; descargar la constancia, el acta y el CSV de auditoría, y verificar el sello. Recorre el curso en **modo revisión** (sección 10.11), sin registrar avance, sin examen y sin abrir reportes.
-* **No puede:** crear, editar, cerrar ni sellar promociones; matricular en una promoción ajena o nueva, ni mover a un estudiante a una ajena; crear o marcar estudiantes de prueba ni usar sus herramientas; ver la bitácora general de acciones o de correos, la preparación del lanzamiento, el resumen diario, las versiones de los documentos legales ni gestionar coordinadores; editar plantillas.
+* **No puede:** crear, editar, cerrar ni sellar promociones; matricular en una promoción ajena o nueva, ni mover a un estudiante a una ajena; crear o marcar estudiantes de prueba ni usar sus herramientas; ver la bitácora general de acciones o de correos, la preparación del lanzamiento, el resumen diario, las versiones de los documentos legales ni gestionar coordinadores o administradores; editar plantillas.
 * **Cómo se aplica:** `requireAdmin` ([`server/middleware/auth.js`](server/middleware/auth.js)) deja pasar siempre al administrador. Al coordinador solo lo deja pasar por las rutas de la lista `COORDINATOR_ROUTES`: una ruta nueva del panel queda solo para el administrador hasta que se agregue ahí. Si la ruta apunta a un estudiante, una promoción, una alerta o un caso fuera de sus promociones, responde `404`, como si no existiera; una ruta que no es suya responde `403` con `code: 'ADMIN_ONLY'`. Los listados (estudiantes, seguimiento, promociones, alertas, reportes, análisis y CSV) se filtran con `scopeFilter()`. Un coordinador sin promociones no ve a nadie.
 * **Listas del personal:** el listado, el seguimiento, el acta, el sello, el CSV y el resumen diario cuentan solo cuentas con `role = 'student'`, así que ni el administrador ni los coordinadores aparecen como estudiantes.
 * **Resumen diario (10.19):** sigue llegando solo a las cuentas de administrador.
@@ -1408,6 +1409,27 @@ El coordinador es personal de la institución que acompaña solo a **las promoci
 | `POST /api/admin/coordinators/:id/access-link` | Nuevo enlace de activación o de restablecimiento; `{ sendEmail? = true }` |
 
 La sesión del coordinador (`/api/student/me` y el login) incluye `cohorts`: los nombres de sus promociones, que el panel muestra bajo el título.
+
+### 10.21 Administradores desde el panel ([`server/routes/adminAdministrators.js`](server/routes/adminAdministrators.js))
+Hasta el 2026-12-14 la única forma de tener otro administrador era el seed del servidor (`npm run seed`). Si quien administraba dejaba el proyecto, nadie podía entregar el panel sin acceso técnico. Ahora el administrador lo hace en **🛡️ Administradores** ([`AdministratorsModal.js`](client/src/app/admin/_components/AdministratorsModal.js)), con el mismo esquema que los coordinadores: nunca se envía una contraseña, al nuevo le llega un enlace de activación (plantilla `admin_invite`) y todo queda en la bitácora con `target_type = 'administrator'`.
+
+Salvaguardas:
+* **Crear un administrador pide la contraseña de quien lo crea** (`currentPassword`; si falta o no coincide, `403 PASSWORD_CONFIRMATION`). Es la acción con más privilegio del sistema, y una sesión abierta olvidada no debe bastar.
+* **Nadie se desactiva a sí mismo** (`409 SELF_DEACTIVATION`) ni se pide un enlace para su propia cuenta (`409 SELF_ACCESS_LINK`; para eso está «¿Olvidaste tu contraseña?»). Así siempre queda al menos un administrador activo: el que hace el cambio.
+* **Desactivar** pide motivo y deja de valer la sesión de inmediato (`403 ACCOUNT_DISABLED`).
+* El coordinador no ve esta sección: las rutas no están en `COORDINATOR_ROUTES` y responden `403 ADMIN_ONLY`.
+* La cuenta creada por el seed no tiene `password_set_at`; el panel la muestra activada si ya inició sesión.
+
+| Endpoint (solo admin) | Descripción |
+| :--- | :--- |
+| `GET /api/admin/administrators` | Administradores con el estado de la cuenta, el último ingreso e `isSelf` |
+| `POST /api/admin/administrators` | `{ name, email, currentPassword }`: crea la cuenta y envía la invitación; devuelve `activationUrl` por si el correo no llega |
+| `PATCH /api/admin/administrators/:id` | `{ name?, email?, reason? }` |
+| `POST /api/admin/administrators/:id/deactivate` | `{ reason }` (obligatorio; no la propia) |
+| `POST /api/admin/administrators/:id/reactivate` | `{ reason? }` |
+| `POST /api/admin/administrators/:id/access-link` | Nuevo enlace de activación o de restablecimiento; `{ sendEmail? = true }` (no para la propia) |
+
+La bitácora de acciones muestra ahora con su nombre las acciones `coordinator.*` y `administrator.*` ([`adminLabels.js`](client/src/app/admin/_components/adminLabels.js)).
 
 ---
 
@@ -1889,10 +1911,10 @@ Después, los 50 con sesión durante 60 s, una acción por segundo cada uno (ava
 
 **Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`) y el alcance del coordinador (filtro por promociones y lista cerrada de rutas, `alcance-coordinador.test.js`) y las claves de los límites de frecuencia (por persona y no por IP sola, `limites-por-aula.test.js`) y el hash de contraseñas en hilos de trabajo (`hash-contrasenas.test.js`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
-El proyecto cuenta con un conjunto integral de **250 pruebas E2E automatizadas** organizadas en **61 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
+El proyecto cuenta con un conjunto integral de **254 pruebas E2E automatizadas** organizadas en **62 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
 ```bash
-# Ejecutar todas las 61 suites E2E (250 pruebas) sobre la base de desarrollo (SQLite)
+# Ejecutar todas las 62 suites E2E (254 pruebas) sobre la base de desarrollo (SQLite)
 npx playwright test
 
 # La misma suite sobre un PostgreSQL 16 desechable (sin Docker; detén antes los servidores de desarrollo)
@@ -1987,7 +2009,7 @@ En cada push a `main` y en cada pull request:
 * Las variables del workflow son exclusivas de prueba, no secretos de producción. Las pruebas que necesitan los videos definitivos o el build WebGL se omiten solas porque esos archivos no están en git.
 * **Rojo desde el 2026-12-01 hasta el 2026-12-02 (corregido):** no era la cuenta (el bloqueo por facturación del 2026-11-24 ya estaba resuelto). La suite 55 (axe) trataba como error de la página el 404 del video del módulo 1, que en el runner no existe porque los videos no se versionan; ahora ignora solo los 404 de `/videos/*.mp4` y, en cualquier otro «Failed to load resource», muestra la URL del recurso. La suite 14 recargaba la página tras una pausa fija de 300 ms, que en el runner a veces no alcanzaba para guardar la respuesta; ahora espera a que esté guardada. Para reproducir el CI en local: apartar `client/public/videos` y `client/public/webgl` y correr la suite.
 
-### Matriz de Cobertura de Pruebas (250 Tests / 61 Suites)
+### Matriz de Cobertura de Pruebas (254 Tests / 62 Suites)
 
 Las reglas que dependen del tiempo real (visualización mínima de videos y duración mínima de partidas) solo rigen con `NODE_ENV=production`, por eso no entran en esta suite, que corre en desarrollo. Se verifican arrancando la API en producción: un video sin inicio o completado de inmediato responde `403`, un resultado instantáneo `422`, y el uso legítimo se acepta (video a los 75 s, partida de 32 s).
 
@@ -2054,6 +2076,7 @@ Las reglas que dependen del tiempo real (visualización mínima de videos y dura
 | **59** | **`59-attack-rule-bypass.test.js`** | **Ataque: saltarse las reglas por la API.** Pasos fuera de orden o sin jugar, ids de paso inventados; partidas de un paso no alcanzado, con otra fase, puntaje mayor al máximo o negativo, «aprobado» con 0, tiempo o errores negativos, y el reenvío de un intento con otro puntaje; examen enviado sin empezar, con preguntas ajenas, la mitad, repetidas, fuera de a–d o una de más, y comodín sobre una pregunta ajena; posiciones de video imposibles. Tras cada intento se compara la huella del estudiante: nada cambia. |
 | **60** | **`60-coordinator-role.test.js`** | **Rol coordinador.** El admin crea un coordinador con una promoción y este activa su cuenta. Solo ve a los estudiantes, el seguimiento, las promociones y el CSV de la suya; un estudiante de otra promoción le responde 404 (ficha, detalle, práctica, cumplimiento, acta, editar, desactivar). Las funciones de administración le responden 403 `ADMIN_ONLY`. Matricula solo en su promoción, sin estudiantes de prueba, sin mover a nadie a una promoción ajena, y la importación marca como error las filas ajenas. Recorre el curso en modo revisión y no abre reportes. El admin no lo ve como estudiante, lo reasigna (rige de inmediato) y lo desactiva (cierra su sesión). |
 | **61** | **`61-session-check.test.js`** | **Comprobación de sesión (pulido de producción).** `GET /api/auth/session` responde 200 sin sesión (`loggedIn: false`), devuelve con sesión el mismo estudiante que `/student/me` y, con la cuenta desactivada, `loggedIn: false` y `ACCOUNT_DISABLED`. La portada, el inicio de sesión y la política de privacidad cargan sin errores en la consola. |
+| **62** | **`62-administrators.test.js`** | **Administradores desde el panel.** Crear uno pide la contraseña de quien lo crea (sin ella o equivocada, `403 PASSWORD_CONFIRMATION`); el correo repetido da 409; la invitación sale con la plantilla `admin_invite`. El nuevo activa su cuenta y tiene el panel completo. Nadie se desactiva a sí mismo ni se pide un enlace; otro administrador lo desactiva con motivo (su sesión deja de valer), lo reactiva, le envía un enlace de restablecimiento y lo edita, y todo queda en la bitácora. Un coordinador recibe `403 ADMIN_ONLY`. El panel muestra la sección con «(tú)» y el campo de contraseña. |
 
 ---
 

@@ -50,6 +50,16 @@ export const ACTION_LABELS = {
   'alert.send': 'Envió un correo de refuerzo',
   'template.update': 'Editó una plantilla de los correos de refuerzo',
   'template.restore': 'Restauró el texto original de una plantilla de refuerzo',
+  'coordinator.create': 'Creó un coordinador',
+  'coordinator.update': 'Editó un coordinador',
+  'coordinator.deactivate': 'Desactivó a un coordinador',
+  'coordinator.reactivate': 'Reactivó a un coordinador',
+  'coordinator.access_link': 'Generó un enlace de acceso para un coordinador',
+  'administrator.create': 'Creó un administrador',
+  'administrator.update': 'Editó un administrador',
+  'administrator.deactivate': 'Desactivó a un administrador',
+  'administrator.reactivate': 'Reactivó a un administrador',
+  'administrator.access_link': 'Generó un enlace de acceso para un administrador',
 };
 
 /** Estados de la bandeja de alertas (services/alertInbox.js). */
