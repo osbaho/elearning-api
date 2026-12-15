@@ -13,7 +13,7 @@
  * (repetible), --cookie, --max-error-rate (%, 1 por defecto), --max-p95 (ms), --json, --allow-remote.
  *
  * Solo apunta a localhost salvo con --allow-remote: probar un servidor real carga a sus usuarios y
- * el límite global de /api (200 solicitudes cada 15 min por estudiante o IP en producción) responde
+ * el límite global de /api (en producción, 300 solicitudes cada 15 min por estudiante y 1000 por IP sin sesión) responde
  * 429, que se cuenta aparte. /health está fuera de /api y no tiene límite.
  * Sale con código 1 si se supera --max-error-rate (sin contar 429) o --max-p95.
  */

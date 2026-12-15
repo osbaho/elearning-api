@@ -55,6 +55,7 @@
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
+		-X-Powered-By
 	}
 
 	# Accesos (con la IP del cliente) en un archivo que rota y se conserva 30 días: la política de

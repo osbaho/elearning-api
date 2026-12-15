@@ -6,6 +6,8 @@ const PRIVATE_CONTENT_HEADERS = [{ key: 'Cache-Control', value: 'private, max-ag
 
 const nextConfig = {
   output: 'standalone',
+  // Sin la cabecera X-Powered-By: no anuncia la tecnología del servidor (npm run verify:deploy lo revisa)
+  poweredByHeader: false,
   async rewrites() {
     return [
       {

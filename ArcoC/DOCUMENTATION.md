@@ -111,6 +111,7 @@ ArcoC/
 │   ├── prepare-module-videos.ps1  # Masters de un módulo → videos web (H.264 ~4 Mbps, faststart)
 │   ├── provisional-videos/        # Videos provisionales sin presentadora: narración (Piper), escenas en canvas y montaje (§15.3)
 │   ├── load-test.mjs              # Prueba de carga básica: latencias y solicitudes por segundo (§12.9)
+│   ├── verificar-despliegue.mjs   # Revisión desde afuera tras un despliegue: HTTPS, cabeceras, lo privado cerrado (§12.8)
 │   ├── profile-webgl.mjs          # Perfil del simulador WebGL: carga, cuadros y memoria en PC y móvil emulado
 │   ├── jugar-minijuegos.mjs       # Juega los 15 minijuegos en el navegador con la plataforma (build de desarrollo, §15.3.11)
 │   ├── lib/entorno-local.mjs      # --webgl y --start-servers de profile-webgl y jugar-minijuegos: build y servidores propios
@@ -275,7 +276,7 @@ ArcoC/
     │   ├── proctoringHelper.js    # Supervisión real por socket para el examen por API
     │   ├── questionBank.js        # Respuestas del banco, solo lectura (suites 15 y 16)
     │   └── urls.js                # Orígenes del backend y del frontend (E2E_API_PORT / E2E_WEB_PORT)
-    ├── unit/                      # 19 archivos de pruebas unitarias, node --test (npm run test:unit)
+    ├── unit/                      # 20 archivos de pruebas unitarias, node --test (npm run test:unit)
     └── e2e/                       # 59 suites Playwright (ver sección 13)
 ```
 
@@ -1822,7 +1823,17 @@ PostgreSQL, backend y frontend quedan en la red interna de Docker. Los videos (m
 6. **Datos iniciales:** `docker compose -f docker-compose.prod.yml --env-file .env.production exec backend node server/scripts/seed.js` (cuenta del administrador, con `ADMIN_EMAIL` y `ADMIN_PASSWORD`) y `... exec backend node server/scripts/seed_50_questions.js` (banco oficial de preguntas).
 7. **Comprobar:** `docker compose -f docker-compose.prod.yml exec backend wget -qO- localhost:5000/health` responde `database: postgresql`, la `schemaVersion` más reciente y `mail: smtp` (desde internet, `https://<dominio>/api/health` solo confirma que responde). Entrar como administrador y revisar la tarjeta **🚀 Preparación del lanzamiento**.
 
-**Actualizar:** `git pull` y el mismo `up -d --build`. Conviene un respaldo justo antes (`deploy/backup.sh`).
+**Actualizar:** `git pull` y el mismo `up -d --build`. Conviene un respaldo justo antes (`deploy/backup.sh`). La lista completa del día (ventana sin exámenes, respaldo, comprobaciones y cómo volver a la versión anterior) está en [`GUIA_DEL_SERVIDOR.md`](GUIA_DEL_SERVIDOR.md) §11.
+
+**Verificación desde afuera** ([`scripts/verificar-despliegue.mjs`](scripts/verificar-despliegue.mjs), `npm run verify:deploy -- --url https://<dominio>`), después de cada despliegue. Solo lee (unas 15 solicitudes, sin sesión) y revisa:
+* el certificado (falla si venció; aviso si le quedan menos de `--min-cert-days`, 14) y que `http://` lleve a `https://`;
+* `/api/health` sano, y que `/health` (con la base y la migración) no se vea desde internet;
+* en la portada, HSTS y `nosniff`, y que no anuncie `X-Powered-By` ni el servidor. Next.js lo enviaba: ahora `poweredByHeader: false` en `client/next.config.mjs`, y Caddy además lo quita;
+* `robots.txt`; `/api/auth/session` sin sesión; el panel (`/api/admin/…`) responde 401;
+* el curso, los videos y el simulador sin sesión: al abrirlos llevan al inicio de sesión, y pedidos como archivo responden 401;
+* los documentos legales sin «[pendiente: …]» (en borrador es un aviso).
+
+Cada revisión sale en ok, aviso o falla; con alguna falla termina con código 1 (`--json` para guardarlo). En desarrollo, `--url http://localhost:3000 --api http://localhost:5000`: las revisiones de HTTPS quedan como aviso. Lo prueba [`tests/unit/verificar-despliegue.test.js`](tests/unit/verificar-despliegue.test.js) con un servidor simulado, sin red.
 
 **Respaldos** ([`deploy/backup.sh`](deploy/backup.sh)): `pg_dump` en formato custom, con fecha en el nombre, en `BACKUP_DIR` (por defecto `./backups`, con permisos solo para el dueño). Borra los de más de `BACKUP_KEEP_DAYS` días (14). Con `BACKUP_PASSPHRASE_FILE` (un archivo con la clave) los cifra con AES-256 y quedan como `.dump.enc`. Las variables se leen del entorno o de `.env.production`. Programarlo con cron, por ejemplo cada día a las 2:30:
 ```bash
@@ -1909,7 +1920,7 @@ Después, los 50 con sesión durante 60 s, una acción por segundo cada uno (ava
 
 ## 13. Suite de Pruebas Automatizadas (Playwright)
 
-**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`) y el alcance del coordinador (filtro por promociones y lista cerrada de rutas, `alcance-coordinador.test.js`) y las claves de los límites de frecuencia (por persona y no por IP sola, `limites-por-aula.test.js`) y el hash de contraseñas en hilos de trabajo (`hash-contrasenas.test.js`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
+**Pruebas unitarias (`npm run test:unit`, [`tests/unit/`](tests/unit)):** la lógica pura del servidor se prueba con `node --test` en segundos, sin levantar el backend ni Next.js. Cubre los niveles y topes de los Puntos de Reserva, la selección de preguntas sin repetir, las reglas y la hora límite del examen, la malla, la ventana de acceso de las promociones, la posición de los videos, el detalle de errores del simulador, el CSV (importación y exportación sin fórmulas) y la traducción de SQL a PostgreSQL, las transacciones en fila de SQLite, la comparación de identidad del proctoring, el monitor de supervisión por socket (avisos, suspensiones y autenticación), la dirección del QR de la constancia, el índice de las búsquedas por correo (plan de consulta), los esquemas de validación de las solicitudes, la lógica que salió de las rutas grandes (calificación y comodines del examen, filtros y forma del listado del admin, fechas de las promociones) y el resumen diario del admin (configuración, zona horaria, orden de las líneas, escape del correo y vencimiento de la reserva), además de los identificadores de la URL (`idParam`) y la detección de claves únicas duplicadas (`isUniqueViolation`) y el alcance del coordinador (filtro por promociones y lista cerrada de rutas, `alcance-coordinador.test.js`) y las claves de los límites de frecuencia (por persona y no por IP sola, `limites-por-aula.test.js`) y el hash de contraseñas en hilos de trabajo (`hash-contrasenas.test.js`) y la verificación tras un despliegue (`verificar-despliegue.test.js`). También comprueba lo que dos partes del proyecto deben decir igual: la promoción por defecto del cliente y del servidor, el nombre de los archivos descargados (`filenamePart`) y los 68 códigos de error del simulador contra `docs/rediseno_minijuegos.md` (`codigos-de-error.test.js`, que lee el C# de Unity). El CI las corre en el trabajo «Lint del cliente», antes de la suite E2E.
 
 El proyecto cuenta con un conjunto integral de **254 pruebas E2E automatizadas** organizadas en **62 suites especializadas** ejecutadas con Playwright, sobre SQLite y sobre PostgreSQL. Cubre tanto los flujos nominales de certificación como pruebas de caos, penetración, fuzzing de payloads, condiciones de carrera, resiliencia extrema, los dos grandes recorridos completos de usuario (estudiante en una sola sentada y aprendizaje espaciado en múltiples sesiones), la supervisión administrativa por promociones con evaluación del estándar institucional y el conjunto de herramientas de calidad de vida (QoL) y gobernanza ministerial:
 
