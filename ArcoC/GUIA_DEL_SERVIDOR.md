@@ -155,6 +155,12 @@ $C exec backend wget -qO- localhost:5000/health
 ```
 Debe responder `"database":"postgresql"`, la `schemaVersion` más reciente y `"mail":"smtp"`.
 
+**Desde tu equipo**, en `ArcoC/`, la verificación automática (solo lee: no inicia sesión ni crea nada):
+```bash
+npm run verify:deploy -- --url https://cursos.midominio.com
+```
+Revisa el certificado, que `http://` lleve a `https://`, que la API responda, las cabeceras de seguridad, que `/health` no se vea desde internet, que el curso, los videos, el simulador y el panel estén cerrados sin sesión, `robots.txt` y que los documentos legales no tengan «[pendiente: …]». Cada línea sale en ✅, ⚠️ (aviso) o ❌ (falla), y termina con código 1 si hay alguna falla. Los documentos en borrador son un aviso hasta la revisión del abogado.
+
 **Desde el navegador** (`https://cursos.midominio.com`):
 
 - [ ] El candado de HTTPS aparece sin advertencias.
@@ -219,7 +225,12 @@ $C logs backend | grep '^{' | jq -c 'select(.requestId == "<código>")'       # 
 $C exec caddy tail -f /data/logs/access.log                                 # accesos (con IP; se conservan 30 días)
 ```
 
-**Monitor de disponibilidad:** configura un servicio externo (UptimeRobot, Better Stack o el del proveedor) que consulte `https://cursos.midominio.com/api/health` cada minuto y te avise si falla.
+**Monitor de disponibilidad:** configura un servicio externo con plan gratuito (UptimeRobot, Better Stack o el del proveedor):
+* **Qué revisa:** `https://cursos.midominio.com/api/health`, tipo *palabra clave* (*keyword*), que la respuesta contenga `healthy`. Así avisa también si responde otra cosa (una página de error de Caddy, por ejemplo), no solo si se cae.
+* **Cada cuánto:** lo que permita el plan gratuito (suele ser cada 5 minutos).
+* **A quién avisa:** al correo del administrador y, si el servicio lo permite, a un segundo contacto.
+* **Certificado:** si el servicio lo ofrece, que avise también cuando falten 14 días para que venza.
+* **Respaldos:** un servicio de «cron que debe reportarse» (por ejemplo Healthchecks.io, con plan gratuito) avisa si el respaldo diario no corrió. Agrega al final de la línea del cron `&& curl -fsS -m 10 --retry 3 <la URL que te da el servicio>`.
 
 ## 10. Lista final antes de abrir a estudiantes
 
@@ -230,3 +241,52 @@ $C exec caddy tail -f /data/logs/access.log                                 # ac
 - [ ] Los secretos y la clave de los respaldos están guardados fuera del servidor.
 - [ ] El monitor de disponibilidad está activo.
 - [ ] Borraste los estudiantes de prueba o los dejaste marcados como de prueba (§10.12).
+- [ ] `npm run verify:deploy -- --url https://cursos.midominio.com` termina sin fallas.
+
+---
+
+## 11. El día del despliegue
+
+Esta lista vale para el primer despliegue y para cada actualización importante. Asume que los pasos 1–10 ya se hicieron una vez en el servidor de prueba.
+
+### Una semana antes
+- [ ] **Elige la ventana:** un día y hora sin exámenes programados ni clases (revisa en el panel las promociones abiertas y los exámenes por videollamada programados). Reserva 2 horas, aunque tome menos.
+- [ ] **Avisa a las instituciones** con la fecha y la hora, y que durante unos minutos la plataforma puede no responder.
+- [ ] **Ensaya en el servidor de prueba** exactamente la misma versión de `main` que vas a desplegar: actualizar, `npm run verify:deploy`, recorrer el curso con un estudiante de prueba.
+- [ ] **El CI de GitHub está en verde** para ese commit. Anota su identificador (`git log -1 --format=%h`).
+- [ ] Hay **un segundo administrador activo** (🛡️ Administradores, manual §14.4) por si tu cuenta tiene un problema ese día.
+
+### El día anterior
+- [ ] El respaldo de anoche existe y la **prueba de restauración** pasa: `./deploy/restore-test.sh`.
+- [ ] Revisa espacio en disco (`df -h`): al menos el doble del tamaño de la base más 2 GB libres.
+- [ ] Ten a mano: acceso SSH, los secretos (fuera del servidor) y el contacto de la persona técnica.
+
+### Durante (en el servidor, en `ArcoC/`)
+1. **Confirma que nadie está presentando el examen.** Cuenta los intentos que empezaron en las últimas 2 horas y siguen abiertos; si el resultado no es 0, espera:
+   ```bash
+   $C exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT COUNT(*) FROM exam_attempts WHERE status = '"'"'in_progress'"'"' AND started_at::timestamptz > now() - interval '"'"'2 hours'"'"'"'
+   ```
+2. **Anota la versión actual** para poder volver: `git rev-parse HEAD > ~/carm-version-anterior.txt`
+3. **Respaldo justo antes:** `./deploy/backup.sh`. Anota el nombre del archivo que crea.
+4. **Actualiza:** `git pull` y `$C up -d --build`. Las migraciones se aplican solas.
+5. **Comprueba desde el servidor:** `$C exec backend wget -qO- localhost:5000/health`. Debe decir `postgresql`, la `schemaVersion` esperada y `smtp`.
+6. **Comprueba desde tu equipo:** `npm run verify:deploy -- --url https://cursos.midominio.com`, sin fallas.
+7. **Prueba con una persona de verdad:** entra como administrador; con el estudiante de prueba, abre un video y un minijuego. Revisa que en el registro no haya errores: `$C logs backend --since 15m | grep '^{' | jq -c 'select(.level == "error")'`.
+
+### Si algo falla: volver atrás
+Decide en los primeros 30 minutos. Es mejor volver a la versión anterior y revisar con calma que arreglar con prisa en producción.
+
+* **Sin cambio de `schemaVersion`** (la actualización no tocó la base):
+  ```bash
+  git checkout $(cat ~/carm-version-anterior.txt)
+  $C up -d --build
+  ```
+* **Con cambio de `schemaVersion`:** la versión anterior no conoce la base nueva. Vuelve al código anterior como arriba **y** restaura el respaldo del paso 3 (DOCUMENTATION.md §12.8, «Restaurar de verdad»). Se pierde lo registrado desde ese respaldo; por eso la ventana es sin clases.
+* Después, `npm run verify:deploy` otra vez, y cuando todo esté estable `git checkout main` para que el próximo `git pull` funcione.
+* Avisa a las instituciones que la plataforma volvió, y anota qué falló para revisarlo antes del siguiente intento.
+
+### Después
+- [ ] **Avisa** a las instituciones que la plataforma está disponible.
+- [ ] **Esa tarde y al día siguiente:** revisa los errores del registro, la **✉️ Bitácora de Correos** del panel (que no haya correos fallidos) y que el monitor de disponibilidad no haya avisado.
+- [ ] **El primer lunes:** el resumen diario llega al correo del administrador y el respaldo de cada noche existe.
+- [ ] Si fue el primer despliegue: marca en tu calendario la prueba de restauración mensual y la renovación del dominio.

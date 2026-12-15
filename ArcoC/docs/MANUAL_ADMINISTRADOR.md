@@ -497,7 +497,7 @@ Los textos legales y los datos del responsable del tratamiento se cambian en el 
 
 Estas tareas las hace una persona técnica con acceso al servidor. Están descritas en [`DOCUMENTATION.md`](../DOCUMENTATION.md):
 
-- Instalar y actualizar el servidor, el dominio y los certificados (§12).
+- Instalar y actualizar el servidor, el dominio y los certificados (§12). Para cada actualización importante sigue la lista **«El día del despliegue»** de [`GUIA_DEL_SERVIDOR.md`](../GUIA_DEL_SERVIDOR.md) §11: te pedirá elegir con ella una ventana sin exámenes y avisar a las instituciones.
 - Configurar el envío de correos (SMTP) y el resumen diario (§10.5, §10.19).
 - Crear la primera cuenta de administrador, al instalar (sección 2 de este manual). Las demás se crean desde el panel.
 - Cargar el banco oficial de preguntas del examen con `npm run seed:questions`. Hay que hacerlo en cada base de datos cada vez que cambian las preguntas.
