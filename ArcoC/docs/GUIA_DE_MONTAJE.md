@@ -4,7 +4,7 @@ Esta guía lleva la plataforma de un servidor recién contratado a recibir estud
 
 Todo lo que pide está en esta guía; no hace falta abrir otra documentación. Para el día a día después del montaje (actualizar, publicar contenido, revisar errores) está [`GUIA_DEL_SERVIDOR.md`](../GUIA_DEL_SERVIDOR.md).
 
-> **Esta guía se ensaya sola.** El flujo **Ensayo del montaje** de GitHub (`.github/workflows/ensayo-montaje.yml`) repite estos pasos en un Ubuntu limpio cada vez que cambia el código y cada lunes. Monta la plataforma, recorre el curso como un estudiante, prueba los respaldos, reinicia el servidor y actualiza. Antes de empezar, confirma que el último ensayo de `main` está en verde (GitHub → Actions → Ensayo del montaje).
+> **Esta guía se ensaya sola.** El flujo **Ensayo del montaje** de GitHub (`.github/workflows/ensayo-montaje.yml`) repite estos pasos en dos Ubuntu limpios, uno x86_64 y otro ARM64, cada vez que cambia el código y cada lunes. Monta la plataforma, recorre el curso como un estudiante, prueba los respaldos, reinicia el servidor y actualiza. Antes de empezar, confirma que el último ensayo de `main` está en verde (GitHub → Actions → Ensayo del montaje).
 
 **Tiempo:** unas 2 horas, más la espera del DNS (paso 3) y la subida de los videos (paso 6, unos 730 MB).
 
@@ -18,7 +18,7 @@ Todo lo que pide está en esta guía; no hace falta abrir otra documentación. P
 
 | Qué | Detalle |
 | :--- | :--- |
-| **Servidor** | Ubuntu 24.04 LTS. Mínimo 2 vCPU, 4 GB de RAM y 60 GB de disco SSD; recomendado 4 vCPU y 8 GB. IP pública fija y acceso root por SSH. **Disco cifrado:** la base guarda un dato biométrico (Ley 1581 de 2012); confirma con el proveedor que el disco y sus copias van cifrados, o actívalo al crear el servidor. |
+| **Servidor** | Ubuntu 24.04 LTS, x86_64 (Intel/AMD) o ARM64: el ensayo prueba los dos. Mínimo 2 vCPU, 4 GB de RAM y 60 GB de disco SSD; recomendado 4 vCPU y 8 GB. IP pública fija y acceso root por SSH. **Disco cifrado:** la base guarda un dato biométrico (Ley 1581 de 2012); confirma con el proveedor que el disco y sus copias van cifrados, o actívalo al crear el servidor. |
 | **Dominio** | Un dominio o subdominio (p. ej. `cursos.midominio.com`) y acceso a su DNS. Sin HTTPS el navegador no deja usar la cámara del examen. |
 | **Correo transaccional** | Cuenta en un proveedor de correo (SMTP): servidor, puerto, usuario y contraseña, y el dominio del remitente verificado con sus registros SPF, DKIM y DMARC. |
 | **Responsable del tratamiento** | Razón social, NIT, dirección, correo y teléfono de contacto, tal como aparecen en el certificado de existencia y representación legal. |

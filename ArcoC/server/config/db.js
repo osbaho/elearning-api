@@ -295,6 +295,16 @@ export async function initDb() {
       // parámetro de arranque de la conexión: una consulta extra al conectar competiría con la
       // primera consulta de la aplicación en el mismo cliente (pg 8 lo marca obsoleto).
       options: '-c TimeZone=UTC',
+      // Nombre visible en pg_stat_activity: distingue las conexiones de la plataforma
+      application_name: 'carm-backend',
+    });
+    // PostgreSQL puede cortar una conexión inactiva del pool (se reinicia, Docker se detiene, un corte
+    // de red). El pool emite entonces 'error': sin quien lo escuche, Node lo trata como excepción no
+    // capturada y el backend se apaga entero, con la supervisión de los exámenes en curso. El pool ya
+    // descarta ese cliente y abre otro en la próxima consulta; basta con registrarlo (ensayo del
+    // montaje en ARM64, 2026-12-17).
+    pgPool.on('error', (err) => {
+      console.warn(`⚠️ PostgreSQL cerró una conexión inactiva (${err.code || err.message}); el pool abre otra en la próxima consulta.`);
     });
   } else {
     const SQL = await initSqlJs();
@@ -413,8 +423,11 @@ export async function initDb() {
  */
 export async function closeDb() {
   if (pgPool) {
-    await pgPool.end();
+    // Se suelta antes de cerrarlo: una segunda llamada mientras se cierra no lo cierra otra vez
+    // (pg-pool lanzaría «Called end on pool more than once»)
+    const pool = pgPool;
     pgPool = null;
+    await pool.end();
   }
   if (sqliteDb) {
     if (saveDebounceTimer) clearTimeout(saveDebounceTimer);

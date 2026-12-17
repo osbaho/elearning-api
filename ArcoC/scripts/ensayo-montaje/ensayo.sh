@@ -174,14 +174,28 @@ fin_grupo
 
 grupo 'Reinicio del servidor (systemctl restart docker)'
 paso 'reinicio'
+# Conexiones abiertas en el pool del backend justo antes (inicios de sesión que consultan la base):
+# al detenerse, PostgreSQL las corta y el backend debe descartarlas, no caerse (lo encontró el
+# ensayo en ARM64 el 2026-12-17)
+for _ in 1 2 3; do
+  curl -sk -o /dev/null --max-time 10 --resolve localhost:443:127.0.0.1 -H 'Content-Type: application/json' \
+    -H 'Origin: https://localhost' -d '{"email":"sin.cuenta@ensayo.example.com","password":"no-es-la-clave-123"}' \
+    https://localhost/api/login &
+done
+wait
 REINICIO=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 systemctl restart docker
 esperar_salud
 DESDE=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 docker start mailpit >/dev/null
 # Tras un reinicio Docker arranca los contenedores sin esperar a la base: el backend puede fallar
-# una o dos veces y Docker lo vuelve a arrancar (restart: unless-stopped). Se muestra, no es falla.
-errores_del_registro --since "$REINICIO" --until "$DESDE"
+# una o dos veces al conectarse y Docker lo vuelve a arrancar (restart: unless-stopped). Eso se
+# muestra y no es falla; caerse al apagarse o cerrar la base dos veces, sí.
+reinicio=$(errores_del_registro --since "$REINICIO" --until "$DESDE")
+[ -z "$reinicio" ] || echo "$reinicio"
+if printf '%s' "$reinicio" | grep -qE 'Excepción no capturada|Error closing database'; then
+  falla 'El backend se cayó al reiniciar Docker en lugar de apagarse en orden'
+fi
 ./deploy/revisar-servidor.sh despues || falla 'Tras el reinicio la revisión encontró fallas'
 ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" node scripts/ensayo-montaje/recorrido.mjs tras-reinicio || falla 'Tras el reinicio el recorrido encontró fallas'
 fin_grupo
