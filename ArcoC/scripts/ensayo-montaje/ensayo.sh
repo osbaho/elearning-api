@@ -52,6 +52,27 @@ errores_del_registro() { $C logs --no-log-prefix "$@" backend | grep '^{' | jq -
 # Comando de la línea del cron (lo que va después de los cinco campos del horario)
 comando_cron() { crontab -l | grep 'deploy/backup.sh' | head -n 1 | cut -d' ' -f6-; }
 
+# Mediciones para docs/REQUERIMIENTOS_SERVIDOR.md: memoria usada del sistema (MiB, sin la caché de
+# disco) y, durante la carga, memoria y CPU de cada contenedor. Corren en segundo plano hasta que
+# se detienen con kill.
+memoria_usada() { free -m | awk '/^Mem:/ {print $3}'; }
+muestrear_sistema() { while :; do memoria_usada >> "$1"; sleep 2; done; }
+muestrear_contenedores() {
+  while :; do
+    docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}' >> "$1" 2>/dev/null
+  done
+}
+# Máximo por contenedor: memoria en MiB y CPU en % de un núcleo
+resumir_contenedores() {
+  awk '{
+    nombre = $1; mem = $2; cpu = $NF; sub(/%/, "", cpu)
+    valor = mem + 0
+    if (mem ~ /GiB/) valor *= 1024; else if (mem ~ /KiB/) valor /= 1024; else if (mem ~ /[0-9]B$/) valor /= 1048576
+    if (valor > memoria[nombre]) memoria[nombre] = valor
+    if (cpu + 0 > maxcpu[nombre]) maxcpu[nombre] = cpu + 0
+  } END { for (n in memoria) printf "%-28s memoria máx %6.0f MiB   CPU máx %5.0f %%\n", n, memoria[n], maxcpu[n] }' "$1" | sort
+}
+
 grupo 'Paso 2: sistema'
 echo "Arquitectura: $(uname -m)"
 timedatectl set-timezone America/Bogota
@@ -117,8 +138,13 @@ $C up -d postgres
 docker run -d --name mailpit --network carm-master_default -p 127.0.0.1:8025:8025 \
   -e MP_SMTP_AUTH_ACCEPT_ANY=1 -e MP_SMTP_AUTH_ALLOW_INSECURE=1 axllent/mailpit:latest
 paso 'up -d --build'
+MEMORIA_BASE=$(memoria_usada)
+: > /tmp/memoria-compilacion.txt
+muestrear_sistema /tmp/memoria-compilacion.txt & MUESTREO=$!
 $C up -d --build
+kill "$MUESTREO"
 esperar_salud
+echo "Memoria del sistema al compilar las imágenes: pico de $(sort -n /tmp/memoria-compilacion.txt | tail -n 1) MiB (antes $MEMORIA_BASE MiB)"
 paso 'servicios en marcha'
 $C ps
 $C exec -T backend node server/scripts/seed.js
@@ -153,6 +179,23 @@ env -i SHELL=/bin/sh HOME=/root LOGNAME=root PATH=/usr/bin:/bin sh -c "$(comando
 [ "$(ls backups/carm-*.dump.enc | wc -l)" -gt "$antes" ] || { cat backups/backup.log; falla 'La línea del cron no creó un respaldo nuevo'; }
 tail -n 1 backups/backup.log
 ./deploy/revisar-servidor.sh despues || falla 'La revisión tras los respaldos encontró fallas'
+fin_grupo
+
+grupo 'Carga: una promoción de 15 y cuatro a la vez (60)'
+echo "En reposo, con la plataforma arrancada:"
+docker stats --no-stream --format '{{.Name}} {{.MemUsage}} {{.CPUPerc}}' | sed 's/^/  /'
+for estudiantes in 15 60; do
+  : > "/tmp/contenedores-$estudiantes.txt"
+  muestrear_contenedores "/tmp/contenedores-$estudiantes.txt" & MUESTREO=$!
+  ADMIN_EMAIL="$ADMIN_EMAIL" ADMIN_PASSWORD="$ADMIN_PASSWORD" \
+    node scripts/ensayo-montaje/carga-promocion.mjs "$estudiantes" 60 "carga$estudiantes" || { kill "$MUESTREO"; falla "La carga de $estudiantes estudiantes encontró fallas"; }
+  kill "$MUESTREO"
+  echo "Consumo durante la carga de $estudiantes estudiantes:"
+  resumir_contenedores "/tmp/contenedores-$estudiantes.txt" | sed 's/^/  /'
+done
+echo "Disco:"
+docker system df | sed 's/^/  /'
+$C exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT pg_size_pretty(pg_database_size(current_database())) || '"'"' con '"'"' || (SELECT COUNT(*) FROM students) || '"'"' estudiantes'"'"'"' | sed 's/^/  Base de datos: /'
 fin_grupo
 
 grupo 'Registro del backend'
