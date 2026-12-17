@@ -11,8 +11,10 @@
  * 4. Durante <segundos>, cada uno ve video como el reproductor: un tramo de 512 KB por segundo
  *    (unos 4 Mbps, el video más pesado del curso), guarda la posición cada 10 s y consulta su avance.
  *
- * Informa latencias p50/p95/máx por tipo de solicitud y sale con 1 si hay errores, algún 429 o un
- * p95 mayor que 1 s. Variables: las de recorrido.mjs (ENSAYO_URL, ENSAYO_MAILPIT, ENSAYO_MEDIA,
+ * Informa latencias p50/p95/máx por tipo de solicitud y sale con 1 si hay errores, algún 429, un
+ * p95 mayor que 1 s en el uso del curso o si el grupo tarda más de 5 s en activar su cuenta. La
+ * activación va aparte: cada una calcula un hash bcrypt a propósito lento, así que un grupo que
+ * activa en el mismo segundo hace fila en los hilos de contraseñas (unos 70 ms por persona y hilo). Variables: las de recorrido.mjs (ENSAYO_URL, ENSAYO_MAILPIT, ENSAYO_MEDIA,
  * ADMIN_EMAIL, ADMIN_PASSWORD) y NODE_EXTRA_CA_CERTS con la autoridad local de Caddy.
  */
 import fs from 'node:fs';
@@ -28,6 +30,8 @@ const etiqueta = process.argv[4] || `carga${cantidad}`;
 const manifiesto = JSON.parse(fs.readFileSync(path.join(MEDIA, '.ensayo.json'), 'utf8'));
 const TRAMO = 512 * 1024;
 const P95_MAXIMO_MS = 1000;
+const ACTIVACION_MAXIMA_MS = 5000;
+const ACTIVAR = 'activar la cuenta';
 
 const medidas = {};
 const fallas = [];
@@ -132,7 +136,7 @@ async function main() {
   // Todos activan su cuenta a la vez, como un grupo que recibe el correo en clase
   const inicioActivacion = performance.now();
   const sesiones = await Promise.all(correos.map(async (email) => {
-    const { res } = await medir('activar la cuenta', '/api/auth/activate', { method: 'POST', body: { token: tokens.get(email), password: 'CargaPromocion2026' } }, 200);
+    const { res } = await medir(ACTIVAR, '/api/auth/activate', { method: 'POST', body: { token: tokens.get(email), password: 'CargaPromocion2026' } }, 200);
     return sesion(res);
   }));
   const grupoAdentro = performance.now() - inicioActivacion;
@@ -160,13 +164,15 @@ async function main() {
   console.log(`Total: ${total} solicitudes, ${fallas.length} con error, ${limitados} limitadas (429)`);
   fs.writeFileSync(`/tmp/carga-${etiqueta}.json`, JSON.stringify({ etiqueta, cantidad, segundos, grupoAdentroMs: Math.round(grupoAdentro), filas, fallas: fallas.length, limitados }, null, 2));
 
-  const lentas = filas.filter((f) => f.p95 > P95_MAXIMO_MS);
-  if (fallas.length || limitados || lentas.length) {
+  const lentas = filas.filter((f) => f.tipo !== ACTIVAR && f.p95 > P95_MAXIMO_MS);
+  const activacionLenta = grupoAdentro > ACTIVACION_MAXIMA_MS;
+  if (fallas.length || limitados || lentas.length || activacionLenta) {
     for (const f of [...new Set(fallas)].slice(0, 20)) console.log(`❌ ${f}`);
     for (const f of lentas) console.log(`❌ ${f.tipo}: p95 ${f.p95} ms (máximo ${P95_MAXIMO_MS})`);
+    if (activacionLenta) console.log(`❌ El grupo tardó ${(grupoAdentro / 1000).toFixed(1)} s en activar su cuenta (máximo ${ACTIVACION_MAXIMA_MS / 1000} s)`);
     process.exit(1);
   }
-  console.log('✅ Sin errores, sin 429 y p95 bajo 1 s en todas las solicitudes');
+  console.log('✅ Sin errores ni 429, p95 bajo 1 s en el uso del curso y el grupo activó su cuenta en menos de 5 s');
 }
 
 main().catch((err) => { console.error(`❌ ${err.message}`); process.exit(1); });
