@@ -1473,7 +1473,7 @@ Los textos de la **Política de tratamiento de datos personales**, los **Términ
 | Ficha del estudiante | Sección «Autorización de datos»: estado, historial de aceptaciones, si tiene dato biométrico y el botón **🗑️ Eliminar dato biométrico**. La línea de tiempo muestra cada aceptación y revocación. |
 | Preparación del lanzamiento | Verificación `legal` (sección 10.9). |
 
-**Datos del responsable del tratamiento.** Vienen del entorno del backend: `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID` (NIT o documento), `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL` y `LEGAL_CONTACT_PHONE`. El plazo de conservación de los registros de supervisión sale de `EXAM_LOG_RETENTION_DAYS`. Lo que falte aparece en el texto como «[pendiente: …]». `LEGAL_CONTACT_EMAIL` es también el correo de contacto de la página de inicio; sin configurar, no se muestra.
+**Datos del responsable del tratamiento.** Vienen del entorno del backend: `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ID` (NIT o documento), `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL` y `LEGAL_CONTACT_PHONE`. Los encargados que tratan datos por su cuenta (proveedor y país, p. ej. «DigitalOcean (Estados Unidos)») salen de `LEGAL_HOSTING_PROVIDER`, `LEGAL_EMAIL_PROVIDER` y `LEGAL_VIDEOCALL_PROVIDER`: se conocen el día del montaje, al contratar el servidor, el correo y la videollamada, y por eso no están escritos en el texto. El plazo de conservación de los registros de supervisión sale de `EXAM_LOG_RETENTION_DAYS`. Lo que falte aparece en el texto como «[pendiente: …]». `LEGAL_CONTACT_EMAIL` es también el correo de contacto de la página de inicio; sin configurar, no se muestra.
 
 **Prueba de la autorización (Ley 1581 de 2012).** Cada aceptación queda en `data_consents` con la versión, el origen (`onboarding` o `renewal`) y la fecha. No se guardan la IP ni el navegador: basta la sesión autenticada (minimización de datos). A los estudiantes registrados antes de la migración 13 no se les inventa un registro; se les pide aceptar en su próximo ingreso.
 
@@ -1594,6 +1594,9 @@ APP_PUBLIC_URL=http://localhost:3000
 # LEGAL_ENTITY_ADDRESS="Dirección, ciudad"
 # LEGAL_CONTACT_EMAIL=datos@midominio.com   # también es el contacto de la página de inicio
 # LEGAL_CONTACT_PHONE="+57 ..."
+# LEGAL_HOSTING_PROVIDER="Proveedor (País)"      # encargados: hospedaje, correo y videollamada
+# LEGAL_EMAIL_PROVIDER="Proveedor (País)"
+# LEGAL_VIDEOCALL_PROVIDER="Proveedor (País)"
 ```
 El límite global de la API (en producción, 300 solicitudes cada 15 min por estudiante con sesión y 1000 por IP sin sesión) se cuenta **por estudiante autenticado** y, sin sesión, por IP. Así los estudiantes que comparten la red de un hospital no agotan un cupo común. Detrás de un proxy define `TRUST_PROXY` para que la IP sea la del cliente.
 

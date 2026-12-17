@@ -9,6 +9,12 @@ async function seedAdmin() {
     console.error('❌ ERROR: En producción es obligatorio definir ADMIN_PASSWORD en las variables de entorno.');
     process.exit(1);
   }
+  // En producción, un buzón real: ahí llegan el resumen diario y la recuperación de contraseña
+  // (sin esta revisión la cuenta quedaba como admin@admin.com)
+  if (process.env.NODE_ENV === 'production' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(process.env.ADMIN_EMAIL || '')) {
+    console.error('❌ ERROR: En producción es obligatorio definir ADMIN_EMAIL con el correo real del administrador.');
+    process.exit(1);
+  }
 
   const passwordToHash = rawPassword || 'test-admin-password';
   const salt = await bcrypt.genSalt(10);

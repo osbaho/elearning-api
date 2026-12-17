@@ -15,6 +15,9 @@ const FULL_ENV = {
   LEGAL_ENTITY_ADDRESS: 'Calle 100 # 10-20, Bogotá',
   LEGAL_CONTACT_EMAIL: 'datos@formacion.example',
   LEGAL_CONTACT_PHONE: '+57 601 555 0000',
+  LEGAL_HOSTING_PROVIDER: 'Hospedaje Ejemplo (Estados Unidos)',
+  LEGAL_EMAIL_PROVIDER: 'Correo Ejemplo (Irlanda)',
+  LEGAL_VIDEOCALL_PROVIDER: 'Videollamada Ejemplo (Estados Unidos)',
   EXAM_LOG_RETENTION_DAYS: '365',
 };
 
@@ -51,8 +54,10 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
     // Sin entorno: marcadores visibles y la lista de lo que falta
     expect(allText(empty.documents.privacy)).toContain('[pendiente: nombre o razón social del responsable]');
     expect(missingLegalSettings({}).map((m) => m.env)).toEqual([
-      'LEGAL_ENTITY_NAME', 'LEGAL_ENTITY_ID', 'LEGAL_ENTITY_ADDRESS', 'LEGAL_CONTACT_EMAIL', 'LEGAL_CONTACT_PHONE', 'EXAM_LOG_RETENTION_DAYS',
+      'LEGAL_ENTITY_NAME', 'LEGAL_ENTITY_ID', 'LEGAL_ENTITY_ADDRESS', 'LEGAL_CONTACT_EMAIL', 'LEGAL_CONTACT_PHONE',
+      'LEGAL_HOSTING_PROVIDER', 'LEGAL_EMAIL_PROVIDER', 'LEGAL_VIDEOCALL_PROVIDER', 'EXAM_LOG_RETENTION_DAYS',
     ]);
+    expect(allText(empty.documents.privacy)).toContain('hospedaje del servidor y de la base de datos ([pendiente: proveedor y país del hospedaje])');
     expect(empty.contact.email).toBeNull();
 
     // Con el entorno completo: los datos reales en el texto y nada pendiente del entorno
@@ -60,6 +65,10 @@ test.describe('Documentos legales y autorización del tratamiento de datos', () 
     const privacy = allText(full.documents.privacy);
     expect(privacy).toContain('Formación Quirúrgica S.A.S., identificado con NIT 900.123.456-7');
     expect(privacy).toContain('Registros de supervisión del examen: durante 365 días; después se eliminan');
+    // Encargados que se conocen el día del montaje: salen del entorno, no del código
+    expect(privacy).toContain('envío de correos (Correo Ejemplo (Irlanda))');
+    expect(privacy).toContain('la plataforma de videollamada (Videollamada Ejemplo (Estados Unidos))');
+    expect(privacy).not.toContain('[pendiente');
     // Revisión legal 2026-12-01: modalidad sin dato biométrico, incidentes, plazos y alcance de la constancia
     expect(privacy).toContain('Por videollamada, sin dato biométrico');
     expect(privacy).toContain('Superintendencia de Industria y Comercio dentro de los 15 días hábiles');
