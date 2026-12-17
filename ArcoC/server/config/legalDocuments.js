@@ -42,6 +42,17 @@ export const CONTROLLER_FIELDS = [
   { key: 'phone', env: 'LEGAL_CONTACT_PHONE', label: 'teléfono de contacto' },
 ];
 
+/**
+ * Encargados que operan la plataforma (Decreto 1377 de 2013, arts. 24 y 25): se conocen el día del
+ * montaje, al contratar el servidor, el correo y la videollamada. Cada variable lleva el proveedor y
+ * el país donde trata los datos, p. ej. «DigitalOcean (Estados Unidos)».
+ */
+export const PROVIDER_FIELDS = [
+  { key: 'proveedorHospedaje', env: 'LEGAL_HOSTING_PROVIDER', label: 'proveedor y país del hospedaje' },
+  { key: 'proveedorCorreo', env: 'LEGAL_EMAIL_PROVIDER', label: 'proveedor y país del correo' },
+  { key: 'proveedorVideollamada', env: 'LEGAL_VIDEOCALL_PROVIDER', label: 'proveedor y país de la videollamada' },
+];
+
 const LOG_RETENTION_LABEL = 'plazo de conservación de los registros de supervisión (EXAM_LOG_RETENTION_DAYS)';
 
 /** Datos del responsable leídos del entorno; los que faltan quedan en null. */
@@ -72,6 +83,9 @@ export function missingLegalSettings(env = process.env) {
   const missing = CONTROLLER_FIELDS
     .filter((field) => !controller[field.key])
     .map((field) => ({ key: field.key, env: field.env, label: field.label }));
+  for (const field of PROVIDER_FIELDS) {
+    if (!String(env[field.env] ?? '').trim()) missing.push({ key: field.key, env: field.env, label: field.label });
+  }
   if (!logRetentionDays(env)) {
     missing.push({ key: 'logRetention', env: 'EXAM_LOG_RETENTION_DAYS', label: LOG_RETENTION_LABEL });
   }
@@ -117,6 +131,7 @@ function placeholderValues(env) {
     aniosPersonal: String(RETENTION.staffYearsAfterDeactivation),
     diasVideollamada: String(VIDEO_CALL_DEADLINE_BUSINESS_DAYS),
     retencionRegistros: days ? `durante ${days} días; después se eliminan` : `durante el ${pending(LOG_RETENTION_LABEL)}`,
+    ...Object.fromEntries(PROVIDER_FIELDS.map((field) => [field.key, String(env[field.env] ?? '').trim() || pending(field.label)])),
   };
 }
 
@@ -225,7 +240,7 @@ const PRIVACY_POLICY = {
         {
           list: [
             'Con la institución que contrata el curso, por medio de sus coordinadores y de los informes que le enviamos: avance, resultados, la práctica presencial, alertas e informes de la promoción. La institución trata lo que recibe como responsable, según su propia política de datos, y solo para gestionar la formación de su personal. Nunca recibe tu vector facial.',
-            'Con los proveedores que necesitamos para operar la plataforma, que actúan como encargados del tratamiento por nuestra cuenta y bajo un contrato de transmisión de datos: hospedaje del servidor y de la base de datos [pendiente: proveedor y país], envío de correos [pendiente: proveedor y país] y, si presentas el examen por videollamada, la plataforma de videollamada [pendiente: proveedor y país].',
+            'Con los proveedores que necesitamos para operar la plataforma, que actúan como encargados del tratamiento por nuestra cuenta y bajo un contrato de transmisión de datos: hospedaje del servidor y de la base de datos ({proveedorHospedaje}), envío de correos ({proveedorCorreo}) y, si presentas el examen por videollamada, la plataforma de videollamada ({proveedorVideollamada}).',
             'Con las autoridades, cuando una norma o una orden judicial lo exija.',
           ],
         },

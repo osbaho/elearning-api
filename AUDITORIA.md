@@ -81,7 +81,7 @@ Esto es lo que reporta el propio sistema (`GET /api/admin/launch-readiness`) con
 | Minijuegos en el simulador | **3 de 15** con `ready: true`. Los módulos 2 a 5 tienen código y escenas, pero no están probados ni en el build WebGL. **Actualización:** **15 de 15** con `ready: true` desde el 2026-12-02. Se rehicieron en el simulador nuevo (F0–F6) y el 2026-12-11 se jugaron enteros en el navegador con la plataforma |
 | Banco de preguntas | 50 de 50 ✅ |
 | Documentos legales | **Borrador** (`2026-11-30-borrador`) sin revisión legal y sin los datos del responsable |
-| Configuración del servidor | Depende del `.env.production` (el ejemplo cubre todo lo necesario). Paso a paso en `ArcoC/GUIA_DEL_SERVIDOR.md` |
+| Configuración del servidor | Depende del `.env.production` (el ejemplo cubre todo lo necesario). Paso a paso en `ArcoC/docs/GUIA_DE_MONTAJE.md` (ensayado en un Ubuntu limpio por el flujo «Ensayo del montaje»); la operación diaria en `ArcoC/GUIA_DEL_SERVIDOR.md` |
 
 > **Bloqueante funcional:** en producción, un minijuego con `ready: false` no admite partidas. Ningún estudiante puede completar los 30 pasos y, por lo tanto, nadie puede presentar el examen ni certificarse hasta publicar los 12 minijuegos y los 12 videos restantes (`simulatorCatalog.js:67-72`, `exam.js:47-56`). Con los videos de los módulos 2 a 4 quedan 4 videos pendientes; los videos sin publicar no bloquean el avance (muestran un placeholder), pero sí la preparación del lanzamiento.
 

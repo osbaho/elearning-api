@@ -431,7 +431,11 @@ initDb().then(() => {
 });
 
 // ─── Graceful Shutdown ───────────────────────────────────────────────────────
+let shuttingDown = false;
 function gracefulShutdown(signal, exitCode = 0) {
+  // Una sola vez: una señal repetida o una excepción durante el apagado no lo empieza de nuevo
+  if (shuttingDown) return;
+  shuttingDown = true;
   console.log(`\n🛑 Received ${signal}, starting graceful shutdown...`);
   proctoringMonitor.stop();
   stopEmailWorker();

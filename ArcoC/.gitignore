@@ -27,3 +27,6 @@ extract_ppt.py
 test_api.js
 tools/
 tests/screenshots/
+# Datos del servidor de producción (docs/GUIA_DE_MONTAJE.md): videos y simulador, y respaldos de la base
+media/
+backups/

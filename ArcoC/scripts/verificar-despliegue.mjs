@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Verificación tras un despliegue (GUIA_DEL_SERVIDOR.md §11, DOCUMENTATION.md §12.8): revisa desde
- * afuera, como lo vería un estudiante, que el servidor publicado esté bien armado. Solo lee: no inicia
- * sesión, no crea nada y hace unas 15 solicitudes. Sin dependencias.
+ * Verificación tras un despliegue (docs/GUIA_DE_MONTAJE.md paso 9, GUIA_DEL_SERVIDOR.md «El día del
+ * despliegue», DOCUMENTATION.md §12.8): revisa desde afuera, como lo vería un estudiante, que el servidor
+ * publicado esté bien armado. Solo lee: no inicia sesión, no crea nada y hace unas 15 solicitudes. Sin
+ * dependencias.
  *
  *   npm run verify:deploy -- --url https://cursos.midominio.com
  *   npm run verify:deploy -- --url https://cursos.midominio.com --json

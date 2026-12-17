@@ -17,7 +17,7 @@ x-logging: &default-logging
     max-file: "5"
 
 services:
-  caddy:
+  caddy:
     logging: *default-logging
     image: caddy:2-alpine
     restart: unless-stopped
@@ -37,7 +37,7 @@ services:
       - backend
       - frontend
 
-  postgres:
+  postgres:
     logging: *default-logging
     image: postgres:16-alpine
     restart: unless-stopped
@@ -56,7 +56,7 @@ services:
 
   # Una sola instancia: el monitor de supervisión del examen, los límites de solicitudes y la caché
   # de sesiones de los medios viven en memoria. No usar --scale backend=N (DOCUMENTATION.md §12).
-  backend:
+  backend:
     logging: *default-logging
     build:
       context: .
@@ -91,19 +91,28 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Retención de los registros de supervisión (la política de datos cita este plazo)
+      # Resumen diario de pendientes para la administración (DOCUMENTATION.md §10.19)
+      ADMIN_DIGEST_ENABLED: ${ADMIN_DIGEST_ENABLED:-}
+      ADMIN_DIGEST_HOUR: ${ADMIN_DIGEST_HOUR:-}
+      ADMIN_DIGEST_EMAILS: ${ADMIN_DIGEST_EMAILS:-}
+      # Retención de los registros de supervisión y de los respaldos (la política de datos cita los
+      # dos plazos; BACKUP_KEEP_DAYS es el mismo que usa deploy/backup.sh)
       EXAM_LOG_RETENTION_DAYS: ${EXAM_LOG_RETENTION_DAYS:-}
-      # Responsable del tratamiento de datos (DOCUMENTATION.md §11)
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-}
+      # Responsable del tratamiento de datos y encargados (DOCUMENTATION.md §11)
       LEGAL_ENTITY_NAME: ${LEGAL_ENTITY_NAME:-}
       LEGAL_ENTITY_ID: ${LEGAL_ENTITY_ID:-}
       LEGAL_ENTITY_ADDRESS: ${LEGAL_ENTITY_ADDRESS:-}
       LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
       LEGAL_CONTACT_PHONE: ${LEGAL_CONTACT_PHONE:-}
+      LEGAL_HOSTING_PROVIDER: ${LEGAL_HOSTING_PROVIDER:-}
+      LEGAL_EMAIL_PROVIDER: ${LEGAL_EMAIL_PROVIDER:-}
+      LEGAL_VIDEOCALL_PROVIDER: ${LEGAL_VIDEOCALL_PROVIDER:-}
     depends_on:
       postgres:
         condition: service_healthy
 
-  frontend:
+  frontend:
     logging: *default-logging
     build:
       context: .

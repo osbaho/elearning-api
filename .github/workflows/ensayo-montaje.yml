@@ -1,0 +1,73 @@
+# Ensayo del montaje en un Ubuntu limpio: sigue ArcoC/docs/GUIA_DE_MONTAJE.md con
+# docker-compose.prod.yml, de la copia del repositorio a la restauración de un respaldo, reinicia
+# Docker y actualiza la plataforma (ArcoC/scripts/ensayo-montaje/ensayo.sh). Ver
+# ArcoC/DOCUMENTATION.md §12.8.
+#
+# Corre con cada cambio de ArcoC en main y en las ramas deploy/**, cada lunes (las imágenes base de
+# node, postgres y caddy cambian aunque el código no) y a mano: Actions → Ensayo del montaje → Run workflow.
+name: Ensayo del montaje
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 9 * * 1' # lunes, 4:00 de Colombia
+  push:
+    branches: [main, 'deploy/**']
+    paths:
+      - 'ArcoC/**'
+      - '.github/workflows/ensayo-montaje.yml'
+      - '!ArcoC/**/*.md'
+      - '!ArcoC/tests/**'
+
+# El token solo lee el repositorio
+permissions:
+  contents: read
+
+concurrency:
+  group: ensayo-montaje-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ensayo:
+    name: Montaje en un Ubuntu limpio (${{ matrix.arquitectura }})
+    # Los dos tipos de servidor que ofrecen los proveedores: x86_64 (Intel/AMD) y ARM64 (p. ej. Hetzner
+    # CAX, Oracle Ampere, AWS Graviton). Los runners ARM son gratuitos en repositorios públicos.
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arquitectura: x86_64
+          - runner: ubuntu-24.04-arm
+            arquitectura: ARM64
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Espacio en disco (el runner trae herramientas que un servidor no tiene)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Copia del repositorio en /opt/carm, como en la guía
+        run: |
+          git checkout -B ensayo
+          sudo git config --system --add safe.directory '*'
+          sudo mkdir -p /opt/carm
+          sudo git clone --branch ensayo "$GITHUB_WORKSPACE" /opt/carm/elearning-api
+
+      - name: Ensayo del montaje
+        run: sudo -E env "PATH=$PATH" bash /opt/carm/elearning-api/ArcoC/scripts/ensayo-montaje/ensayo.sh
+
+      - name: Registros de los servicios (si algo falló)
+        if: failure()
+        working-directory: /opt/carm/elearning-api/ArcoC
+        run: |
+          C="sudo docker compose -f docker-compose.prod.yml --env-file .env.production"
+          $C ps -a || true
+          $C logs --no-color --tail 150 || true
+          sudo docker logs --tail 30 mailpit || true

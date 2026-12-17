@@ -20,7 +20,10 @@ env_value() {
     line=$(grep -E "^$1=" "$ENV_FILE" | tail -n 1 || true)
     if [ -n "$line" ]; then
       value=${line#*=}
-      value=${value#\"}; value=${value%\"}
+      case "$value" in
+        \"*\") value=${value#\"}; value=${value%\"} ;;
+        \'*\') value=${value#\'}; value=${value%\'} ;;
+      esac
       if [ -n "$value" ]; then printf '%s' "$value"; return; fi
     fi
   fi

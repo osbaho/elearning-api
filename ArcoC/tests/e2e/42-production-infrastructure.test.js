@@ -85,9 +85,21 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
     expect(prod.frontend).toContain('NEXT_PUBLIC_API_URL: https://${APP_DOMAIN}/api');
     // Todas las variables del backend de producción están en la plantilla
     const example = read('.env.production.example');
-    for (const name of ['APP_DOMAIN', 'ACME_EMAIL', 'JWT_SECRET', 'BIOMETRIC_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'MEDIA_DIR', 'LEGAL_CONTACT_EMAIL', 'EXAM_LOG_RETENTION_DAYS', 'INTEGRITY_SIGNING_KEY']) {
+    for (const name of ['APP_DOMAIN', 'ACME_EMAIL', 'JWT_SECRET', 'BIOMETRIC_ENCRYPTION_KEY', 'POSTGRES_PASSWORD', 'MEDIA_DIR', 'LEGAL_CONTACT_EMAIL', 'EXAM_LOG_RETENTION_DAYS', 'INTEGRITY_SIGNING_KEY',
+      'LEGAL_HOSTING_PROVIDER', 'LEGAL_EMAIL_PROVIDER', 'LEGAL_VIDEOCALL_PROVIDER']) {
       expect(example, name).toMatch(new RegExp(`^${name}=`, 'm'));
     }
+    // Ensayo del montaje (2026-12-17): variables documentadas que el compose no pasaba al backend
+    for (const name of ['ADMIN_DIGEST_ENABLED', 'ADMIN_DIGEST_HOUR', 'ADMIN_DIGEST_EMAILS', 'BACKUP_KEEP_DAYS',
+      'LEGAL_HOSTING_PROVIDER', 'LEGAL_EMAIL_PROVIDER', 'LEGAL_VIDEOCALL_PROVIDER']) {
+      expect(prod.backend, name).toContain(`${name}: \${${name}:-}`);
+    }
+    // Secretos en hexadecimal: una «/» de base64 en POSTGRES_PASSWORD rompe DATABASE_URL
+    expect(example).toContain('openssl rand -hex 32');
+    expect(example).not.toContain('base64');
+    // Lo que crea el montaje no entra en git ni en el contexto de las imágenes
+    expect(read('.gitignore')).toMatch(/^media\/$/m);
+    expect(read('.gitignore')).toMatch(/^backups\/$/m);
 
     // Caddy: medios con la sesión del backend, API y socket al backend, el resto al frontend
     const caddy = read('deploy/Caddyfile');
@@ -122,8 +134,20 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
     const dockerignore = read('.dockerignore');
     expect(dockerignore).toMatch(/^client\/public\/videos\/modulo\*$/m);
     expect(dockerignore).toMatch(/^client\/public\/webgl$/m);
-    // Los scripts del servidor van con LF también en Windows
-    expect(read('.gitattributes')).toContain('*.sh text eol=lf');
+    expect(dockerignore).toMatch(/^media$/m);
+    expect(dockerignore).toMatch(/^backups$/m);
+    // Los scripts del servidor y la configuración de producción van con LF también en Windows
+    const attributes = read('.gitattributes');
+    expect(attributes).toContain('*.sh text eol=lf');
+    expect(attributes).toContain('docker-compose*.yml text eol=lf');
+    expect(attributes).toContain('.env*.example text eol=lf');
+    // Ejecutables en git: la guía los llama como ./deploy/backup.sh y el cron también (sin el bit, el
+    // respaldo diario fallaba en silencio)
+    const modes = spawnSync('git', ['ls-files', '-s', 'deploy', 'scripts/ensayo-montaje'], { encoding: 'utf8' });
+    test.skip(modes.status !== 0, 'Hace falta git');
+    const scripts = modes.stdout.trim().split('\n').filter((line) => line.endsWith('.sh'));
+    expect(scripts.length).toBeGreaterThanOrEqual(4);
+    for (const line of scripts) expect(line, line).toMatch(/^100755 /);
   });
 
   test('Respaldos: backup.sh y restore-test.sh con un docker simulado', () => {
@@ -206,6 +230,172 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
       // Sin la clave, un respaldo cifrado no se puede probar
       const noKey = run('restore-test.sh', [`respaldos/${encFile}`], { BACKUP_PASSPHRASE_FILE: '' });
       expect(noKey.status).not.toBe(0);
+
+      // La ruta de la clave entre comillas simples en .env.production (antes solo se quitaban las dobles)
+      fs.writeFileSync(path.join(dir, '.env.production'), "APP_DOMAIN=cursos.example.org\nBACKUP_DIR=./respaldos\nBACKUP_PASSPHRASE_FILE='./clave.txt'\n");
+      // (el nombre lleva la hora al segundo: se borra el anterior para no confundirlos)
+      fs.rmSync(path.join(dir, 'respaldos', encFile));
+      const quoted = run('backup.sh', [], { BACKUP_PASSPHRASE_FILE: '' });
+      expect(quoted.status, quoted.stderr).toBe(0);
+      expect(fs.readdirSync(path.join(dir, 'respaldos')).filter((f) => f.endsWith('.dump.enc'))).toHaveLength(1);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('Revisión del servidor: revisar-servidor.sh antes y después de arrancar, con comandos simulados', () => {
+    test.skip(!hasCommand('sh', ['-c', 'exit 0']), 'Hace falta sh');
+    // Unas 17 corridas del script: en Linux tardan 2 s en total; en Windows, con Git Bash, unos 25
+    test.setTimeout(120_000);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'arcoc-revision-'));
+    try {
+      for (const file of ['deploy/revisar-servidor.sh', 'client/src/lib/courseConfig.js', 'server/config/migrations.js']) {
+        fs.mkdirSync(path.join(dir, path.dirname(file)), { recursive: true });
+        fs.copyFileSync(path.resolve(file), path.join(dir, file));
+      }
+      // Comandos del servidor simulados, con salidas fijas: Docker sano, disco y reloj bien, puertos libres
+      const bin = path.join(dir, 'bin');
+      fs.mkdirSync(bin);
+      const fake = (name, lines) => {
+        fs.writeFileSync(path.join(bin, name), ['#!/bin/sh', ...lines, ''].join('\n'));
+        fs.chmodSync(path.join(bin, name), 0o755);
+      };
+      const schema = Math.max(...[...read('server/config/migrations.js').matchAll(/version: ?(\d+)/g)].map((m) => Number(m[1])));
+      fake('docker', [
+        'case "$*" in',
+        '  "compose version --short") echo 2.38.2 ;;',
+        '  "version --format"*) echo 28.0.4 ;;',
+        '  *" ps --format "*) case "$*" in *caddy|*frontend) echo "running " ;; *) echo "running healthy" ;; esac ;;',
+        `  *"exec -T backend wget"*) echo "{\\"database\\":\\"postgresql\\",\\"schemaVersion\\":\${FAKE_SCHEMA:-${schema}},\\"mail\\":\\"\${FAKE_MAIL:-smtp}\\"}" ;;`,
+        '  *"FROM questions"*) echo "${FAKE_QUESTIONS:-50}" ;;',
+        "  *\"role = 'admin'\"*) echo 1 ;;",
+        'esac',
+        'exit 0',
+      ]);
+      fake('curl', ['echo 200']);
+      fake('crontab', ['[ -n "$FAKE_CRON" ] && echo "$FAKE_CRON"', 'exit 0']);
+      fake('df', ['echo "Filesystem 1024-blocks Used Available Capacity Mounted on"', 'echo "/dev/vda1 104857600 10485760 52428800 17% /"']);
+      fake('timedatectl', ['case "$*" in *NTPSynchronized*) echo yes ;; *Timezone*) echo America/Bogota ;; esac']);
+      fake('ss', ['exit 0']);
+      // DNS sin red: ningún dominio resuelve (los casos usan localhost, que no se consulta)
+      fake('getent', ['exit 2']);
+      fake('dig', ['exit 0']);
+
+      // Medios con la forma de los reales: los 15 videos de courseConfig.js y el build WebGL de producción
+      const videos = [...new Set(read('client/src/lib/courseConfig.js').match(/\/videos\/modulo\d+\/[A-Za-z0-9_.-]+\.mp4/g))];
+      expect(videos).toHaveLength(15);
+      for (const video of videos) {
+        const file = path.join(dir, 'media', video);
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.closeSync(fs.openSync(file, 'w'));
+        fs.truncateSync(file, 1_000_000);
+      }
+      const build = ['a1.loader.js', 'b2.data.unityweb', 'c3.framework.js.unityweb', 'd4.wasm.unityweb'];
+      fs.mkdirSync(path.join(dir, 'media', 'webgl', 'Build'), { recursive: true });
+      for (const file of build) fs.writeFileSync(path.join(dir, 'media', 'webgl', 'Build', file), 'x');
+      const index = `<script>var buildUrl = "Build"; var loaderUrl = buildUrl + "/${build[0]}";
+        var config = { dataUrl: buildUrl + "/${build[1]}", frameworkUrl: buildUrl + "/${build[2]}", codeUrl: buildUrl + "/${build[3]}" };</script>`;
+      const indexFile = path.join(dir, 'media', 'webgl', 'index.html');
+      fs.writeFileSync(indexFile, index);
+
+      fs.writeFileSync(path.join(dir, 'clave-respaldos'), 'clave');
+      const good = {
+        APP_DOMAIN: 'localhost',
+        ACME_EMAIL: 'ti@example.org',
+        JWT_SECRET: 'a'.repeat(64),
+        BIOMETRIC_ENCRYPTION_KEY: 'b'.repeat(64),
+        INTEGRITY_SIGNING_KEY: 'c'.repeat(64),
+        POSTGRES_PASSWORD: 'd'.repeat(64),
+        ADMIN_EMAIL: 'admin@example.org',
+        ADMIN_PASSWORD: 'ClaveDePrueba123',
+        SMTP_HOST: 'smtp.example.org',
+        SMTP_USER: 'usuario',
+        MAIL_FROM: '"C-Arm Master <no-reply@example.org>"',
+        EXAM_LOG_RETENTION_DAYS: '365',
+        LEGAL_ENTITY_NAME: '"Empresa de Prueba S.A.S."',
+        LEGAL_ENTITY_ID: '"NIT 900.000.000-0"',
+        LEGAL_ENTITY_ADDRESS: '"Calle 1 # 2-3"',
+        LEGAL_CONTACT_EMAIL: 'datos@example.org',
+        LEGAL_CONTACT_PHONE: '"+57 600 000 0000"',
+        LEGAL_HOSTING_PROVIDER: '"Hospedaje (Estados Unidos)"',
+        LEGAL_EMAIL_PROVIDER: '"Correo (Irlanda)"',
+        LEGAL_VIDEOCALL_PROVIDER: '"Videollamada (Estados Unidos)"',
+        BACKUP_PASSPHRASE_FILE: './clave-respaldos',
+      };
+      const writeEnv = (values, eol = '\n') => fs.writeFileSync(path.join(dir, '.env.production'),
+        `# Comentario con midominio.com: no cuenta\n${Object.entries(values).map(([k, v]) => `${k}=${v}`).join(eol)}${eol}`);
+      const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, FAKE_CRON: '' };
+      const run = (phase = [], extraEnv = {}) => {
+        const result = spawnSync('sh', ['deploy/revisar-servidor.sh', ...phase], { cwd: dir, env: { ...env, ...extraEnv }, encoding: 'utf8' });
+        return { status: result.status, out: `${result.stdout}${result.stderr}` };
+      };
+      const expectFailure = (result, message) => {
+        expect(result.status, result.out).toBe(1);
+        expect(result.out).toContain(message);
+      };
+
+      // Todo bien antes de arrancar
+      writeEnv(good);
+      let result = run();
+      expect(result.status, result.out).toBe(0);
+      expect(result.out).toContain('Sin fallas');
+      expect(result.out).toContain('Videos: 15 de 15');
+      expect(result.out).toContain('Simulador: build de producción completo');
+
+      // Lo que hacía fallar el primer arranque
+      writeEnv({ ...good, POSTGRES_PASSWORD: 'abc/def+ghi=jkl0123456789012345' });
+      expectFailure(run(), 'POSTGRES_PASSWORD tiene caracteres');
+      writeEnv(good, '\r\n');
+      expectFailure(run(), 'finales de línea de Windows');
+      writeEnv({ ...good, APP_DOMAIN: 'cursos.midominio.com' });
+      expectFailure(run(), 'Siguen los valores de ejemplo (midominio.com) en: APP_DOMAIN');
+      writeEnv({ ...good, LEGAL_EMAIL_PROVIDER: '' });
+      expectFailure(run(), 'Faltan valores en: LEGAL_EMAIL_PROVIDER');
+      writeEnv({ ...good, INTEGRITY_SIGNING_KEY: good.JWT_SECRET });
+      expectFailure(run(), 'deben ser distintos');
+      writeEnv({ ...good, SMTP_PASS: 'abc$123' });
+      expectFailure(run(), 'Llevan $ sin comillas simples (SMTP_PASS');
+      writeEnv({ ...good, SMTP_PASS: "'abc$123'" });
+      expect(run().status).toBe(0);
+      writeEnv({ ...good, APP_DOMAIN: 'https://cursos.example.org' });
+      expectFailure(run(), 'APP_DOMAIN debe ser solo el dominio');
+      writeEnv(good);
+
+      // Medios: un video que falta y el build de desarrollo del simulador
+      const missing = path.join(dir, 'media', videos[14]);
+      fs.renameSync(missing, `${missing}.aparte`);
+      expectFailure(run(), `Faltan o están incompletos (menos de 1 MB): ${videos[14].replace('/videos/', '')}`);
+      fs.renameSync(`${missing}.aparte`, missing);
+      fs.writeFileSync(indexFile, `${index}<script>window.__carmUnity = unityInstance;</script>`);
+      expectFailure(run(), 'es el build de DESARROLLO');
+      fs.writeFileSync(indexFile, index);
+      fs.rmSync(path.join(dir, 'media', 'webgl', 'Build', build[3]));
+      expectFailure(run(), `index.html pide archivos que no están en Build/: ${build[3]}`);
+      fs.writeFileSync(path.join(dir, 'media', 'webgl', 'Build', build[3]), 'x');
+
+      // Con la plataforma arrancada: sin respaldos ni cron todavía son avisos, no fallas
+      result = run(['despues']);
+      expect(result.status, result.out).toBe(0);
+      expect(result.out).toContain(`Migraciones al día (${schema})`);
+      expect(result.out).toContain('Correo: SMTP');
+      expect(result.out).toContain('Banco oficial de 50 preguntas');
+      expect(result.out).toContain('Certificado HTTPS de localhost emitido');
+      expect(result.out).toContain('Todavía no hay respaldos cifrados');
+      expect(result.out).toContain('ADMIN_PASSWORD sigue en .env.production');
+      expectFailure(run(['despues'], { FAKE_SCHEMA: String(schema - 1) }), `el código espera la ${schema}`);
+      expectFailure(run(['despues'], { FAKE_MAIL: 'log' }), 'Correo en modo simulado');
+      expectFailure(run(['despues'], { FAKE_QUESTIONS: '5' }), 'Hay 5 preguntas');
+
+      // Cierre: respaldo hecho, cron programado y ADMIN_PASSWORD borrada
+      fs.mkdirSync(path.join(dir, 'backups'));
+      fs.writeFileSync(path.join(dir, 'backups', 'carm-20261217-023000.dump.enc'), 'x');
+      writeEnv({ ...good, ADMIN_PASSWORD: '' });
+      result = run(['despues'], { FAKE_CRON: '30 2 * * * /opt/carm/elearning-api/ArcoC/deploy/backup.sh >> backup.log 2>&1' });
+      expect(result.status, result.out).toBe(0);
+      expect(result.out).toContain('Respaldo diario programado en el cron');
+      expect(result.out).toMatch(/Sin fallas \(\d+ aviso\(s\)\)/);
+      expect(result.out).not.toContain('ADMIN_PASSWORD sigue');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

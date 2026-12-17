@@ -6,6 +6,7 @@ import { EXAM_PASS_SCORE_PERCENT, isExamPassingScore } from '../config/examRules
 import { cohortOf, cohortSql } from '../config/cohorts.js';
 import { realStudentsOnly } from '../services/testStudents.js';
 import { filenamePart } from './filenames.js';
+import { appUrl } from '../config/appUrls.js';
 
 /**
  * Genera el Acta Oficial Colectiva de Acreditación y Libro de Calificaciones IES (PDF)
@@ -193,8 +194,9 @@ export async function generateCohortActaPDF(cohortName, res) {
      );
 
   // QR de Verificación Institucional
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:3000';
-  const verifyUrl = `${clientUrl}/admin?cohort=${encodeURIComponent(targetCohort)}`;
+  // Dirección pública (APP_PUBLIC_URL): antes usaba CLIENT_URL, que producción no define, y el QR
+  // apuntaba a http://localhost:3000
+  const verifyUrl = appUrl(`/admin?cohort=${encodeURIComponent(targetCohort)}`);
   const qrImage = await QRCode.toDataURL(verifyUrl, { margin: 1, width: 80 });
   const qrBuffer = Buffer.from(qrImage.replace(/^data:image\/png;base64,/, ''), 'base64');
 

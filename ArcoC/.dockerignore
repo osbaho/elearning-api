@@ -14,3 +14,6 @@ client/public/webgl
 # Resultados de las pruebas E2E.
 test-results
 playwright-report
+# Datos del servidor de producción: videos y simulador (los sirve Caddy) y respaldos cifrados de la base
+media
+backups

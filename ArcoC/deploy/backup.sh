@@ -27,7 +27,10 @@ env_value() {
     line=$(grep -E "^$1=" "$ENV_FILE" | tail -n 1 || true)
     if [ -n "$line" ]; then
       value=${line#*=}
-      value=${value#\"}; value=${value%\"}
+      case "$value" in
+        \"*\") value=${value#\"}; value=${value%\"} ;;
+        \'*\') value=${value#\'}; value=${value%\'} ;;
+      esac
       if [ -n "$value" ]; then printf '%s' "$value"; return; fi
     fi
   fi
@@ -42,7 +45,7 @@ compose() { docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" "$@
 ALLOW_PLAIN=$(env_value BACKUP_ALLOW_PLAIN "")
 if [ -z "$PASSPHRASE_FILE" ] && [ "$ALLOW_PLAIN" != "1" ]; then
   echo "Falta BACKUP_PASSPHRASE_FILE: los respaldos deben ir cifrados (la política de datos lo promete)." >&2
-  echo "Crea la clave como indica GUIA_DEL_SERVIDOR.md §8 y defínela en .env.production." >&2
+  echo "Crea la clave como indica docs/GUIA_DE_MONTAJE.md (paso 5) y defínela en .env.production." >&2
   exit 1
 fi
 if [ -n "$PASSPHRASE_FILE" ] && [ ! -f "$PASSPHRASE_FILE" ]; then

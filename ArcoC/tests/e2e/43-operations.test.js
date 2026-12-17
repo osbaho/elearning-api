@@ -154,4 +154,36 @@ test.describe('Operación en producción: registro, configuración y carga', () 
     expect(result.statuses['200']).toBe(result.requests);
     expect(result.latencyMs.p95).toBeGreaterThan(0);
   });
+
+  test('PostgreSQL corta las conexiones inactivas: el backend sigue en pie y vuelve a consultar', async ({ request }) => {
+    // Pasa al reiniciar PostgreSQL o Docker. El ensayo del montaje en ARM64 (2026-12-17) lo encontró:
+    // sin manejador de 'error' en el pool, cada conexión cortada era una excepción no capturada y el
+    // backend entero se apagaba, con la supervisión de los exámenes en curso.
+    test.skip(!process.env.DATABASE_URL, 'Solo con PostgreSQL (npm run test:pg; el CI lo corre)');
+    const { default: pg } = await import('pg');
+    let intento = 0;
+    // Un inicio de sesión con un correo que no existe consulta la base y responde 401; un 500 sería
+    // una consulta fallida y un error de conexión, el backend caído
+    const consultar = () => request.post(`${API}/login`, {
+      data: { email: `sin.cuenta.${intento++}@conexiones.test`, password: 'no-es-la-clave-123' },
+    });
+    // Varias a la vez: el pool del backend queda con clientes inactivos (los cierra a los 10 s)
+    for (const respuesta of await Promise.all([1, 2, 3, 4].map(consultar))) expect(respuesta.status()).toBe(401);
+
+    const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await admin.connect();
+    try {
+      const { rows } = await admin.query(`SELECT pg_terminate_backend(pid) AS cortada FROM pg_stat_activity
+        WHERE application_name = 'carm-backend' AND state = 'idle' AND pid <> pg_backend_pid()`);
+      expect(rows.length, 'el backend debía tener conexiones inactivas que cortar').toBeGreaterThan(0);
+      expect(rows.every((row) => row.cortada)).toBe(true);
+    } finally {
+      await admin.end();
+    }
+
+    // El mismo proceso sigue respondiendo y abre conexiones nuevas
+    await expect.poll(async () => (await consultar()).status(), { timeout: 10_000 }).toBe(401);
+    const salud = await (await request.get(`${BACKEND}/health`)).json();
+    expect(salud).toMatchObject({ status: 'healthy', database: 'postgresql' });
+  });
 });
