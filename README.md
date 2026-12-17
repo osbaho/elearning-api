@@ -17,7 +17,9 @@ Plataforma web de capacitación médica en el **manejo del Arco en C y protecci�
 
 ## Documentación
 
+- [`ArcoC/docs/REQUERIMIENTOS_SERVIDOR.md`](ArcoC/docs/REQUERIMIENTOS_SERVIDOR.md): qué servidor, dominio y correo contratar para el piloto, cuántas personas aguanta y qué necesita cada estudiante, con cifras medidas.
 - [`ArcoC/docs/GUIA_DE_MONTAJE.md`](ArcoC/docs/GUIA_DE_MONTAJE.md): el paso a paso para poner la plataforma en un servidor nuevo, desde contratarlo hasta abrirla a estudiantes. GitHub la ensaya en un Ubuntu limpio (flujo «Ensayo del montaje»).
+- [`ArcoC/docs/GUIA_BUILD_MINIJUEGOS.md`](ArcoC/docs/GUIA_BUILD_MINIJUEGOS.md): cómo hacer el build de los minijuegos aparte, empaquetarlo, revisarlo y juntarlo con la plataforma en tu equipo y en el servidor.
 - [`ArcoC/GUIA_DEL_SERVIDOR.md`](ArcoC/GUIA_DEL_SERVIDOR.md): la operación del servidor ya montado: actualizar, publicar contenido, registros y el día del despliegue.
 - [`ArcoC/DOCUMENTATION.md`](ArcoC/DOCUMENTATION.md): la referencia completa. Cubre arquitectura, base de datos, reglas del curso y del examen, proctoring, constancias, panel de administración, seguridad, despliegue, pruebas y flujo de Git.
 - [`AUDITORIA.md`](AUDITORIA.md): auditoría técnica del proyecto, con el estado de cada hallazgo.

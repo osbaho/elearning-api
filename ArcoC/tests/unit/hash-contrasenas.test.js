@@ -30,6 +30,18 @@ test('el hilo principal sigue libre mientras se calculan varios hashes', async (
   assert.ok(utilization < 0.5, `utilización del hilo principal: ${utilization.toFixed(2)}`);
 });
 
+test('un grupo que activa su cuenta a la vez se atiende en orden: los primeros no esperan a los últimos', async () => {
+  // Con bcrypt.hash asíncrono, bcryptjs se turnaba entre los pendientes de cada hilo y todos
+  // terminaban juntos (60 activaciones: ~2,2 s cada una en el ensayo del montaje con carga).
+  await hashPassword('calentar');
+  const inicio = Date.now();
+  const fines = await Promise.all(Array.from({ length: poolSize() * 6 }, (_, i) => hashPassword(`Grupo-${i}`).then(() => Date.now() - inicio)));
+  fines.sort((a, b) => a - b);
+  const primero = fines[0];
+  const ultimo = fines.at(-1);
+  assert.ok(primero < ultimo / 3, `el primero terminó a los ${primero} ms y el último a los ${ultimo} ms`);
+});
+
 test('el grupo de hilos usa la mitad de los núcleos, entre 1 y 4', () => {
   assert.equal(poolSize(1), 1);
   assert.equal(poolSize(4), 2);

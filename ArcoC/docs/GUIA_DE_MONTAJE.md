@@ -18,13 +18,13 @@ Todo lo que pide está en esta guía; no hace falta abrir otra documentación. P
 
 | Qué | Detalle |
 | :--- | :--- |
-| **Servidor** | Ubuntu 24.04 LTS, x86_64 (Intel/AMD) o ARM64: el ensayo prueba los dos. Mínimo 2 vCPU, 4 GB de RAM y 60 GB de disco SSD; recomendado 4 vCPU y 8 GB. IP pública fija y acceso root por SSH. **Disco cifrado:** la base guarda un dato biométrico (Ley 1581 de 2012); confirma con el proveedor que el disco y sus copias van cifrados, o actívalo al crear el servidor. |
+| **Servidor** | Ubuntu 24.04 LTS, x86_64 (Intel/AMD) o ARM64: el ensayo prueba los dos. Para el piloto (promociones de 15, hasta 4 a la vez): 2 vCPU, 4 GB de RAM y 50 GB de disco SSD; el detalle y cuándo crecer, en [REQUERIMIENTOS_SERVIDOR.md](REQUERIMIENTOS_SERVIDOR.md). IP pública fija y acceso root por SSH. **Disco cifrado:** la base guarda un dato biométrico (Ley 1581 de 2012); confirma con el proveedor que el disco y sus copias van cifrados, o actívalo al crear el servidor. |
 | **Dominio** | Un dominio o subdominio (p. ej. `cursos.midominio.com`) y acceso a su DNS. Sin HTTPS el navegador no deja usar la cámara del examen. |
 | **Correo transaccional** | Cuenta en un proveedor de correo (SMTP): servidor, puerto, usuario y contraseña, y el dominio del remitente verificado con sus registros SPF, DKIM y DMARC. |
 | **Responsable del tratamiento** | Razón social, NIT, dirección, correo y teléfono de contacto, tal como aparecen en el certificado de existencia y representación legal. |
 | **Encargados** | Nombre y país de tres proveedores: el del servidor, el del correo y el de la videollamada. Aparecen en la política de datos. |
 | **Administrador** | El correo real de quien administra la plataforma (le llegan el resumen diario y los avisos). |
-| **Videos y simulador** | En tu equipo: `C:\Oscar\Aplicativo\elearning-api\ArcoC\client\public\videos\modulo1` … `modulo5` (15 videos) y `client\public\webgl` (el build de producción del simulador). No están en git. |
+| **Videos y simulador** | En tu equipo: `C:\Oscar\Aplicativo\elearning-api\ArcoC\client\public\videos\modulo1` … `modulo5` (15 videos) y `client\public\webgl` (el build de producción del simulador), o el paquete del simulador si se hizo aparte ([GUIA_BUILD_MINIJUEGOS.md](GUIA_BUILD_MINIJUEGOS.md)). No están en git. |
 | **Gestor de contraseñas** | Para guardar los secretos del paso 5 fuera del servidor. |
 
 **Hazlo con anticipación:** el registro DNS del paso 3 puede tardar horas en propagarse. Créalo en cuanto tengas la IP del servidor, aunque montes otro día.
@@ -68,7 +68,7 @@ timedatectl
 
 La zona horaria hace que el respaldo programado a las 2:30 corra a las 2:30 de Colombia. El reloj sincronizado importa porque las sesiones vencen y las promociones abren y cierran por fecha.
 
-**Memoria de intercambio (swap).** Compilar la plataforma necesita unos 3 GB de memoria. Con 4 GB de RAM, crea 4 GB de swap; con 8 GB o más es opcional:
+**Memoria de intercambio (swap).** Compilar la plataforma usa más memoria que tenerla en marcha: en el ensayo, 1 GB por encima de lo normal, con picos que el muestreo puede no ver. Con 4 GB de RAM, crea 4 GB de swap para que una compilación no se corte; con 8 GB o más es opcional:
 
 ```bash
 free -h                                          # si la fila «Swap» dice 0B, crea el archivo:
@@ -221,6 +221,7 @@ scp -r client\public\webgl root@203.0.113.10:/opt/carm/elearning-api/ArcoC/media
 Son unos 730 MB. Con una subida de 10 Mbps tarda unos 10 minutos.
 
 - **Solo el build de producción** del simulador: `client\public\webgl`. Nunca el de desarrollo (`Simulador_ArcoEnC_M01\Builds\WebGL-Dev`), que trae atajos para las pruebas automáticas.
+- **Si el build del simulador se hizo aparte** (en otro equipo, como un paquete `simulador-<fecha>-<commit>.tar.gz`), no uses el último `scp`: sigue la parte C de [GUIA_BUILD_MINIJUEGOS.md](GUIA_BUILD_MINIJUEGOS.md), que comprueba que el paquete llegó entero y que el build va con esta versión de la plataforma.
 - **Copia con `scp`**, que no modifica los archivos. No los pases por otros programas que puedan convertirlos.
 - No hace falta copiar `client\public\videos\placeholder.mp4`.
 
