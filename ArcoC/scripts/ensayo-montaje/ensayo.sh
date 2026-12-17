@@ -53,10 +53,21 @@ errores_del_registro() { $C logs --no-log-prefix "$@" backend | grep '^{' | jq -
 comando_cron() { crontab -l | grep 'deploy/backup.sh' | head -n 1 | cut -d' ' -f6-; }
 
 grupo 'Paso 2: sistema'
+echo "Arquitectura: $(uname -m)"
 timedatectl set-timezone America/Bogota
 timedatectl set-ntp true || true
-# La guía instala cron con el resto de paquetes; algunas imágenes mínimas no lo traen
-command -v crontab >/dev/null || { apt-get update -qq && apt-get install -y -qq cron; }
+# Los paquetes del paso 2 de la guía: los runners traen casi todos, un servidor nuevo no
+faltan=''
+for par in git:git curl:curl jq:jq dig:dnsutils crontab:cron; do
+  command -v "${par%%:*}" >/dev/null || faltan="$faltan ${par#*:}"
+done
+if [ -n "$faltan" ]; then
+  apt-get update -qq
+  # shellcheck disable=SC2086
+  apt-get install -y -qq $faltan
+fi
+# Docker con el script oficial, como en la guía, si la imagen no lo trae
+command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh
 docker --version && docker compose version
 fin_grupo
 
