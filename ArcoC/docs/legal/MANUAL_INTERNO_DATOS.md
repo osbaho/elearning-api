@@ -98,7 +98,7 @@ Plazos de la Ley 1581 de 2012 (arts. 14 y 15), en **días hábiles** contados de
 
 ## 6. Seguridad de la información
 
-Medidas técnicas ya implementadas (ver `DOCUMENTATION.md` y `GUIA_DEL_SERVIDOR.md`):
+Medidas técnicas ya implementadas (ver `DOCUMENTATION.md`, `docs/GUIA_DE_MONTAJE.md` y `GUIA_DEL_SERVIDOR.md`):
 * acceso por roles; los coordinadores solo ven sus promociones; bitácora de cada acción del panel;
 * contraseñas con hash; sesiones de 12 horas; límites de intentos por persona;
 * vector facial cifrado (AES-256-GCM) con clave fuera de la base;

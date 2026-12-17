@@ -21,16 +21,37 @@ aviso() { printf '⚠️  %s\n' "$*"; AVISOS=$((AVISOS + 1)); }
 falla() { printf '❌ %s\n' "$*"; FALLAS=$((FALLAS + 1)); }
 titulo() { printf '\n── %s\n' "$*"; }
 
-# Valor de una variable de .env.production como lo lee Docker Compose: la última línea CLAVE=…,
-# sin comillas y, si no lleva comillas, sin el comentario final.
+# .env.production leído una sola vez, como lo lee Docker Compose: la última línea CLAVE=… gana, sin \r,
+# sin comillas y, si no lleva comillas, sin el comentario final. Una línea CLAVE=valor por variable.
+NL='
+'
+ENTORNO=$(awk -v q="'" '
+  /^[A-Za-z_][A-Za-z0-9_]*=/ {
+    sub(/\r+$/, "")
+    i = index($0, "=")
+    clave = substr($0, 1, i - 1)
+    v = substr($0, i + 1)
+    primera = substr(v, 1, 1)
+    if (length(v) >= 2 && (primera == "\"" || primera == q) && substr(v, length(v), 1) == primera) {
+      v = substr(v, 2, length(v) - 2)
+    } else {
+      sub(/[ \t]#.*$/, "", v)
+      sub(/[ \t]+$/, "", v)
+    }
+    if (!(clave in valores)) orden[++n] = clave
+    valores[clave] = v
+  }
+  END { for (j = 1; j <= n; j++) print orden[j] "=" valores[orden[j]] }
+' "$ENV_FILE" 2>/dev/null)
+
+# Valor de una variable, sin procesos externos: el script la consulta decenas de veces
 valor() {
-  v=$(grep -E "^$1=" "$ENV_FILE" 2>/dev/null | tail -n 1 | sed "s/^$1=//" | tr -d '\r')
-  case "$v" in
-    \"*\") v=${v#\"}; v=${v%\"} ;;
-    \'*\') v=${v#\'}; v=${v%\'} ;;
-    *) v=$(printf '%s' "$v" | sed -e 's/[[:space:]]#.*$//' -e 's/[[:space:]]*$//') ;;
+  case "$NL$ENTORNO" in
+    *"$NL$1="*)
+      v="$NL$ENTORNO"
+      v=${v#*"$NL$1="}
+      printf '%s' "${v%%"$NL"*}" ;;
   esac
-  printf '%s' "$v"
 }
 
 # Migración más reciente del código (server/config/migrations.js)
@@ -97,7 +118,8 @@ revisar_entorno() {
     falla 'No existe .env.production: cp .env.production.example .env.production (paso 5 de la guía).'
     return
   fi
-  if grep -q "$(printf '\r')" "$ENV_FILE"; then
+  # tr y no grep: el grep de Git Bash ignora los \r
+  if [ "$(tr -cd '\r' < "$ENV_FILE" | wc -c)" -gt 0 ]; then
     falla 'Tiene finales de línea de Windows (CRLF). Corrígelo con: sed -i "s/\r$//" .env.production'
   fi
   permisos=$(stat -c %a "$ENV_FILE" 2>/dev/null || echo '?')
@@ -296,7 +318,8 @@ revisar_servicios() {
   for servicio in caddy postgres backend frontend; do
     estado=$($C ps --format '{{.State}} {{.Health}}' "$servicio" 2>/dev/null | head -n 1)
     case "$estado" in
-      'running healthy' | 'running ') ok "$servicio: en marcha${estado#running}" ;;
+      'running healthy') ok "$servicio: en marcha (healthy)" ;;
+      'running ') ok "$servicio: en marcha" ;;
       'running starting') aviso "$servicio: arrancando. Espera un minuto y vuelve a revisar." ;;
       '') falla "$servicio: no existe. ¿Corriste $C up -d --build?" ;;
       *) falla "$servicio: $estado. Mira su registro: $C logs --tail 50 $servicio" ;;
