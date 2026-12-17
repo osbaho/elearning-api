@@ -24,6 +24,7 @@
     "verify:deploy": "node scripts/verificar-despliegue.mjs",
     "profile:webgl": "node scripts/profile-webgl.mjs",
     "play:webgl": "node scripts/jugar-minijuegos.mjs",
+    "revisar:simulador": "node scripts/revisar-build-simulador.mjs",
     "seed:questions": "node server/scripts/seed_50_questions.js",
     "lint": "npm run lint:server && npm --workspace=client run lint",
     "lint:server": "eslint ."

@@ -6,6 +6,9 @@ import path from 'path';
 import jwt from 'jsonwebtoken';
 import { API, newApiContext, uniqueSuffix } from '../helpers/adminHelper.js';
 import { MEDIA_ACCESS_PATH, MEDIA_DENIED_MESSAGE, mediaAccessDecision } from '../../server/routes/mediaAccess.js';
+import { pasosListos, revisarBuild, escribirSumas } from '../../scripts/revisar-build-simulador.mjs';
+import crypto from 'crypto';
+import zlib from 'zlib';
 
 const BACKEND = API.replace(/\/api$/, '');
 const read = (file) => fs.readFileSync(path.resolve(file), 'utf8').replace(/\r\n/g, '\n');
@@ -396,6 +399,76 @@ test.describe('Infraestructura de producción en un solo servidor', () => {
       expect(result.out).toContain('Respaldo diario programado en el cron');
       expect(result.out).toMatch(/Sin fallas \(\d+ aviso\(s\)\)/);
       expect(result.out).not.toContain('ADMIN_PASSWORD sigue');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('Build del simulador por separado: revisar-build-simulador revisa forma, versión y minijuegos', async () => {
+    const listos = await pasosListos();
+    expect(listos).toHaveLength(15);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'carm-build-'));
+    const nombres = { loader: 'a1.loader.js', framework: 'b2.framework.js.unityweb', data: 'c3.data.unityweb', wasm: 'd4.wasm.unityweb' };
+    /** Build con la forma del de producción; `pasos` son las claves que el registro de Unity deja en el .data. */
+    const armar = (pasos, { dev = false } = {}) => {
+      fs.rmSync(dir, { recursive: true, force: true });
+      fs.mkdirSync(path.join(dir, 'Build'), { recursive: true });
+      const br = (b) => zlib.brotliCompressSync(b);
+      fs.writeFileSync(path.join(dir, 'Build', nombres.loader), 'function createUnityInstance() {}\n');
+      fs.writeFileSync(path.join(dir, 'Build', nombres.framework), br(Buffer.from('var unityFramework;')));
+      fs.writeFileSync(path.join(dir, 'Build', nombres.data), br(Buffer.concat([crypto.randomBytes(5000), Buffer.from(`lvmm${pasos.join('')}`), crypto.randomBytes(5000)])));
+      fs.writeFileSync(path.join(dir, 'Build', nombres.wasm), br(Buffer.concat([Buffer.from([0, 0x61, 0x73, 0x6d, 1, 0, 0, 0]), crypto.randomBytes(5000)])));
+      fs.writeFileSync(path.join(dir, 'index.html'), `<script>${dev ? 'window.__carmUnity = {};' : ''}
+        var buildUrl = "Build"; var loaderUrl = buildUrl + "/${nombres.loader}";
+        var config = { dataUrl: buildUrl + "/${nombres.data}", frameworkUrl: buildUrl + "/${nombres.framework}", codeUrl: buildUrl + "/${nombres.wasm}" };</script>`);
+    };
+    try {
+      // Completo, de producción y con los 15 minijuegos
+      armar(listos);
+      let r = revisarBuild(dir, listos);
+      expect(r.fallas).toEqual([]);
+      expect(r.pasos).toEqual(listos);
+      expect(r.archivos).toHaveLength(5);
+      // SHA256SUMS en el formato de sha256sum, con rutas relativas a la carpeta
+      expect(escribirSumas(dir, r.archivos)).toBe(5);
+      const sumas = fs.readFileSync(path.join(dir, 'SHA256SUMS'), 'utf8').trim().split('\n');
+      expect(sumas).toContain(`${crypto.createHash('sha256').update(fs.readFileSync(path.join(dir, 'index.html'))).digest('hex')}  index.html`);
+      expect(sumas.every((l) => /^[0-9a-f]{64} {2}(index\.html|Build\/[\w.-]+)$/.test(l))).toBe(true);
+
+      // Un build anterior (sin los minijuegos nuevos): dice cuáles faltan
+      armar(listos.filter((p) => !p.startsWith('m5_')));
+      r = revisarBuild(dir, listos);
+      expect(r.fallas.join('\n')).toMatch(/no trae 3 minijuego\(s\).*m5_s1, m5_s2, m5_s3/);
+
+      // El de desarrollo: solo ese motivo
+      armar(listos, { dev: true });
+      r = revisarBuild(dir, listos);
+      expect(r.fallas).toHaveLength(1);
+      expect(r.fallas[0]).toMatch(/DESARROLLO/);
+
+      // Copia incompleta, archivo dañado y restos de otro build
+      armar(listos);
+      fs.rmSync(path.join(dir, 'Build', nombres.wasm));
+      expect(revisarBuild(dir, listos).fallas.join('\n')).toMatch(/no están en Build\/.*d4\.wasm\.unityweb/);
+      armar(listos);
+      fs.writeFileSync(path.join(dir, 'Build', nombres.framework), 'no es brotli');
+      expect(revisarBuild(dir, listos).fallas.join('\n')).toMatch(/b2\.framework\.js\.unityweb no es Brotli válido/);
+      armar(listos);
+      fs.writeFileSync(path.join(dir, 'Build', 'viejo.wasm.unityweb'), 'x');
+      r = revisarBuild(dir, listos);
+      expect(r.fallas).toEqual([]);
+      expect(r.avisos.join('\n')).toMatch(/1 archivo\(s\).*viejo\.wasm\.unityweb/);
+
+      // La carpeta equivocada (la de arriba del build)
+      expect(revisarBuild(os.tmpdir(), listos).fallas[0]).toMatch(/No está .*index\.html/);
+
+      // Por la línea de comandos: código de salida
+      armar(listos);
+      const ok = spawnSync(process.execPath, ['scripts/revisar-build-simulador.mjs', dir, '--sumas'], { encoding: 'utf8' });
+      expect(ok.status, ok.stdout + ok.stderr).toBe(0);
+      expect(ok.stdout).toMatch(/Trae los 15 minijuegos/);
+      armar(listos, { dev: true });
+      expect(spawnSync(process.execPath, ['scripts/revisar-build-simulador.mjs', dir], { encoding: 'utf8' }).status).toBe(1);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

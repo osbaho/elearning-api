@@ -44,6 +44,14 @@ $C exec backend wget -qO- localhost:5000/health
 
 Las migraciones de la base se aplican solas al arrancar el backend. Para una actualización importante, o la primera después del lanzamiento, sigue la lista de la sección 6.
 
+**Espacio en disco.** Cada actualización deja las imágenes anteriores y la caché de compilación: en el ensayo, unos 4 GB tras una sola actualización. Cuando la plataforma nueva ya funcione, libéralos (no toca la base, los medios ni los respaldos):
+
+```bash
+docker image prune -f
+docker builder prune -f
+docker system df
+```
+
 ## 4. Publicar contenido nuevo
 
 * **Videos:** prepáralos con `scripts/prepare-module-videos.ps1` en tu equipo, registra `videoSrc` y la duración en el código (DOCUMENTATION.md §5 y §12.5), fusiona ese cambio y actualiza la plataforma. Copia el `.mp4` a `media/videos/moduloN/` en el servidor con `scp`, como en el paso 6 del montaje.
